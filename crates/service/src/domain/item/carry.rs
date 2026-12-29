@@ -1,7 +1,7 @@
 //! Copies variables along with items to another collection of the same workspace, and drops them on
 //! undo.
 
-use s1post_store::{Doc, VariableDoc};
+use apivo_store::{Doc, VariableDoc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

@@ -1,5 +1,5 @@
-use s1post_core::APP_NAME;
-use s1post_store::{Field, RequestDoc, Scripts};
+use apivo_core::APP_NAME;
+use apivo_store::{Field, RequestDoc, Scripts};
 
 use super::{
     auth, body,

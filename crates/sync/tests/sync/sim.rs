@@ -11,9 +11,9 @@ use std::{
     },
 };
 
-use s1post_store::Content;
-use s1post_sync::{Call, Engine, GLOBALS, Heard, MANIFEST, Node, Notes, Snapshot, Step, top_down};
-use s1post_wire::Outcome;
+use apivo_store::Content;
+use apivo_sync::{Call, Engine, GLOBALS, Heard, MANIFEST, Node, Notes, Snapshot, Step, top_down};
+use apivo_wire::Outcome;
 use serde_json::{Value, json};
 
 use crate::{
@@ -857,7 +857,7 @@ fn verify<U: User>(
             .map(|(id, _)| id)
             .collect();
         let all = server.questions();
-        let visible = |q: &&s1post_wire::Question| {
+        let visible = |q: &&apivo_wire::Question| {
             server.can(&client.name, &server.root_of(&q.item)) != Can::Nothing
                 && !stays.contains(&q.item)
         };

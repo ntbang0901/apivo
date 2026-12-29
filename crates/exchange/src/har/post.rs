@@ -1,7 +1,7 @@
 //! Request bodies in HAR.
 
+use apivo_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
 use serde_json::Value;
 
 use crate::foreign::{self, field_of, list_of};

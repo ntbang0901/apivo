@@ -7,10 +7,10 @@ use std::{
     collections::{BTreeSet, HashMap},
 };
 
-pub(crate) use s1post_core::value_in_request as text;
-use s1post_core::{Scopes, Variable};
-use s1post_dynamic::expression::{Expression, Outcome, ResponseRef};
-use s1post_model::{Lookup, RequestDef};
+pub(crate) use apivo_core::value_in_request as text;
+use apivo_core::{Scopes, Variable};
+use apivo_dynamic::expression::{Expression, Outcome, ResponseRef};
+use apivo_model::{Lookup, RequestDef};
 
 pub(crate) use filled::Filled;
 use filled::Found;
@@ -109,7 +109,7 @@ impl Variables<'_> {
             return self.environment.get(name).cloned();
         }
         if name.starts_with('$') {
-            return s1post_dynamic::generate(name);
+            return apivo_dynamic::generate(name);
         }
         self.names.get(name).cloned()
     }

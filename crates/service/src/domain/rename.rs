@@ -7,7 +7,7 @@ mod work;
 
 use std::collections::HashMap;
 
-use s1post_store::{Doc, Kind, Save, StoreError, Workspace};
+use apivo_store::{Doc, Kind, Save, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

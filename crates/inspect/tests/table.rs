@@ -1,4 +1,4 @@
-use s1post_inspect::table::{CellKind, Table};
+use apivo_inspect::table::{CellKind, Table};
 
 fn texts(table: &Table, column: usize, rows: &[u32]) -> Vec<String> {
     let cell = |row: &u32| table.cell(*row as usize, column).1.into_owned();

@@ -1,7 +1,7 @@
 //! Vault values that the scanner compares against.
 
-use s1post_local::{Db, NewVaultItem, NewVaultStore, VaultLink};
-use s1post_shared::scan::{has_vault_values, vault_values};
+use apivo_local::{Db, NewVaultItem, NewVaultStore, VaultLink};
+use apivo_shared::scan::{has_vault_values, vault_values};
 
 #[test]
 fn an_item_read_from_an_external_store_does_not_ask_for_the_vault_key() {

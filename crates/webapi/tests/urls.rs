@@ -15,7 +15,7 @@ const KNOWN: &str = include_str!("fixtures/url_deviations.txt");
 fn urls_match_node_except_for_listed_deviations() {
     let context = support::context();
     let actual: Vec<String> = context.with(|ctx| {
-        s1post_webapi::install(&ctx).catch(&ctx).unwrap();
+        apivo_webapi::install(&ctx).catch(&ctx).unwrap();
         support::eval(&ctx, include_str!("support/prelude.js"));
         support::eval(&ctx, &format!("const DATA = {INPUTS};"));
         ctx.eval(

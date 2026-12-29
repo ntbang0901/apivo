@@ -1,6 +1,6 @@
 use std::{fmt, io, path::PathBuf, time::Duration};
 
-use s1post_core::Hop;
+use apivo_core::Hop;
 
 use crate::Barred;
 
@@ -127,7 +127,7 @@ fn size(bytes: u64) -> String {
     match bytes {
         n if n >= 1_000_000 => format!("{} MB", tenths(n, 1_000_000)),
         n if n >= 1_000 => format!("{} KB", tenths(n, 1_000)),
-        n => s1post_core::plural(n, "byte"),
+        n => apivo_core::plural(n, "byte"),
     }
 }
 

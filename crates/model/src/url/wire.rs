@@ -1,6 +1,6 @@
 use std::{fmt::Write, net::Ipv6Addr};
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 use url::Host;
 
 use super::{UrlDef, UrlError};

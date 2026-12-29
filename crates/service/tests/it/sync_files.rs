@@ -3,7 +3,7 @@
 
 use std::{fs, path::Path};
 
-use s1post_server::testing::TestServer;
+use apivo_server::testing::TestServer;
 use serde_json::json;
 
 use crate::{
@@ -99,7 +99,7 @@ async fn dataset_files_and_ignored_secrets_reach_the_other_machine() {
     let ignored = "{\n  \"salt\": \"muoi\",\n  \"ignored\": []\n}\n";
     write(&here, "datasets/files/users.csv", csv);
     fs::write(here.join("datasets/files/icon.bin"), [0u8, 159, 146, 150]).unwrap();
-    write(&here, ".s1post-scan", ignored);
+    write(&here, ".apivo-scan", ignored);
     // Hidden files belong to this machine only.
     write(&here, "datasets/files/.draft", "rieng");
 
@@ -113,7 +113,7 @@ async fn dataset_files_and_ignored_secrets_reach_the_other_machine() {
         fs::read(there.join("datasets/files/icon.bin")).unwrap(),
         [0u8, 159, 146, 150]
     );
-    assert_eq!(read(&there, ".s1post-scan").as_deref(), Some(ignored));
+    assert_eq!(read(&there, ".apivo-scan").as_deref(), Some(ignored));
     assert_eq!(read(&there, "datasets/files/.draft"), None);
 
     // Deleted on the other machine, this one removes it and can restore it.

@@ -1,5 +1,5 @@
 [package]
-name = "s1post-shared"
+name = "apivo-shared"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,16 +10,16 @@ description = "Work that the app and the command line both do on a workspace, so
 [dependencies]
 base64.workspace = true
 percent-encoding.workspace = true
-s1post-core.workspace = true
-s1post-exchange.workspace = true
-s1post-git.workspace = true
-s1post-http.workspace = true
-s1post-local.workspace = true
-s1post-model.workspace = true
-s1post-runner.workspace = true
-s1post-scan.workspace = true
-s1post-spec.workspace = true
-s1post-store.workspace = true
+apivo-core.workspace = true
+apivo-exchange.workspace = true
+apivo-git.workspace = true
+apivo-http.workspace = true
+apivo-local.workspace = true
+apivo-model.workspace = true
+apivo-runner.workspace = true
+apivo-scan.workspace = true
+apivo-spec.workspace = true
+apivo-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
@@ -30,7 +30,7 @@ url.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
-s1post-testkit.workspace = true
+apivo-testkit.workspace = true
 
 [lints]
 workspace = true

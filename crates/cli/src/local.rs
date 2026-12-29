@@ -1,12 +1,12 @@
 //! The local values and secrets this machine holds for a workspace, so `run` and `send` use them as the app does.
 
 use anyhow::Result;
-use s1post_core::Scope;
-use s1post_shared::{
+use apivo_core::Scope;
+use apivo_shared::{
     values::{Layer, Values},
     workspace::local_id,
 };
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 
 use crate::vault;
 

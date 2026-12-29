@@ -6,7 +6,7 @@ const WRITE: &str = "S1POST_WRITE_FIXTURES";
 fn the_ui_test_grpc_server_uses_the_current_definition() {
     let path =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../app/tests/e2e/grpc/fixtures.json");
-    let mut built = serde_json::to_string_pretty(&s1post_testkit::grpc::e2e_fixtures())
+    let mut built = serde_json::to_string_pretty(&apivo_testkit::grpc::e2e_fixtures())
         .expect("JSON can be written");
     built.push('\n');
     if std::env::var_os(WRITE).is_some() {

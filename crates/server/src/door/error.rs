@@ -1,5 +1,5 @@
-use s1post_access::Denied;
-use s1post_wire::{ErrorBody, ErrorCode, ErrorInfo};
+use apivo_access::Denied;
+use apivo_wire::{ErrorBody, ErrorCode, ErrorInfo};
 use serde_json::{Value, json};
 
 /// The error a caller gets back. `message` is for a person to read.

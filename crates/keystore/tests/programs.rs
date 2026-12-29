@@ -4,7 +4,7 @@ mod support;
 
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, time::Duration};
 
-use s1post_keystore::{Environment, Keeper, Kind, Place, TroubleKind};
+use apivo_keystore::{Environment, Keeper, Kind, Place, TroubleKind};
 use serde_json::{Value, json};
 use support::{Memory, keeper_at, store};
 
@@ -181,7 +181,7 @@ async fn a_cancelled_read_kills_the_program_and_endless_output_is_refused() {
 #[tokio::test(flavor = "multi_thread")]
 async fn nothing_is_run_where_programs_are_not_allowed() {
     let keeper = Keeper::new(Environment {
-        client: s1post_http::Client::new(Default::default()).unwrap(),
+        client: apivo_http::Client::new(Default::default()).unwrap(),
         home: None,
         aws: None,
         search_path: std::sync::Arc::new(|_| vec![]),

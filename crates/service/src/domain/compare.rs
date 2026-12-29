@@ -1,7 +1,7 @@
 //! The file changed elsewhere while the user was editing: merge, or show both.
 
-use s1post_runner::Redactor;
-use s1post_store::{Doc, StoreError, as_yaml, merge_lines};
+use apivo_runner::Redactor;
+use apivo_store::{Doc, StoreError, as_yaml, merge_lines};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;

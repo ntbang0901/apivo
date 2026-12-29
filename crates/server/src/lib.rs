@@ -2,7 +2,7 @@
 //!
 //! From the outside in: `listen` accepts connections, `door` asks for keys and rights, `sync` and
 //! `account` do the work, `data` writes to disk. Rights are asked in exactly one place, the
-//! `s1post-access` crate.
+//! `apivo-access` crate.
 
 pub mod account;
 mod app;
@@ -75,7 +75,7 @@ impl Running {
 pub async fn start(dir: &Path, config: Config, around: Surroundings) -> Result<Running, Trouble> {
     if !command::is_set_up(dir)? {
         return Err(Trouble::conflict(
-            "the data folder has not been set up yet; run s1post-server setup first",
+            "the data folder has not been set up yet; run apivo-server setup first",
         ));
     }
     let tls = tls::Tls::open(dir, &config)?.map(Arc::new);

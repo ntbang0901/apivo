@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use s1post_git::{
+use apivo_git::{
     Git, Limit, gitlab_page, hide_passwords, project_page, request_page, request_page_from,
     request_start,
 };
@@ -27,7 +27,7 @@ const IGNORED: &str = "# Operating system files and the app's temporary files
 .DS_Store
 Thumbs.db
 .s1post-*
-!.s1post-scan
+!.apivo-scan
 # Environment files often hold real keys
 .env
 .env.*

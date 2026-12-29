@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use async_trait::async_trait;
-use s1post_grpc_call::{build_head, read_address, reflect, sendable};
-use s1post_runner::{
+use apivo_grpc_call::{build_head, read_address, reflect, sendable};
+use apivo_runner::{
     ItemOutcome,
     call::{Answer, Call, CallError, Caller},
 };
+use async_trait::async_trait;
 
 use crate::{
     ApiError,
@@ -33,7 +33,7 @@ impl Caller for Asked {
         let address = read_address(&call.url).map_err(CallError::NotSent)?;
         call.gate
             .check(&address.url)
-            .map_err(s1post_http::HttpError::Barred)?;
+            .map_err(apivo_http::HttpError::Barred)?;
         let head = build_head(
             &sendable(&call.headers),
             call.auth.as_ref(),

@@ -8,8 +8,8 @@ use std::{
     },
 };
 
-use s1post_local::{ChangeKind, now};
-use s1post_sync::{Engine, Trouble, operations, sendable};
+use apivo_local::{ChangeKind, now};
+use apivo_sync::{Engine, Trouble, operations, sendable};
 use tokio::sync::Notify;
 
 use super::{
@@ -185,7 +185,7 @@ impl Session {
         }
         let missing = self
             .with_engine(app, space, |engine, disk| {
-                use s1post_sync::Disk;
+                use apivo_sync::Disk;
                 let local = disk.snapshot()?;
                 Ok(engine.recheck_removals(&local))
             })
@@ -207,7 +207,7 @@ impl Session {
     ) -> Result<(), ApiError> {
         let (pending, broken) = self
             .with_engine(app, space, |engine, disk| {
-                use s1post_sync::Disk;
+                use apivo_sync::Disk;
                 let local = disk.snapshot()?;
                 let state = engine.state();
                 let unsent = state

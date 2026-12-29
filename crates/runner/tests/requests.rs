@@ -4,9 +4,9 @@ mod support;
 
 use std::{fs, path::PathBuf};
 
+use apivo_runner::{AwsSource, Event, FileAccess, ItemOutcome, RunnerConfig, Source};
+use apivo_testkit::{Reply, Server};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_runner::{AwsSource, Event, FileAccess, ItemOutcome, RunnerConfig, Source};
-use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{
     Ran, after, before, collection, config, get, item, options, run, run_with, scripted,
@@ -48,7 +48,7 @@ fn traffic(ran: &Ran) -> Vec<(Source, Option<u16>)> {
 
 /// A directory for one test, with the given files.
 fn folder(name: &str, files: &[(&str, &str)]) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("s1post-runner-{}-{name}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("apivo-runner-{}-{name}", std::process::id()));
     fs::create_dir_all(&path).unwrap();
     for (file, content) in files {
         fs::write(path.join(file), content).unwrap();
@@ -185,7 +185,7 @@ fn signed_trail(server: &Server) -> Vec<String> {
         Some(rest.split(',').next()?.trim_matches('"').to_owned())
     };
     let requests = server.requests();
-    let line = |it: &s1post_testkit::Recorded| {
+    let line = |it: &apivo_testkit::Recorded| {
         let signed = it.header("authorization").map(|text| {
             let part = |name| field(text, name).unwrap();
             format!(" {} {}", part(" nonce"), part("nc"))

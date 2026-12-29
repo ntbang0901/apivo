@@ -3,11 +3,11 @@
 mod compare;
 mod make;
 
+use apivo_inspect::charset::{decode, detect, encode};
+use apivo_local::now;
+use apivo_runner::{decode_base64, reason_phrase};
+use apivo_store::{ExampleDoc, new_id};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_inspect::charset::{decode, detect, encode};
-use s1post_local::now;
-use s1post_runner::{decode_base64, reason_phrase};
-use s1post_store::{ExampleDoc, new_id};
 use serde::Deserialize;
 use ts_rs::TS;
 

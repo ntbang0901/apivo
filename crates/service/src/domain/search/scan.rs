@@ -6,8 +6,8 @@ use std::{
     thread,
 };
 
-use s1post_inspect::find::Finder;
-use s1post_store::Doc;
+use apivo_inspect::find::Finder;
+use apivo_store::Doc;
 
 use super::{
     SearchItem, SearchResult,

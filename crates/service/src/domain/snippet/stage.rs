@@ -1,11 +1,11 @@
 use std::{collections::HashSet, sync::Arc};
 
-use s1post_core::{Auth, Scope, Scopes, value_to_text};
-use s1post_dynamic::expression::{Expression, Source};
-use s1post_model::{
+use apivo_core::{Auth, Scope, Scopes, value_to_text};
+use apivo_dynamic::expression::{Expression, Source};
+use apivo_model::{
     Collection, Item, Listen, Node, RequestDef, Settings, substitute, variable_names,
 };
-use s1post_runner::{ItemOutcome, ItemReport, MASK, Redactor, VAULT_PREFIX};
+use apivo_runner::{ItemOutcome, ItemReport, MASK, Redactor, VAULT_PREFIX};
 use serde_json::Value;
 
 use super::{
@@ -264,7 +264,7 @@ fn find<'a>(nodes: &'a [Node], id: &str, from: Inherited) -> Option<(&'a Item, I
     })
 }
 
-fn has_script(events: &[s1post_model::Event]) -> bool {
+fn has_script(events: &[apivo_model::Event]) -> bool {
     events.iter().any(|event| {
         event.listen == Listen::PreRequest && !event.disabled && !event.source.trim().is_empty()
     })

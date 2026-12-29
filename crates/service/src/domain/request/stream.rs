@@ -6,10 +6,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+use apivo_http::{Halt, HttpError};
+use apivo_inspect::{charset, sse};
+use apivo_runner::{Follower, Head, Redactor, Step};
 use bytes::Bytes;
-use s1post_http::{Halt, HttpError};
-use s1post_inspect::{charset, sse};
-use s1post_runner::{Follower, Head, Redactor, Step};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

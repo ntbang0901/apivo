@@ -7,11 +7,11 @@ use std::{
     time::Duration,
 };
 
+use apivo_core::{Auth, Connection, Headers, Scopes, WireUrl};
+use apivo_http::{Client, HttpError, SendOptions};
+use apivo_model::{Param, RequestDef};
 use async_trait::async_trait;
 use bytes::Bytes;
-use s1post_core::{Auth, Connection, Headers, Scopes, WireUrl};
-use s1post_http::{Client, HttpError, SendOptions};
-use s1post_model::{Param, RequestDef};
 use serde_json::Value;
 use tokio::sync::{Notify, mpsc};
 
@@ -19,7 +19,7 @@ use crate::{Items, item::Turn, session::Session};
 
 #[async_trait]
 pub trait Caller: Send + Sync + fmt::Debug {
-    /// Matches [`s1post_model::CallDef::kind`] of the items it can call.
+    /// Matches [`apivo_model::CallDef::kind`] of the items it can call.
     fn kind(&self) -> &'static str;
 
     async fn call(&self, call: Call) -> Result<Answer, CallError>;

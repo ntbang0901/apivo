@@ -25,6 +25,6 @@ pub fn is_broken(rule: &str) -> bool {
 
 /// Turns off one rule, of the client or of the server wrapper, on this thread.
 pub fn break_rule(rule: Option<&'static str>) {
-    s1post_sync::break_rule(rule);
+    apivo_sync::break_rule(rule);
     BROKEN_SERVER.set(rule);
 }

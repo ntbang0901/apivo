@@ -1,7 +1,7 @@
 //! View, add, edit and delete vault items.
 
-use s1post_local::{NewVaultItem, VaultChange, VaultItem, check_vault_name, vault_name};
-use s1post_runner::HostRule;
+use apivo_local::{NewVaultItem, VaultChange, VaultItem, check_vault_name, vault_name};
+use apivo_runner::HostRule;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

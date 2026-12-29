@@ -6,8 +6,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::Scopes;
-use s1post_store::{DatasetDoc, SourceDoc};
+use apivo_core::Scopes;
+use apivo_store::{DatasetDoc, SourceDoc};
 use serde_json::{Map, Value};
 
 use crate::{Cache, Cell, Column, Files, Known, Query, Sink, Trouble, ask, sql::quote_name};

@@ -6,7 +6,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use s1post_core::{CertInfo, Hop, plural};
+use apivo_core::{CertInfo, Hop, plural};
 
 const HOUR: i64 = 3600;
 const DAY: i64 = 24 * HOUR;
@@ -81,8 +81,8 @@ fn time_left(cert: &CertInfo, now: i64) -> Option<String> {
 mod tests {
     use std::time::Duration;
 
-    use s1post_core::{Body, Connection, Headers, HttpVersion, SentRequest, Timings, TlsInfo};
-    use s1post_model::{Encoding, UrlDef};
+    use apivo_core::{Body, Connection, Headers, HttpVersion, SentRequest, Timings, TlsInfo};
+    use apivo_model::{Encoding, UrlDef};
 
     use super::*;
 

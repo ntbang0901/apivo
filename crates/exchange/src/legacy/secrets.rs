@@ -1,6 +1,6 @@
 //! Passwords and tokens written directly in headers, bodies and scripts of old files.
 
-use s1post_store::Field;
+use apivo_store::Field;
 
 use super::variables::Variables;
 
@@ -54,7 +54,7 @@ pub fn hide_params(variables: &mut Variables, params: &mut [Field]) {
 mod tests {
     use std::sync::Arc;
 
-    use s1post_store::{Doc, RequestDoc, Tree};
+    use apivo_store::{Doc, RequestDoc, Tree};
 
     use super::*;
 
@@ -74,7 +74,7 @@ mod tests {
             id: "a".into(),
             doc: Arc::new(Doc::Request(Box::new(RequestDoc {
                 url: "http://a.test/MậtKhẩu/x?MậtKhẩu=1&p=MậtKhẩu".into(),
-                scripts: s1post_store::Scripts {
+                scripts: apivo_store::Scripts {
                     before_request: script.into(),
                     ..Default::default()
                 },

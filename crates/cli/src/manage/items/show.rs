@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use anyhow::{Result, bail};
-use s1post_store::{Doc, Entry, Kind, RequestDoc, Workspace};
+use apivo_store::{Doc, Entry, Kind, RequestDoc, Workspace};
 use serde_json::{Value, json};
 
 use super::{
@@ -217,7 +217,7 @@ fn describe(
     files: &Workspace,
     entry: &Entry,
     doc: &RequestDoc,
-    mask: &s1post_runner::Redactor,
+    mask: &apivo_runner::Redactor,
 ) -> String {
     let all = view::request(mask, doc);
     let mut text = format!(

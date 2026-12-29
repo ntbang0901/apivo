@@ -11,8 +11,8 @@ use std::{
     sync::Mutex,
 };
 
-use s1post_grpc::Schema;
-use s1post_store::{Doc, GrpcDefinition, Tree};
+use apivo_grpc::Schema;
+use apivo_store::{Doc, GrpcDefinition, Tree};
 
 use super::{
     disk::{Disk, expand},

@@ -1,9 +1,9 @@
 //! Moves found values into secret variables or the vault, then replaces every place with the same
 //! value.
 
-use s1post_local::Key;
-use s1post_scan::Scanner;
-use s1post_store::{HeaderPreset, Workspace};
+use apivo_local::Key;
+use apivo_scan::Scanner;
+use apivo_store::{HeaderPreset, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

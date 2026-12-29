@@ -1,7 +1,7 @@
 //! Places that will change in one item, and its content afterwards.
 
-use s1post_exchange::uses::{self, Scopes, Use};
-use s1post_store::Doc;
+use apivo_exchange::uses::{self, Scopes, Use};
+use apivo_store::Doc;
 use serde::Serialize;
 use ts_rs::TS;
 

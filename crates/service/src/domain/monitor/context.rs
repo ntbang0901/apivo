@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use s1post_store::SendSettings;
+use apivo_store::SendSettings;
 use serde_json::Value;
 
 use crate::{AppSettings, space::lock};

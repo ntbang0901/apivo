@@ -1,6 +1,6 @@
 //! SoapUI and WADL paths with `{name}` blanks into request path variables.
 
-use s1post_store::{Field, RequestDoc};
+use apivo_store::{Field, RequestDoc};
 
 /// Split off a blank at the start of `text`: its name and what follows. `{{variable}}` is not a blank.
 fn slot(text: &str) -> Option<(&str, &str)> {

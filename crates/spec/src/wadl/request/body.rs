@@ -1,7 +1,7 @@
 //! Sample bodies and response examples, built from representations.
 
-use s1post_exchange::xml::Element;
-use s1post_store::{
+use apivo_exchange::xml::Element;
+use apivo_store::{
     BodyDoc, BodyKind, ExampleDoc, ExampleResponse, Field, PartDoc, PartKind, RequestDoc, id_from,
 };
 use serde_json::{Map, Value, json};

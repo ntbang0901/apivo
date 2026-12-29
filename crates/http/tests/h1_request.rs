@@ -7,9 +7,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+use apivo_core::{Body, CookieStore, RefusedCookie, WireUrl};
+use apivo_http::{Client, ClientConfig, HttpError, SendOptions};
 use common::*;
-use s1post_core::{Body, CookieStore, RefusedCookie, WireUrl};
-use s1post_http::{Client, ClientConfig, HttpError, SendOptions};
 
 #[tokio::test]
 async fn head_is_written_byte_for_byte() {
@@ -122,7 +122,7 @@ async fn framing_headers_from_the_user_are_not_duplicated() {
 async fn line_breaks_never_reach_the_wire() {
     let server = always(OK).await;
     let client = client();
-    let bad = |edit: &dyn Fn(&mut s1post_core::Request)| {
+    let bad = |edit: &dyn Fn(&mut apivo_core::Request)| {
         let mut request = get(&server.url("/"));
         edit(&mut request);
         request

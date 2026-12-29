@@ -1,7 +1,7 @@
 //! A script reads cookies of a host other than the request's only when the user agrees.
 
-use s1post_service::{AppEvent, Events};
-use s1post_testkit::Server;
+use apivo_service::{AppEvent, Events};
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};

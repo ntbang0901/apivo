@@ -1,8 +1,8 @@
 //! WebSocket items sit next to HTTP requests in the tree, and the item type is chosen on creation.
 
 use anyhow::Result;
-use s1post_runner::Redactor;
-use s1post_store::{BodyKind, Doc, Entry, RequestDoc, WebSocketDoc};
+use apivo_runner::Redactor;
+use apivo_store::{BodyKind, Doc, Entry, RequestDoc, WebSocketDoc};
 use serde_json::json;
 
 use crate::{

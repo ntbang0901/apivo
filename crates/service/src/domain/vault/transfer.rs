@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_local::{DbError, NewVaultItem, open_with, seal_with, vault_name};
+use apivo_local::{DbError, NewVaultItem, open_with, seal_with, vault_name};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;

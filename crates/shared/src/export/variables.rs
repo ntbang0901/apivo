@@ -1,7 +1,7 @@
 //! Variable values on the way out: by default the shared value in the file, without secrets.
 
-use s1post_runner::Redactor;
-use s1post_store::VariableDoc;
+use apivo_runner::Redactor;
+use apivo_store::VariableDoc;
 use serde_json::Value;
 
 use super::SecretsOf;

@@ -1,9 +1,9 @@
 //! A workspace's tokens: values encrypted, readable parts in the list.
 
-use s1post_local::TokenRow;
-use s1post_oauth::{AwsPortal, Config, Token};
-use s1post_runner::{TokenInfo, TokenOrigin, TokenStore};
-use s1post_store::new_id;
+use apivo_local::TokenRow;
+use apivo_oauth::{AwsPortal, Config, Token};
+use apivo_runner::{TokenInfo, TokenOrigin, TokenStore};
+use apivo_store::new_id;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -227,7 +227,7 @@ pub(crate) fn add(
     info: &TokenInfo,
     token: &Token,
 ) -> Result<TokenView, ApiError> {
-    let now = s1post_local::now();
+    let now = apivo_local::now();
     let account = token.account();
     // These types always give the same person's token, so the new one replaces the old.
     let is_same_person = match &info.origin {

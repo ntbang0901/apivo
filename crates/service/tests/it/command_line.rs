@@ -9,12 +9,12 @@ use std::{
     process::Command,
 };
 
-use s1post_service::{ErrorCode, Shell};
+use apivo_service::{ErrorCode, Shell};
 use serde_json::{Value, json};
 
 use crate::support::Bench;
 
-const PROGRAM: &str = "s1post.app/Contents/MacOS/s1post-app";
+const PROGRAM: &str = "s1post.app/Contents/MacOS/apivo-app";
 const OWN: &str = "nha/.local/bin/s1post";
 const BREW: &str = "brew/bin/s1post";
 
@@ -158,7 +158,7 @@ async fn a_command_of_someone_else_is_left_alone() {
 #[tokio::test]
 async fn a_shortcut_to_an_app_that_moved_is_pointed_here() {
     let machine = Machine::new(&["brew/bin"]).await;
-    let gone = machine.path("Tải về/s1post.app/Contents/MacOS/s1post-app");
+    let gone = machine.path("Tải về/s1post.app/Contents/MacOS/apivo-app");
     symlink(&gone, machine.path(BREW)).unwrap();
     let info = machine.info().await;
     assert_eq!(info["state"], "stale");

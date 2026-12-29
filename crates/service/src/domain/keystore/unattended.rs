@@ -1,7 +1,7 @@
 //! A scheduled run has nobody to sign in or approve, so know in advance which store would block it.
 
-use s1post_keystore::Status;
-use s1post_local::{Key, VaultItem, VaultLink};
+use apivo_keystore::Status;
+use apivo_local::{Key, VaultItem, VaultLink};
 
 use super::{Desk, desk};
 use crate::{ApiError, ctx::Ctx};

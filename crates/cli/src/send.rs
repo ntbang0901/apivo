@@ -16,8 +16,8 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::{Exchange, Response, Scope, Scopes};
-use s1post_runner::{
+use apivo_core::{Exchange, Response, Scope, Scopes};
+use apivo_runner::{
     Event, ItemOutcome, ItemReport, Listener, RunOptions, SavedRequests, Selection, Source,
 };
 
@@ -98,7 +98,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         selection: selection.clone(),
         ..RunOptions::default()
     };
-    let questions = s1post_runner::questions(&collection, &asked, &setup.files)?;
+    let questions = apivo_runner::questions(&collection, &asked, &setup.files)?;
     let given = &args.variables.answer;
     let preview = args.network.dry_run;
     let answers = answers::collect(&questions, given, preview, &masks).await?;

@@ -1,4 +1,4 @@
-use s1post_exchange::xml::parse;
+use apivo_exchange::xml::parse;
 
 use super::*;
 

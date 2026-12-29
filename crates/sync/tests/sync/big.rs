@@ -1,11 +1,11 @@
 //! A workspace of ten thousand requests: the next snapshot does not reread old files, and editing
 //! one file sends exactly one item.
-//! --config 'profile.dev.package.s1post-store.opt-level=3'`
+//! --config 'profile.dev.package.apivo-store.opt-level=3'`
 
 use std::{fs, thread, time::Duration, time::Instant};
 
-use s1post_store::Workspace;
-use s1post_sync::{Base, MANIFEST, Snapshot, State, Tracked, operations};
+use apivo_store::Workspace;
+use apivo_sync::{Base, MANIFEST, Snapshot, State, Tracked, operations};
 
 /// The state of a machine fully in step with the server.
 fn caught_up(tree: &Snapshot) -> State {

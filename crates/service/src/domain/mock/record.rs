@@ -8,9 +8,9 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::MockCallRow;
-use s1post_mock::{CallRecord, Mask, MockCounts, Watcher};
-use s1post_runner::Redactor;
+use apivo_local::MockCallRow;
+use apivo_mock::{CallRecord, Mask, MockCounts, Watcher};
+use apivo_runner::Redactor;
 use tokio::{sync::mpsc, task::JoinHandle};
 
 use crate::{AppEvent, app::WeakApp};

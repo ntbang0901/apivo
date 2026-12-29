@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use s1post_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate, keep};
+use apivo_dataset::{Cell, Column, Format, Generated, Sink, Trouble, generate, keep};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

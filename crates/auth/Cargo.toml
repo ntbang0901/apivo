@@ -1,5 +1,5 @@
 [package]
-name = "s1post-auth"
+name = "apivo-auth"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,14 +7,14 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-s1post-core.workspace = true
+apivo-core.workspace = true
 base64.workspace = true
 openssl.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-s1post-http.workspace = true
+apivo-http.workspace = true
 tokio.workspace = true
 
 [lints]

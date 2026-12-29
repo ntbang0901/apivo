@@ -1,9 +1,9 @@
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use s1post_core::{Scope, Scopes, Variable};
-use s1post_model::Collection;
-use s1post_runner::Redactor;
-use s1post_store::{
+use apivo_core::{Scope, Scopes, Variable};
+use apivo_model::Collection;
+use apivo_runner::Redactor;
+use apivo_store::{
     Doc, RequestDoc, Scripts, StoreError, Tree, Workspace, collection_to_model, new_id,
 };
 

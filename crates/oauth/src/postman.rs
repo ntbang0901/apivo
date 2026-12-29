@@ -1,6 +1,6 @@
 //! Auth types the app has that the Postman format does not.
 
-use s1post_core::Auth;
+use apivo_core::Auth;
 
 use crate::KIND;
 

@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use s1post_store::{
+use apivo_store::{
     Content, Doc, GLOBALS, StoreError, Workspace, content_from_yaml, content_of, merge_content,
     merge_lines,
 };
@@ -280,21 +280,21 @@ fn shared_files_never_leave_their_folders() {
         "mocks/a/data/x.json",
         "mocks/_lib/x.sh",
         ".env",
-        ".s1post-scan/x",
-        "x/.s1post-scan",
+        ".apivo-scan/x",
+        "x/.apivo-scan",
     ] {
-        assert!(!s1post_store::is_shared_path(path), "{path}");
+        assert!(!apivo_store::is_shared_path(path), "{path}");
         assert!(shop.workspace.write_shared(path, b"x").is_err(), "{path}");
     }
     let allowed = [
-        ".s1post-scan",
+        ".apivo-scan",
         "datasets/files/people.csv",
         "datasets/files/sâu/ảnh.bin",
         "mocks/_lib/money.js",
         "proto/api/shop.proto",
     ];
     for path in allowed {
-        assert!(s1post_store::is_shared_path(path), "{path}");
+        assert!(apivo_store::is_shared_path(path), "{path}");
         shop.workspace.write_shared(path, b"x").unwrap();
     }
     assert_eq!(shop.workspace.shared_files().unwrap(), allowed);

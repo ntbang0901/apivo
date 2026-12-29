@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use s1post_service::{AppEvent, ErrorCode};
+use apivo_service::{AppEvent, ErrorCode};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};

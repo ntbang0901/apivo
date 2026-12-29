@@ -4,7 +4,7 @@ mod support;
 
 use std::time::Duration;
 
-use s1post_testkit::Reply;
+use apivo_testkit::Reply;
 use serde_json::json;
 use support::{PASS, Place, get};
 

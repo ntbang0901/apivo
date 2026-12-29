@@ -4,7 +4,7 @@ mod support;
 
 use std::{collections::HashSet, fs};
 
-use s1post_store::{
+use apivo_store::{
     Doc, Field, Kind, PayloadKind, RunConfig, StoreError, Tree, WebSocketDoc, Workspace,
     collection_to_model, merge, passed_over, picks,
 };

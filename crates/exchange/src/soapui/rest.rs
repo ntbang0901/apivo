@@ -1,6 +1,6 @@
 //! REST and HTTP calls: paths, params declared on the resource, and bodies.
 
-use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, RequestDoc};
+use apivo_store::{BodyDoc, BodyKind, Field, PartDoc, RequestDoc};
 
 use super::{convert::Converter, expand::Scope};
 use crate::{

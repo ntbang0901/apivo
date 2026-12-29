@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 
 use crate::support::{
     Bench, request,

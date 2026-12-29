@@ -1,6 +1,6 @@
 //! What the person moving a test suite should review: where passwords were written out, and scripts that do not run right yet.
 
-use s1post_store::{Doc, RequestDoc, Tree};
+use apivo_store::{Doc, RequestDoc, Tree};
 use serde_json::Value;
 
 use super::{check, variables::Variables};

@@ -6,9 +6,9 @@ use std::{
     sync::Arc,
 };
 
-use s1post_mock::{DATASET_GONE, Fetched, dataset_of, dataset_tables, is_link};
-use s1post_runner::Datasets;
-use s1post_store::{MockFrom, MockSourceKind};
+use apivo_mock::{DATASET_GONE, Fetched, dataset_of, dataset_tables, is_link};
+use apivo_runner::Datasets;
+use apivo_store::{MockFrom, MockSourceKind};
 
 use super::{code::download, make::refused};
 use crate::{ApiError, ctx::Ctx, domain::dataset::datasets_through};

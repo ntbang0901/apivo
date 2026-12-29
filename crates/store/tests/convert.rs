@@ -4,8 +4,8 @@ mod support;
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use s1post_model::{Collection, Item, Listen, Node, parse_scope};
-use s1post_store::{
+use apivo_model::{Collection, Item, Listen, Node, parse_scope};
+use apivo_store::{
     AuthDoc, BodyKind, CollectionDoc, CompareRules, Doc, ExampleDoc, ExampleResponse, Field,
     FolderDoc, HttpChoice, Place, RequestDoc, SendSettings, Tree, UrlRules, Workspace,
     collection_from_model, collection_to_model, environment_from_scope, scope_from_environment,
@@ -409,7 +409,7 @@ fn imported_collection_is_the_same_after_reading_it_back_from_disk() {
 }
 
 /// Runs with real collections downloaded elsewhere: `S1POST_COLLECTIONS=<folder> cargo test -p
-/// s1post-store --test convert -- --ignored`
+/// apivo-store --test convert -- --ignored`
 #[test]
 #[ignore = "needs a folder of real collections"]
 fn real_collections_keep_every_request() {
@@ -462,7 +462,7 @@ fn first_difference(before: &Collection, after: &Collection) -> Option<String> {
     }
     old.iter().zip(&new).find_map(|(old, new)| {
         let pairs = |item: &Item| -> Vec<_> {
-            let rows = |list: &[s1post_model::Param]| -> Vec<_> {
+            let rows = |list: &[apivo_model::Param]| -> Vec<_> {
                 list.iter()
                     .map(|row| (row.key.clone(), row.value.clone(), row.disabled))
                     .collect()

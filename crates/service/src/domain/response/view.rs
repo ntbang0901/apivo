@@ -6,14 +6,14 @@ use std::{
     time::Duration,
 };
 
-use base64::{Engine as _, engine::general_purpose::STANDARD};
-use s1post_inspect::{
+use apivo_inspect::{
     BadExpression, Filtered, Origins, Problem,
     charset::{self, Source},
     jq, json, jsonpath, msgpack,
     sse::{self, Event},
     table::Table,
 };
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;

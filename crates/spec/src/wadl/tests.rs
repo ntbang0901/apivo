@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use s1post_store::{BodyKind, Doc, Tree};
+use apivo_store::{BodyKind, Doc, Tree};
 use serde_json::json;
 
 use crate::{collection::tests::import_with, testing::Folder};

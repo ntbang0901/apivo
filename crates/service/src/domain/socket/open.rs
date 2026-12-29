@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use s1post_core::WireUrl;
-use s1post_http::{Upgrade, Upgraded};
-use s1post_local::now;
-use s1post_runner::{ItemOutcome, Redactor};
-use s1post_socket::Handshake;
-use s1post_store::new_id;
+use apivo_core::WireUrl;
+use apivo_http::{Upgrade, Upgraded};
+use apivo_local::now;
+use apivo_runner::{ItemOutcome, Redactor};
+use apivo_socket::Handshake;
+use apivo_store::new_id;
 use tokio::sync::Notify;
 
 use crate::{

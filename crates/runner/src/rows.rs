@@ -2,7 +2,7 @@
 
 use std::{fmt, sync::Arc};
 
-use s1post_core::Scope;
+use apivo_core::Scope;
 
 /// Rows read on demand, for data that should not sit in memory.
 pub trait DataRows: Send + Sync + fmt::Debug {

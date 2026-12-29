@@ -8,9 +8,9 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::plural;
-use s1post_dataset::{Files, Loaded, Trouble, TroubleKind};
-use s1post_store::{
+use apivo_core::plural;
+use apivo_dataset::{Files, Loaded, Trouble, TroubleKind};
+use apivo_store::{
     DatasetDoc, Doc, Place, SourceDoc, Workspace, dataset_file, new_id, write_dataset_file,
 };
 use serde_json::{Map, Value, json};

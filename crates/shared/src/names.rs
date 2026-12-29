@@ -1,6 +1,6 @@
 //! Names for copies.
 
-use s1post_store::{Kind, StoreError, Workspace};
+use apivo_store::{Kind, StoreError, Workspace};
 
 /// "Create order (copy)", then "Create order (copy 2)".
 pub fn copy_name(files: &Workspace, id: &str, typed: Option<&str>) -> Result<String, StoreError> {

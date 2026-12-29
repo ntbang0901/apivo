@@ -1,7 +1,7 @@
 //! Scripts use the vault only when the user agreed, and only the script agreed to.
 
-use s1post_service::{AppEvent, AppSettings, Events};
-use s1post_testkit::Server;
+use apivo_service::{AppEvent, AppSettings, Events};
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};

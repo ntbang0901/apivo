@@ -93,7 +93,7 @@ test('once said not a secret, reopening the app does not warn again', async ({
   await expect(notice(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(notice(page)).toBeVisible();
-  expect(await readdir(workspace.path)).not.toContain('.s1post-scan');
+  expect(await readdir(workspace.path)).not.toContain('.apivo-scan');
   await ignore.click();
   await expect(notice(page)).toHaveCount(0);
   const files = await everyFile(workspace.path);

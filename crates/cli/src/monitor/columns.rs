@@ -1,7 +1,7 @@
 //! The `monitor list` table, with the columns the user chose.
 
 use anyhow::Result;
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 use serde_json::Value;
 
 use super::{

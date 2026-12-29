@@ -1,6 +1,6 @@
 //! Finds a request the way the user refers to it in `{{$response(...)}}` and in authorization.
 
-use s1post_model::Collection;
+use apivo_model::Collection;
 
 use crate::{Doc, StoreError, Workspace, collection_to_model};
 

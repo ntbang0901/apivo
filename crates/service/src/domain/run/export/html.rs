@@ -2,8 +2,8 @@
 
 use std::io::Write;
 
+use apivo_core::value_to_text;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::value_to_text;
 use serde_json::{Map, Value, json};
 
 use super::{One, Source, Written, iso};
@@ -53,7 +53,7 @@ pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
         "scriptErrors": broken_scripts,
         "received": source.run.summary.as_ref().map_or(0, |summary| summary.received),
     });
-    out.write_all(s1post_report::page(&[about], &items).as_bytes())?;
+    out.write_all(apivo_report::page(&[about], &items).as_bytes())?;
     Ok(())
 }
 

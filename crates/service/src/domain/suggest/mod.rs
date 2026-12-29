@@ -3,8 +3,8 @@
 mod address;
 mod candidates;
 
-use s1post_local::fold;
-use s1post_store::{Doc, Kind, RequestDoc, StoreError, Workspace};
+use apivo_local::fold;
+use apivo_store::{Doc, Kind, RequestDoc, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

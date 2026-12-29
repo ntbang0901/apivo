@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use s1post_scan::{Scanner, rule};
+use apivo_scan::{Scanner, rule};
 
 use super::{
     ignore::{self, ScanSpotRef},

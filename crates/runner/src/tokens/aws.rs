@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use s1post_auth::{AwsLogin, AwsProfile, AwsSso, load_aws_profile};
-use s1post_core::Auth;
-use s1post_oauth::{AwsKeys, AwsPortal, DeviceCode, OAuthError, Poll, Registration, Token};
+use apivo_auth::{AwsLogin, AwsProfile, AwsSso, load_aws_profile};
+use apivo_core::Auth;
+use apivo_oauth::{AwsKeys, AwsPortal, DeviceCode, OAuthError, Poll, Registration, Token};
 use serde_json::{Value, json};
 
 use super::{

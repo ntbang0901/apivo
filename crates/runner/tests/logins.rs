@@ -2,8 +2,8 @@
 
 mod support;
 
+use apivo_testkit::Server;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use s1post_testkit::Server;
 use serde_json::{Value, json};
 use support::{after, before, collection, get, item, run, scripted};
 
@@ -43,7 +43,7 @@ fn trail(server: &Server) -> Vec<String> {
         value.trim_matches('"').trim_start_matches('0').to_owned()
     };
     let requests = server.requests();
-    let line = |it: &s1post_testkit::Recorded| {
+    let line = |it: &apivo_testkit::Recorded| {
         let signed = it.header("authorization").map(|text| {
             if text.starts_with("Digest") {
                 format!(" {} {}", field(text, "nonce"), field(text, "nc"))

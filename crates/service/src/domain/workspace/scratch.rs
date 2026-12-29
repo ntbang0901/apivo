@@ -3,9 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use s1post_local::WorkspaceRow;
-use s1post_shared::workspace::is_scratch;
-use s1post_store::{Doc, Workspace, new_id};
+use apivo_local::WorkspaceRow;
+use apivo_shared::workspace::is_scratch;
+use apivo_store::{Doc, Workspace, new_id};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;

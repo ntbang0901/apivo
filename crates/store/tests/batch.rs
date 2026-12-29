@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::{Doc, GLOBALS, Save, StoreError, Workspace};
+use apivo_store::{Doc, GLOBALS, Save, StoreError, Workspace};
 use support::{Shop, folder, request};
 
 fn save(workspace: &Workspace, id: &str, name: &str) -> Save {

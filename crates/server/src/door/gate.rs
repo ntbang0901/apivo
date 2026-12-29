@@ -1,8 +1,8 @@
 //! Asks for the key at the door, before the body is read: a stranger cannot make the server read 8
 //! MB.
 
-use s1post_access::{Access, Act, Caller, Limits, Need, On, Pass, allowed};
-use s1post_wire::ErrorCode;
+use apivo_access::{Access, Act, Caller, Limits, Need, On, Pass, allowed};
+use apivo_wire::ErrorCode;
 use serde_json::json;
 
 use super::{

@@ -3,8 +3,8 @@
 
 use std::{collections::HashMap, process::Command, time::Duration};
 
+use apivo_service::{ErrorCode, Shell};
 use base64::{Engine as _, prelude::BASE64_STANDARD};
-use s1post_service::{ErrorCode, Shell};
 use serde_json::{Value, json};
 use tokio::time::{sleep, timeout};
 
@@ -142,13 +142,12 @@ async fn the_command_of_this_app_works_without_being_installed() {
     use std::{fs, os::unix::fs::PermissionsExt};
 
     let bench = Bench::with(|dir, options| {
-        let program = dir.join("s1post-app");
+        let program = dir.join("apivo-app");
         fs::write(&program, "#!/bin/sh\necho \"lệnh của app: $1\"\n").unwrap();
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
         // An old app copy was deleted and left this link behind.
         fs::create_dir_all(dir.join("may-nay/bin")).unwrap();
-        std::os::unix::fs::symlink("/khong/con/s1post-app", dir.join("may-nay/bin/s1post"))
-            .unwrap();
+        std::os::unix::fs::symlink("/khong/con/apivo-app", dir.join("may-nay/bin/s1post")).unwrap();
         options.shell = Shell::Program("/bin/sh".into());
         options.program = Some(program);
     })

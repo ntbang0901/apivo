@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_server::testing::Person;
+use apivo_server::testing::Person;
 use serde_json::json;
 use tokio::sync::watch;
 

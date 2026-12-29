@@ -5,8 +5,8 @@ use std::{
     fs,
 };
 
-use s1post_git::{Limit, Unfinished};
-use s1post_store::{Doc, Kind, Merged, Parsed, file_text_after, kind_of, merge};
+use apivo_git::{Limit, Unfinished};
+use apivo_store::{Doc, Kind, Merged, Parsed, file_text_after, kind_of, merge};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;

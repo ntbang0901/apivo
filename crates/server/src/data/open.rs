@@ -66,7 +66,7 @@ pub fn migrate(db: &mut Connection, steps: &[&str]) -> Result<(), Trouble> {
     let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
     let missing = steps.get(version as usize..).ok_or_else(|| {
         Trouble::conflict(
-            "the data was created by a newer s1post-server; update, then open it again",
+            "the data was created by a newer apivo-server; update, then open it again",
         )
     })?;
     if missing.is_empty() {

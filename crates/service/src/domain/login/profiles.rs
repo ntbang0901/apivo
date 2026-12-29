@@ -1,6 +1,6 @@
 //! AWS CLI profiles on this machine. Read only when the user chooses to take keys from one.
 
-use s1post_auth::{AwsProfileInfo, list_aws_profiles};
+use apivo_auth::{AwsProfileInfo, list_aws_profiles};
 use serde::Serialize;
 use ts_rs::TS;
 

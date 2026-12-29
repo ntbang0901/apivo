@@ -4,8 +4,8 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
-use s1post_local::FileKey;
-use s1post_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell, usual_bin_dirs};
+use apivo_local::FileKey;
+use apivo_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell, usual_bin_dirs};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::windows::Windows;

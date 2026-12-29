@@ -14,7 +14,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, RunConfig, Tree, id_from};
+use apivo_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, RunConfig, Tree, id_from};
 
 use super::environment::{self, Service};
 use super::{

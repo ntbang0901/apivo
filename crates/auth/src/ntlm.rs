@@ -1,6 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use s1post_core::{Auth, Request, Response};
+use apivo_core::{Auth, Request, Response};
 
 use crate::{
     AuthError, SignContext, Verdict,

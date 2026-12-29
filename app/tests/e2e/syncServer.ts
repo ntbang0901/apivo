@@ -8,9 +8,9 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { commandLine } from './bridge';
 
-const program = join(dirname(commandLine), 's1post-server');
+const program = join(dirname(commandLine), 'apivo-server');
 
-/** The real `s1post-server` on a temporary folder. */
+/** The real `apivo-server` on a temporary folder. */
 export interface SyncServer {
   invite: string;
   login: string;
@@ -58,12 +58,12 @@ function setUp(folder: string, port: number, password: string): string {
 
 export async function startSyncServer(): Promise<SyncServer> {
   if (!existsSync(program)) {
-    execFileSync('cargo', ['build', '-q', '-p', 's1post-server'], {
+    execFileSync('cargo', ['build', '-q', '-p', 'apivo-server'], {
       cwd: join(import.meta.dirname, '../..'),
       stdio: 'inherit',
     });
   }
-  const folder = await mkdtemp(join(tmpdir(), 's1post-server-'));
+  const folder = await mkdtemp(join(tmpdir(), 'apivo-server-'));
   const data = join(folder, 'data');
   const password = randomBytes(12).toString('base64url');
   const port = await freePort();

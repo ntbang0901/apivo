@@ -1,4 +1,4 @@
-use s1post_local::{Db, Key, LocalData, NewHistory, SecretInfo, TrashEntry};
+use apivo_local::{Db, Key, LocalData, NewHistory, SecretInfo, TrashEntry};
 use serde_json::json;
 
 fn known(db: &Db) -> Vec<String> {

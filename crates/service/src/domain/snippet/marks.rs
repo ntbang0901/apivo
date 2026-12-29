@@ -1,4 +1,4 @@
-use s1post_store::new_id;
+use apivo_store::new_id;
 
 /// Why a place in the code has no real value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,7 +46,7 @@ impl Marks {
     }
 
     pub fn mask(&mut self) -> String {
-        self.add(s1post_runner::MASK.to_owned(), Why::Masked)
+        self.add(apivo_runner::MASK.to_owned(), Why::Masked)
     }
 
     fn add(&mut self, shown: String, why: Why) -> String {

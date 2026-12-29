@@ -31,7 +31,7 @@ pub(crate) use context::OfMonitor;
 pub use points::{MonitorPoint, PointItem, PointOutcome};
 pub(crate) use purge::purge;
 
-use s1post_store::Problem;
+use apivo_store::Problem;
 
 use crate::{ApiError, App, route::Route};
 

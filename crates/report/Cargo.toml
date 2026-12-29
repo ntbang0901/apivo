@@ -1,5 +1,5 @@
 [package]
-name = "s1post-report"
+name = "apivo-report"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 description = "Report templates written by both the app and the command line"
 
 [dependencies]
-s1post-core.workspace = true
+apivo-core.workspace = true
 serde_json.workspace = true
 time = { version = "0.3", features = ["formatting", "macros"] }
 

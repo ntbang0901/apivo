@@ -2,9 +2,9 @@
 
 use std::time::{Duration, SystemTime};
 
-use s1post_auth::{SignContext, Signer};
-use s1post_core::{Auth, Body, Headers, Request, WireUrl};
-use s1post_grpc::json::decode_base64;
+use apivo_auth::{SignContext, Signer};
+use apivo_core::{Auth, Body, Headers, Request, WireUrl};
+use apivo_grpc::json::decode_base64;
 
 const USER_AGENT: &str = concat!("s1post/", env!("CARGO_PKG_VERSION"), " grpc");
 

@@ -6,12 +6,12 @@ use std::{
     time::{Instant, SystemTime},
 };
 
-use s1post_auth::Signer;
-use s1post_core::{Auth, Headers, Request, Scopes, WireUrl};
-use s1post_dynamic::expression::ResponseRef;
-use s1post_http::ProxyOverride;
-use s1post_model::RequestDef;
-use s1post_script::{
+use apivo_auth::Signer;
+use apivo_core::{Auth, Headers, Request, Scopes, WireUrl};
+use apivo_dynamic::expression::ResponseRef;
+use apivo_http::ProxyOverride;
+use apivo_model::RequestDef;
+use apivo_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
 };
 use serde_json::Value;

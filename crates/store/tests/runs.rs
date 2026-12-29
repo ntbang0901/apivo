@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use s1post_store::{CollectionDoc, Doc, RunConfig, RunStop, Tree, as_yaml, picked_by_tags};
+use apivo_store::{CollectionDoc, Doc, RunConfig, RunStop, Tree, as_yaml, picked_by_tags};
 
 fn shop(runs: Vec<RunConfig>) -> Tree {
     let request = Tree {

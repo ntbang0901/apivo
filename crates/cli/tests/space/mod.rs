@@ -1,7 +1,7 @@
 //! A real workspace on disk for the tests of the management commands.
 #![allow(dead_code)]
 
-use s1post_store::{Doc, EnvironmentDoc, Place, VariableDoc, Workspace};
+use apivo_store::{Doc, EnvironmentDoc, Place, VariableDoc, Workspace};
 
 use crate::support::Place as Dir;
 

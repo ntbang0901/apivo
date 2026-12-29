@@ -1,7 +1,7 @@
 //! Assemble the gathered parts into a request.
 
+use apivo_store::{BodyDoc, BodyKind, Field, RequestDoc, SendSettings};
 use percent_encoding::percent_decode_str;
-use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc, SendSettings};
 
 use super::Draft;
 use crate::{

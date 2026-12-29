@@ -1,7 +1,7 @@
 /**
  * The app name everywhere users see it in the interface. Crate, command, link, data folder and file extension
  * names are another matter: the engine still uses the old name, and changing it here makes copied commands
- * fail. `tauri.conf.json` and `APP_NAME` of `s1post-core` must match, and a test holds them to it. In
+ * fail. `tauri.conf.json` and `APP_NAME` of `apivo-core` must match, and a test holds them to it. In
  * on-screen sentences write `{app}`, `{cli}`, `{manifest}`, `{scanList}`; `t()` fills them in.
  */
 export const APP_NAME = 'apivo';
@@ -22,7 +22,7 @@ export const LINK_SCHEME = 's1post';
 export const MANIFEST = 's1post.yaml';
 
 /** The file listing values ignored by secret scanning. */
-export const SCAN_LIST = '.s1post-scan';
+export const SCAN_LIST = '.apivo-scan';
 
 /** The environment variable carrying the vault password for the command line. */
 export const VAULT_PASSWORD_VARIABLE = 'S1POST_VAULT_PASSWORD';

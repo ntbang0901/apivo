@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use s1post_shared::workspace::local_id;
-pub(crate) use s1post_shared::workspace::real;
-use s1post_store::{Manifest, StoreError, Workspace};
+use apivo_shared::workspace::local_id;
+pub(crate) use apivo_shared::workspace::real;
+use apivo_store::{Manifest, StoreError, Workspace};
 
 use super::{WorkspaceInfo, place, read};
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash, space::Space};

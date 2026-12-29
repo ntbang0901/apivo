@@ -1,7 +1,7 @@
 //! Data sources that generate values: generated once during import and written to the data file.
 
+use apivo_dynamic::generate;
 use rand::RngExt;
-use s1post_dynamic::generate;
 
 use super::Room;
 use crate::xml::Element;

@@ -1,6 +1,6 @@
 //! Passwords and tokens written in hard-to-see places of old files must still end up only in secret variables.
 
-use s1post_store::Doc;
+use apivo_store::Doc;
 
 use crate::{Bundle, testing};
 

@@ -2,8 +2,8 @@
 
 use std::borrow::Cow;
 
+use apivo_core::{Body, Part, charset};
 use encoding_rs::{Encoding, UTF_8};
-use s1post_core::{Body, Part, charset};
 
 use crate::text::size;
 

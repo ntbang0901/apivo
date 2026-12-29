@@ -1,6 +1,6 @@
 use std::fs;
 
-use s1post_service::{AppEvent, ErrorCode};
+use apivo_service::{AppEvent, ErrorCode};
 use serde_json::json;
 
 use crate::support::{Bench, heard, request};

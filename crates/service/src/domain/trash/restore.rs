@@ -5,8 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_local::TrashEntry;
-use s1post_store::{CollectionDoc, Doc, Place, Removed, StoreError, Workspace};
+use apivo_local::TrashEntry;
+use apivo_store::{CollectionDoc, Doc, Place, Removed, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

@@ -1,5 +1,5 @@
 [package]
-name = "s1post-store"
+name = "apivo-store"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,9 +7,9 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-s1post-core.workspace = true
-s1post-inspect.workspace = true
-s1post-model.workspace = true
+apivo-core.workspace = true
+apivo-inspect.workspace = true
+apivo-model.workspace = true
 deunicode = "1.6"
 rustix.workspace = true
 serde.workspace = true
@@ -21,9 +21,9 @@ ts-rs.workspace = true
 uuid = { version = "1", features = ["v4", "v5"] }
 
 [dev-dependencies]
-s1post-runner.workspace = true
-s1post-script.workspace = true
-s1post-testkit.workspace = true
+apivo-runner.workspace = true
+apivo-script.workspace = true
+apivo-testkit.workspace = true
 tempfile = "3"
 tokio.workspace = true
 

@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use s1post_store::Content;
-use s1post_wire::{MAX_PACK_BYTES, News, Op, Push, Question};
+use apivo_store::Content;
+use apivo_wire::{MAX_PACK_BYTES, News, Op, Push, Question};
 
 use super::{Change, ChangeKind, Engine, Stage, Why};
 use crate::{
@@ -385,7 +385,7 @@ fn held_theirs(local: &Snapshot, question: &Question) -> bool {
     })
 }
 
-fn side(tree: &Snapshot, id: &str) -> Option<(Content, s1post_wire::Place)> {
+fn side(tree: &Snapshot, id: &str) -> Option<(Content, apivo_wire::Place)> {
     let node: &Node = tree.get(id)?;
     Some((node.content.clone(), node.place.clone()))
 }

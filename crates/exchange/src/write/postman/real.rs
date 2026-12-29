@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use s1post_store::{Doc, Tree};
+use apivo_store::{Doc, Tree};
 use serde_json::Value;
 
 use super::Collections;

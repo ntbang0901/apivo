@@ -2,8 +2,8 @@
 
 use std::time::UNIX_EPOCH;
 
-use s1post_core::{Scope, Variable, value_in_request};
-use s1post_runner::{Delivery, ItemOutcome, ItemReport, SendFailure, Source};
+use apivo_core::{Scope, Variable, value_in_request};
+use apivo_runner::{Delivery, ItemOutcome, ItemReport, SendFailure, Source};
 
 use super::{
     live::{Done, Line},
@@ -40,7 +40,7 @@ pub(super) fn record(done: &Done, seq: u32) -> Recorded {
     let owners = scene.owners(&report.item.id);
     let hider = &*lock(&scene.hider);
     let redactor = hider.redactor();
-    let hops = trace.own.iter().flat_map(s1post_runner::hops);
+    let hops = trace.own.iter().flat_map(apivo_runner::hops);
     let hops = hops.map(|hop| HopView::of(hop, redactor)).collect();
     let at = report.started_at.duration_since(UNIX_EPOCH);
     let at = at.map_or(0, |since| since.as_millis() as i64);
@@ -181,7 +181,7 @@ fn line(line: &Line, hider: &Hider) -> RunLine {
 }
 
 fn sent(source: Source, result: &Delivery, hider: &Hider) -> RunLine {
-    let hops = s1post_runner::hops(result);
+    let hops = apivo_runner::hops(result);
     let first = hops.first().map(|hop| &hop.request);
     let last = hops.last().and_then(|hop| hop.response.as_ref());
     RunLine::Sent {

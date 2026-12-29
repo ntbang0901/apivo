@@ -13,8 +13,8 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use s1post_dataset::{Cache, ResultStore, Trouble, chosen, private_dir};
-use s1post_store::{
+use apivo_dataset::{Cache, ResultStore, Trouble, chosen, private_dir};
+use apivo_store::{
     DatasetDoc, Doc, Entry, Problem, Workspace, dataset_file, new_id, write_dataset_file,
 };
 

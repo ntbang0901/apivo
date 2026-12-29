@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{FAIL, PASS, Place, get};
 

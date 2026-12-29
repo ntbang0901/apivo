@@ -5,9 +5,9 @@ use std::{
     path::PathBuf,
 };
 
-use s1post_git::{Commit, Git};
-use s1post_local::{ChangeKind, ChangeRow};
-use s1post_store::{Doc, Kind, Parsed, Workspace, diff, kind_of, parse_file};
+use apivo_git::{Commit, Git};
+use apivo_local::{ChangeKind, ChangeRow};
+use apivo_store::{Doc, Kind, Parsed, Workspace, diff, kind_of, parse_file};
 
 use super::{HistoryAction, MOST, VersionItem, VersionView};
 use crate::{
@@ -81,7 +81,7 @@ struct Repo {
 impl Repo {
     /// Commits of everything in the collection or folder `file` describes. Renaming it renames its
     /// directory, so old directories are asked too, or everything inside looks newly created.
-    fn group_log(&self, file: &str) -> Result<Vec<Commit>, s1post_git::Error> {
+    fn group_log(&self, file: &str) -> Result<Vec<Commit>, apivo_git::Error> {
         fn dir(path: &str) -> &str {
             path.rsplit_once('/').map_or("", |(dir, _)| dir)
         }
@@ -97,7 +97,7 @@ impl Repo {
 
     /// ID of the collection or folder holding this file at the commit, or just before when that
     /// commit deleted the container too.
-    fn parent_of(&self, sha: &str, path: &str) -> Result<Option<String>, s1post_git::Error> {
+    fn parent_of(&self, sha: &str, path: &str) -> Result<Option<String>, apivo_git::Error> {
         let Some(home) = homes(path).pop() else {
             return Ok(None);
         };
@@ -122,10 +122,10 @@ fn parse(path: &str, bytes: &[u8]) -> Option<Parsed> {
 
 fn item_of(path: &str, parsed: &Parsed) -> String {
     if path == "globals.yaml" {
-        return s1post_store::GLOBALS.to_owned();
+        return apivo_store::GLOBALS.to_owned();
     }
     let written = parsed.id.clone();
-    written.unwrap_or_else(|| s1post_store::id_from(path))
+    written.unwrap_or_else(|| apivo_store::id_from(path))
 }
 
 /// The type inferred from the text stored in the database.
@@ -372,7 +372,7 @@ impl<'a> History<'a> {
                         "--no-commit-id",
                         sha,
                     ],
-                    s1post_git::Limit::default(),
+                    apivo_git::Limit::default(),
                 )?;
                 let names = String::from_utf8_lossy(&names);
                 let mut fields = names.split('\0').filter(|field| !field.is_empty());
@@ -473,7 +473,7 @@ impl<'a> History<'a> {
             .ok_or_else(|| ApiError::refused("this workspace is no longer in a Git repository"))?;
         let mut args = vec!["ls-tree", "-r", "-z", "--name-only", sha, "--"];
         args.extend(Workspace::ITEM_PATHS);
-        let listed = repo.git.run(&args, s1post_git::Limit::default())?;
+        let listed = repo.git.run(&args, apivo_git::Limit::default())?;
         let paths: Vec<String> = String::from_utf8_lossy(&listed)
             .split('\0')
             .filter(|path| kind_of(path).is_some())

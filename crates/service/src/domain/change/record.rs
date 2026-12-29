@@ -1,7 +1,7 @@
 //! Records every change to an item, whether the app wrote it or the file was edited outside.
 
-use s1post_local::{ItemVersion, now};
-pub(crate) use s1post_shared::changes::Shadow;
+use apivo_local::{ItemVersion, now};
+pub(crate) use apivo_shared::changes::Shadow;
 
 use crate::{ApiError, App};
 

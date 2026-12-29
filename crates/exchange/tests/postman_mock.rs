@@ -2,8 +2,8 @@
 
 use std::{fs, path::Path};
 
-use s1post_exchange::postman_mocks;
-use s1post_store::MockAnswers;
+use apivo_exchange::postman_mocks;
+use apivo_store::MockAnswers;
 
 fn fixture(name: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -9,14 +9,14 @@ pub(crate) use transfer::{move_whole, take_back};
 
 use std::collections::BTreeMap;
 
-use s1post_store::{
+use apivo_store::{
     AuthDoc, CheckDoc, Doc, Entry, Field, Kind, Place, Placed, Scripts, SendSettings, StoreError,
     Tree,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-pub(crate) use s1post_shared::names::copy_name;
+pub(crate) use apivo_shared::names::copy_name;
 
 use crate::{
     ApiError,

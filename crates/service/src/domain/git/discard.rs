@@ -2,8 +2,8 @@
 
 use std::{fs, path::Path};
 
-use s1post_local::ChangeKind;
-use s1post_store::{Kind, StoreError, Workspace};
+use apivo_local::ChangeKind;
+use apivo_store::{Kind, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -140,7 +140,7 @@ fn copies(files: &mut Workspace, items: &[&Item]) -> Result<Vec<String>, StoreEr
             continue;
         };
         let is_worth = !is_group && item.new.is_some() && !item.change.parts.is_empty();
-        if is_worth && id != s1post_store::GLOBALS && files.get(id).is_ok() {
+        if is_worth && id != apivo_store::GLOBALS && files.get(id).is_ok() {
             let name = format!("{} (discarded copy)", item.change.name);
             copies.push(files.duplicate(id, &name)?);
         }
@@ -176,7 +176,7 @@ fn set_aside<'a>(repo: &Repo, dragged: &'a [Drag]) -> Result<Vec<(String, &'a Dr
     repo.git.unstage(&from)?;
     let mut aside: Vec<(String, &Drag)> = vec![];
     for drag in dragged {
-        let hidden = format!(".s1post-{}", s1post_store::new_id());
+        let hidden = format!(".s1post-{}", apivo_store::new_id());
         if let Err(error) = carry(&repo.root, &drag.from, &hidden) {
             for (hidden, drag) in aside {
                 arrive(repo, &hidden, &drag.from)?;

@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use s1post_inspect::payload::PayloadKind;
-use s1post_runner::{
+use apivo_inspect::payload::PayloadKind;
+use apivo_runner::{
     MASK,
     call::{Live, Signal},
 };
@@ -27,7 +27,7 @@ impl Watch {
     }
 }
 
-fn tags<'a>(headers: impl Iterator<Item = &'a s1post_core::Header>) -> Vec<(String, String)> {
+fn tags<'a>(headers: impl Iterator<Item = &'a apivo_core::Header>) -> Vec<(String, String)> {
     headers
         .map(|header| {
             let secret = header.name.eq_ignore_ascii_case("authorization");

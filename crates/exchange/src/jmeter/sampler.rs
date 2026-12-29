@@ -1,6 +1,6 @@
 //! HTTP Request with what JMeter merges into it from above: defaults, headers, authorization.
 
-use s1post_store::{AuthDoc, Field, RequestDoc};
+use apivo_store::{AuthDoc, Field, RequestDoc};
 use serde_json::{Map, Value};
 
 use super::{

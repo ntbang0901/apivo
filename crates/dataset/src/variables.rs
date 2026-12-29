@@ -2,8 +2,8 @@
 
 use std::{cell::RefCell, collections::HashMap};
 
-use s1post_core::{Scopes, value_in_request};
-use s1post_model::substitute;
+use apivo_core::{Scopes, value_in_request};
+use apivo_model::substitute;
 
 use crate::{
     Cell, Trouble, cell_of_text,
@@ -46,7 +46,7 @@ impl<'a> Known<'a> {
             return found;
         }
         if name.starts_with('$') {
-            return s1post_dynamic::generate(name);
+            return apivo_dynamic::generate(name);
         }
         None
     }

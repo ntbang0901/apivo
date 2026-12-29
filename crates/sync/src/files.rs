@@ -9,10 +9,10 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_store::{
+use apivo_store::{
     Content, Entry, MONITOR_KIND, Manifest, Removed, StoreError, Workspace, id_from,
 };
-use s1post_wire::Place;
+use apivo_wire::Place;
 use serde_json::Value;
 
 use crate::{
@@ -378,7 +378,7 @@ impl Tracked {
             return Ok(Some(ws.remove(&own, trash)?));
         }
         let path = ws.get(&own)?.path.clone();
-        let kept = trash.join(s1post_store::new_id()).join("globals.yaml");
+        let kept = trash.join(apivo_store::new_id()).join("globals.yaml");
         let moved = kept
             .parent()
             .map_or(Ok(()), fs::create_dir_all)

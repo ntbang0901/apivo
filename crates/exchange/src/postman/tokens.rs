@@ -1,8 +1,8 @@
 //! OAuth tokens pasted into a collection. Each is someone's live token, so it must not sit in workspace files:
 //! the value moves into a secret variable, leaving only the variable name.
 
-use s1post_core::{Auth, Variable};
-use s1post_model::{Collection, Node};
+use apivo_core::{Auth, Variable};
+use apivo_model::{Collection, Node};
 use serde_json::Value;
 
 use crate::{Beside, Bundle};

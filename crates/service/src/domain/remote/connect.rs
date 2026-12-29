@@ -2,8 +2,8 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use s1post_local::SessionRow;
-use s1post_remote::{Remote, RemoteError, Server, Token, address};
+use apivo_local::SessionRow;
+use apivo_remote::{Remote, RemoteError, Server, Token, address};
 use serde_json::json;
 
 use crate::{ApiError, App, AppSettings, ErrorCode, network};
@@ -13,10 +13,10 @@ pub(crate) const CLIENT: &str = "app";
 
 /// A shared client to keep connections, rebuilt when network settings change.
 #[derive(Default)]
-pub(crate) struct Clients(Mutex<Option<(Arc<AppSettings>, s1post_http::Client)>>);
+pub(crate) struct Clients(Mutex<Option<(Arc<AppSettings>, apivo_http::Client)>>);
 
 impl Clients {
-    pub fn get(&self, app: &App) -> Result<s1post_http::Client, ApiError> {
+    pub fn get(&self, app: &App) -> Result<apivo_http::Client, ApiError> {
         let settings = app.settings();
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((used, client)) = &*kept
@@ -25,7 +25,7 @@ impl Clients {
             return Ok(client.clone());
         }
         let config = network::client(app, &settings)?;
-        let client = s1post_http::Client::new(config).map_err(|error| {
+        let client = apivo_http::Client::new(config).map_err(|error| {
             ApiError::refused(format!("the network settings cannot be used yet: {error}"))
         })?;
         *kept = Some((settings, client.clone()));

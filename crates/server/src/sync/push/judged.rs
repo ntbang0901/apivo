@@ -1,8 +1,8 @@
 use std::cell::RefCell;
 
+use apivo_access::{Access, Caller, On, need};
+use apivo_wire::{Rights, Row, Tree, Want};
 use rusqlite::Connection;
-use s1post_access::{Access, Caller, On, need};
-use s1post_wire::{Rights, Row, Tree, Want};
 
 use crate::{door::error::Trouble, sync::stored};
 
@@ -58,7 +58,7 @@ impl Rights for Judged<'_> {
                 .check::<need::Create>(who, On::Workspace(self.workspace))
                 .map(drop),
         };
-        if let Err(s1post_access::Denied::Broken(error)) = &answer {
+        if let Err(apivo_access::Denied::Broken(error)) = &answer {
             *self.failed.borrow_mut() = Some(Trouble::Internal(error.clone()));
         }
         answer.is_ok()

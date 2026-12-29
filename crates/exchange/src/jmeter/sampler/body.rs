@@ -1,6 +1,6 @@
 //! Parameters and files of an HTTP Request into a body.
 
-use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
+use apivo_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc};
 
 use super::Argument;
 use crate::{

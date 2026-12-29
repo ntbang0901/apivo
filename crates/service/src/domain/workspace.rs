@@ -17,8 +17,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_core::APP_NAME;
-use s1post_store::{Doc, Entry, GLOBALS, Kind, Manifest, MockAnswers, StoreError, Workspace};
+use apivo_core::APP_NAME;
+use apivo_store::{Doc, Entry, GLOBALS, Kind, Manifest, MockAnswers, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

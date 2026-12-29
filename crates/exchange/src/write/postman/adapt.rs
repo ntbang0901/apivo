@@ -2,8 +2,8 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use s1post_model::PROXY_KEY;
-use s1post_store::{AuthDoc, Doc, EnvironmentDoc, Tree, VariableDoc, collection_to_model};
+use apivo_model::PROXY_KEY;
+use apivo_store::{AuthDoc, Doc, EnvironmentDoc, Tree, VariableDoc, collection_to_model};
 use serde_json::{Map, Value};
 
 const VAULT: &str = "{{vault:";

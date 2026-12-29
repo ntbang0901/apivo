@@ -2,9 +2,9 @@
 
 use std::{collections::HashMap, path::PathBuf};
 
-use s1post_local::{SyncRow, SyncRows};
-use s1post_sync::{Applying, Asking, Base, Delta, Held, Refusal, Refused, State};
-use s1post_wire::{Content, Place, Push, Question, digest};
+use apivo_local::{SyncRow, SyncRows};
+use apivo_sync::{Applying, Asking, Base, Delta, Held, Refusal, Refused, State};
+use apivo_wire::{Content, Place, Push, Question, digest};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::ApiError;

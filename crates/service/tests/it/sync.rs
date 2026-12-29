@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_server::{
+use apivo_server::{
     config::TlsMode,
     testing::{Person, TestServer, WORKSPACE},
 };
@@ -709,7 +709,7 @@ async fn an_item_that_fits_nowhere_waits_and_the_rest_still_arrives() {
     let seen = &versions[0]["seq"];
     let top = json!({ "parent": null, "order": 9 });
     let file = |path: &str| {
-        json!({ "id": s1post_sync::file_id(path), "kind": "file", "place": top,
+        json!({ "id": apivo_sync::file_id(path), "kind": "file", "place": top,
                 "content": { "kind": "file", "name": path, "text": "x" } })
     };
     let long = format!("proto/{}.proto", "x".repeat(300));

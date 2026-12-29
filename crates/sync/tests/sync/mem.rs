@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use s1post_store::{Content, content_of};
-use s1post_sync::{Delta, Disk, Node, Snapshot, State, Trouble};
-use s1post_wire::Place;
+use apivo_store::{Content, content_of};
+use apivo_sync::{Delta, Disk, Node, Snapshot, State, Trouble};
+use apivo_wire::Place;
 use serde_json::json;
 
 /// Small gap so inserts often run out of room, forcing the whole row to be renumbered as the real
@@ -133,7 +133,7 @@ pub fn manifest() -> Node {
 impl Mem {
     pub fn new() -> Self {
         let mut made = Self::default();
-        made.nodes.insert(s1post_sync::MANIFEST.into(), manifest());
+        made.nodes.insert(apivo_sync::MANIFEST.into(), manifest());
         made
     }
 
@@ -142,7 +142,7 @@ impl Mem {
         let mut line: Vec<(i64, String)> = (self.nodes.iter())
             .filter(|(id, n)| {
                 *id != skip
-                    && *id != s1post_sync::MANIFEST
+                    && *id != apivo_sync::MANIFEST
                     && n.place.parent.as_deref() == parent
                     && top(&n.kind) == top(kind)
             })

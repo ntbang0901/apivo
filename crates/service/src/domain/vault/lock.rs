@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_local::{DbError, Key, new_recovery_code, now};
+use apivo_local::{DbError, Key, new_recovery_code, now};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

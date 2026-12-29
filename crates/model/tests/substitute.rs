@@ -1,4 +1,4 @@
-use s1post_model::{Encoding, RequestDef, substitute};
+use apivo_model::{Encoding, RequestDef, substitute};
 use serde_json::{Value, json};
 
 fn none(_: &str) -> Option<String> {

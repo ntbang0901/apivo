@@ -1,5 +1,5 @@
 [package]
-name = "s1post-remote"
+name = "apivo-remote"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,17 +8,17 @@ license.workspace = true
 description = "Talking to a s1post server: sign in, push and pull, wait for news, pin its fingerprint"
 
 [dependencies]
-s1post-core.workspace = true
-s1post-http.workspace = true
-s1post-sync.workspace = true
-s1post-wire.workspace = true
+apivo-core.workspace = true
+apivo-http.workspace = true
+apivo-sync.workspace = true
+apivo-wire.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 url.workspace = true
 
 [dev-dependencies]
-s1post-server = { workspace = true, features = ["testing"] }
+apivo-server = { workspace = true, features = ["testing"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 
 [lints]

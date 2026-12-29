@@ -3,10 +3,10 @@
 use std::io::{self, IsTerminal};
 
 use anyhow::{Result, anyhow, bail};
-use s1post_core::value_to_text;
-use s1post_exchange::looks_secret;
-use s1post_shared::values::secret_owner;
-use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Kind, Place, VariableDoc};
+use apivo_core::value_to_text;
+use apivo_exchange::looks_secret;
+use apivo_shared::values::secret_owner;
+use apivo_store::{Doc, EnvironmentDoc, GLOBALS, Kind, Place, VariableDoc};
 use serde_json::json;
 
 use super::{find, guard, out::Out, space::Space, trash};

@@ -2,12 +2,12 @@
 
 mod common;
 
-use common::{pki::*, proxies::tunnel_proxy, *};
-use openssl::ssl::{AlpnError, SslVerifyMode, select_next_proto};
-use s1post_http::{
+use apivo_http::{
     CertSource, Client, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule, SendOptions,
     Upgrade, VersionChoice,
 };
+use common::{pki::*, proxies::tunnel_proxy, *};
+use openssl::ssl::{AlpnError, SslVerifyMode, select_next_proto};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 const SWITCH: &str =

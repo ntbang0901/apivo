@@ -1,5 +1,5 @@
-use s1post_core::Auth;
-use s1post_model::Extra;
+use apivo_core::Auth;
+use apivo_model::Extra;
 use serde_json::json;
 
 use super::*;

@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use s1post_server::{
+use apivo_server::{
     command,
     testing::{Person, TestServer},
 };
@@ -230,7 +230,7 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
     let linh = server.person("linh", Some("editor")).await;
     let account = linh.account.clone();
     let code = server
-        .write(move |tx| s1post_server::account::login::issue_reset(tx.db, tx.now, &account))
+        .write(move |tx| apivo_server::account::login::issue_reset(tx.db, tx.now, &account))
         .await;
     assert!(code.starts_with("s1p_"));
     // A password reset code is not a key that can make calls.
@@ -247,7 +247,7 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
     // The code expires after an hour.
     let account = linh.account.clone();
     let code = server
-        .write(move |tx| s1post_server::account::login::issue_reset(tx.db, tx.now, &account))
+        .write(move |tx| apivo_server::account::login::issue_reset(tx.db, tx.now, &account))
         .await;
     server.clock.advance(HOUR + Duration::from_secs(1));
     let late = json!({ "token": code, "password": new });

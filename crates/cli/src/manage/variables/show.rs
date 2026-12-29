@@ -1,9 +1,9 @@
 //! Prints environments and their variables.
 
 use anyhow::Result;
-use s1post_core::value_to_text;
-use s1post_shared::values::secret_owner;
-use s1post_store::{Doc, GLOBALS, VariableDoc};
+use apivo_core::value_to_text;
+use apivo_shared::values::secret_owner;
+use apivo_store::{Doc, GLOBALS, VariableDoc};
 use serde_json::{Value, json};
 
 use super::{

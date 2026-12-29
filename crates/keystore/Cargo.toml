@@ -1,5 +1,5 @@
 [package]
-name = "s1post-keystore"
+name = "apivo-keystore"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,12 +8,12 @@ license.workspace = true
 description = "Reads values from external secret stores: HashiCorp Vault, AWS, 1Password, external commands. Knows nothing about the app"
 
 [dependencies]
-s1post-auth.workspace = true
-s1post-core.workspace = true
-s1post-http.workspace = true
-s1post-model.workspace = true
-s1post-oauth.workspace = true
-s1post-runner.workspace = true
+apivo-auth.workspace = true
+apivo-core.workspace = true
+apivo-http.workspace = true
+apivo-model.workspace = true
+apivo-oauth.workspace = true
+apivo-runner.workspace = true
 base64.workspace = true
 percent-encoding.workspace = true
 quick-xml.workspace = true
@@ -24,8 +24,8 @@ ts-rs.workspace = true
 url.workspace = true
 
 [dev-dependencies]
-s1post-http.workspace = true
-s1post-testkit.workspace = true
+apivo-http.workspace = true
+apivo-testkit.workspace = true
 tempfile.workspace = true
 
 [lints]

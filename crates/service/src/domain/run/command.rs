@@ -8,9 +8,9 @@ use std::{
     sync::Arc,
 };
 
-use s1post_model::Collection;
-use s1post_runner::{Selection, places};
-use s1post_store::{
+use apivo_model::Collection;
+use apivo_runner::{Selection, places};
+use apivo_store::{
     Doc, Picked, RunBeyond, RunConfig, RunCookies, RunRows, RunStop, StoreError, Tree, UrlRules,
     VariableDoc, Workspace, collection_to_model,
 };

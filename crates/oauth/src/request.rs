@@ -1,9 +1,9 @@
 //! Requests of the steps that talk to the server directly: code exchange, token, refresh, device code.
 
+use apivo_core::{Body, Headers, Request, WireUrl};
+use apivo_model::{Encoding, UrlDef};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use percent_encoding::percent_decode_str;
-use s1post_core::{Body, Headers, Request, WireUrl};
-use s1post_model::{Encoding, UrlDef};
 
 use crate::{
     ClientAuth, Config, ExtraParam, Grant, OAuthError, Place, Token,
@@ -181,7 +181,7 @@ pub(crate) fn add_query(url: &mut WireUrl, pairs: &Pairs) {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use s1post_core::Auth;
+    use apivo_core::Auth;
     use serde_json::{Value, json};
 
     use super::*;

@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use s1post_model::{Collection, Node};
-use s1post_oauth::{Config, Token};
-use s1post_runner::{Desk, Event, Listener, RunOptions, Runner, TokenInfo, TokenStore, Tokens};
-use s1post_testkit::{Reply, Server};
+use apivo_model::{Collection, Node};
+use apivo_oauth::{Config, Token};
+use apivo_runner::{Desk, Event, Listener, RunOptions, Runner, TokenInfo, TokenStore, Tokens};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::{

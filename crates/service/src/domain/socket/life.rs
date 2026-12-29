@@ -5,12 +5,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_inspect::payload::{PayloadKind, guess};
-use s1post_local::now;
-use s1post_model::Listen;
-use s1post_runner::Redactor;
-use s1post_socket::{ClosedBy, Handshake, Notice};
-use s1post_store::{Doc, WebSocketDoc};
+use apivo_inspect::payload::{PayloadKind, guess};
+use apivo_local::now;
+use apivo_model::Listen;
+use apivo_runner::Redactor;
+use apivo_socket::{ClosedBy, Handshake, Notice};
+use apivo_store::{Doc, WebSocketDoc};
 use serde_json::Value;
 use tokio::sync::oneshot;
 
@@ -225,8 +225,8 @@ async fn relay(
 ) -> bool {
     let Dialed { opened, redactor } = dialed;
     let max = bytes_of(max_mb(&lock(&session.state).view.doc));
-    let stream = s1post_socket::stream(opened.io, max).await;
-    let (handle, mut notices) = s1post_socket::run(stream);
+    let stream = apivo_socket::stream(opened.io, max).await;
+    let (handle, mut notices) = apivo_socket::run(stream);
     let mut url = opened.url.clone();
     url.scheme = url.scheme.replace("http", "ws");
     // Tokens often sit in the address, since browsers cannot set headers on WebSocket.

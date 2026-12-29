@@ -3,12 +3,12 @@
 mod recorded;
 mod templates;
 
-pub(super) use recorded::{example, example_from};
-use s1post_mock::{Plan, free_mock_name, free_mock_port};
-use s1post_store::{
+use apivo_mock::{Plan, free_mock_name, free_mock_port};
+use apivo_store::{
     CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, MOCK_PORT, MockDoc, MockMode,
     MockSourceKind, Place, RequestDoc, StoreError, Tree, VariableDoc, Workspace, new_id,
 };
+pub(super) use recorded::{example, example_from};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use templates::MockTemplate;

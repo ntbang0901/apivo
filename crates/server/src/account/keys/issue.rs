@@ -1,8 +1,8 @@
 //! Creating a key and rotating the token of an existing one.
 
+use apivo_access::Caller;
+use apivo_wire::{KeyLimits, NewKey};
 use rusqlite::{OptionalExtension, params};
-use s1post_access::Caller;
-use s1post_wire::{KeyLimits, NewKey};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 

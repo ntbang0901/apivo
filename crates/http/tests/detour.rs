@@ -4,8 +4,8 @@ mod common;
 
 use std::sync::Arc;
 
+use apivo_http::{Detour, ProxyOverride, ProxyRule, SendOptions};
 use common::*;
-use s1post_http::{Detour, ProxyOverride, ProxyRule, SendOptions};
 
 async fn answering() -> Server {
     server(|mut conn| async move {
@@ -27,7 +27,7 @@ fn detour(tls: bool, host: &str, port: u16, base: &str, to: &Server) -> Detour {
     }
 }
 
-async fn fetch(options: &SendOptions, address: &str) -> s1post_core::Exchange {
+async fn fetch(options: &SendOptions, address: &str) -> apivo_core::Exchange {
     send_with(&client(), get(address), options).await.unwrap()
 }
 

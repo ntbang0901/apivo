@@ -1,7 +1,7 @@
 //! Projects written in ways SoapUI still runs but that are easy to convert wrongly.
 
-use s1post_store::{Doc, RequestDoc, Tree};
-use s1post_testkit::{Reply, Server};
+use apivo_store::{Doc, RequestDoc, Tree};
+use apivo_testkit::{Reply, Server};
 
 use crate::{Bundle, legacy::run_tests::run, testing};
 

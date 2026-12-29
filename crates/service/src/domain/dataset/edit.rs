@@ -2,8 +2,8 @@
 
 use std::fs;
 
-use s1post_dataset::sql;
-use s1post_store::{DatasetDoc, Doc, Kind, StoreError};
+use apivo_dataset::sql;
+use apivo_store::{DatasetDoc, Doc, Kind, StoreError};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -90,7 +90,7 @@ struct RenameDatasetSource {
 async fn rename_source(_: Ctx, params: RenameDatasetSource) -> Result<DatasetDoc, ApiError> {
     let mut doc = params.doc;
     let name = params.name.trim().to_owned();
-    s1post_dataset::rename_source(&mut doc, &params.source, &name).map_err(ApiError::invalid)?;
+    apivo_dataset::rename_source(&mut doc, &params.source, &name).map_err(ApiError::invalid)?;
     Ok(doc)
 }
 

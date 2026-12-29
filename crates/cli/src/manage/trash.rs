@@ -1,7 +1,7 @@
 //! Deletes through the app's trash, so mistakes can be undone.
 
 use anyhow::Result;
-use s1post_shared::trash::{folder, record, throw as remove};
+use apivo_shared::trash::{folder, record, throw as remove};
 
 use super::space::Space;
 use crate::machine;

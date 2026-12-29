@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use s1post_store::{CollectionDoc, FolderDoc, Tree, new_id};
+use apivo_store::{CollectionDoc, FolderDoc, Tree, new_id};
 use serde_json::{Value, json};
 
 use super::{chain::Ids, request, system, tests_table};

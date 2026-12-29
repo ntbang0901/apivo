@@ -242,8 +242,8 @@ pub fn clean_name(name: &str) -> String {
 mod tests {
     use std::fs;
 
+    use apivo_runner::{Listener, Redactor};
     use clap::Parser;
-    use s1post_runner::{Listener, Redactor};
     use serde_json::Value;
 
     use super::*;

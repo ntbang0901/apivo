@@ -1,6 +1,6 @@
-use s1post_inspect::json;
-use s1post_runner::{MASK, Redactor};
-use s1post_store::{
+use apivo_inspect::json;
+use apivo_runner::{MASK, Redactor};
+use apivo_store::{
     ExampleDoc, ExampleRequest, ExampleResponse, Field, RequestDoc, Workspace, new_id,
 };
 use serde::{Deserialize, Serialize, de::IgnoredAny};

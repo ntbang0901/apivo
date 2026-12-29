@@ -13,7 +13,7 @@ use super::{StoreError, Workspace, disk, raw_text::put_bytes};
 /// Folders holding shared files, relative to the workspace root, sorted by name.
 pub const SHARED_DIRS: [&str; 3] = ["datasets/files", "mocks/_lib", "proto"];
 /// The list of places already reviewed and let through by the secret scan.
-pub const SHARED_FILE: &str = ".s1post-scan";
+pub const SHARED_FILE: &str = ".apivo-scan";
 
 /// A part of a path from another machine that may be written: not hidden, not leaving the folder
 /// holding it, openable on Windows too.

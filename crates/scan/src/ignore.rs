@@ -8,7 +8,7 @@ use std::fmt::Write;
 use openssl::{rand::rand_bytes, sha::sha256};
 use serde::{Deserialize, Serialize};
 
-pub const IGNORE_FILE: &str = ".s1post-scan";
+pub const IGNORE_FILE: &str = ".apivo-scan";
 /// A value with fewer characters gets no hash stored.
 pub const SHORT: usize = 8;
 const SALT_BYTES: usize = 16;

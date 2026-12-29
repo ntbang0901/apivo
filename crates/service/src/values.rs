@@ -3,9 +3,9 @@
 //! Workspace files hold shared values. This machine's local values live outside the files and win;
 //! scripts only change local values, so running requests never dirties Git.
 
-use s1post_core::Scope;
-use s1post_shared::values::Values;
-pub(crate) use s1post_shared::values::{Layer, Merged, secret_owner};
+use apivo_core::Scope;
+use apivo_shared::values::Values;
+pub(crate) use apivo_shared::values::{Layer, Merged, secret_owner};
 use serde_json::Value;
 
 use crate::{ApiError, ctx::Ctx};

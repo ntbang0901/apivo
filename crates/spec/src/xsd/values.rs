@@ -1,6 +1,6 @@
 //! Valid sample values for simple types.
 
-use s1post_exchange::xml::Element;
+use apivo_exchange::xml::Element;
 
 use super::{Schemas, XSD, owned};
 use crate::schema::pattern::Pattern;

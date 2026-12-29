@@ -1,6 +1,6 @@
 //! Bodies written in `.http` files, including bodies read from other files and multipart bodies.
 
-use s1post_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind};
+use apivo_store::{BodyDoc, BodyKind, Field, PartDoc, PartKind};
 
 use crate::{Beside, foreign};
 

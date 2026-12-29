@@ -3,11 +3,11 @@
 #[allow(dead_code)]
 mod common;
 
+use apivo_core::{Body, Request};
 use common::*;
-use s1post_core::{Body, Request};
 use serde_json::{Value, json};
 
-fn aws(extra: Value) -> s1post_core::Auth {
+fn aws(extra: Value) -> apivo_core::Auth {
     let mut params = json!({"accessKey": "AK", "secretKey": "SK", "service": "svc"});
     params
         .as_object_mut()

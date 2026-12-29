@@ -1,4 +1,4 @@
-use s1post_local::Db;
+use apivo_local::Db;
 
 #[test]
 fn a_script_reads_only_the_hosts_it_was_allowed_for() {

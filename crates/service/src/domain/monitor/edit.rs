@@ -1,8 +1,8 @@
 //! Creates, changes, deletes and toggles monitors.
 
-use s1post_local::now;
-use s1post_monitor::{Schedule as Cron, local_timezone};
-use s1post_store::{Kind, MonitorDoc, Schedule, StoreError};
+use apivo_local::now;
+use apivo_monitor::{Schedule as Cron, local_timezone};
+use apivo_store::{Kind, MonitorDoc, Schedule, StoreError};
 use serde::Deserialize;
 use ts_rs::TS;
 

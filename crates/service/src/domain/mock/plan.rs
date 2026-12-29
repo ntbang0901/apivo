@@ -1,8 +1,8 @@
 //! Reads a mock and its variables from the open workspace.
 
-use s1post_core::Scopes;
-use s1post_mock::Plan;
-use s1post_runner::Redactor;
+use apivo_core::Scopes;
+use apivo_mock::Plan;
+use apivo_runner::Redactor;
 
 use crate::{ApiError, ctx::Ctx, values::Layer};
 

@@ -1,8 +1,8 @@
 //! Where a script lives, so clicking an error opens the right line.
 
-use s1post_model::{Collection, Node};
-use s1post_script::ScriptError;
-use s1post_store::check_reported;
+use apivo_model::{Collection, Node};
+use apivo_script::ScriptError;
+use apivo_store::check_reported;
 
 /// Names and IDs of the places whose scripts run with one request, collection downwards.
 ///

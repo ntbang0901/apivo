@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use s1post_grpc::{
+use apivo_grpc::{
     MethodKind, Schema, Sources, ValueShape, frame,
     json::{self, Options},
     status,

@@ -4,8 +4,8 @@
 
 mod request;
 
-use s1post_model::Collection;
-use s1post_store::{Doc, collection_from_model};
+use apivo_model::Collection;
+use apivo_store::{Doc, collection_from_model};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 

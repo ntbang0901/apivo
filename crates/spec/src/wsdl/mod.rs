@@ -9,7 +9,7 @@ mod tests;
 mod v11;
 mod v20;
 
-use s1post_exchange::{Beside, Bundle, Chosen, Format, OptionSpec, Source, Unreadable, xml};
+use apivo_exchange::{Beside, Bundle, Chosen, Format, OptionSpec, Source, Unreadable, xml};
 
 use crate::{
     format::{choice, toggle},

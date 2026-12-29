@@ -8,8 +8,8 @@ use std::{
     time::Instant,
 };
 
-use s1post_exchange::{Beside, Bundle, Chosen, Source};
-use s1post_store::{BodyKind, Doc, RequestDoc, Tree};
+use apivo_exchange::{Beside, Bundle, Chosen, Source};
+use apivo_store::{BodyKind, Doc, RequestDoc, Tree};
 
 use crate::{
     files::Files,
@@ -233,9 +233,8 @@ fn requests(bundle: &Bundle) -> Vec<RequestDoc> {
         }
     };
     for child in &bundle.collections[0].children {
-        let own = ["Webhooks", "Callbacks"].map(|key| {
-            s1post_store::id_from(&format!("{} folder {key}", bundle.collections[0].id))
-        });
+        let own = ["Webhooks", "Callbacks"]
+            .map(|key| apivo_store::id_from(&format!("{} folder {key}", bundle.collections[0].id)));
         if !own.contains(&child.id) {
             child.visit(&mut take);
         }

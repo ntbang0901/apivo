@@ -1,7 +1,7 @@
 //! Why no response arrived, and what the user should do next.
 
-use s1post_http::{HttpError, SendError};
-use s1post_runner::{Delivery, LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor, Source};
+use apivo_http::{HttpError, SendError};
+use apivo_runner::{Delivery, LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor, Source};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

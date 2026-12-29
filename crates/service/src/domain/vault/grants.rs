@@ -1,6 +1,6 @@
 //! Which collections may let scripts use the vault without asking.
 
-use s1post_store::Scripts;
+use apivo_store::Scripts;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

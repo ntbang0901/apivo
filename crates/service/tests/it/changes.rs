@@ -1,6 +1,6 @@
 use std::fs;
 
-use s1post_local::{DATABASE, Db};
+use apivo_local::{DATABASE, Db};
 use serde_json::{Value, json};
 
 use crate::{
@@ -174,7 +174,7 @@ async fn history_never_holds_the_value_of_a_secret_variable() {
 
     let db = Db::open_beside(
         &bench.data_dir().join(DATABASE),
-        std::sync::Arc::new(s1post_local::FileKey(bench.data_dir().join("key"))),
+        std::sync::Arc::new(apivo_local::FileKey(bench.data_dir().join("key"))),
     )
     .unwrap();
     let rows = db.changes(&bench.workspace).unwrap();

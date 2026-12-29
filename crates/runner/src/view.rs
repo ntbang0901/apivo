@@ -1,7 +1,7 @@
-use s1post_cookies::Cookie;
-use s1post_core::{Exchange, Headers, Response, WireUrl};
-use s1post_model::{Extra, Param, RequestDef, UrlDef};
-use s1post_script::{CookieView, ResponseView, SendReply};
+use apivo_cookies::Cookie;
+use apivo_core::{Exchange, Headers, Response, WireUrl};
+use apivo_model::{Extra, Param, RequestDef, UrlDef};
+use apivo_script::{CookieView, ResponseView, SendReply};
 use serde_json::Value;
 
 /// The response as scripts see it.

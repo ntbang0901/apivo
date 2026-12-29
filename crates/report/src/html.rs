@@ -1,6 +1,6 @@
 //! HTML report packed into a single file that opens without a network.
 
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 use serde_json::{Value, json};
 
 const PAGE: &str = include_str!("html/page.html");

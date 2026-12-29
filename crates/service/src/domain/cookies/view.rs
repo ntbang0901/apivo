@@ -1,5 +1,5 @@
-use s1post_cookies::{Cookie, Jar};
-use s1post_core::WireUrl;
+use apivo_cookies::{Cookie, Jar};
+use apivo_core::WireUrl;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use url::Host;

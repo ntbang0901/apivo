@@ -1,6 +1,6 @@
 //! User-written patterns: save, delete and try before enabling.
 
-use s1post_scan::{CustomPattern, PATTERNS_KEY, PatternProblem, mask_match};
+use apivo_scan::{CustomPattern, PATTERNS_KEY, PatternProblem, mask_match};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
@@ -34,7 +34,7 @@ fn save(ctx: &Ctx, patterns: &[CustomPattern]) -> Result<(), ApiError> {
 
 /// Key types the app recognises out of the box.
 pub(super) async fn kinds(_: Ctx, _: Nothing) -> Result<Vec<&'static str>, ApiError> {
-    Ok(s1post_scan::kinds())
+    Ok(apivo_scan::kinds())
 }
 
 pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<CustomPattern>, ApiError> {
@@ -63,7 +63,7 @@ pub(super) async fn add(ctx: Ctx, params: SavePattern) -> Result<Vec<CustomPatte
                 "there are already {MOST} patterns. Delete some before adding more"
             )));
         }
-        pattern.id = s1post_scan::new_salt();
+        pattern.id = apivo_scan::new_salt();
         patterns.push(pattern);
     } else {
         let old = patterns.iter_mut().find(|old| old.id == pattern.id);

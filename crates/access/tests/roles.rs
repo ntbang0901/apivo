@@ -1,7 +1,7 @@
 mod common;
 
+use apivo_access::{Access, Act, Gift, On};
 use common::{NOW, ask, exec, grant, key, world};
-use s1post_access::{Access, Act, Gift, On};
 
 fn check(cases: &[(&str, &str, Act, On, &str)]) {
     let db = world();
@@ -862,7 +862,7 @@ fn entering_needs_the_workspace_or_one_top_level_item() {
     );
     assert!(enter("chi", "shared").is_err());
     let who = access.identify(b"dung").unwrap();
-    let back = access.check_removed::<s1post_access::need::Settings>(&who, "shared");
+    let back = access.check_removed::<apivo_access::need::Settings>(&who, "shared");
     assert!(back.is_ok());
 }
 
@@ -900,9 +900,9 @@ fn the_view_mark_follows_only_what_decides_this_person() {
 
 #[test]
 fn a_child_key_is_never_wider_than_its_parent() {
-    let limits = |json: &str| serde_json::from_str::<s1post_access::Limits>(json).unwrap();
+    let limits = |json: &str| serde_json::from_str::<apivo_access::Limits>(json).unwrap();
     let narrower =
-        |child: &str, parent: &str| s1post_access::narrower(&limits(child), &limits(parent));
+        |child: &str, parent: &str| apivo_access::narrower(&limits(child), &limits(parent));
     assert!(narrower(r#"{"acts":"read"}"#, "{}"));
     assert!(narrower(r#"{"acts":"run"}"#, r#"{"acts":"write"}"#));
     assert!(!narrower(r#"{"acts":"write"}"#, r#"{"acts":"run"}"#));

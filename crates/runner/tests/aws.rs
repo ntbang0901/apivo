@@ -4,9 +4,9 @@ mod support;
 
 use std::{fs, path::PathBuf, sync::Arc};
 
-use s1post_model::Collection;
-use s1post_runner::{AwsSource, Event, ItemOutcome, Listener, Runner, RunnerConfig};
-use s1post_testkit::{Reply, Server};
+use apivo_model::Collection;
+use apivo_runner::{AwsSource, Event, ItemOutcome, Listener, Runner, RunnerConfig};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{Ran, collection, config, get, options, run_with};
 use tempfile::TempDir;

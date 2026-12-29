@@ -5,10 +5,10 @@ use std::{
     fs,
 };
 
-use s1post_git::{FileStatus, Status};
-use s1post_runner::Redactor;
-use s1post_scan::IGNORE_FILE;
-use s1post_store::{
+use apivo_git::{FileStatus, Status};
+use apivo_runner::Redactor;
+use apivo_scan::IGNORE_FILE;
+use apivo_store::{
     Doc, Kind, Parsed, PartChange, PartChangeKind, diff, id_from, kind_of, parse_file,
 };
 use serde::{Deserialize, Serialize};
@@ -186,7 +186,7 @@ pub(super) fn read(path: &str, bytes: &[u8]) -> Version {
 /// IDs assigned as when reading the workspace, so a file without an ID still matches itself.
 pub(super) fn key_of(version: &Version) -> String {
     if version.path == "globals.yaml" {
-        return s1post_store::GLOBALS.to_owned();
+        return apivo_store::GLOBALS.to_owned();
     }
     let written = version.parsed.as_ref().and_then(|parsed| parsed.id.clone());
     written.unwrap_or_else(|| id_from(&version.path))

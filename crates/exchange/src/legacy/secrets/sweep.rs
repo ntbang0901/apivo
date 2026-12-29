@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use s1post_store::Tree;
+use apivo_store::Tree;
 
 use super::literals::literals;
 use crate::{

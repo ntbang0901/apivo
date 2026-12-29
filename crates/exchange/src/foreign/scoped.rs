@@ -6,7 +6,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_store::{Doc, Tree, VariableDoc};
+use apivo_store::{Doc, Tree, VariableDoc};
 use serde_json::Value;
 
 use super::quote;

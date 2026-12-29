@@ -57,7 +57,7 @@ pub fn write(options: &Options, data: &Path) -> Result<(), Trouble> {
     // A JSON string is also a valid YAML string.
     let quoted = |text: &str| serde_json::Value::from(text).to_string();
     let mut text = String::from(
-        "# s1post-server configuration. Restart the server after editing.\n\
+        "# apivo-server configuration. Restart the server after editing.\n\
          # Defaults: listen 127.0.0.1:8443, tls self,\n\
          # keep { history: 90, audit: 180 }, session { idleDays: 30, maxDays: 180 },\n\
          # limits { push: 8MB, blob: 100MB }\n",

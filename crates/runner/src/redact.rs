@@ -265,8 +265,8 @@ impl Redactor {
 
 #[cfg(test)]
 mod tests {
-    use s1post_core::{Auth, Scopes, Variable};
-    use s1post_model::Collection;
+    use apivo_core::{Auth, Scopes, Variable};
+    use apivo_model::Collection;
     use serde_json::json;
 
     use super::*;

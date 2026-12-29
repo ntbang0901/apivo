@@ -15,7 +15,7 @@ import { useVersion } from './useVersion';
 
 /** Header values the mock adds to each response: the run, then the call number. */
 const markOf = (report: SendReport | undefined): string | undefined =>
-  report?.response?.headers.find(({ name }) => name.toLowerCase() === 'x-s1post-mock')?.value;
+  report?.response?.headers.find(({ name }) => name.toLowerCase() === 'x-apivo-mock')?.value;
 
 export const useFromMock = (id: string): boolean =>
   useSends(({ reports }) => markOf(reports[id]) !== undefined);

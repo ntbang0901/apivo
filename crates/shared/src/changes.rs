@@ -3,8 +3,8 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_local::{ChangeKind, ItemVersion};
-use s1post_store::{Change, Doc, Entry, Kind, Workspace, file_text};
+use apivo_local::{ChangeKind, ItemVersion};
+use apivo_store::{Change, Doc, Entry, Kind, Workspace, file_text};
 
 /// The last seen version of each item, so there is a previous version when it changes.
 #[derive(Default)]

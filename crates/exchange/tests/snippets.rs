@@ -4,8 +4,8 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_exchange::read_curl;
-use s1post_exchange::snippet::{
+use apivo_exchange::read_curl;
+use apivo_exchange::snippet::{
     Gap, Login, PartContent, SnippetBody, SnippetPart, SnippetRequest, target, targets,
 };
 use serde_json::{Map, Value, json};

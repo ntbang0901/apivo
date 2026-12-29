@@ -3,7 +3,7 @@
 use std::io;
 
 use anyhow::Error;
-use s1post_runner::{MASK, Redactor};
+use apivo_runner::{MASK, Redactor};
 
 /// Joins the causes into one sentence, saying each thing once.
 ///

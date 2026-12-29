@@ -1,7 +1,7 @@
 //! The Tests table: names and errors of each row, suggestions from the response, and turning rows
 //! into a script.
 
-use s1post_store::{CheckDoc, CheckNote, ExampleDoc, check_script, describe_check};
+use apivo_store::{CheckDoc, CheckNote, ExampleDoc, check_script, describe_check};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

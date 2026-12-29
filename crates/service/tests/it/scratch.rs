@@ -4,8 +4,8 @@ mod mocks;
 
 use std::{fs, path::PathBuf, time::Duration};
 
-use s1post_service::AppEvent;
-use s1post_testkit::{Reply, Server};
+use apivo_service::AppEvent;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
@@ -642,7 +642,7 @@ async fn a_monitor_goes_along_with_what_it_runs_and_comes_back() {
         .scratch
         .call(&bench, "monitor.save", json!({ "doc": doc }));
     let id = saved.await["id"].clone();
-    bench.app.tick(s1post_local::now() + 60_000).await.unwrap();
+    bench.app.tick(apivo_local::now() + 60_000).await.unwrap();
     let points = json!({ "id": id, "limit": 5 });
     let read = async |space: &Space| {
         let list = space.call(&bench, "monitor.list", json!({})).await;
@@ -688,7 +688,7 @@ async fn a_monitor_stays_when_its_collection_stays() {
         .scratch
         .call(&bench, "monitor.save", json!({ "doc": doc }));
     let id = saved.await["id"].clone();
-    bench.app.tick(s1post_local::now() + 60_000).await.unwrap();
+    bench.app.tick(apivo_local::now() + 60_000).await.unwrap();
     let mut params = everything(&target);
     params["collections"] = json!(false);
     bench.call("workspace.absorb", params).await;

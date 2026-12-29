@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use s1post_mock::CallRecord;
-use s1post_runner::{MASK, Redactor};
-use s1post_store::{
+use apivo_mock::CallRecord;
+use apivo_runner::{MASK, Redactor};
+use apivo_store::{
     BodyDoc, BodyKind, Doc, ExampleDoc, ExampleRequest, ExampleResponse, Field, Place, RequestDoc,
     StoreError, Workspace, new_id,
 };
@@ -214,7 +214,7 @@ fn example_from_call(call: &CallRecord, request: &RequestDoc, matched: bool) -> 
             // Headers the mock added when answering, and masked ones, would only return dots.
             .filter(|(name, value)| {
                 !name.to_ascii_lowercase().starts_with("access-control-")
-                    && !name.eq_ignore_ascii_case(s1post_mock::MOCK_HEADER)
+                    && !name.eq_ignore_ascii_case(apivo_mock::MOCK_HEADER)
                     && !name.eq_ignore_ascii_case("vary")
                     && !value.contains(MASK)
             })
@@ -310,7 +310,7 @@ pub(in crate::domain::mock) async fn example(
     let item = params.request.clone();
     let last = ctx
         .blocking(move |ctx| {
-            let filter = s1post_local::HistoryFilter {
+            let filter = apivo_local::HistoryFilter {
                 item: Some(item),
                 limit: Some(20),
                 ..Default::default()

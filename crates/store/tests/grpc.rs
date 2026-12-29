@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use s1post_store::{Doc, GrpcDefinition, GrpcDoc, Kind, collection_to_model};
+use apivo_store::{Doc, GrpcDefinition, GrpcDoc, Kind, collection_to_model};
 use support::{Shop, text_of};
 
 const CREATE: &str = r#"kind: grpc
@@ -96,7 +96,7 @@ fn a_new_grpc_item_writes_only_what_was_filled_in_and_a_folder_shares_definition
     // The engine takes gRPC items, the exported JSON file does not.
     let tree = shop.workspace.tree(&collection).unwrap();
     let model = collection_to_model(&tree);
-    let Some(s1post_model::Node::Item(item)) = model.nodes.first() else {
+    let Some(apivo_model::Node::Item(item)) = model.nodes.first() else {
         panic!("the gRPC item is missing");
     };
     assert_eq!(item.call.as_ref().unwrap().kind, "grpc");

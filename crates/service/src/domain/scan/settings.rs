@@ -1,7 +1,7 @@
 //! The handling level of each workspace.
 
-use s1post_git::Git;
-use s1post_shared::scan::{MODE_KEY, ScanMode};
+use apivo_git::Git;
+use apivo_shared::scan::{MODE_KEY, ScanMode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

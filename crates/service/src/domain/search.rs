@@ -14,13 +14,13 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use s1post_inspect::find::{self, Finder, PatternError};
-use s1post_store::{Doc, Kind, StoreError};
+use apivo_inspect::find::{self, Finder, PatternError};
+use apivo_store::{Doc, Kind, StoreError};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
 
-pub(crate) use s1post_shared::search::places;
+pub(crate) use apivo_shared::search::places;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 use hit::SearchHit;

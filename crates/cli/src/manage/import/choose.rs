@@ -3,14 +3,14 @@
 use std::{collections::HashSet, sync::Arc};
 
 use anyhow::Result;
-use s1post_exchange::{Format, OptionKind, OptionSpec};
-use s1post_shared::import::{
+use apivo_exchange::{Format, OptionKind, OptionSpec};
+use apivo_shared::import::{
     formats,
     plan::{Plan, Row},
     same_collection, same_environment,
     writer::{DotenvChoice, EnvValue, FileChoice, Take, TakeGlobals},
 };
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 use serde_json::{Map, Value};
 
 use crate::{fail::Fail, manage::find};
@@ -191,7 +191,7 @@ pub fn all(plan: &Plan, files: &Workspace, place: Option<&str>, replace: bool) -
                         value: one
                             .value
                             .as_ref()
-                            .map(s1post_core::value_to_text)
+                            .map(apivo_core::value_to_text)
                             .unwrap_or_default(),
                         secret: one.secret,
                     })

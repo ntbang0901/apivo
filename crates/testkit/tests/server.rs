@@ -3,7 +3,7 @@ use std::{
     net::TcpStream,
 };
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::json;
 
 fn talk(server: &Server, message: &str) -> String {

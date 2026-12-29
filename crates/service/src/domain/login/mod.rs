@@ -15,8 +15,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use s1post_oauth::{Grant, Token};
-use s1post_runner::{TokenError, TokenInfo};
+use apivo_oauth::{Grant, Token};
+use apivo_runner::{TokenError, TokenInfo};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Notify, mpsc, oneshot};
 use ts_rs::TS;

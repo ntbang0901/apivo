@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use s1post_core::Scope;
+use apivo_core::Scope;
 use serde::de::IgnoredAny;
 use serde_json::{Map, Number, Value};
 

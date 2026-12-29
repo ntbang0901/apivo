@@ -6,11 +6,11 @@ use std::{
     collections::{HashMap, HashSet},
 };
 
-use s1post_exchange::{
+use apivo_exchange::{
     Bundle, rename_collection_variables,
     uses::{Scopes, in_template, renamed},
 };
-use s1post_store::{Doc, Tree, VariableDoc};
+use apivo_store::{Doc, Tree, VariableDoc};
 use serde_json::Value;
 
 use super::{Desk, DoneNote, Job, Take, Writer};
@@ -100,7 +100,7 @@ impl<D: Desk> Writer<'_, D> {
                 None
             } else {
                 match self.desk.own_value(root, &one.name, one.secret)? {
-                    Some(own) => own.map(|value| s1post_core::value_to_text(&value)),
+                    Some(own) => own.map(|value| apivo_core::value_to_text(&value)),
                     None if one.secret => one.vault_item().and_then(|_| incoming(&one)),
                     None => incoming(&one),
                 }
@@ -117,7 +117,7 @@ impl<D: Desk> Writer<'_, D> {
 /// The value written in the declaration. An empty secret was left out on export, so it is unknown.
 fn incoming(variable: &VariableDoc) -> Option<String> {
     let value = variable.value.as_ref().filter(|value| !value.is_null());
-    let text = value.map(s1post_core::value_to_text).unwrap_or_default();
+    let text = value.map(apivo_core::value_to_text).unwrap_or_default();
     (!variable.secret || !text.is_empty()).then_some(text)
 }
 

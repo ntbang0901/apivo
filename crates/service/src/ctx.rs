@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use s1post_local::{ChangeKind, Db};
-use s1post_store::{StoreError, Workspace};
+use apivo_local::{ChangeKind, Db};
+use apivo_store::{StoreError, Workspace};
 
 use crate::{
     ApiError, App, AppEvent, AppSettings, ErrorCode,

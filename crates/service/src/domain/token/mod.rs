@@ -4,12 +4,12 @@ mod store;
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_auth::AwsLogin;
-use s1post_core::{Auth, Scope};
-use s1post_model::{Collection, Item, Node};
-use s1post_oauth::{Jwt, KIND, Provider, Redirect, Token};
-use s1post_runner::{AWS_V4, Desk, LOGIN_REQUEST, RunOptions, TokenError, TokenInfo, Want};
-use s1post_store::{AuthDoc, new_id};
+use apivo_auth::AwsLogin;
+use apivo_core::{Auth, Scope};
+use apivo_model::{Collection, Item, Node};
+use apivo_oauth::{Jwt, KIND, Provider, Redirect, Token};
+use apivo_runner::{AWS_V4, Desk, LOGIN_REQUEST, RunOptions, TokenError, TokenInfo, Want};
+use apivo_store::{AuthDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

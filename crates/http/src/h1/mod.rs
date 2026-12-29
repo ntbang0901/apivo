@@ -15,8 +15,8 @@ use std::{
     time::Instant,
 };
 
+use apivo_core::Headers;
 use bytes::BytesMut;
-use s1post_core::Headers;
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt, ReadBuf};
 
 pub(crate) use head::{HeadReader, text};

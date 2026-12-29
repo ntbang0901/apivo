@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use s1post_store::id_from;
+use apivo_store::id_from;
 
 use super::generators;
 use crate::foreign;
@@ -99,7 +99,7 @@ impl Names {
             ("localDatetime", "iso8601") => {
                 Some("{{$isoTimestamp | date('YYYY-MM-DDTHH:mm:ssZ')}}".to_owned())
             }
-            (name, "") if s1post_dynamic::generate(&format!("${name}")).is_some() => {
+            (name, "") if apivo_dynamic::generate(&format!("${name}")).is_some() => {
                 Some(format!("{{{{${name}}}}}"))
             }
             _ => self.computed(system),

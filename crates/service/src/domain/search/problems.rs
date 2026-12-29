@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use s1post_inspect::json;
-use s1post_store::{BodyDoc, BodyKind, Doc, PayloadKind};
+use apivo_inspect::json;
+use apivo_store::{BodyDoc, BodyKind, Doc, PayloadKind};
 use serde::Serialize;
 use ts_rs::TS;
 

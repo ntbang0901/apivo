@@ -3,19 +3,19 @@
 mod activity;
 mod context;
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{
     env, fs, path,
     path::{Path, PathBuf},
 };
 
 use anyhow::{Context, Result};
-use s1post_local::{Db, WorkspaceRow};
-use s1post_shared::{
+use apivo_local::{Db, WorkspaceRow};
+use apivo_shared::{
     trash,
     workspace::{holds_home, is_scratch, local_id, own_paths, real},
 };
-use s1post_store::{Doc, GLOBALS, Kind, Workspace};
+use apivo_store::{Doc, GLOBALS, Kind, Workspace};
 use serde_json::{Value, json};
 use time::UtcOffset;
 

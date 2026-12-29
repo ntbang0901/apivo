@@ -1,7 +1,7 @@
 //! Local values, which no file mentions: own values and secrets.
 
-use s1post_exchange::uses;
-use s1post_store::Kind;
+use apivo_exchange::uses;
+use apivo_store::Kind;
 use serde_json::Value;
 
 use super::{reach::Reach, undo::Undo};

@@ -13,8 +13,8 @@ Usage: {usage}
 
 #[derive(Parser)]
 #[command(
-    name = "s1post-server",
-    override_usage = "s1post-server <COMMAND> [OPTIONS]",
+    name = "apivo-server",
+    override_usage = "apivo-server <COMMAND> [OPTIONS]",
     version,
     about = "s1post's self-hosted server: keeps the team's shared copy",
     help_template = HELP,
@@ -43,20 +43,20 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     /// Set up an empty folder: configuration, certificate and the owner account
-    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server setup --login <NAME> --password-stdin [OPTIONS]")]
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server setup --login <NAME> --password-stdin [OPTIONS]")]
     Setup(Box<SetupArgs>),
     /// Run the server until Ctrl-C
-    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server serve [OPTIONS]")]
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server serve [OPTIONS]")]
     Serve,
     /// List every route and what key each one needs
-    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server doors [OPTIONS]")]
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server doors [OPTIONS]")]
     Doors {
         /// Print as JSON
         #[arg(long)]
         json: bool,
     },
     /// Reset the password of an account
-    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server reset-password <NAME> [OPTIONS]")]
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server reset-password <NAME> [OPTIONS]")]
     ResetPassword {
         /// Login name
         #[arg(value_name = "NAME", help_heading = "Arguments")]
@@ -118,9 +118,9 @@ pub fn default_data() -> Result<PathBuf, Trouble> {
         return Ok("/var/lib/s1post".into());
     }
     let (home, under) = if cfg!(target_os = "macos") {
-        ("HOME", "Library/Application Support/s1post-server")
+        ("HOME", "Library/Application Support/apivo-server")
     } else {
-        ("APPDATA", "s1post-server")
+        ("APPDATA", "apivo-server")
     };
     std::env::var_os(home)
         .map(|home| PathBuf::from(home).join(under))

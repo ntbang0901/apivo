@@ -1,5 +1,5 @@
 {
-  "name": "s1post-script-vendor",
+  "name": "apivo-script-vendor",
   "private": true,
   "version": "0.0.0",
   "description": "Only used during development to rebuild js/vendor. cargo build does not need Node.",

@@ -1,6 +1,6 @@
 //! One operation of a binding, with the messages it sends and receives.
 
-use s1post_exchange::xml::Element;
+use apivo_exchange::xml::Element;
 
 use super::{Declared, SOAP_11, SOAP_12, addressing_action, documentation};
 use crate::{

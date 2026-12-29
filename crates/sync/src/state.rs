@@ -2,12 +2,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use s1post_store::Content;
-use s1post_wire::{Epoch, Place, Push, Question, Remote};
+use apivo_store::Content;
+use apivo_wire::{Epoch, Place, Push, Question, Remote};
 use serde::{Deserialize, Serialize};
 
 /// Two items with fixed IDs on every machine: the globals, and the workspace name and description.
-pub const GLOBALS: &str = s1post_store::GLOBALS;
+pub const GLOBALS: &str = apivo_store::GLOBALS;
 pub const MANIFEST: &str = "manifest";
 /// Kind of the item holding the workspace name and description.
 pub(crate) const WORKSPACE: &str = "workspace";

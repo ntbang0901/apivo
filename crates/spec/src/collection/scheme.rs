@@ -1,7 +1,7 @@
 //! Turn a spec's auth method into the app's auth settings. Every secret value points to a variable waiting
 //! for the user to fill it in.
 
-use s1post_store::{AuthDoc, VariableDoc};
+use apivo_store::{AuthDoc, VariableDoc};
 use serde_json::{Map, Value};
 
 use super::{Builder, auth::Access, variables};

@@ -1,4 +1,4 @@
-use s1post_store::{ExampleDoc, ExampleResponse, Field, id_from};
+use apivo_store::{ExampleDoc, ExampleResponse, Field, id_from};
 
 use super::{Builder, body::Sample, param, text::one_line};
 use crate::{

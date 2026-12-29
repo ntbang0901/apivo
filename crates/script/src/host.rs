@@ -2,9 +2,9 @@
 
 use std::fmt;
 
+use apivo_core::{Scopes, Variable};
 use async_trait::async_trait;
 use bytes::Bytes;
-use s1post_core::{Scopes, Variable};
 use serde_json::{Map, Value};
 
 use crate::{CookieView, ResponseView, TestResult};

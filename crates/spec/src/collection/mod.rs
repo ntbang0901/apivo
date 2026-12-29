@@ -19,8 +19,8 @@ mod xml;
 
 use std::sync::Arc;
 
-use s1post_exchange::Bundle;
-use s1post_store::{CollectionDoc, Doc, Tree, id_from};
+use apivo_exchange::Bundle;
+use apivo_store::{CollectionDoc, Doc, Tree, id_from};
 
 use self::{auth::Shared, notes::Notes, variables::Variables};
 use crate::{
@@ -210,7 +210,7 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-fn leaf(id: String, doc: s1post_store::RequestDoc) -> Tree {
+fn leaf(id: String, doc: apivo_store::RequestDoc) -> Tree {
     Tree {
         id,
         doc: Arc::new(Doc::Request(Box::new(doc))),

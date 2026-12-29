@@ -7,10 +7,10 @@
 #[allow(dead_code)]
 mod common;
 
+use apivo_auth::{SignContext, Signer, Verdict};
+use apivo_core::{Auth, Body, Request, WireUrl};
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use common::*;
-use s1post_auth::{SignContext, Signer, Verdict};
-use s1post_core::{Auth, Body, Request, WireUrl};
 use serde_json::Value;
 
 /// The time frozen while the data was generated.

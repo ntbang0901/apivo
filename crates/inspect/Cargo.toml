@@ -1,5 +1,5 @@
 [package]
-name = "s1post-inspect"
+name = "apivo-inspect"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

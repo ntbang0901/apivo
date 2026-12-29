@@ -2,12 +2,12 @@
 
 use std::cell::RefCell;
 
-use percent_encoding::percent_decode_str;
-use s1post_dynamic::{
+use apivo_dynamic::{
     expression::{Context, Expression, Outcome, Question, ResponseRef},
     generate,
 };
-use s1post_model::substitute;
+use apivo_model::substitute;
+use percent_encoding::percent_decode_str;
 use serde_json::Value;
 
 use crate::{

@@ -3,9 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use s1post_store::Content;
-use s1post_sync::{Call, Step};
-use s1post_wire::{Asked, Op, Push, Question};
+use apivo_store::Content;
+use apivo_sync::{Call, Step};
+use apivo_wire::{Asked, Op, Push, Question};
 use serde_json::{Value, json};
 
 use crate::{
@@ -424,7 +424,7 @@ fn each_hand_written_case_holds() {
 }
 
 /// The client's rules, then the two server rules the wrapper can switch off. The server's other
-/// rules are watched by the tests of `s1post-server`.
+/// rules are watched by the tests of `apivo-server`.
 const RULES: [&str; 14] = [
     "hidden-is-deleted",
     "delete-loses-text",

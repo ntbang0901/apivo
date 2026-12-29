@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_store::{Manifest, StoreError, Workspace};
+use apivo_store::{Manifest, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -135,7 +135,7 @@ impl Template {
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::Doc;
+    use apivo_store::Doc;
 
     use super::*;
 

@@ -7,19 +7,19 @@ use std::{
 };
 
 use anyhow::Result;
-use s1post_core::plural;
-use s1post_exchange::{
+use apivo_core::plural;
+use apivo_exchange::{
     Chosen,
     write::{Environment, Export, OutFile, Writer, archive, file_stem, writers},
 };
-use s1post_runner::Redactor;
-use s1post_shared::{
+use apivo_runner::Redactor;
+use apivo_shared::{
     export::{self, Allowed, Gathered, Picked, PlainPart, PlainSecret},
     import::plan::Plan,
     scan::{Judge, ScanMode},
     workspace::real,
 };
-use s1post_store::{CollectionDoc, Doc, GLOBALS, Kind, Tree, new_id};
+use apivo_store::{CollectionDoc, Doc, GLOBALS, Kind, Tree, new_id};
 use serde_json::{Map, Value, json};
 
 use super::{
@@ -207,7 +207,7 @@ fn bundled(plan: &Plan) -> Result<(Picked, Redactor)> {
         });
     }
     if !globals.is_empty() {
-        all.globals = Some(s1post_store::EnvironmentDoc {
+        all.globals = Some(apivo_store::EnvironmentDoc {
             name: "Globals".to_owned(),
             variables: globals,
             ..Default::default()
@@ -227,7 +227,7 @@ fn bundled(plan: &Plan) -> Result<(Picked, Redactor)> {
         .chain(all.globals.iter().flat_map(|doc| &doc.variables))
         .filter(|variable| variable.secret);
     for value in secrets.filter_map(|variable| variable.value.as_ref()) {
-        known.hide(&s1post_core::value_to_text(value));
+        known.hide(&apivo_core::value_to_text(value));
     }
     Ok((Picked::loose(all, title), known))
 }

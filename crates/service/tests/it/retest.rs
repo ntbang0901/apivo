@@ -1,5 +1,5 @@
-use s1post_service::AppEvent;
-use s1post_testkit::{Reply, Server};
+use apivo_service::AppEvent;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard};

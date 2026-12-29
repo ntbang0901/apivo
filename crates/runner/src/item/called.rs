@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use s1post_http::SendError;
-use s1post_model::{CallDef, RequestDef};
+use apivo_http::SendError;
+use apivo_model::{CallDef, RequestDef};
 
 use super::{Resolved, Work};
 use crate::{

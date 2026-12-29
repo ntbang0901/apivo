@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use s1post_store::{DatasetDoc, Doc, MockDoc, VariableDoc, ViewDoc};
+use apivo_store::{DatasetDoc, Doc, MockDoc, VariableDoc, ViewDoc};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -164,7 +164,7 @@ fn workspaces_the_app_knows_can_be_searched_together() {
     shop(&place);
     let data = place.path("data");
     std::fs::create_dir_all(&data).unwrap();
-    let db = s1post_local::Db::open(&data.join("s1post.db")).unwrap();
+    let db = apivo_local::Db::open(&data.join("s1post.db")).unwrap();
     let root = place.path("w").canonicalize().unwrap();
     db.remember_workspace("một", "một", &root.to_string_lossy(), "Cửa hàng 🛒")
         .unwrap();

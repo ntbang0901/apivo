@@ -73,7 +73,7 @@ async fn survive(mut work: Reply) -> Result<Value, ApiError> {
 
 #[cfg(test)]
 mod tests {
-    use s1post_local::FileKey;
+    use apivo_local::FileKey;
 
     use super::*;
     use crate::{App, ErrorCode, Options, Shell};

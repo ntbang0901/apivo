@@ -3,8 +3,8 @@
 
 use std::{sync::Arc, time::Duration};
 
-use s1post_access::{Caller, Denied};
-use s1post_wire::{Feed, Head};
+use apivo_access::{Caller, Denied};
+use apivo_wire::{Feed, Head};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

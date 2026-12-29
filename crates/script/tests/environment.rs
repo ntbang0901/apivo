@@ -4,8 +4,8 @@ mod support;
 
 use std::{sync::Arc, time::Duration};
 
-use s1post_core::Scope;
-use s1post_script::{Engine, EngineConfig, Environment, Host, Outcome, Script, TestStatus};
+use apivo_core::Scope;
+use apivo_script::{Engine, EngineConfig, Environment, Host, Outcome, Script, TestStatus};
 use serde_json::json;
 use support::{FakeHost, before_request, engine, error_of, response, script};
 

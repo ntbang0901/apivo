@@ -1,6 +1,6 @@
+use apivo_service::ErrorCode;
+use apivo_testkit::{Reply, Server};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use s1post_service::ErrorCode;
-use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};

@@ -6,11 +6,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::{Body, Headers, Request, WireUrl};
-use s1post_grpc::{MethodKind, Schema, status};
-use s1post_http::{Duplex, HttpError, SendOptions};
-use s1post_runner::call::{Answer, Call, CallError, Signal, Viewer};
-use s1post_store::{GrpcDoc, GrpcOptions};
+use apivo_core::{Body, Headers, Request, WireUrl};
+use apivo_grpc::{MethodKind, Schema, status};
+use apivo_http::{Duplex, HttpError, SendOptions};
+use apivo_runner::call::{Answer, Call, CallError, Signal, Viewer};
+use apivo_store::{GrpcDoc, GrpcOptions};
 
 use crate::{
     Schemas, address, answer, head,

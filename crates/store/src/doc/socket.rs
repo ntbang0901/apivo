@@ -1,4 +1,4 @@
-use s1post_inspect::payload::PayloadKind;
+use apivo_inspect::payload::PayloadKind;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;

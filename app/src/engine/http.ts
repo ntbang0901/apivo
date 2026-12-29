@@ -4,7 +4,7 @@ import { EngineError, type Transport } from './client';
 
 const RETRY = 1000;
 
-/** Connects to `s1post-bridge` when the interface runs in a browser. */
+/** Connects to `apivo-bridge` when the interface runs in a browser. */
 export function httpTransport(token: string): Transport {
   const headers = { authorization: `Bearer ${token}` };
   let leaving = false;

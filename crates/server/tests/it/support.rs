@@ -1,4 +1,4 @@
-use s1post_server::testing::{Person, TestServer};
+use apivo_server::testing::{Person, TestServer};
 use serde_json::{Value, json};
 
 /// A session of `who` that just re-entered the password, so it can do sensitive things.

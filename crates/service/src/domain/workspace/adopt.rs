@@ -2,7 +2,7 @@
 
 use std::{io, path::PathBuf};
 
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 use serde::Deserialize;
 use ts_rs::TS;
 

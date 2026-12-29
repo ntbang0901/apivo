@@ -12,7 +12,7 @@ mod report;
 mod source;
 mod watch;
 
-use s1post_store::{Doc, GrpcDefinition, GrpcDoc, StoreError, Workspace};
+use apivo_store::{Doc, GrpcDefinition, GrpcDoc, StoreError, Workspace};
 use serde::Deserialize;
 use ts_rs::TS;
 

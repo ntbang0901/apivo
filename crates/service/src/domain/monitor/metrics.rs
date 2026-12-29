@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use s1post_local::PointFilter;
-use s1post_store::Doc;
+use apivo_local::PointFilter;
+use apivo_store::Doc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

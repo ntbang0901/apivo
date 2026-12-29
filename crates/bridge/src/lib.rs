@@ -1,10 +1,11 @@
-//! HTTP door to `s1post-service`, so the UI can run in a browser: during development and in UI tests.
+//! HTTP door to `apivo-service`, so the UI can run in a browser: during development and in UI tests.
 //!
 //! Whoever can call this door can read everything in the app, so it listens on this machine only,
 //! requires a token generated on every start, and refuses foreign host names even if they resolve to 127.0.0.1.
 
 use std::{path::PathBuf, sync::Arc};
 
+use apivo_service::{ApiError, App, Events};
 use axum::{
     Json, Router,
     body::{Body, Bytes},
@@ -15,7 +16,6 @@ use axum::{
     routing::{get, post},
 };
 use futures_util::stream;
-use s1post_service::{ApiError, App, Events};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};

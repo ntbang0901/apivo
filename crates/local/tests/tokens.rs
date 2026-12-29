@@ -1,4 +1,4 @@
-use s1post_local::{Db, Key};
+use apivo_local::{Db, Key};
 use serde_json::json;
 
 fn active(db: &Db, workspace: &str, config: &str) -> Option<String> {

@@ -98,7 +98,7 @@ impl Session {
             }
         });
         Ok(Self {
-            id: s1post_store::new_id(),
+            id: apivo_store::new_id(),
             workspace,
             name: name
                 .file_stem()

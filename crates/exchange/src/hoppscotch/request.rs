@@ -1,4 +1,4 @@
-use s1post_store::{
+use apivo_store::{
     AuthDoc, BodyDoc, BodyKind, ExampleDoc, ExampleRequest, ExampleResponse, Field, PartDoc,
     PartKind, RequestDoc, Scripts, new_id,
 };

@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use s1post_keystore::{Call, Credentials, Session, Sessions, Settings, Store};
-use s1post_local::{Key, StoreSecret, VaultStore};
+use apivo_keystore::{Call, Credentials, Session, Sessions, Settings, Store};
+use apivo_local::{Key, StoreSecret, VaultStore};
 
 use crate::{
     ApiError, App, AppEvent, ErrorCode,

@@ -2,10 +2,10 @@
 
 use std::mem;
 
+use apivo_core::{Body, Connection, Headers, Hop, Part, Response, Timings};
+use apivo_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, status_text};
+use apivo_script::{LogLevel, Phase, ScriptError, TestStatus};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::{Body, Connection, Headers, Hop, Part, Response, Timings};
-use s1post_runner::{Delivery, ItemOutcome, RunEnd, Source, hops, status_text};
-use s1post_script::{LogLevel, Phase, ScriptError, TestStatus};
 use serde_json::{Map, Value, json};
 
 use super::RunRecord;
@@ -279,7 +279,7 @@ pub fn level_name(level: LogLevel) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
 
     use super::*;
     use crate::sample;

@@ -2,10 +2,10 @@
 
 mod common;
 
-use common::{pki::*, proxies::*, *};
-use s1post_http::{
+use apivo_http::{
     Client, ClientConfig, HttpError, ProxyConfig, ProxyKind, ProxyRule, ResolveOverride,
 };
+use common::{pki::*, proxies::*, *};
 
 const LOGIN: &str = "Basic bWU6czNjcmV0"; // me:s3cret
 

@@ -5,8 +5,8 @@ mod support;
 
 use std::{fs, sync::Arc, time::Duration};
 
-use s1post_local::{DATABASE, Db, FileKey};
-use s1post_store::Workspace;
+use apivo_local::{DATABASE, Db, FileKey};
+use apivo_store::Workspace;
 use serde_json::json;
 use support::{Place, Ran};
 
@@ -274,7 +274,7 @@ fn a_cookie_the_app_keeps_while_a_send_waits_is_not_written_over() {
     let place = shop();
     place.server.reply(
         "/cham",
-        s1post_testkit::Reply::new(200)
+        apivo_testkit::Reply::new(200)
             .header("Set-Cookie", "dong-lenh=1; Path=/")
             .delay(Duration::from_millis(1500)),
     );

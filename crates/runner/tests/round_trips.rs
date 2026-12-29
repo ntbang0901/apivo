@@ -1,7 +1,7 @@
 //! Random input for the file readers: no crashes, and writing then reading loses nothing.
 //!
 //! Runs few rounds by default to keep cargo test fast. To dig deeper:
-//!   S1POST_FUZZ_ROUNDS=200000 cargo test --release -p s1post-runner --test round_trips
+//!   S1POST_FUZZ_ROUNDS=200000 cargo test --release -p apivo-runner --test round_trips
 //! A failing round prints its seed; rerun just that one with S1POST_FUZZ_SEED=<number> S1POST_FUZZ_ROUNDS=1.
 
 #[path = "round_trips/generate.rs"]
@@ -12,13 +12,13 @@ use std::{
     time::SystemTime,
 };
 
-use generate::Random;
-use s1post_core::{Scope, Scopes, Variable};
-use s1post_model::{
+use apivo_core::{Scope, Scopes, Variable};
+use apivo_model::{
     Collection, Encoding, Lookup, RequestDef, RowFormat, ScopeFile, UrlDef, parse_dotenv,
     parse_rows, parse_scope, scope_to_value, substitute,
 };
-use s1post_runner::Redactor;
+use apivo_runner::Redactor;
+use generate::Random;
 use serde_json::json;
 
 fn setting(name: &str, default: u64) -> u64 {

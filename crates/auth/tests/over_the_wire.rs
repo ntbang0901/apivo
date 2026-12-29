@@ -1,4 +1,4 @@
-//! Digest and NTLM sent for real through s1post-http to a server that verifies the signature itself.
+//! Digest and NTLM sent for real through apivo-http to a server that verifies the signature itself.
 
 #[allow(dead_code)]
 mod common;
@@ -12,15 +12,15 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use apivo_auth::{SignContext, Signer, Verdict};
+use apivo_core::{Auth, Request};
+use apivo_http::{Client, ClientConfig, ConnectionUse, SendOptions};
 use common::*;
 use openssl::{
     hash::{MessageDigest, hash},
     pkey::PKey,
     sign::Signer as Mac,
 };
-use s1post_auth::{SignContext, Signer, Verdict};
-use s1post_core::{Auth, Request};
-use s1post_http::{Client, ClientConfig, ConnectionUse, SendOptions};
 use serde_json::json;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},

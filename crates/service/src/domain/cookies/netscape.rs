@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use s1post_cookies::Jar;
+use apivo_cookies::Jar;
 
 use super::{
     SkippedLine,

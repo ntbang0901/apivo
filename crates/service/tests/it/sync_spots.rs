@@ -1,6 +1,6 @@
 //! Picking single places of an item both machines edited.
 
-use s1post_server::testing::TestServer;
+use apivo_server::testing::TestServer;
 use serde_json::{Value, json};
 
 use crate::{

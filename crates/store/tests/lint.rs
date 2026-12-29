@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use s1post_store::{Finding, FindingCode, Fix, Workspace, apply_fix, lint};
+use apivo_store::{Finding, FindingCode, Fix, Workspace, apply_fix, lint};
 
 fn put(root: &Path, path: &str, text: &str) {
     let full = root.join(path);

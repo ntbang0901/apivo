@@ -2,15 +2,15 @@
 
 use std::sync::{Arc, Mutex};
 
-use s1post_model::{Collection, Event as Script, Listen};
-use s1post_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
-use s1post_script::TestStatus;
-use s1post_store::{
+use apivo_model::{Collection, Event as Script, Listen};
+use apivo_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
+use apivo_script::TestStatus;
+use apivo_store::{
     CheckDoc, CollectionDoc, CompareRules, Doc, ExampleDoc, ExampleResponse, FolderDoc, RequestDoc,
     Tree, check_reported, check_script, collection_from_model, collection_to_model, describe_check,
     split_checks,
 };
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 #[derive(Default)]
@@ -382,7 +382,7 @@ async fn an_expected_value_that_is_not_a_number_is_said_and_never_passes() {
     server.reply("/x", books());
     let collection = CollectionDoc {
         name: "C".into(),
-        variables: vec![s1post_store::VariableDoc {
+        variables: vec![apivo_store::VariableDoc {
             name: "mã".into(),
             value: Some("5xx".into()),
             ..Default::default()
@@ -509,7 +509,7 @@ async fn variables_are_filled_in_and_unfinished_or_unknown_rows_are_skipped() {
     let server = Server::start();
     let collection = CollectionDoc {
         name: "C".into(),
-        variables: vec![s1post_store::VariableDoc {
+        variables: vec![apivo_store::VariableDoc {
             name: "mã".into(),
             value: Some("200".into()),
             ..Default::default()

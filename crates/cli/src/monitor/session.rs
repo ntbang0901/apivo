@@ -7,9 +7,9 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail};
-use s1post_local::FileKey;
-use s1post_service::{ApiError, App, Options, Shell};
-use s1post_store::Workspace;
+use apivo_local::FileKey;
+use apivo_service::{ApiError, App, Options, Shell};
+use apivo_store::Workspace;
 use serde_json::{Value, json};
 
 use crate::{machine, text::clean, vault::PASSWORD};

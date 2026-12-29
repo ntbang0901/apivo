@@ -2,11 +2,11 @@
 
 use std::{fs, time::Duration};
 
-use base64::{Engine, prelude::BASE64_STANDARD};
-use s1post_testkit::{
+use apivo_testkit::{
     Reply, Server,
     grpc::{GrpcServer, GrpcSetup, Reflect, SHOP_FILES, shop_schema},
 };
+use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
 
 use crate::support::{

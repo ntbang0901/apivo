@@ -1,7 +1,7 @@
 use std::{path::PathBuf, time::Duration};
 
+use apivo_service::RUN_LIMITS;
 use clap::{Args, Subcommand};
-use s1post_service::RUN_LIMITS;
 
 use crate::args::{HELP, duration};
 

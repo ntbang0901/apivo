@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use s1post_core::Connection;
+use apivo_core::Connection;
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
 use crate::{h1::H1, h2::H2, proxy::Proxy, tls::TlsKey};

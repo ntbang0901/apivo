@@ -3,7 +3,7 @@
 
 mod support;
 
-use s1post_testkit::Reply;
+use apivo_testkit::Reply;
 use serde_json::{Value, json};
 use support::{PASS, Place, Ran, get};
 

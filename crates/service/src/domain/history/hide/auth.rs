@@ -1,7 +1,7 @@
-use s1post_core::Auth;
-use s1post_model::{Collection, Node};
-use s1post_runner::MASK;
-use s1post_shared::secrets::{is_secret_param, is_template, row_name};
+use apivo_core::Auth;
+use apivo_model::{Collection, Node};
+use apivo_runner::MASK;
+use apivo_shared::secrets::{is_secret_param, is_template, row_name};
 use serde_json::Value;
 
 use crate::domain::request::plan::Plan;

@@ -16,12 +16,12 @@ pub fn write(runs: &[RunRecord], masks: &Masks) -> String {
         }));
     }
     let about: Vec<_> = runs.iter().map(|run| record::run(run, masks)).collect();
-    s1post_report::page(&about, &items)
+    apivo_report::page(&about, &items)
 }
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
     use serde_json::Value;
 
     use super::*;

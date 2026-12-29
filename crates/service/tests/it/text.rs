@@ -1,5 +1,5 @@
-use s1post_service::ErrorCode;
-use s1post_testkit::{Reply, Server};
+use apivo_service::ErrorCode;
+use apivo_testkit::{Reply, Server};
 use serde_json::json;
 
 use crate::support::{Bench, request};

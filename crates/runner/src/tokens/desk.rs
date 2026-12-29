@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use s1post_core::{Auth, Body, Exchange, Headers, Request};
-use s1post_http::{Client, ConnectionUse, Guard, ProxyOverride, SendOptions};
-use s1post_model::{Encoding, UrlDef};
-use s1post_oauth::{Config, Grant, OAuthError, Token};
+use apivo_core::{Auth, Body, Exchange, Headers, Request};
+use apivo_http::{Client, ConnectionUse, Guard, ProxyOverride, SendOptions};
+use apivo_model::{Encoding, UrlDef};
+use apivo_oauth::{Config, Grant, OAuthError, Token};
 
 use super::{TokenError, TokenInfo, Tokens, moment::now};
 use crate::{

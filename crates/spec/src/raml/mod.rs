@@ -13,7 +13,7 @@ mod words;
 
 use std::collections::HashMap;
 
-use s1post_exchange::{Beside, Unreadable};
+use apivo_exchange::{Beside, Unreadable};
 
 use crate::{
     files::{Files, Issue},

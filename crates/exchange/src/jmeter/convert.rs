@@ -3,7 +3,7 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use s1post_store::{Doc, FolderDoc, RunConfig, Tree, id_from};
+use apivo_store::{Doc, FolderDoc, RunConfig, Tree, id_from};
 
 mod data;
 mod finish;

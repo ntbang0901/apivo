@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use s1post_core::{Request, Response};
+use apivo_core::{Request, Response};
 use serde_json::Value;
 
 use crate::{Config, OAuthError, Token, jwt::seconds, request::pair, token::fields};

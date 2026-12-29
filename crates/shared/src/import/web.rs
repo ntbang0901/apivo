@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use s1post_core::{Body, Headers, Request};
-use s1post_http::{Client, ClientConfig, SendOptions};
-use s1post_model::{Encoding, UrlDef};
+use apivo_core::{Body, Headers, Request};
+use apivo_http::{Client, ClientConfig, SendOptions};
+use apivo_model::{Encoding, UrlDef};
 use url::Url;
 
 const LIMIT: Duration = Duration::from_secs(60);

@@ -1,10 +1,10 @@
 //! Workspaces this machine knows.
 
-use s1post_git::Git;
+use apivo_git::Git;
 use std::{fs, path::Path, path::PathBuf, time::Duration};
 
-use s1post_local::WorkspaceRow;
-use s1post_store::Workspace;
+use apivo_local::WorkspaceRow;
+use apivo_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

@@ -1,6 +1,6 @@
 //! Every item of a workspace with its edited versions, to replace values everywhere.
 
-use s1post_store::{Doc, Entry, GLOBALS, StoreError, Workspace};
+use apivo_store::{Doc, Entry, GLOBALS, StoreError, Workspace};
 
 use super::ScanItem;
 
@@ -90,7 +90,7 @@ fn read(doc: &Doc, seen: &mut impl FnMut(&str)) {
     let Ok(json) = serde_json::to_value(doc) else {
         return;
     };
-    s1post_scan::walk(&json, &mut |piece| {
+    apivo_scan::walk(&json, &mut |piece| {
         if !piece.pointer.starts_with("/checks/") {
             seen(piece.text);
         }

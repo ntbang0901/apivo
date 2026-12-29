@@ -7,13 +7,13 @@ use std::{
     time::Duration,
 };
 
-use s1post_model::Collection;
-use s1post_oauth::Token;
-use s1post_runner::{
+use apivo_model::Collection;
+use apivo_oauth::Token;
+use apivo_runner::{
     Event, ItemOutcome, Listener, Parallel, RunOptions, Runner, Selection, Source, TokenInfo,
     TokenStore, Tokens, hops,
 };
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{
     Ran, after, before, collection, config, get, options, run, run_with, scripted, text,

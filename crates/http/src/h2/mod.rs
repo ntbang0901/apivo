@@ -12,10 +12,10 @@ use std::{
     time::Instant,
 };
 
+use apivo_core::{Headers, HttpVersion, Response};
 use bytes::Bytes;
 use h2::{Reason, RecvStream, SendStream, client};
 use http::HeaderMap;
-use s1post_core::{Headers, HttpVersion, Response};
 use tokio::task::JoinHandle;
 
 use alert::{Alert, Watched};

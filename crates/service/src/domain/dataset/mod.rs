@@ -1,5 +1,5 @@
 //! Datasets: peek at files, load, query with SQL and page through results. The computation lives in
-//! `s1post-dataset`; this only connects it to the workspace and UI.
+//! `apivo-dataset`; this only connects it to the workspace and UI.
 
 mod edit;
 mod generate;
@@ -15,8 +15,8 @@ use std::{
     sync::{Arc, Mutex, atomic::AtomicBool},
 };
 
-use s1post_dataset::{Cache, ResultStore, Trouble, TroubleKind};
-use s1post_store::{DatasetDoc, Doc, StoreError};
+use apivo_dataset::{Cache, ResultStore, Trouble, TroubleKind};
+use apivo_store::{DatasetDoc, Doc, StoreError};
 use serde::Serialize;
 use serde_json::{Value, json};
 use ts_rs::TS;

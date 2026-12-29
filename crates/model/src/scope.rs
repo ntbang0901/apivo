@@ -1,6 +1,6 @@
 use std::time::{Duration, SystemTime};
 
-use s1post_core::{Scope, Variable};
+use apivo_core::{Scope, Variable};
 use serde_json::{Map, Value, json};
 
 use crate::{

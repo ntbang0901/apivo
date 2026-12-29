@@ -7,8 +7,8 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_mock::{Plan, code_endpoints, running, running::Running};
-use s1post_store::{Doc, MockAnswers, MockDoc, Workspace};
+use apivo_mock::{Plan, code_endpoints, running, running::Running};
+use apivo_store::{Doc, MockAnswers, MockDoc, Workspace};
 use serde_json::{Value, json};
 
 use super::{find, locate, say, scopes};

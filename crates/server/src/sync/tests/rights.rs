@@ -1,6 +1,6 @@
 //! Who may push what, and who hears what.
 
-use s1post_wire::{News, Outcome, Page, Pull};
+use apivo_wire::{News, Outcome, Page, Pull};
 
 use super::*;
 
@@ -58,7 +58,7 @@ async fn pushes_are_checked_item_by_item() {
     let giang = world.person("giang", &[("root", "c1", "editor")]).await;
     let (r2_content, r2_place) = rev_of(&world, &owner, "r2").await;
     let (_, r1_place) = rev_of(&world, &owner, "r1").await;
-    let grab = s1post_wire::Op {
+    let grab = apivo_wire::Op {
         base_content: Some(r2_content),
         base_place: Some(r2_place),
         ..new_item("r2", "request", Some("c1"))
@@ -119,7 +119,7 @@ async fn view(world: &World, who: &Person) -> String {
         .read(move |db| {
             let access = Access {
                 db,
-                now: s1post_local::now(),
+                now: apivo_local::now(),
             };
             Ok(access.view(&access.identify(&hash)?, WS))
         })
@@ -202,7 +202,7 @@ async fn a_right_that_changes_between_pages_starts_the_pull_over() {
         ..asked
     };
     match world.pull_page(&guest, next).await {
-        Err(Trouble::Api(error)) => assert_eq!(error.code, s1post_wire::ErrorCode::Resync),
+        Err(Trouble::Api(error)) => assert_eq!(error.code, apivo_wire::ErrorCode::Resync),
         other => panic!("{:?}", other.map(|p| p.next)),
     }
 }
@@ -220,7 +220,7 @@ async fn someone_with_no_part_in_the_workspace_cannot_enter() {
         began: None,
     };
     match world.pull_page(&la, asked).await {
-        Err(Trouble::Api(error)) => assert_eq!(error.code, s1post_wire::ErrorCode::NotFound),
+        Err(Trouble::Api(error)) => assert_eq!(error.code, apivo_wire::ErrorCode::NotFound),
         other => panic!("{:?}", other.map(|p| p.next)),
     }
 }
@@ -259,5 +259,5 @@ async fn a_collection_put_inside_another_makes_its_own_members_start_over() {
     let Err(Trouble::Api(after)) = world.pull_page(&giang, asked).await else {
         panic!("once the rights on c1 are gone it must pull again");
     };
-    assert_eq!(after.code, s1post_wire::ErrorCode::Resync);
+    assert_eq!(after.code, apivo_wire::ErrorCode::Resync);
 }

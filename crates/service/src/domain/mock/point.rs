@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use s1post_mock::Plan;
-use s1post_store::{Doc, EnvironmentDoc, MockAddress, Place, StoreError, VariableDoc, Workspace};
+use apivo_mock::Plan;
+use apivo_store::{Doc, EnvironmentDoc, MockAddress, Place, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

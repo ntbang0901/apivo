@@ -12,7 +12,7 @@ use std::{
     path::PathBuf,
 };
 
-use s1post_local::RunPart;
+use apivo_local::RunPart;
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -158,5 +158,5 @@ impl Source<'_> {
 /// Times in Unix milliseconds.
 fn iso(at: i64) -> String {
     let since = std::time::Duration::from_millis(at.max(0) as u64);
-    s1post_report::iso(std::time::UNIX_EPOCH + since)
+    apivo_report::iso(std::time::UNIX_EPOCH + since)
 }

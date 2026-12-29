@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use s1post_testkit::Reply;
+use apivo_testkit::Reply;
 use serde_json::{Value, json};
 
 use support::Place;
@@ -245,7 +245,7 @@ fn what_cannot_run_yet_is_said_not_silently_left_out() {
 
 #[test]
 fn the_proxy_saved_on_a_collection_is_used_unless_the_command_picks_its_own() {
-    let proxy = s1post_testkit::Server::start();
+    let proxy = apivo_testkit::Server::start();
     let saved = format!(
         "settings:\n  proxy:\n    mode: custom\n    url: '{}'\n",
         proxy.url("")

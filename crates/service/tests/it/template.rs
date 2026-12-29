@@ -1,4 +1,4 @@
-use s1post_testkit::Server;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};

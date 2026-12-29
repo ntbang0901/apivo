@@ -1,7 +1,7 @@
 //! Past runs: view, delete, compare.
 
-use s1post_local::{RunDetail, now};
-use s1post_store::new_id;
+use apivo_local::{RunDetail, now};
+use apivo_store::new_id;
 use serde::Deserialize;
 use ts_rs::TS;
 

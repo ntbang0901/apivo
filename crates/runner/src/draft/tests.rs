@@ -1,6 +1,6 @@
-use s1post_core::Headers;
-use s1post_http::SendOptions;
-use s1post_model::{BodyDef, BodyMode, Param, Settings, UrlDef};
+use apivo_core::Headers;
+use apivo_http::SendOptions;
+use apivo_model::{BodyDef, BodyMode, Param, Settings, UrlDef};
 use serde_json::{Value, json};
 
 use super::*;

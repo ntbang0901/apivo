@@ -6,9 +6,9 @@ pub(super) mod specs;
 use std::{collections::HashSet, path::Path};
 
 use anyhow::Result;
-use s1post_inspect::find::{Finder, Query};
-use s1post_shared::search::places::{Place, parts_of};
-use s1post_store::{Doc, Kind, Workspace};
+use apivo_inspect::find::{Finder, Query};
+use apivo_shared::search::places::{Place, parts_of};
+use apivo_store::{Doc, Kind, Workspace};
 use serde_json::{Value, json};
 
 use self::fields::{FIELDS, kind_of, values};

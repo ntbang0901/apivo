@@ -1,7 +1,7 @@
 //! In a conflict, which version is the other and who wrote each.
 
-use s1post_sync::Asking;
-use s1post_wire::{Content, Question};
+use apivo_sync::Asking;
+use apivo_wire::{Content, Question};
 use serde::Serialize;
 use ts_rs::TS;
 

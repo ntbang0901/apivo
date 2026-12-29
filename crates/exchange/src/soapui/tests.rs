@@ -1,6 +1,6 @@
 mod send;
 
-use s1post_store::{Doc, RequestDoc, Tree};
+use apivo_store::{Doc, RequestDoc, Tree};
 
 use crate::{Bundle, testing};
 
@@ -301,7 +301,7 @@ fn with_environments(active: &str) -> Bundle {
     ))
 }
 
-fn value<'a>(variables: &'a [s1post_store::VariableDoc], name: &str) -> (&'a str, bool) {
+fn value<'a>(variables: &'a [apivo_store::VariableDoc], name: &str) -> (&'a str, bool) {
     let found = variables.iter().find(|one| one.name == name);
     let found = found.unwrap_or_else(|| panic!("no {name}: {variables:?}"));
     let value = found.value.as_ref().and_then(|value| value.as_str());

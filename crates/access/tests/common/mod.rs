@@ -1,7 +1,7 @@
 #![allow(dead_code, clippy::too_many_arguments)]
 
+use apivo_access::{Access, Act, Denied, On, need};
 use rusqlite::{Connection, params};
-use s1post_access::{Access, Act, Denied, On, need};
 
 pub const NOW: i64 = 100;
 
@@ -256,7 +256,7 @@ pub fn world() -> Connection {
 pub fn ask(db: &Connection, key: &str, act: Act, on: On) -> &'static str {
     let access = Access { db, now: NOW };
     let who = if key.is_empty() {
-        s1post_access::Caller::stranger()
+        apivo_access::Caller::stranger()
     } else {
         match access.identify(key.as_bytes()) {
             Ok(who) => who,

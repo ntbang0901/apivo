@@ -1,6 +1,6 @@
 use std::{path::Path, sync::Arc};
 
-use s1post_local::{
+use apivo_local::{
     Db, DbError, Key, NewVaultItem, NewVaultStore, StoreSecret, VaultChange, VaultLink,
     new_recovery_code, open_with, seal_with,
 };
@@ -38,7 +38,7 @@ fn opening_beside_a_running_app_keeps_what_it_can_still_undo() {
     let id = app.add_vault_item(&key, &item("khóa", "x")).unwrap();
     app.remove_vault_items(std::slice::from_ref(&id)).unwrap();
 
-    let beside = Arc::new(s1post_local::FileKey(dir.path().join("key")));
+    let beside = Arc::new(apivo_local::FileKey(dir.path().join("key")));
     let beside = Db::open_beside(&path, beside).unwrap();
     assert!(beside.vault_items().unwrap().is_empty());
     app.restore_vault_items(&[id]).unwrap();

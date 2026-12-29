@@ -76,7 +76,7 @@ test('from a collection to a callable URL; editing an example and saving changes
 
   const first = await request.get(`${url}/orders/1`);
   expect(await first.json()).toEqual({ trangThai: 'còn hàng' });
-  expect(first.headers()['x-s1post-mock']).toBeTruthy();
+  expect(first.headers()['x-apivo-mock']).toBeTruthy();
   expect(await statusOf(request, `${url}/orders/1`, { 'x-mock-response-code': '409' })).toBe(409);
 
   await tree(page, 'Đơn hàng').first().click();
@@ -262,7 +262,7 @@ test('a web page at another address can read the mock, even when the example was
     return {
       body: await response.text(),
       total: response.headers.get('x-total'),
-      mark: response.headers.get('x-s1post-mock'),
+      mark: response.headers.get('x-apivo-mock'),
     };
   }, `${url}/orders/1`);
   expect(read.body).toContain('còn hàng');

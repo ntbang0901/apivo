@@ -6,12 +6,12 @@ use std::{
     time::Duration,
 };
 
-use async_trait::async_trait;
-use bytes::Bytes;
-use s1post_script::{
+use apivo_script::{
     CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, Phase,
     RunCall, RunReply, SendReply, VaultCall,
 };
+use async_trait::async_trait;
+use bytes::Bytes;
 use serde_json::{Value, json};
 use tokio::sync::{mpsc, oneshot};
 
@@ -166,7 +166,7 @@ impl Served {
         script.context.request = json!({ "port": 4500 });
         script.context.scopes.environment = support::scope(&[("base", json!("http://x"))]);
         let engine = Engine::new(EngineConfig {
-            extensions: vec![s1post_webapi::install],
+            extensions: vec![apivo_webapi::install],
             ..EngineConfig::default()
         })
         .unwrap();

@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use s1post_store::{
+use apivo_store::{
     MonitorDoc, RunBodies, RunConfig, Schedule, StoreError, Workspace, read_monitors,
 };
 use support::Shop;

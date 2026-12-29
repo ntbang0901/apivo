@@ -7,8 +7,8 @@ use std::{
     time::Duration,
 };
 
+use apivo_core::{Scopes, value_in_request};
 use bytes::Bytes;
-use s1post_core::{Scopes, value_in_request};
 use serde_json::{Value, json};
 use tokio::{runtime::Handle, task::JoinSet};
 

@@ -5,8 +5,8 @@ use std::{
     sync::atomic::AtomicBool,
 };
 
-use s1post_inspect::find::Finder;
-use s1post_store::Doc;
+use apivo_inspect::find::Finder;
+use apivo_store::Doc;
 use serde_json::Value;
 
 use super::{

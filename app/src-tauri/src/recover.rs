@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_service::Language;
+use apivo_service::Language;
 use tauri::{Manager, Webview};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 

@@ -8,7 +8,7 @@ use std::{
 };
 
 use anyhow::{Result, bail};
-use s1post_local::{DATABASE, Db, FileKey, MockCallFilter, now};
+use apivo_local::{DATABASE, Db, FileKey, MockCallFilter, now};
 use serde_json::Value;
 use time::{
     Date, OffsetDateTime, PrimitiveDateTime, UtcOffset, format_description::well_known::Rfc3339,
@@ -23,7 +23,7 @@ use super::{
 use crate::{args::MockLogArgs, interrupt::Interrupts, machine, serving::known_space};
 
 /// Path filtering happens after reading, so read everything each run still keeps.
-const EVERYTHING: u32 = s1post_local::KEPT_CALLS as u32;
+const EVERYTHING: u32 = apivo_local::KEPT_CALLS as u32;
 const AGAIN: Duration = Duration::from_millis(500);
 /// Lines are written by several threads, so following re-reads this many milliseconds before the newest line.
 const LATE: i64 = 2_000;

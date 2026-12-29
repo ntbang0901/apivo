@@ -2,9 +2,9 @@
 
 use std::{collections::HashMap, path::Path, sync::Arc};
 
-use s1post_dataset::{Cache, Given, Named, ResultStore, ScriptData, Shown, chosen, names};
-use s1post_runner::Datasets;
-use s1post_store::{Doc, Entry};
+use apivo_dataset::{Cache, Given, Named, ResultStore, ScriptData, Shown, chosen, names};
+use apivo_runner::Datasets;
+use apivo_store::{Doc, Entry};
 
 use crate::ctx::Ctx;
 
@@ -70,7 +70,7 @@ pub(crate) fn datasets_through(
 fn shown<'a>(
     entries: impl Iterator<Item = &'a Entry>,
     wanted: &str,
-) -> Result<(String, s1post_store::DatasetDoc), String> {
+) -> Result<(String, apivo_store::DatasetDoc), String> {
     let entry =
         chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())).map_err(
             |same| match same.len() {

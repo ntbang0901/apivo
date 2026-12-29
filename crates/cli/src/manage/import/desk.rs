@@ -2,15 +2,15 @@
 
 use std::path::PathBuf;
 
-use s1post_local::{EnvFile, SecretInfo};
-use s1post_shared::{
+use apivo_local::{EnvFile, SecretInfo};
+use apivo_shared::{
     Error,
     import::{data, writer},
     presets,
     trash::{self, Thrown},
     values::secret_owner,
 };
-use s1post_store::{Doc, GLOBALS, HeaderPreset, Place, RunConfig, Tree, VariableDoc, Workspace};
+use apivo_store::{Doc, GLOBALS, HeaderPreset, Place, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
 use crate::manage::space::Space;

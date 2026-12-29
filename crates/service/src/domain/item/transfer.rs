@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_store::{
+use apivo_store::{
     CollectionDoc, Doc, Kind, Place, StoreError, Tree, Workspace, carry_mock_files,
     shared_mock_files,
 };

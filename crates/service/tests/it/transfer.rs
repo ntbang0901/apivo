@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use s1post_testkit::grpc::SHOP_FILES;
+use apivo_testkit::grpc::SHOP_FILES;
 
 use serde_json::{Value, json};
 

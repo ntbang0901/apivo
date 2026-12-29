@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use s1post_store::{Doc, Tree};
+use apivo_store::{Doc, Tree};
 use serde_json::Value;
 
 /// The new version of a piece of text, `None` when nothing needs changing.

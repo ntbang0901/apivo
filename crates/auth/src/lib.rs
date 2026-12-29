@@ -27,7 +27,7 @@ mod time;
 
 use std::{fmt, time::SystemTime};
 
-use s1post_core::{Auth, Request, Response};
+use apivo_core::{Auth, Request, Response};
 
 pub use aws_profile::{AwsLogin, AwsProfile, AwsProfileInfo, list_aws_profiles, load_aws_profile};
 pub use aws_sso::AwsSso;

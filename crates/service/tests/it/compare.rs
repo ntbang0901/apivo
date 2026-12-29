@@ -1,6 +1,6 @@
 use std::fs;
 
-use s1post_service::ErrorCode;
+use apivo_service::ErrorCode;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};

@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use apivo_core::{Auth, Request, Response};
 use openssl::hash::MessageDigest;
-use s1post_core::{Auth, Request, Response};
 
 use crate::{
     AuthError, SignContext, Verdict,

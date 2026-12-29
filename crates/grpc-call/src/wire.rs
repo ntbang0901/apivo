@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use s1post_core::{Headers, Request};
-use s1post_grpc::status::{self, Reported};
-use s1post_http::{Client, Duplex, HttpError, SendOptions};
+use apivo_core::{Headers, Request};
+use apivo_grpc::status::{self, Reported};
+use apivo_http::{Client, Duplex, HttpError, SendOptions};
 
 /// From DNS lookup to the TLS handshake.
 pub const CONNECT: Duration = Duration::from_secs(30);
@@ -51,7 +51,7 @@ pub async fn open(
     })
 }
 
-/// The `s1post-http` message for a server that answers a TLS greeting in plain text.
+/// The `apivo-http` message for a server that answers a TLS greeting in plain text.
 fn is_plain_reply(reason: &str) -> bool {
     reason.contains("does not speak TLS")
 }
@@ -59,7 +59,7 @@ fn is_plain_reply(reason: &str) -> bool {
 /// A clearer message when the server has answered nothing and the connection already failed.
 pub fn silent_server(error: &HttpError, tls: bool) -> Option<&'static str> {
     match error {
-        // The `s1post-http` message for data that is not an HTTP/2 frame.
+        // The `apivo-http` message for data that is not an HTTP/2 frame.
         HttpError::Protocol(reason) if reason.contains("HTTP/1.1") => Some(WEB_PAGE),
         // A server requiring TLS usually closes as soon as it hears plain text.
         HttpError::Closed | HttpError::Io(_) if !tls => Some(NEEDS_TLS),

@@ -1,7 +1,7 @@
 use std::{collections::BTreeSet, fs, process::Command};
 
-use s1post_service::ErrorCode;
-use s1post_testkit::{Recorded, Server};
+use apivo_service::ErrorCode;
+use apivo_testkit::{Recorded, Server};
 use serde_json::{Value, json};
 
 use crate::support::Bench;

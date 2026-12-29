@@ -6,9 +6,9 @@ mod environments;
 
 use std::collections::{BTreeMap, HashMap};
 
-use s1post_exchange::{Bundle, DataFile, Note};
-use s1post_local::EnvFile;
-use s1post_store::{
+use apivo_exchange::{Bundle, DataFile, Note};
+use apivo_local::EnvFile;
+use apivo_store::{
     Doc, HeaderPreset, Kind, Place, RunConfig, StoreError, Tree, VariableDoc, Workspace,
 };
 use serde::{Deserialize, Serialize};

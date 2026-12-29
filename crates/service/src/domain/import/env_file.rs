@@ -9,16 +9,16 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+use apivo_exchange::{Alone, Chosen, DOTENV, Source, Unreadable, looks_secret};
+use apivo_local::{EnvFile, SecretInfo};
+use apivo_store::{VariableDoc, new_id};
 use notify::RecursiveMode;
 use notify_debouncer_full::{DebounceEventResult, new_debouncer};
-use s1post_exchange::{Alone, Chosen, DOTENV, Source, Unreadable, looks_secret};
-use s1post_local::{EnvFile, SecretInfo};
-use s1post_store::{VariableDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Map;
 use ts_rs::TS;
 
-use s1post_shared::import::{
+use apivo_shared::import::{
     formats,
     gather::explain,
     writer::{EnvValue, fill},
@@ -49,7 +49,7 @@ impl Snapshot {
     pub fn new(variables: &[VariableDoc]) -> Self {
         let text = |one: &VariableDoc| {
             let value = one.value.as_ref();
-            value.map(s1post_core::value_to_text).unwrap_or_default()
+            value.map(apivo_core::value_to_text).unwrap_or_default()
         };
         let row = |one: &VariableDoc| (one.name.clone(), text(one));
         Self(variables.iter().map(row).collect())

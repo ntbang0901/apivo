@@ -1,6 +1,6 @@
 //! WebSocket in files of other apps: read the address part like an HTTP request, then add the messages.
 
-use s1post_store::{
+use apivo_store::{
     Doc, PayloadKind, RequestDoc, SavedMessage, SocketMessage, Tree, WebSocketDoc, new_id,
 };
 

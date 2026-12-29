@@ -1,5 +1,5 @@
+use apivo_store::{ExampleDoc, ExampleResponse, Field, new_id};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_store::{ExampleDoc, ExampleResponse, Field, new_id};
 use serde_json::Value;
 
 use crate::foreign::{field_of, list_of};

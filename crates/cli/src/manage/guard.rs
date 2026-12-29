@@ -2,12 +2,12 @@
 //! workspace.
 
 use anyhow::Result;
-use s1post_shared::{
+use apivo_shared::{
     export::PlainSecret,
     scan::{self, Judge, ScanMode, has_vault_values, secret_values, vault_values},
     values::Layer,
 };
-use s1post_store::Doc;
+use apivo_store::Doc;
 
 use super::{export::spot, find, out::Out, space::Space};
 use crate::fail::Fail;
@@ -31,7 +31,7 @@ impl Space {
         Ok(Judge::new(Some(db), self.local_id(db)?, root, known)?)
     }
 
-    fn known_secrets(&self, db: &s1post_local::Db) -> Result<Vec<String>> {
+    fn known_secrets(&self, db: &apivo_local::Db) -> Result<Vec<String>> {
         let mut known = secret_values(self.values(db)?, &Layer::all(&self.files))?;
         // A locked vault is left alone: no password prompt just to scan.
         if has_vault_values(db)?

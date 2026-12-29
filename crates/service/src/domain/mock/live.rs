@@ -6,11 +6,11 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::NewMockRun;
-use s1post_mock::{
+use apivo_local::NewMockRun;
+use apivo_mock::{
     CodeProblem, Live, MockCounts, Options, Plan, PortChoice, RawCall, State, running,
 };
-use s1post_store::{MockAddress, MockAnswers, MockFaults};
+use apivo_store::{MockAddress, MockAnswers, MockFaults};
 use serde::Deserialize;
 use tokio::task::JoinHandle;
 use ts_rs::TS;
@@ -133,7 +133,7 @@ fn view(mock: &str, running: &Running) -> MockRunning {
     let (scenario, faults) = running.live.scenario();
     let lan_url = running
         .lan
-        .then(s1post_mock::port::lan_address)
+        .then(apivo_mock::port::lan_address)
         .flatten()
         .map(|address| format!("http://{address}:{port}"));
     MockRunning {
@@ -468,7 +468,7 @@ async fn is_gone(ctx: &Ctx, mock: &str) -> bool {
                         .as_deref()
                         .is_none_or(|collection| files.get(collection).is_err())
             }
-            Err(s1post_mock::MockError::NotFound) => true,
+            Err(apivo_mock::MockError::NotFound) => true,
             Err(_) => false,
         })
     });

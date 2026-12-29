@@ -1,4 +1,4 @@
-use s1post_store::AuthDoc;
+use apivo_store::AuthDoc;
 use serde_json::Value;
 
 use crate::{

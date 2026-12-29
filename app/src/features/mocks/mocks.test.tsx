@@ -237,7 +237,7 @@ describe('run configuration', () => {
 const report = (mark: string | null) =>
   ({
     id: 'r',
-    response: { headers: mark ? [{ name: 'x-s1post-mock', value: mark, secret: false }] : [] },
+    response: { headers: mark ? [{ name: 'x-apivo-mock', value: mark, secret: false }] : [] },
   }) as unknown as SendReport;
 
 function Shown() {

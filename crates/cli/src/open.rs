@@ -8,7 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 use url::Url;
 
 const SCHEME: &str = "s1post";
@@ -99,7 +99,7 @@ fn call(mut command: Command) -> Result<()> {
 
 #[cfg(not(target_os = "macos"))]
 fn launch(program: &Path, targets: &[OsString]) -> Command {
-    let name = format!("s1post-app{}", std::env::consts::EXE_SUFFIX);
+    let name = format!("apivo-app{}", std::env::consts::EXE_SUFFIX);
     let beside = program.with_file_name(&name);
     let mut command = Command::new(if beside.is_file() {
         beside
@@ -165,7 +165,7 @@ mod tests {
             args.collect::<Vec<_>>()
         };
         assert_eq!(
-            args("/Applications/s1post.app/Contents/MacOS/s1post-app"),
+            args("/Applications/s1post.app/Contents/MacOS/apivo-app"),
             ["-a", "/Applications/s1post.app", "/home/api"]
         );
         assert_eq!(
@@ -180,11 +180,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let app = dir
             .path()
-            .join(format!("s1post-app{}", std::env::consts::EXE_SUFFIX));
+            .join(format!("apivo-app{}", std::env::consts::EXE_SUFFIX));
         std::fs::write(&app, "").unwrap();
         let command = launch(&dir.path().join("s1post"), &["/home/api".into()]);
         assert_eq!(command.get_program(), app);
         let command = launch(Path::new("/nowhere/s1post"), &[]);
-        assert_eq!(command.get_program(), "s1post-app");
+        assert_eq!(command.get_program(), "apivo-app");
     }
 }

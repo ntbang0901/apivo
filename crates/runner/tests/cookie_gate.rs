@@ -4,9 +4,9 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
+use apivo_runner::{CookieGate, RunOptions, ScriptAsker};
+use apivo_testkit::{Reply, Server};
 use async_trait::async_trait;
-use s1post_runner::{CookieGate, RunOptions, ScriptAsker};
-use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{after, collection, config, options, run_with, scripted};
 

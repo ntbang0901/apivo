@@ -1,5 +1,5 @@
+use apivo_core::Headers;
 use bytes::{Bytes, BytesMut};
-use s1post_core::Headers;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::{Proxy, bracketed, socks};

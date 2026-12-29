@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::net::IpAddr;
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 use url::Host;
 
 /// The form used for comparing: lowercase, punycode, IPv6 without brackets.

@@ -1,7 +1,7 @@
 use std::{fs, time::Duration};
 
-use s1post_service::AppEvent;
-use s1post_testkit::{Reply, Server};
+use apivo_service::AppEvent;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{
@@ -480,7 +480,7 @@ async fn a_run_is_compared_with_the_one_before() {
 }
 
 /// Starts a run and waits until `done` requests finished.
-async fn started(bench: &Bench, params: Value, done: u32) -> (Value, s1post_service::Events) {
+async fn started(bench: &Bench, params: Value, done: u32) -> (Value, apivo_service::Events) {
     let mut events = bench.app.events();
     let entry = bench.call("run.start", params).await;
     heard(

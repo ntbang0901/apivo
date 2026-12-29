@@ -5,9 +5,9 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 
+use apivo_grpc::{Problem, Schema};
+use apivo_store::GrpcDefinition;
 use openssl::sha::sha256;
-use s1post_grpc::{Problem, Schema};
-use s1post_store::GrpcDefinition;
 
 use super::{
     disk::{Disk, Stamps, compile, unchanged},

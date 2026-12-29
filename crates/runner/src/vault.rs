@@ -12,9 +12,9 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
+use apivo_model::RequestDef;
+use apivo_script::{Phase, VaultCall};
 use async_trait::async_trait;
-use s1post_model::RequestDef;
-use s1post_script::{Phase, VaultCall};
 use serde_json::Value;
 
 pub(crate) use guard::{Carried, HostGuard, Tracer, machine};

@@ -1,6 +1,6 @@
 //! One match in the form the UI needs to show and open it.
 
-use s1post_inspect::find::{Finder, Found};
+use apivo_inspect::find::{Finder, Found};
 use serde::Serialize;
 use ts_rs::TS;
 

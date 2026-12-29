@@ -6,13 +6,13 @@ use std::{
     },
 };
 
-use s1post_core::{Scopes, Variable, value_to_text};
-use s1post_runner::{
+use apivo_core::{Scopes, Variable, value_to_text};
+use apivo_runner::{
     Delivery, Event, Follower, ItemInfo, ItemOutcome, ItemReport, Listener, Redactor, Reveal,
     TestReport,
 };
-use s1post_script::TestStatus;
-use s1post_store::new_id;
+use apivo_script::TestStatus;
+use apivo_store::new_id;
 use serde_json::Value;
 
 use super::{
@@ -246,7 +246,7 @@ impl Recorder {
     fn learn_traffic(&self, result: &Delivery) -> bool {
         let mut redactor = lock(&self.redactor);
         let mut all = true;
-        for hop in s1post_runner::hops(result) {
+        for hop in apivo_runner::hops(result) {
             all &= redactor.learn_hop(hop);
         }
         self.learned.store(true, Ordering::Relaxed);
@@ -350,7 +350,7 @@ impl Listener for Recorder {
 }
 
 fn hops(result: &Delivery, redactor: &Redactor) -> Vec<HopView> {
-    let hops = s1post_runner::hops(result).into_iter();
+    let hops = apivo_runner::hops(result).into_iter();
     hops.map(|hop| HopView::of(hop, redactor)).collect()
 }
 

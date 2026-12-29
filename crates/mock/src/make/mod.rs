@@ -10,11 +10,11 @@ mod source;
 mod stateful;
 
 pub use add::{add_code_mock, add_postman, free_mock_name, free_mock_port, new_code_mock};
+use apivo_spec::ApiOperation;
+use apivo_store::MockMode;
 pub use collection::{collection_operations, tree_operations};
 pub use dataset::{DATASET_GONE, DatasetPick, dataset_of, dataset_tables};
 pub use rows::{Table, table};
-use s1post_spec::ApiOperation;
-use s1post_store::MockMode;
 use serde_json::Value;
 pub use source::{
     Fetched, Freshness, MayRead, apply, freshness, from_source, from_spec, is_link, source_path,

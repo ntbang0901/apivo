@@ -1,10 +1,10 @@
 //! API keys. What a key can really do is always the intersection of its creator's rights at the
 //! time of the call and the key's limits, so when the creator loses a right the key loses it too.
 
+use apivo_access::Caller;
+use apivo_wire::KeyInfo;
 use axum::http::Method;
 use rusqlite::params;
-use s1post_access::Caller;
-use s1post_wire::KeyInfo;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::json;

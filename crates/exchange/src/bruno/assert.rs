@@ -1,6 +1,6 @@
 //! Bruno's `assert` block (`expression operator value`) turned into a `pm.test` test.
 
-use s1post_store::Scripts;
+use apivo_store::Scripts;
 use serde_json::Value;
 
 use crate::{

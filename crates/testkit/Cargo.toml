@@ -1,5 +1,5 @@
 [package]
-name = "s1post-testkit"
+name = "apivo-testkit"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,7 +17,7 @@ openssl.workspace = true
 prost.workspace = true
 prost-reflect.workspace = true
 prost-types.workspace = true
-s1post-grpc.workspace = true
+apivo-grpc.workspace = true
 tokio.workspace = true
 tokio-openssl = "0.6"
 tungstenite.workspace = true

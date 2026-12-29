@@ -2,7 +2,7 @@
 
 use std::{sync::Barrier, thread};
 
-use s1post_local::{FileKey, KeySource};
+use apivo_local::{FileKey, KeySource};
 
 #[test]
 fn everyone_who_is_first_to_need_the_key_gets_the_same_one() {

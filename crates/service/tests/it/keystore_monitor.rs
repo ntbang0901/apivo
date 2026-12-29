@@ -1,8 +1,8 @@
 //! Monitors running alone with items from external stores: send if fetchable, otherwise block up
 //! front and say why, never waiting for someone absent.
 
-use s1post_local::now;
-use s1post_testkit::{Reply, Server};
+use apivo_local::now;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::{

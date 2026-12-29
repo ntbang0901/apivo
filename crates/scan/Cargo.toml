@@ -1,5 +1,5 @@
 [package]
-name = "s1post-scan"
+name = "apivo-scan"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,13 +10,13 @@ description = "Find passwords, tokens and keys left in plain text"
 [dependencies]
 base64.workspace = true
 openssl.workspace = true
-s1post-inspect.workspace = true
+apivo-inspect.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ts-rs.workspace = true
 
 [dev-dependencies]
-s1post-runner.workspace = true
+apivo-runner.workspace = true
 
 [lints]
 workspace = true

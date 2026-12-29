@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use s1post_grpc::{Problem, Schema, Service, Shape};
-use s1post_grpc_call::{Hint, NEEDS_TLS, NOT_TLS, Reading, descriptor_set, read_address};
-use s1post_store::Doc;
+use apivo_grpc::{Problem, Schema, Service, Shape};
+use apivo_grpc_call::{Hint, NEEDS_TLS, NOT_TLS, Reading, descriptor_set, read_address};
+use apivo_store::Doc;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;
@@ -125,7 +125,7 @@ pub(super) async fn definition(ctx: Ctx, params: Params) -> Result<View, ApiErro
             let set = descriptor_set(&files);
             ctx.db().keep_grpc_schema(&space, &origin, &set)?;
             let schema = Schema::from_files(&files);
-            view.fetched_at = Some(s1post_local::now());
+            view.fetched_at = Some(apivo_local::now());
             view.problems = schema.unusable().to_vec();
             view.show(&Arc::new(schema));
         }

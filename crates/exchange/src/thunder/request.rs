@@ -1,4 +1,4 @@
-use s1post_store::{AuthDoc, BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc, Scripts};
+use apivo_store::{AuthDoc, BodyDoc, BodyKind, Field, PartDoc, PartKind, RequestDoc, Scripts};
 use serde_json::Value;
 
 use super::{

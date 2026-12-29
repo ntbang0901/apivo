@@ -1,5 +1,5 @@
+use apivo_monitor::{MOST_SLOTS, Schedule, ScheduleError};
 use jiff::{Timestamp, civil::date, tz::TimeZone};
-use s1post_monitor::{MOST_SLOTS, Schedule, ScheduleError};
 
 /// In milliseconds.
 const MINUTE: i64 = 60_000;

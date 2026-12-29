@@ -2,12 +2,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use s1post_exchange::{
+use apivo_exchange::{
     Bundle,
     soap::{Addressing, Security, UsernameToken},
     xml::Element,
 };
-use s1post_store::VariableDoc;
+use apivo_store::VariableDoc;
 
 use super::model::Operation;
 use crate::xsd::{Name, Sources};

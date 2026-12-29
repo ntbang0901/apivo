@@ -1,4 +1,4 @@
-use s1post_core::number_to_js;
+use apivo_core::number_to_js;
 use serde_json::{Map, Value};
 
 /// Writes JSON exactly like `JSON.stringify`.

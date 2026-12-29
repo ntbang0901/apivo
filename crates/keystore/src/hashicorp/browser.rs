@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use s1post_core::Auth;
-use s1post_oauth::{
+use apivo_core::Auth;
+use apivo_oauth::{
     Answer, Authorization, Config as OAuth, OAuthError, Provider, Token, random_text,
 };
 use serde_json::{Value, json};
@@ -122,7 +122,7 @@ impl Vault<'_> {
                 if !wanted.split_whitespace().any(|one| one == "openid") {
                     wanted = format!("openid {wanted}").trim_end().to_owned();
                 }
-                let auth = Auth::new(s1post_oauth::KIND)
+                let auth = Auth::new(apivo_oauth::KIND)
                     .with("grant_type", "authorization_code_with_pkce")
                     .with("authUrl", provider.auth_url.unwrap_or_default())
                     .with("accessTokenUrl", provider.token_url.unwrap_or_default())

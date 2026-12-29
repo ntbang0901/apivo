@@ -3,7 +3,7 @@
 
 mod support;
 
-use s1post_store::{
+use apivo_store::{
     BodyDoc, BodyKind, Doc, Field, LinkDoc, LinkPart, Place, RequestDoc, Save, StoreError,
     Workspace,
 };

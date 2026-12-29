@@ -1,6 +1,6 @@
 //! Test plans written in less common ways that JMeter still runs.
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 
 use super::load_plans;
 use crate::{legacy::run_tests::run, testing};

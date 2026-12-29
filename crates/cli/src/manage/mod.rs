@@ -26,7 +26,7 @@ mod view;
 mod workspace;
 
 use anyhow::Result;
-use s1post_local::ChangeKind;
+use apivo_local::ChangeKind;
 use time::UtcOffset;
 
 use crate::args::{CollectionCommand, ManageCommand};

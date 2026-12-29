@@ -10,8 +10,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::FileKey;
-use s1post_service::{ApiError, App, AppEvent, Events, Options, Shell};
+use apivo_local::FileKey;
+use apivo_service::{ApiError, App, AppEvent, Events, Options, Shell};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 

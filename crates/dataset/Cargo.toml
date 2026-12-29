@@ -1,5 +1,5 @@
 [package]
-name = "s1post-dataset"
+name = "apivo-dataset"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,11 +16,11 @@ icu_normalizer.workspace = true
 jsonpath-rust.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
-s1post-core.workspace = true
-s1post-dynamic.workspace = true
-s1post-model.workspace = true
-s1post-runner.workspace = true
-s1post-store.workspace = true
+apivo-core.workspace = true
+apivo-dynamic.workspace = true
+apivo-model.workspace = true
+apivo-runner.workspace = true
+apivo-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlformat.workspace = true

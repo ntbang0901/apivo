@@ -98,7 +98,7 @@ async fn a_leak_in_a_file_that_is_not_an_item_can_be_let_through() {
     params["undo"] = json!(true);
     kit.bench.call("scan.ignore", params.clone()).await;
     assert_eq!(look().await["findings"], found["findings"]);
-    assert!(!kit.bench.root().join(".s1post-scan").exists());
+    assert!(!kit.bench.root().join(".apivo-scan").exists());
 
     params["places"] = json!([{ "item": "../ngoai.txt", "pointer": "", "from": 0 }]);
     kit.bench.fails("scan.ignore", params).await;

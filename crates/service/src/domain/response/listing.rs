@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_inspect::{
+use apivo_inspect::{
     sse,
     table::{CellKind, Table},
 };

@@ -1,8 +1,8 @@
 //! Where two machines edited the same thing: both versions and each difference.
 
-use s1post_store::content_yaml;
-use s1post_sync::{Disk, Node, Trouble};
-use s1post_wire::{Content, Question};
+use apivo_store::content_yaml;
+use apivo_sync::{Disk, Node, Trouble};
+use apivo_wire::{Content, Question};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -190,9 +190,9 @@ pub(super) fn mixture(
     })
 }
 
-pub(super) fn failed(error: s1post_store::StoreError) -> Trouble {
+pub(super) fn failed(error: apivo_store::StoreError) -> Trouble {
     match error {
-        s1post_store::StoreError::Conflict { .. } => Trouble::Changed,
+        apivo_store::StoreError::Conflict { .. } => Trouble::Changed,
         error => Trouble::Failed(error.to_string()),
     }
 }

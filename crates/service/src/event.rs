@@ -1,5 +1,5 @@
-use s1post_local::HistoryEntry;
-use s1post_mock::{CallRecord, MockCounts};
+use apivo_local::HistoryEntry;
+use apivo_mock::{CallRecord, MockCounts};
 use serde::Serialize;
 use tokio::sync::broadcast::{Receiver, error::RecvError};
 use ts_rs::TS;

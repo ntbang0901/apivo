@@ -3,7 +3,7 @@
 
 use std::{borrow::Cow, fmt::Write};
 
-use s1post_store::{
+use apivo_store::{
     AuthDoc, BodyDoc, BodyKind, CheckDoc, CollectionDoc, DatasetDoc, Doc, EnvironmentDoc,
     ExampleDoc, Field, FolderDoc, GrpcDoc, HeaderPreset, MockDoc, PartKind, ProxyChoice,
     RequestDoc, Scripts, SendSettings, VariableDoc, WebSocketDoc,

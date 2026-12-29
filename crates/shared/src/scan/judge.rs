@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use s1post_local::Db;
-use s1post_scan::{Ignores, Scanner};
-use s1post_store::{Doc, Field, Kind, MANIFEST, parse_file};
+use apivo_local::Db;
+use apivo_scan::{Ignores, Scanner};
+use apivo_store::{Doc, Field, Kind, MANIFEST, parse_file};
 
 use super::{
     ScanStatus, Spot, custom_patterns, read_ignores, salt, scanner, spots, spots_in_comments,

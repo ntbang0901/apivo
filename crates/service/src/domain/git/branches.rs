@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use s1post_git::{Branch, Limit, Tracked};
+use apivo_git::{Branch, Limit, Tracked};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -181,7 +181,7 @@ async fn restore(ctx: Ctx, params: RestoreBranch) -> Result<(), ApiError> {
 fn online(
     ctx: &Ctx,
     job: &str,
-    run: impl FnOnce(Limit<'_>) -> Result<(), s1post_git::Error>,
+    run: impl FnOnce(Limit<'_>) -> Result<(), apivo_git::Error>,
 ) -> Result<(), ApiError> {
     let stop = ctx.app.clones().begin(job);
     let done = run(Limit {

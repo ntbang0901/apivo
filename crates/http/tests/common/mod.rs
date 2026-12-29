@@ -14,8 +14,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::{Body, Exchange, Headers, Request, WireUrl};
-use s1post_http::{Client, ClientConfig, HttpError, SendError, SendOptions};
+use apivo_core::{Body, Exchange, Headers, Request, WireUrl};
+use apivo_http::{Client, ClientConfig, HttpError, SendError, SendOptions};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::{TcpListener, TcpStream},
@@ -356,8 +356,5 @@ impl Rng {
 pub fn temp_path(name: &str) -> std::path::PathBuf {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let unique = NEXT.fetch_add(1, Ordering::SeqCst);
-    std::env::temp_dir().join(format!(
-        "s1post-http-{}-{unique}-{name}",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("apivo-http-{}-{unique}-{name}", std::process::id()))
 }

@@ -2,8 +2,8 @@
 
 mod common;
 
+use apivo_cookies::Jar;
 use common::{NOW, url};
-use s1post_cookies::Jar;
 use serde::Deserialize;
 
 #[derive(Deserialize)]

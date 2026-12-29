@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use s1post_dynamic::expression::Expression;
-use s1post_model::variable_names;
-use s1post_store::{Doc, Entry, StoreError, VariableDoc, Workspace};
+use apivo_dynamic::expression::Expression;
+use apivo_model::variable_names;
+use apivo_store::{Doc, Entry, StoreError, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::transfer::LeftVariables;

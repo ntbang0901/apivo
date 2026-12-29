@@ -2,9 +2,9 @@ mod common;
 
 use std::time::{Duration, Instant};
 
+use apivo_cookies::{Cookie, CookieError, Jar};
+use apivo_core::CookieStore;
 use common::{NOW, url};
-use s1post_cookies::{Cookie, CookieError, Jar};
-use s1post_core::CookieStore;
 
 fn names(cookies: &[Cookie]) -> Vec<&str> {
     cookies.iter().map(|c| c.name.as_str()).collect()

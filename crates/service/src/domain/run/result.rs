@@ -1,7 +1,7 @@
 //! The result of one run, as the UI shows it.
 
-use s1post_local::{INTERRUPTED, RUNNING, RunRecord};
-use s1post_store::RunConfig;
+use apivo_local::{INTERRUPTED, RUNNING, RunRecord};
+use apivo_store::RunConfig;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

@@ -8,8 +8,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use apivo_store::{Doc, Kind, Place, StoreError, Tree, VariableDoc, new_id};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_store::{Doc, Kind, Place, StoreError, Tree, VariableDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

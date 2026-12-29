@@ -3,7 +3,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-use s1post_auth::DigestMemory;
+use apivo_auth::DigestMemory;
 
 /// Digest nonces received during the run, so later requests can sign without sending twice.
 ///

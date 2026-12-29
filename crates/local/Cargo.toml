@@ -1,5 +1,5 @@
 [package]
-name = "s1post-local"
+name = "apivo-local"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

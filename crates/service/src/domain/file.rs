@@ -8,7 +8,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use s1post_store::{Finding, FindingCode, Workspace, kind_of, lint_text, write_atomically};
+use apivo_store::{Finding, FindingCode, Workspace, kind_of, lint_text, write_atomically};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

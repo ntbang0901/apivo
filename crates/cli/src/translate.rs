@@ -3,8 +3,8 @@
 use std::ffi::OsString;
 
 use anyhow::Result;
+use apivo_runner::{MASK, Redactor};
 use clap::Parser;
-use s1post_runner::{MASK, Redactor};
 use serde_json::json;
 
 use crate::{args::Cli, fail::Fail, newman, output::print};

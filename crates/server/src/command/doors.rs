@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use s1post_access::Act;
+use apivo_access::Act;
 use serde_json::{Value, json};
 
 use crate::{

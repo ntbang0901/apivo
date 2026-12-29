@@ -1,5 +1,5 @@
-use s1post_core::APP_NAME;
-use s1post_store::{
+use apivo_core::APP_NAME;
+use apivo_store::{
     BodyDoc, BodyKind, ExampleDoc, ExampleRequest, ExampleResponse, Field, PartDoc, PartKind,
     RequestDoc, Scripts, new_id,
 };

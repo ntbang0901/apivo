@@ -21,7 +21,7 @@ mod variables;
 
 use std::time::Duration;
 
-use s1post_store::{DatasetDoc, SourceDoc};
+use apivo_store::{DatasetDoc, SourceDoc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

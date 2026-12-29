@@ -6,7 +6,7 @@ use std::{
     sync::Mutex,
 };
 
-use s1post_grpc::Schema;
+use apivo_grpc::Schema;
 
 use super::{
     disk::Disk,

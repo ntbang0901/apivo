@@ -3,7 +3,7 @@ use std::fmt;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use s1post_core::{CookieStore, RefusedCookie, WireUrl};
+use apivo_core::{CookieStore, RefusedCookie, WireUrl};
 use serde_json::Value;
 
 use crate::accept::accept;

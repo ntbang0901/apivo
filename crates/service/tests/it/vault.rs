@@ -2,8 +2,8 @@
 
 use std::{fs, time::Duration};
 
-use s1post_service::{AppEvent, ErrorCode};
-use s1post_testkit::{Reply, Server};
+use apivo_service::{AppEvent, ErrorCode};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{

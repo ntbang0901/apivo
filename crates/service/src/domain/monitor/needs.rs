@@ -2,9 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use s1post_core::{Scopes, value_to_text};
-use s1post_local::{Key, VaultItem, vault_name};
-use s1post_runner::{Beyond, items};
+use apivo_core::{Scopes, value_to_text};
+use apivo_local::{Key, VaultItem, vault_name};
+use apivo_runner::{Beyond, items};
 
 use super::{
     check::{CheckKind, CheckProblem, blocker, note},

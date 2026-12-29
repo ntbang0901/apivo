@@ -12,41 +12,41 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
-s1post-auth = { path = "crates/auth" }
-s1post-bridge = { path = "crates/bridge" }
-s1post-cli = { path = "crates/cli" }
-s1post-cookies = { path = "crates/cookies" }
-s1post-core = { path = "crates/core" }
-s1post-dataset = { path = "crates/dataset" }
-s1post-dynamic = { path = "crates/dynamic" }
-s1post-exchange = { path = "crates/exchange" }
-s1post-git = { path = "crates/git" }
-s1post-grpc = { path = "crates/grpc" }
-s1post-grpc-call = { path = "crates/grpc-call" }
-s1post-http = { path = "crates/http" }
-s1post-inspect = { path = "crates/inspect" }
-s1post-keystore = { path = "crates/keystore" }
-s1post-local = { path = "crates/local" }
-s1post-mock = { path = "crates/mock" }
-s1post-model = { path = "crates/model" }
-s1post-monitor = { path = "crates/monitor" }
-s1post-oauth = { path = "crates/oauth" }
-s1post-remote = { path = "crates/remote" }
-s1post-report = { path = "crates/report" }
-s1post-runner = { path = "crates/runner" }
-s1post-scan = { path = "crates/scan" }
-s1post-script = { path = "crates/script" }
-s1post-service = { path = "crates/service" }
-s1post-shared = { path = "crates/shared" }
-s1post-socket = { path = "crates/socket" }
-s1post-spec = { path = "crates/spec" }
-s1post-store = { path = "crates/store" }
-s1post-sync = { path = "crates/sync" }
-s1post-testkit = { path = "crates/testkit" }
-s1post-webapi = { path = "crates/webapi" }
-s1post-wire = { path = "crates/wire" }
-s1post-access = { path = "crates/access" }
-s1post-server = { path = "crates/server" }
+apivo-auth = { path = "crates/auth" }
+apivo-bridge = { path = "crates/bridge" }
+apivo-cli = { path = "crates/cli" }
+apivo-cookies = { path = "crates/cookies" }
+apivo-core = { path = "crates/core" }
+apivo-dataset = { path = "crates/dataset" }
+apivo-dynamic = { path = "crates/dynamic" }
+apivo-exchange = { path = "crates/exchange" }
+apivo-git = { path = "crates/git" }
+apivo-grpc = { path = "crates/grpc" }
+apivo-grpc-call = { path = "crates/grpc-call" }
+apivo-http = { path = "crates/http" }
+apivo-inspect = { path = "crates/inspect" }
+apivo-keystore = { path = "crates/keystore" }
+apivo-local = { path = "crates/local" }
+apivo-mock = { path = "crates/mock" }
+apivo-model = { path = "crates/model" }
+apivo-monitor = { path = "crates/monitor" }
+apivo-oauth = { path = "crates/oauth" }
+apivo-remote = { path = "crates/remote" }
+apivo-report = { path = "crates/report" }
+apivo-runner = { path = "crates/runner" }
+apivo-scan = { path = "crates/scan" }
+apivo-script = { path = "crates/script" }
+apivo-service = { path = "crates/service" }
+apivo-shared = { path = "crates/shared" }
+apivo-socket = { path = "crates/socket" }
+apivo-spec = { path = "crates/spec" }
+apivo-store = { path = "crates/store" }
+apivo-sync = { path = "crates/sync" }
+apivo-testkit = { path = "crates/testkit" }
+apivo-webapi = { path = "crates/webapi" }
+apivo-wire = { path = "crates/wire" }
+apivo-access = { path = "crates/access" }
+apivo-server = { path = "crates/server" }
 
 async-trait = "0.1"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
@@ -124,15 +124,15 @@ strip = "none"
 opt-level = 3
 
 # Loading a file of a few hundred thousand rows takes tens of seconds unoptimized.
-[profile.dev.package.s1post-dataset]
+[profile.dev.package.apivo-dataset]
 opt-level = 3
 
 # Reading a response of tens of MB takes many seconds unoptimized, so UI tests wait and timings mean nothing.
-[profile.dev.package.s1post-inspect]
+[profile.dev.package.apivo-inspect]
 opt-level = 3
 
 # The sync simulation runs thousands of sequences.
-[profile.dev.package.s1post-sync]
+[profile.dev.package.apivo-sync]
 opt-level = 3
 
 # Splitting frames of a dense message stream is many times slower unoptimized.
@@ -149,16 +149,16 @@ opt-level = 3
 [profile.dev.package.prost-reflect]
 opt-level = 3
 
-[profile.dev.package.s1post-grpc]
+[profile.dev.package.apivo-grpc]
 opt-level = 3
 
 # Importing a HAR file of tens of MB takes half a minute unoptimized.
-[profile.dev.package.s1post-exchange]
+[profile.dev.package.apivo-exchange]
 opt-level = 2
 
 # Every save looks for secrets and the scan page reads the whole workspace, which is noticeably slow
 # unoptimized.
-[profile.dev.package.s1post-scan]
+[profile.dev.package.apivo-scan]
 opt-level = 2
 
 # Masking secrets decodes the whole received body. With these two crates unoptimized, a binary response

@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
+use apivo_access::{Act, Caller, Need, Pass};
 use axum::{extract::Request, http::Method, response::Response};
 use futures_util::future::BoxFuture;
-use s1post_access::{Act, Caller, Need, Pass};
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Serialize, de::DeserializeOwned};
 

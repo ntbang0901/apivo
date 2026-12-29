@@ -1,4 +1,4 @@
-//! A real user's machine: a folder of YAML managed by `s1post-store`, read and written through the
+//! A real user's machine: a folder of YAML managed by `apivo-store`, read and written through the
 //! same code the app uses.
 
 use std::{
@@ -8,8 +8,8 @@ use std::{
     sync::Arc,
 };
 
-use s1post_store::{Content, Doc, Place as Spot, Tree, Workspace};
-use s1post_sync::{Delta, Disk, GLOBALS, MANIFEST, Node, Snapshot, State, Tracked, Trouble};
+use apivo_store::{Content, Doc, Place as Spot, Tree, Workspace};
+use apivo_sync::{Delta, Disk, GLOBALS, MANIFEST, Node, Snapshot, State, Tracked, Trouble};
 
 use crate::mem::{Fuse, User, kind_of};
 

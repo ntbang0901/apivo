@@ -19,11 +19,11 @@ pub use manage::{get, list};
 pub use stop::{delete, stop};
 
 use anyhow::{Context, Result, bail};
-use s1post_core::{Scope, Scopes, Variable};
-use s1post_mock::{CallRecord, Live, Mask, Options, Plan, PortChoice, Watcher};
-use s1post_model::{Encoding, UrlDef};
-use s1post_runner::{Datasets, Detour, Redactor};
-use s1post_store::{GLOBALS, RunMock, Workspace, collection_to_model};
+use apivo_core::{Scope, Scopes, Variable};
+use apivo_mock::{CallRecord, Live, Mask, Options, Plan, PortChoice, Watcher};
+use apivo_model::{Encoding, UrlDef};
+use apivo_runner::{Datasets, Detour, Redactor};
+use apivo_store::{GLOBALS, RunMock, Workspace, collection_to_model};
 
 use crate::{
     args::{MockRunArgs, NetworkArgs, RunArgs, VariableArgs},
@@ -121,7 +121,7 @@ impl ForRun {
             let options = Options {
                 run: 0,
                 lan: false,
-                token: s1post_mock::running::new_token(),
+                token: apivo_mock::running::new_token(),
                 datasets: Some(datasets.clone()),
             };
             let silent = std::sync::Arc::new(Silent);
@@ -343,9 +343,9 @@ pub fn wanted(space: &Workspace, text: &str) -> Result<RunMock> {
 
 /// A base URL written with variables is resolved with the variables of the running collection.
 pub fn detour(url: &str, name: &str, port: u16, scopes: &Scopes) -> Result<Detour> {
-    let lookup = |name: &str| scopes.get(name).map(s1post_core::value_in_request);
+    let lookup = |name: &str| scopes.get(name).map(apivo_core::value_in_request);
     let mut missing = vec![];
-    let text = s1post_model::substitute(url, &lookup, &mut missing);
+    let text = apivo_model::substitute(url, &lookup, &mut missing);
     if let Some(name) = missing.first() {
         bail!("variable {name} in URL \"{url}\" has no value");
     }

@@ -1,5 +1,5 @@
-use s1post_model::parse_scope;
-use s1post_store::environment_from_scope;
+use apivo_model::parse_scope;
+use apivo_store::environment_from_scope;
 use serde_json::Value;
 
 use super::unreadable;

@@ -101,7 +101,7 @@ fn hide_fields(fields: &mut Value, masks: &Masks, hide: impl Fn(&str, &str) -> S
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
     use serde_json::json;
 
     use super::*;

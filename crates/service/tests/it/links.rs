@@ -17,7 +17,7 @@ async fn save(bench: &Bench, id: &str, change: impl FnOnce(&mut Value)) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_linked_copy_sends_what_its_origin_says_now() {
-    let server = s1post_testkit::Server::start();
+    let server = apivo_testkit::Server::start();
     let bench = Bench::new().await;
     let shop = shop(&bench).await;
     let origin = bench

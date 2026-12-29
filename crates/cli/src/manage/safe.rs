@@ -1,8 +1,8 @@
 //! Values that look like secrets are not written to files: workspace files get committed to Git, and
 //! shell history keeps what was typed.
 
-use s1post_runner::Redactor;
-use s1post_shared::search::auth;
+use apivo_runner::Redactor;
+use apivo_shared::search::auth;
 
 use crate::fail::Fail;
 

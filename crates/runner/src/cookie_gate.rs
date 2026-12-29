@@ -3,10 +3,10 @@
 
 use std::fmt;
 
+use apivo_cookies::Cookie;
+use apivo_core::{Scopes, value_in_request};
+use apivo_model::{Encoding, UrlDef};
 use async_trait::async_trait;
-use s1post_cookies::Cookie;
-use s1post_core::{Scopes, value_in_request};
-use s1post_model::{Encoding, UrlDef};
 
 use crate::ScriptAsker;
 
@@ -48,7 +48,7 @@ pub(crate) fn saved_host(url: &str, scopes: &Scopes) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use s1post_core::Scope;
+    use apivo_core::Scope;
 
     use super::*;
 

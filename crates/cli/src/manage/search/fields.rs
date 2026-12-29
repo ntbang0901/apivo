@@ -1,6 +1,6 @@
 //! The fields `--filter` can ask about.
 
-use s1post_store::{BodyKind, Doc, Entry, Kind, Workspace};
+use apivo_store::{BodyKind, Doc, Entry, Kind, Workspace};
 
 use crate::{args::SearchKind, manage::find};
 

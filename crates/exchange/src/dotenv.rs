@@ -1,5 +1,5 @@
-use s1post_model::{ModelError, parse_dotenv};
-use s1post_store::{EnvironmentDoc, VariableDoc};
+use apivo_model::{ModelError, parse_dotenv};
+use apivo_store::{EnvironmentDoc, VariableDoc};
 
 use crate::{Beside, Bundle, Chosen, Format, Source, Unreadable, text::decode};
 

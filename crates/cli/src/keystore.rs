@@ -2,12 +2,12 @@
 
 use std::{env, path::PathBuf, sync::Arc, time::Duration};
 
-use s1post_http::{Client, ClientConfig, ProxyConfig};
-use s1post_keystore::{
+use apivo_http::{Client, ClientConfig, ProxyConfig};
+use apivo_keystore::{
     Credentials, Environment, Keeper, Place, Session, Sessions, Settings, Step, Store, Trouble,
     TroubleKind,
 };
-use s1post_local::{Db, Key, StoreSecret, VaultItem, VaultLink, VaultStore};
+use apivo_local::{Db, Key, StoreSecret, VaultItem, VaultLink, VaultStore};
 
 use crate::ask::{Answer, hidden};
 

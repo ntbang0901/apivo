@@ -13,7 +13,7 @@ mod postman;
 mod testing;
 mod zip;
 
-use s1post_store::{BodyDoc, BodyKind, Doc, EnvironmentDoc, PartKind, Tree};
+use apivo_store::{BodyDoc, BodyKind, Doc, EnvironmentDoc, PartKind, Tree};
 
 use crate::{Chosen, OptionSpec};
 

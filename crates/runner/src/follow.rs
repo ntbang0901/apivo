@@ -8,9 +8,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+use apivo_core::{Exchange, Headers};
+use apivo_http::{Halt, HttpError, Observer, Progress, SendError};
 use bytes::Bytes;
-use s1post_core::{Exchange, Headers};
-use s1post_http::{Halt, HttpError, Observer, Progress, SendError};
 
 /// Headers of the response that just arrived.
 #[derive(Clone, Debug)]

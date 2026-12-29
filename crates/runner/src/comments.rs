@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use s1post_model::RequestDef;
+use apivo_model::RequestDef;
 
 /// Strips comments from a raw JSON body. `language` decides first; without it, the first
 /// `Content-Type` header does, even a disabled one.

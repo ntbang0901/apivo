@@ -3,7 +3,7 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_sync::file_id;
+use apivo_sync::file_id;
 use serde::Deserialize;
 use ts_rs::TS;
 

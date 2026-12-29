@@ -8,15 +8,15 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::plural;
-use s1post_core::{Scopes, Variable};
-use s1post_dataset::{
+use apivo_core::plural;
+use apivo_core::{Scopes, Variable};
+use apivo_dataset::{
     Cell, Files, Known, Query, RowReader, Sink, Trouble, ask, check,
     sql::{self, Dialect},
     view_sql,
 };
-use s1post_http::ClientConfig;
-use s1post_store::{ViewDoc, new_id};
+use apivo_http::ClientConfig;
+use apivo_store::{ViewDoc, new_id};
 use serde_json::{Value, json};
 
 use super::{
@@ -299,7 +299,7 @@ impl Printer {
 }
 
 impl Sink for Printer {
-    fn column(&mut self, _: s1post_dataset::Column) -> Result<(), Trouble> {
+    fn column(&mut self, _: apivo_dataset::Column) -> Result<(), Trouble> {
         Ok(())
     }
 

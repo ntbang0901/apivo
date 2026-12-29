@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use s1post_core::{Headers, Hop, Request};
+use apivo_core::{Headers, Hop, Request};
 
 use crate::{HttpError, SendOptions, location, prepare::is_form, upgrade};
 
@@ -76,7 +76,7 @@ pub(crate) fn next(
         if next.method != "HEAD" {
             next.method = "GET".into();
         }
-        next.body = s1post_core::Body::empty();
+        next.body = apivo_core::Body::empty();
         for name in [
             "Content-Type",
             "Content-Length",

@@ -1,6 +1,6 @@
 //! JSON passed between Rust and JavaScript.
 
-use s1post_core::Headers;
+use apivo_core::Headers;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
 

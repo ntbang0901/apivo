@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use s1post_core::Scopes;
+use apivo_core::Scopes;
 use serde_json::Value;
 
 /// The result of one script.

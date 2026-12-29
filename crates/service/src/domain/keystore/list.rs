@@ -1,6 +1,6 @@
 //! Connections, with the state known without network.
 
-use s1post_keystore::{Config, Settings, Status, Step};
+use apivo_keystore::{Config, Settings, Status, Step};
 use serde::Serialize;
 use ts_rs::TS;
 

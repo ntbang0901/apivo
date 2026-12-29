@@ -1,6 +1,6 @@
 //! Runs once, right now.
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{
     env,
     process::{Command, Stdio},
@@ -8,7 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 use serde_json::{Value, json};
 
 use super::{

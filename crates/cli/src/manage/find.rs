@@ -3,9 +3,9 @@
 use std::path::Path;
 
 use anyhow::Result;
+use apivo_shared::workspace::real;
+use apivo_store::{Entry, GLOBALS, Kind, Workspace};
 use icu_normalizer::ComposingNormalizerBorrowed;
-use s1post_shared::workspace::real;
-use s1post_store::{Entry, GLOBALS, Kind, Workspace};
 use serde_json::{Value, json};
 
 use crate::fail::{Code, Fail};

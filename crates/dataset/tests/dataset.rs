@@ -8,16 +8,16 @@ use std::{
     time::Duration,
 };
 
-use s1post_core::{Scope, Scopes, Variable};
-use s1post_dataset::{
+use apivo_core::{Scope, Scopes, Variable};
+use apivo_dataset::{
     Arranged, Cache, Cell, Files, Format, Generated, Given, Known, Order, Page, Query, ResultStore,
     RowReader, RowsOf, SAMPLE_CSV, ScriptData, Shown, Trouble, TroubleKind, ask, export, generate,
     look, page, shape,
     sql::{self, Bound},
     view_rows,
 };
-use s1post_runner::{DataRows, DatasetAsked, DatasetQuery, Datasets};
-use s1post_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
+use apivo_runner::{DataRows, DatasetAsked, DatasetQuery, Datasets};
+use apivo_store::{ColumnKind, DatasetDoc, ReadOptions, SourceDoc, ViewDoc};
 use tempfile::TempDir;
 
 struct Bench {
@@ -394,7 +394,7 @@ fn the_same_seed_makes_the_same_data() {
         let mut exporter = export(&out, Format::Ndjson, "g").unwrap();
         generate(columns, 20, seed, &AtomicBool::new(false), &mut exporter)?;
         exporter.finish()?;
-        Ok::<_, s1post_dataset::Trouble>(fs::read_to_string(out).unwrap())
+        Ok::<_, apivo_dataset::Trouble>(fs::read_to_string(out).unwrap())
     };
     let first = made(&columns, 3).unwrap();
     assert_eq!(first, made(&columns, 3).unwrap());
@@ -722,14 +722,11 @@ async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
 
 #[test]
 fn a_copied_file_gets_a_name_every_system_can_check_out() {
-    assert_eq!(s1post_dataset::safe_name("a/b: c?.csv"), "a-b- c-.csv");
-    assert_eq!(
-        s1post_dataset::safe_name("<x>|\"y\"*.json"),
-        "-x---y--.json"
-    );
-    assert_eq!(s1post_dataset::safe_name("bảng điểm . "), "bảng điểm");
-    assert_eq!(s1post_dataset::safe_name("Con.csv"), "_Con.csv");
-    assert_eq!(s1post_dataset::safe_name(".."), "data.csv");
+    assert_eq!(apivo_dataset::safe_name("a/b: c?.csv"), "a-b- c-.csv");
+    assert_eq!(apivo_dataset::safe_name("<x>|\"y\"*.json"), "-x---y--.json");
+    assert_eq!(apivo_dataset::safe_name("bảng điểm . "), "bảng điểm");
+    assert_eq!(apivo_dataset::safe_name("Con.csv"), "_Con.csv");
+    assert_eq!(apivo_dataset::safe_name(".."), "data.csv");
 }
 #[test]
 fn a_number_and_a_text_that_look_the_same_match_whatever_the_column_holds() {
@@ -870,7 +867,7 @@ fn a_copy_never_writes_through_a_link_already_in_the_folder() {
     let from = bench.home.path().join("k.csv");
     fs::write(&from, "a\n1\n").unwrap();
 
-    let kept = s1post_dataset::keep_copy(&root, &from, "k.csv").unwrap();
+    let kept = apivo_dataset::keep_copy(&root, &from, "k.csv").unwrap();
 
     assert!(!outside.exists());
     assert_eq!(kept, "datasets/files/k-2.csv");

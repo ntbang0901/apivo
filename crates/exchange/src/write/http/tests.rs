@@ -1,4 +1,4 @@
-use s1post_store::{
+use apivo_store::{
     BodyDoc, BodyKind, CheckDoc, CollectionDoc, Doc, EnvironmentDoc, Field, FolderDoc, PartDoc,
     PartKind, RequestDoc, Scripts, SendSettings, Tree, VariableDoc,
 };

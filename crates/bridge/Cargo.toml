@@ -1,5 +1,5 @@
 [package]
-name = "s1post-bridge"
+name = "apivo-bridge"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,15 +12,15 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 clap = { version = "4", features = ["derive", "wrap_help"] }
 futures-util = { version = "0.3", default-features = false }
 getrandom = "0.4"
-s1post-local.workspace = true
-s1post-service.workspace = true
+apivo-local.workspace = true
+apivo-service.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["io-std", "signal"] }
 tower-http = { version = "0.7.1", features = ["fs", "set-header"] }
 
 [dev-dependencies]
-s1post-testkit.workspace = true
+apivo-testkit.workspace = true
 tempfile.workspace = true
 tower = { version = "0.5", features = ["util"] }
 

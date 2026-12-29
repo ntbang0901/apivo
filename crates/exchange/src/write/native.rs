@@ -2,7 +2,7 @@
 
 use std::{collections::HashSet, path::Path, sync::Arc};
 
-use s1post_store::{AuthDoc, Doc, Tree, Workspace};
+use apivo_store::{AuthDoc, Doc, Tree, Workspace};
 
 mod secrets;
 
@@ -148,7 +148,7 @@ fn slashed(path: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::{
+    use apivo_store::{
         BodyDoc, BodyKind, CollectionDoc, EnvironmentDoc, GrpcDefinition, GrpcDoc, LinkDoc,
         PartDoc, PartKind, RequestDoc, VariableDoc,
     };

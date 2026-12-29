@@ -1,7 +1,7 @@
 //! Authorization typed on the command line: `-u`, `--bearer`, `--auth`.
 
 use anyhow::{Result, bail};
-use s1post_core::Auth;
+use apivo_core::Auth;
 
 use crate::{args::SendArgs, problem};
 

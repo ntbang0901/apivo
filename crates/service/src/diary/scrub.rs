@@ -35,7 +35,7 @@ pub(crate) fn frames(stack: &str) -> String {
 pub(super) fn our_functions(trace: &str) -> String {
     let names = trace.lines().filter_map(|line| line.split_once(": "));
     let names = names.map(|(_, name)| without_hash(name.trim()));
-    let ours = names.filter(|name| name.contains("s1post") && !name.contains("diary::describe"));
+    let ours = names.filter(|name| name.contains("apivo") && !name.contains("diary::describe"));
     ours.take(FRAMES).collect::<Vec<_>>().join("\n")
 }
 
@@ -183,9 +183,9 @@ mod tests {
     #[test]
     fn a_backtrace_keeps_only_the_functions_of_the_app() {
         let trace = "   0: std::backtrace::Backtrace::force_capture\n             at /rustc/x.rs:1:2\n\
-                        1: s1post_service::diary::describe::h0123456789abcdef\n\
-                        2: s1post_service::domain::item::read::h0123456789abcdef\n\
+                        1: apivo_service::diary::describe::h0123456789abcdef\n\
+                        2: apivo_service::domain::item::read::h0123456789abcdef\n\
                         3: tokio::runtime::task::raw::poll\n";
-        assert_eq!(our_functions(trace), "s1post_service::domain::item::read");
+        assert_eq!(our_functions(trace), "apivo_service::domain::item::read");
     }
 }

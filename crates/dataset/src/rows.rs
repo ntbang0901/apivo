@@ -5,9 +5,9 @@ use std::{
     sync::{Arc, Mutex, PoisonError, atomic::AtomicBool},
 };
 
-use s1post_core::{Scope, Variable};
-use s1post_runner::DataRows;
-use s1post_store::{DatasetDoc, new_id};
+use apivo_core::{Scope, Variable};
+use apivo_runner::DataRows;
+use apivo_store::{DatasetDoc, new_id};
 use serde_json::Value;
 
 use crate::{

@@ -1,6 +1,6 @@
 //! What a `.http` file cannot do.
 
-use s1post_store::{BodyKind, Doc, EnvironmentDoc, PartKind, RequestDoc, Scripts, Tree};
+use apivo_store::{BodyKind, Doc, EnvironmentDoc, PartKind, RequestDoc, Scripts, Tree};
 use serde_json::Value;
 
 use super::body::{UNNAMED, readable};
@@ -84,7 +84,7 @@ fn strange_note(value: &Value) -> Option<OmissionNote> {
         .collect();
     let text = value.to_string();
     // Vault entries and built-in variables are not expressions, so `own_syntax` does not list them.
-    let ours = s1post_model::variable_names(&text)
+    let ours = apivo_model::variable_names(&text)
         .filter(|name| {
             name.starts_with("vault:") || name.starts_with('$') && !SHARED.contains(name)
         })

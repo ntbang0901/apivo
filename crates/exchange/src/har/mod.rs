@@ -4,7 +4,7 @@ mod entry;
 mod post;
 mod response;
 
-use s1post_store::{CollectionDoc, FolderDoc, Tree};
+use apivo_store::{CollectionDoc, FolderDoc, Tree};
 use serde_json::Value;
 
 use crate::{

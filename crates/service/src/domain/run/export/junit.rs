@@ -2,7 +2,7 @@
 
 use std::{io::Write, time::Duration};
 
-use s1post_report::junit::{self, Case, Problem, SEND, Suite};
+use apivo_report::junit::{self, Case, Problem, SEND, Suite};
 
 use super::{One, Source, Written, iso};
 use crate::domain::{

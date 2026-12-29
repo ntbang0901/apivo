@@ -1,5 +1,5 @@
-use s1post_core::Auth;
-use s1post_model::{Extra, Param};
+use apivo_core::Auth;
+use apivo_model::{Extra, Param};
 use serde_json::Value;
 
 use crate::{AuthDoc, Field};

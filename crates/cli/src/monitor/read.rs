@@ -1,7 +1,7 @@
 //! Views past runs and metrics.
 
 use anyhow::{Result, bail};
-use s1post_local::now;
+use apivo_local::now;
 use serde_json::{Value, json};
 use time::{Date, Month};
 

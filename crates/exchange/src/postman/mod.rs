@@ -8,8 +8,8 @@ mod scope;
 mod tokens;
 mod v1;
 
-use s1post_model::{Collection, ModelError, Node, UrlDef};
-use s1post_store::collection_from_model;
+use apivo_model::{Collection, ModelError, Node, UrlDef};
+use apivo_store::collection_from_model;
 use serde_json::Value;
 
 use crate::{

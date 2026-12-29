@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};
+use apivo_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};
 use serde_json::Value;
 
 use super::{auth, request, run};
@@ -57,7 +57,7 @@ pub(super) fn collection(document: &Value, beside: &dyn Beside, bundle: &mut Bun
     let mut tree = foreign::collection(doc, children);
     foreign::clear_between_requests(&mut tree, &build.overridden);
     build.process_env(&mut tree, beside);
-    if let s1post_store::Doc::Collection(doc) = std::sync::Arc::make_mut(&mut tree.doc) {
+    if let apivo_store::Doc::Collection(doc) = std::sync::Arc::make_mut(&mut tree.doc) {
         doc.variables = build.variables;
     }
     environments(list_of(document, "environments"), bundle);
@@ -214,7 +214,7 @@ impl Build<'_> {
             return;
         }
         let file = beside.dotenv().unwrap_or_default();
-        let values = s1post_model::parse_dotenv(&decode(&file)).unwrap_or_default();
+        let values = apivo_model::parse_dotenv(&decode(&file)).unwrap_or_default();
         let mut missing = vec![];
         for name in used {
             let value = values.iter().rev().find(|(known, _)| *known == name);

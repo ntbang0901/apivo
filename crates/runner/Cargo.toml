@@ -1,5 +1,5 @@
 [package]
-name = "s1post-runner"
+name = "apivo-runner"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,16 +7,16 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-s1post-auth.workspace = true
-s1post-cookies.workspace = true
-s1post-core.workspace = true
-s1post-dynamic.workspace = true
-s1post-http.workspace = true
-s1post-inspect.workspace = true
-s1post-model.workspace = true
-s1post-oauth.workspace = true
-s1post-script.workspace = true
-s1post-webapi.workspace = true
+apivo-auth.workspace = true
+apivo-cookies.workspace = true
+apivo-core.workspace = true
+apivo-dynamic.workspace = true
+apivo-http.workspace = true
+apivo-inspect.workspace = true
+apivo-model.workspace = true
+apivo-oauth.workspace = true
+apivo-script.workspace = true
+apivo-webapi.workspace = true
 async-trait.workspace = true
 base64.workspace = true
 bytes.workspace = true
@@ -32,7 +32,7 @@ tokio.workspace = true
 url.workspace = true
 
 [dev-dependencies]
-s1post-testkit.workspace = true
+apivo-testkit.workspace = true
 tempfile = "3"
 
 [lints]

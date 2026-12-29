@@ -3,15 +3,15 @@
 use std::{env, path, path::Path, sync::Arc};
 
 use anyhow::{Context, Result, bail};
-use s1post_cookies::Jar;
-use s1post_core::{Scope, Scopes};
-use s1post_local::Db;
-use s1post_model::{Collection, Item, Node};
-use s1post_shared::{
+use apivo_cookies::Jar;
+use apivo_core::{Scope, Scopes};
+use apivo_local::Db;
+use apivo_model::{Collection, Item, Node};
+use apivo_shared::{
     values::{Layer, Values},
     workspace::{local_id, real},
 };
-use s1post_store::{Doc, Entry, Kind, Workspace, scope_from_environment};
+use apivo_store::{Doc, Entry, Kind, Workspace, scope_from_environment};
 use serde_json::Value;
 
 use super::request;

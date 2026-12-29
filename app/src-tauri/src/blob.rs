@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
+use apivo_service::App;
 use percent_encoding::percent_decode_str;
-use s1post_service::App;
 use tauri::http::{Request, Response, StatusCode, header};
 
 /// Cannot be called `blob`, which WebKit reserves for itself.

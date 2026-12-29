@@ -1,7 +1,7 @@
 //! A request body: type, content, form fields and the GraphQL parts.
 
 use anyhow::Result;
-use s1post_store::{BodyDoc, BodyKind, PartDoc, PartKind};
+use apivo_store::{BodyDoc, BodyKind, PartDoc, PartKind};
 
 use super::{pair, set_fields};
 use crate::{

@@ -139,7 +139,7 @@ test('while blocking, conflicting files do not write the key either, whichever v
 });
 
 test('a failed read of the ignore list says so instead of staying silent', async () => {
-  const problem = 'file .s1post-scan hỏng. Sửa hoặc xóa file rồi làm lại';
+  const problem = 'file .apivo-scan hỏng. Sửa hoặc xóa file rồi làm lại';
   open('auto', { now: [] }, { 'scan.check': () => ({ findings: [finding], problem }) });
   await title();
   expect(screen.getByText(problem, { exact: false })).toBeInTheDocument();

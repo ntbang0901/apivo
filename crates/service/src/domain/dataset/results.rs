@@ -2,8 +2,8 @@
 
 use std::{path::PathBuf, sync::Arc};
 
-use s1post_core::plural;
-use s1post_dataset::{Arranged, Cell, Column, Format, Order, RowReader, Sink, Trouble, export};
+use apivo_core::plural;
+use apivo_dataset::{Arranged, Cell, Column, Format, Order, RowReader, Sink, Trouble, export};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -109,7 +109,7 @@ async fn rows(ctx: Ctx, params: ReadDatasetRows) -> Result<DatasetRowPage, ApiEr
     };
     let (from, count) = (params.from as u64, params.count.min(MOST_ROWS) as u64);
     let page = tokio::task::spawn_blocking(move || {
-        s1post_dataset::page(&db, from, count, &order, &kept.arranged)
+        apivo_dataset::page(&db, from, count, &order, &kept.arranged)
     })
     .await??;
     let (columns, kinds) = page
@@ -191,7 +191,7 @@ async fn save(ctx: Ctx, params: ExportDataset) -> Result<DatasetExported, ApiErr
     let format = params.format;
     let rows = tokio::task::spawn_blocking(move || {
         write_table(&path, format, |out| {
-            let cut = s1post_dataset::page(&db, 0, 0, &Order::default(), &kept.arranged)?.truncated;
+            let cut = apivo_dataset::page(&db, 0, 0, &Order::default(), &kept.arranged)?.truncated;
             if cut {
                 kept.statement
                     .run(&cache, &Arc::default(), out, &mut |_, _, _| {})

@@ -1,6 +1,6 @@
 //! Reads a response's text, values and bytes in parts.
 
-use s1post_inspect::{
+use apivo_inspect::{
     json::{self, Segment},
     mp4,
     shape::{self, Shape},

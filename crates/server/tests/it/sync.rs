@@ -1,6 +1,6 @@
 //! Push, pull, workspaces and attached files over the network.
 
-use s1post_server::testing::{Person, TestServer};
+use apivo_server::testing::{Person, TestServer};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 

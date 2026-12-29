@@ -3,7 +3,7 @@
 
 mod files;
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{
     collections::HashMap,
     io::{self, Write},
@@ -11,12 +11,12 @@ use std::{
 };
 
 use anyhow::{Context as _, Result};
-use s1post_scan::{
+use apivo_scan::{
     Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
     comments, walk,
 };
-use s1post_shared::scan::{MockCode, mock_codes, read_ignores, scanner, spots_in_text};
-use s1post_store::{MANIFEST, Parsed, Workspace, kind_of, parse_file};
+use apivo_shared::scan::{MockCode, mock_codes, read_ignores, scanner, spots_in_text};
+use apivo_store::{MANIFEST, Parsed, Workspace, kind_of, parse_file};
 use serde::Serialize;
 
 use crate::{args::ScanArgs, output, text::clean, vault};
@@ -70,7 +70,7 @@ fn look(target: &Path) -> Result<Report> {
         .canonicalize()
         .with_context(|| format!("cannot open {shown}"))?;
     let is_file = !full.is_dir();
-    // The printed path, and where to look for `.s1post-scan` for files outside any workspace.
+    // The printed path, and where to look for `.apivo-scan` for files outside any workspace.
     let base = if is_file {
         full.parent().unwrap_or(&full)
     } else {

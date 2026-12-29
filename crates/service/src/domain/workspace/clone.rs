@@ -14,8 +14,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_git::hide_passwords;
-use s1post_store::Workspace;
+use apivo_git::hide_passwords;
+use apivo_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -115,7 +115,7 @@ fn fetch(
     fs::create_dir_all(parent).map_err(failed)?;
     // Clone into a temporary place beside, so stopping midway leaves no half repository where the
     // user chose.
-    let draft = Draft(parent.join(format!(".s1post-clone-{}", s1post_store::new_id())));
+    let draft = Draft(parent.join(format!(".s1post-clone-{}", apivo_store::new_id())));
     run(app, job, url, &draft.0, stop)?;
     if path.exists() {
         fs::remove_dir(path).map_err(failed)?;
@@ -145,7 +145,7 @@ impl Drop for Draft {
 }
 
 fn run(app: &App, job: &str, url: &str, to: &Path, stop: &AtomicBool) -> Result<(), ApiError> {
-    let mut child = s1post_git::command()
+    let mut child = apivo_git::command()
         .args(["clone", "--progress", "--", url])
         .arg(to)
         .stdout(Stdio::null())

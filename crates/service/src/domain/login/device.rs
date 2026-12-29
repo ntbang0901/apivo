@@ -1,10 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
-use s1post_auth::AwsSso;
-use s1post_core::Auth;
-use s1post_local::now;
-use s1post_oauth::{AwsPortal, Config, DeviceCode, OAuthError, Poll, Registration};
-use s1post_runner::{Desk, Listener, Reveal, TokenError, TokenInfo};
+use apivo_auth::AwsSso;
+use apivo_core::Auth;
+use apivo_local::now;
+use apivo_oauth::{AwsPortal, Config, DeviceCode, OAuthError, Poll, Registration};
+use apivo_runner::{Desk, Listener, Reveal, TokenError, TokenInfo};
 use tokio::{sync::Notify, time::sleep};
 
 use super::{Attempt, LoginState, LoginStep, LoginView, quiet_polls::QuietPolls, refused};

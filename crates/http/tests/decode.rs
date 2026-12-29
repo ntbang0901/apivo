@@ -8,12 +8,12 @@ use std::{
     time::Duration,
 };
 
+use apivo_http::{HttpError, Observer, Progress, SendOptions};
 use common::*;
 use flate2::{
     Compression,
     write::{GzEncoder, ZlibEncoder},
 };
-use s1post_http::{HttpError, Observer, Progress, SendOptions};
 use tokio::sync::Notify;
 
 fn gzip(data: &[u8]) -> Vec<u8> {

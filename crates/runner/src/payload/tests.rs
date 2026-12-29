@@ -1,6 +1,6 @@
 use std::fs;
 
-use s1post_model::{FormContent, FormPart};
+use apivo_model::{FormContent, FormPart};
 use serde_json::json;
 
 use super::*;

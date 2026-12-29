@@ -1,9 +1,9 @@
 //! One monitor at one time: is a run due, and claiming its slot.
 
-use s1post_core::plural;
-use s1post_local::MonitorRow;
-use s1post_monitor::Schedule;
-use s1post_store::{Missed, MonitorEntry};
+use apivo_core::plural;
+use apivo_local::MonitorRow;
+use apivo_monitor::Schedule;
+use apivo_store::{Missed, MonitorEntry};
 
 use super::{
     after::after,

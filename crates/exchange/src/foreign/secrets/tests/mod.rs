@@ -1,7 +1,7 @@
 mod json;
 
-use s1post_store::{CollectionDoc, Doc, Field, SavedMessage, SocketMessage, Tree, WebSocketDoc};
-use s1post_testkit::{Reply, Server};
+use apivo_store::{CollectionDoc, Doc, Field, SavedMessage, SocketMessage, Tree, WebSocketDoc};
+use apivo_testkit::{Reply, Server};
 use serde_json::json;
 
 use super::hide_secrets;

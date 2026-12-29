@@ -6,8 +6,8 @@ use std::{
     sync::Arc,
 };
 
-use s1post_shared::workspace::holds_home;
-use s1post_store::Workspace;
+use apivo_shared::workspace::holds_home;
+use apivo_store::Workspace;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

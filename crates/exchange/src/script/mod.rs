@@ -10,8 +10,8 @@ mod tables;
 
 pub(crate) use lexer::{Kind, Token, tokens};
 
-use s1post_core::APP_NAME;
-use s1post_store::Scripts;
+use apivo_core::APP_NAME;
+use apivo_store::Scripts;
 
 use crate::Bundle;
 

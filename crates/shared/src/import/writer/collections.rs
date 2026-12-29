@@ -2,7 +2,7 @@
 
 use std::{collections::HashSet, slice, sync::Arc};
 
-use s1post_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree};
+use apivo_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree};
 use serde_json::Value;
 
 use super::{Desk, DoneNote, Take, Writer, take_secrets};

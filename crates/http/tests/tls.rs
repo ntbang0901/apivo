@@ -4,6 +4,10 @@ mod common;
 
 use std::{path::PathBuf, sync::Arc};
 
+use apivo_http::{
+    CertSource, Client, ClientCert, ClientConfig, HttpError, ResolveOverride, SendOptions,
+    TlsVersion,
+};
 use common::{pki::*, *};
 use openssl::{
     hash::MessageDigest,
@@ -14,10 +18,6 @@ use openssl::{
     stack::Stack,
     symm::Cipher,
     x509::store::X509StoreBuilder,
-};
-use s1post_http::{
-    CertSource, Client, ClientCert, ClientConfig, HttpError, ResolveOverride, SendOptions,
-    TlsVersion,
 };
 
 /// The test host names all point to this machine.

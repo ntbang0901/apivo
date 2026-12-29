@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::now;
+use apivo_local::now;
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;

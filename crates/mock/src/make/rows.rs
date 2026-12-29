@@ -1,6 +1,6 @@
 //! Each CSV or JSON table becomes one kind of data with create, read, update and delete.
 
-use s1post_model::parse_csv_text;
+use apivo_model::parse_csv_text;
 use serde_json::{Map, Value};
 
 use super::{

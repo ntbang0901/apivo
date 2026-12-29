@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use s1post_runner::{MASK, Redactor};
+use apivo_runner::{MASK, Redactor};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Writing {

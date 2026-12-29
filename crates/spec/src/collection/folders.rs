@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use s1post_store::{Doc, FolderDoc, Tree, id_from};
+use apivo_store::{Doc, FolderDoc, Tree, id_from};
 
 use super::{Builder, Folders, text};
 use crate::model::{Operation, Tag};

@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use s1post_service::{AppEvent, ErrorCode};
-use s1post_testkit::socket::SocketServer;
+use apivo_service::{AppEvent, ErrorCode};
+use apivo_testkit::socket::SocketServer;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, leaks::assert_not_on_disk};

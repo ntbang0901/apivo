@@ -8,8 +8,8 @@ use std::{
     task::{Context, Poll},
 };
 
+use apivo_core::{Body, Request, WireUrl};
 use bytes::{Buf, BytesMut};
-use s1post_core::{Body, Request, WireUrl};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 use crate::net::BoxIo;

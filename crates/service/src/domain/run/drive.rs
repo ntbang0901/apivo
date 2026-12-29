@@ -10,10 +10,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::Scopes;
-use s1post_model::Collection;
-use s1post_runner::{RunEnd, RunOptions, Runner};
-use s1post_store::{RunConfig, RunCookies};
+use apivo_core::Scopes;
+use apivo_model::Collection;
+use apivo_runner::{RunEnd, RunOptions, Runner};
+use apivo_store::{RunConfig, RunCookies};
 use tokio::sync::{Notify, oneshot};
 
 use super::{

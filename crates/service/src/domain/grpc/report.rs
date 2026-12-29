@@ -1,7 +1,7 @@
 //! Turns a call's result into a report for the response pane and a console line.
 
-use s1post_grpc_call::{ClosedBy, Hint, NEEDS_TLS, NO_METHOD, NO_REFLECTION, NOT_TLS, Outcome};
-use s1post_runner::{ItemOutcome, ItemReport, Redactor, call::Answer};
+use apivo_grpc_call::{ClosedBy, Hint, NEEDS_TLS, NO_METHOD, NO_REFLECTION, NOT_TLS, Outcome};
+use apivo_runner::{ItemOutcome, ItemReport, Redactor, call::Answer};
 use serde_json::{Value, json};
 
 use super::GrpcCompose;

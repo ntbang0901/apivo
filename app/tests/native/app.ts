@@ -11,7 +11,7 @@ import { fillSample } from '../e2e/sample';
 import { startServer } from '../e2e/server';
 
 const program =
-  process.env.S1POST_APP_BIN ?? join(import.meta.dirname, '../../../target/debug/s1post-app');
+  process.env.S1POST_APP_BIN ?? join(import.meta.dirname, '../../../target/debug/apivo-app');
 
 interface Report {
   steps: string[];
@@ -63,11 +63,11 @@ async function makeBundle(folder: string): Promise<string> {
   await rm(bundle, { recursive: true, force: true });
   const info = join(bundle, 'Contents/Info.plist');
   await mkdir(join(bundle, 'Contents/MacOS'), { recursive: true });
-  const inside = join(bundle, 'Contents/MacOS/s1post-app');
+  const inside = join(bundle, 'Contents/MacOS/apivo-app');
   await copyFile(program, inside, constants.COPYFILE_FICLONE);
   await copyFile(join(import.meta.dirname, '../../src-tauri/Info.plist'), info);
   const facts = {
-    CFBundleExecutable: 'string s1post-app',
+    CFBundleExecutable: 'string apivo-app',
     CFBundleIdentifier: 'string dev.s1post.selftest',
     CFBundlePackageType: 'string APPL',
     LSBackgroundOnly: 'bool true',

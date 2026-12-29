@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::{DATABASE, Db, DbError, Key, KeySource};
+use apivo_local::{DATABASE, Db, DbError, Key, KeySource};
 use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 

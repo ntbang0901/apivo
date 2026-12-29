@@ -1,7 +1,7 @@
 //! `monitor list`: filtering, sorting and paging.
 
 use anyhow::{Result, bail};
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 use serde_json::Value;
 
 use super::{

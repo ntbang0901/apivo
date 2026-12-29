@@ -1,5 +1,6 @@
 use std::io::Read;
 
+use apivo_core::{Body, Part};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use openssl::{
     error::ErrorStack,
@@ -7,7 +8,6 @@ use openssl::{
     pkey::PKey,
     sign::Signer,
 };
-use s1post_core::{Body, Part};
 
 use crate::{AuthError, SignContext};
 
@@ -117,7 +117,7 @@ mod tests {
 
     #[test]
     fn hashes_files_and_bytes_as_one_body_up_to_the_limit() {
-        let path = std::env::temp_dir().join(format!("s1post-auth-hash-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("apivo-auth-hash-{}", std::process::id()));
         std::fs::write(&path, vec![b'x'; 70_000]).unwrap();
         let mut body = Body::from("ab");
         body.push_file(&path).unwrap();

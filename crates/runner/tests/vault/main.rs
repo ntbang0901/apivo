@@ -13,10 +13,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use apivo_runner::{HostRule, ItemOutcome, RunOptions, ScriptAsker, Vault, VaultSecret};
+use apivo_script::VaultCall;
+use apivo_testkit::{Reply, Server};
 use async_trait::async_trait;
-use s1post_runner::{HostRule, ItemOutcome, RunOptions, ScriptAsker, Vault, VaultSecret};
-use s1post_script::VaultCall;
-use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{Ran, after, before, collection, config, item, options, run_with};
 

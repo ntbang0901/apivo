@@ -3,9 +3,9 @@
 #[allow(dead_code)]
 mod common;
 
+use apivo_core::{Body, Request};
 use common::*;
 use openssl::{hash::MessageDigest, pkey::PKey, sign::Signer};
-use s1post_core::{Body, Request};
 use serde_json::json;
 
 fn signed(request: Request, kind: &str, params: serde_json::Value, seconds: u64) -> Request {

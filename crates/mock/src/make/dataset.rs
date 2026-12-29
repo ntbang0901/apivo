@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use s1post_dataset::{Cache, Files, chosen, first_rows};
-use s1post_store::{DatasetDoc, Doc, Workspace, dataset_file};
+use apivo_dataset::{Cache, Files, chosen, first_rows};
+use apivo_store::{DatasetDoc, Doc, Workspace, dataset_file};
 
 use super::{
     MayRead, Table, rows,

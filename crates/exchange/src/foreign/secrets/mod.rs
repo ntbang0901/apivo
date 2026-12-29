@@ -11,7 +11,7 @@ mod xml;
 #[cfg(test)]
 mod tests;
 
-use s1post_store::{
+use apivo_store::{
     AuthDoc, BodyDoc, BodyKind, Doc, ExampleDoc, Field, GrpcDoc, RequestDoc, Tree, VariableDoc,
     WebSocketDoc,
 };

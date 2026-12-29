@@ -1,6 +1,6 @@
 //! Results of each run, and statistics computed from them.
 
-use s1post_local::{NewPoint, PointFilter, PointRow};
+use apivo_local::{NewPoint, PointFilter, PointRow};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

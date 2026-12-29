@@ -1,6 +1,6 @@
 //! CSV Data Set into a data file in the workspace and a run that reads it.
 
-use s1post_store::RunConfig;
+use apivo_store::RunConfig;
 
 use super::Converter;
 use crate::{

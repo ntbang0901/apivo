@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use s1post_core::Exchange;
-use s1post_http::{HttpError, SendError};
-use s1post_runner::{ItemOutcome, ItemReport, ScriptFailure, SendFailure, TestReport};
-use s1post_script::{Phase, ScriptError, TestStatus};
+use apivo_core::Exchange;
+use apivo_http::{HttpError, SendError};
+use apivo_runner::{ItemOutcome, ItemReport, ScriptFailure, SendFailure, TestReport};
+use apivo_script::{Phase, ScriptError, TestStatus};
 
 const CUT: &str = "Incomplete response";
 

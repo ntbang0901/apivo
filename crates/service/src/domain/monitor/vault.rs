@@ -2,7 +2,7 @@
 //! encrypted with the app key. Allowed hosts and whether an item is enabled are always read from
 //! the original.
 
-use s1post_local::{DbError, Key, SecretInfo, VaultItem, vault_name};
+use apivo_local::{DbError, Key, SecretInfo, VaultItem, vault_name};
 use serde::Deserialize;
 use ts_rs::TS;
 

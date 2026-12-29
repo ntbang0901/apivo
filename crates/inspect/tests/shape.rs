@@ -1,4 +1,4 @@
-use s1post_inspect::shape::{Shape, of_json};
+use apivo_inspect::shape::{Shape, of_json};
 
 fn shape<const N: usize>(rows: [(&str, &[&str]); N]) -> Shape {
     let row = |(path, names): (&str, &[&str])| {

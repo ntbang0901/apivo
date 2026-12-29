@@ -2,8 +2,8 @@
 
 use std::{fs, path::Path};
 
-use s1post_exchange::PostmanMock;
-use s1post_store::{
+use apivo_exchange::PostmanMock;
+use apivo_store::{
     Doc, Kind, MOCK_PORT, MockAnswers, MockDoc, MockFrom, Place, StoreError, Workspace,
 };
 

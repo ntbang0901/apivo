@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use s1post_wire::{Epoch, News, shared_until};
+use apivo_wire::{Epoch, News, shared_until};
 
 use super::{Engine, Stage};
 use crate::{

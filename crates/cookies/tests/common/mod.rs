@@ -1,4 +1,4 @@
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 pub const NOW: i64 = 1_800_000_000;
 

@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 
-use s1post_store::{
+use apivo_store::{
     Doc, FaultEnd, Kind, MockAnswers, MockDoc, MockFaults, MockHelper, MockScenario, Place, Save,
     StoreError, Tree, Workspace,
 };

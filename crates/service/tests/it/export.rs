@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, fs, io::Read, path::Path};
 
-use s1post_service::ErrorCode;
+use apivo_service::ErrorCode;
 use serde_json::{Value, json};
 
 use crate::support::Bench;

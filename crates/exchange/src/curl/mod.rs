@@ -11,7 +11,7 @@ mod shell;
 #[cfg(test)]
 mod tests;
 
-use s1post_store::RequestDoc;
+use apivo_store::RequestDoc;
 
 use crate::{Beside, Bundle, Chosen, Format, Note, Source, Unreadable};
 use shell::Command;

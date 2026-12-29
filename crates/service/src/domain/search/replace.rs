@@ -1,7 +1,7 @@
 //! Replace: preview, apply, undo. Each replace is one action: all or nothing.
 
-use s1post_inspect::find::Finder;
-use s1post_store::{Doc, Save, StoreError, Workspace};
+use apivo_inspect::find::Finder;
+use apivo_store::{Doc, Save, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

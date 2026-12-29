@@ -1,6 +1,6 @@
 //! Shorthand `Authorization`: HTTP Client and REST Client encode the name and password, and sign AWS, when sending.
 
-use s1post_store::AuthDoc;
+use apivo_store::AuthDoc;
 
 use crate::foreign;
 

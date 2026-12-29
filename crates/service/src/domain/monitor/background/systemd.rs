@@ -2,11 +2,11 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 
 use super::{Call, System};
 
-pub(super) const UNIT: &str = "s1post-monitor";
+pub(super) const UNIT: &str = "apivo-monitor";
 
 pub(super) const LINGER: &str = "Schedules only run while you are signed in. To run them when signed out too, run: loginctl enable-linger";
 
@@ -125,7 +125,7 @@ mod tests {
         install(&system, &call).unwrap();
         let ran = std::fs::read_to_string(home.path().join("lenh.txt")).unwrap();
         assert!(
-            ran.contains("systemctl --user start --no-block s1post-monitor.service"),
+            ran.contains("systemctl --user start --no-block apivo-monitor.service"),
             "{ran}"
         );
     }
@@ -149,7 +149,7 @@ mod tests {
         uninstall(&system).unwrap();
 
         assert!(!timer(&system).exists());
-        assert!(dir(&system).join("s1post-monitor.service").is_file());
+        assert!(dir(&system).join("apivo-monitor.service").is_file());
         // Leftover files must not turn the app back on when it moves.
         let moved = Call {
             program: Path::new("/opt/moi/s1post"),

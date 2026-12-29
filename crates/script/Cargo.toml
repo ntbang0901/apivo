@@ -1,5 +1,5 @@
 [package]
-name = "s1post-script"
+name = "apivo-script"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,8 +7,8 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-s1post-core.workspace = true
-s1post-dynamic.workspace = true
+apivo-core.workspace = true
+apivo-dynamic.workspace = true
 async-trait.workspace = true
 base64.workspace = true
 bytes.workspace = true
@@ -28,7 +28,7 @@ rquickjs.workspace = true
 libc = "0.2"
 
 [dev-dependencies]
-s1post-webapi.workspace = true
+apivo-webapi.workspace = true
 
 [lints]
 workspace = true

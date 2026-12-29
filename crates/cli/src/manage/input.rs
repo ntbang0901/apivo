@@ -7,7 +7,7 @@ use std::{
 
 use anyhow::Result;
 
-use s1post_shared::workspace::real;
+use apivo_shared::workspace::real;
 
 use super::find::relative_of;
 use crate::{fail::Fail, load};

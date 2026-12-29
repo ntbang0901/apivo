@@ -1,4 +1,4 @@
-use s1post_model::{PROXY_KEY, Settings};
+use apivo_model::{PROXY_KEY, Settings};
 use serde_json::{Map, Value};
 
 use crate::{HttpChoice, SendSettings, UrlRules};

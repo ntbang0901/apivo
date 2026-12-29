@@ -1,6 +1,6 @@
 //! One SoapUI call into a request: the common part and SOAP.
 
-use s1post_store::{BodyDoc, BodyKind, Field, RequestDoc};
+use apivo_store::{BodyDoc, BodyKind, Field, RequestDoc};
 
 use super::{auth, convert::Converter, expand::Scope};
 use crate::{

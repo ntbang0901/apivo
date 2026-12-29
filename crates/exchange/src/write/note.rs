@@ -1,7 +1,7 @@
 //! Messages about what does not go into the file, or goes differently. The UI builds its sentence from the code and
 //! placeholders so it can be translated; `text` is the sentence for places without a UI.
 
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 use serde::Serialize;
 use ts_rs::TS;
 

@@ -1,8 +1,8 @@
 //! Header presets are searchable although not tree items. Bulk replace does not edit them.
 
-use s1post_inspect::find::Finder;
-use s1post_shared::search::places::Searchable;
-use s1post_store::HeaderPreset;
+use apivo_inspect::find::Finder;
+use apivo_shared::search::places::Searchable;
+use apivo_store::HeaderPreset;
 use serde::Serialize;
 use ts_rs::TS;
 

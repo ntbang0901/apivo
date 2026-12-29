@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
+use apivo_core::{Headers, Hop, Response};
+use apivo_runner::{hops, status_text};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::{Headers, Hop, Response};
-use s1post_runner::{hops, status_text};
 use serde_json::{Value, json};
 use url::form_urlencoded;
 
@@ -158,7 +158,7 @@ fn headers(headers: &Headers, masks: &Masks) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
 
     use super::*;
     use crate::sample;

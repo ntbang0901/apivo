@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use s1post_store::{Doc, GLOBALS, VariableDoc};
+use apivo_store::{Doc, GLOBALS, VariableDoc};
 use serde_json::{Map, Value};
 
 use crate::{

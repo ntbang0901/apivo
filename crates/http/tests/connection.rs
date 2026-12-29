@@ -8,8 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+use apivo_http::{Client, ClientConfig, ConnectionUse, HttpError, ResolveOverride, SendOptions};
 use common::{pki::*, *};
-use s1post_http::{Client, ClientConfig, ConnectionUse, HttpError, ResolveOverride, SendOptions};
 use tokio::sync::{Barrier, Notify, mpsc};
 
 fn with(options: impl FnOnce(&mut SendOptions)) -> SendOptions {

@@ -1,7 +1,7 @@
 //! Purges monitors that stayed in the trash past retention.
 
-use s1post_local::{MonitorRow, now};
-use s1post_store::read_monitors;
+use apivo_local::{MonitorRow, now};
+use apivo_store::read_monitors;
 
 use crate::{ApiError, App};
 

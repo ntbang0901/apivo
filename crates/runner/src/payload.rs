@@ -1,8 +1,8 @@
 use std::path::Path;
 
+use apivo_core::Body;
+use apivo_model::{BodyDef, BodyMode, FileSource, GraphQl, Param};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
-use s1post_core::Body;
-use s1post_model::{BodyDef, BodyMode, FileSource, GraphQl, Param};
 use serde_json::Value;
 
 use crate::{

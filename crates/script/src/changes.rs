@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use s1post_core::{Scope, Scopes, Variable};
+use apivo_core::{Scope, Scopes, Variable};
 use serde::{Deserialize, Serialize};
 
 /// The type of a local variable holding undefined, which JSON cannot express.

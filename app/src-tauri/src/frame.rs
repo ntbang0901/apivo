@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
+use apivo_service::ApiError;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
-use s1post_service::ApiError;
 use serde_json::json;
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Window};
 

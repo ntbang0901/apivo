@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use s1post_exchange::{
+use apivo_exchange::{
     Beside, Unreadable,
     xml::{self, Document, Element},
 };

@@ -1,6 +1,6 @@
 use std::sync::atomic::AtomicBool;
 
-use s1post_store::{CsvOptions, JsonOptions, ReadOptions};
+use apivo_store::{CsvOptions, JsonOptions, ReadOptions};
 
 use super::{Look, look};
 use crate::Cell;

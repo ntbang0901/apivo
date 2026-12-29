@@ -3,9 +3,9 @@
 use std::{path::Path, time::Duration};
 
 use anyhow::{Context, Result, anyhow};
-use s1post_http::{CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyRule, ResolveOverride};
-use s1post_model::Settings;
-use s1post_runner::{Limits, Retry};
+use apivo_http::{CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyRule, ResolveOverride};
+use apivo_model::Settings;
+use apivo_runner::{Limits, Retry};
 use serde_json::{Map, Value};
 
 use crate::{args::NetworkArgs, load, problem};

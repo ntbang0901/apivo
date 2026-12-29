@@ -31,7 +31,7 @@ pub async fn reset_password(
     };
     let mut db = open::prepare(data)?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let now = s1post_local::now();
+    let now = apivo_local::now();
     let (account, team): (String, Option<String>) = tx
         .query_row(
             "SELECT id, team FROM account WHERE login = ?1 AND state = 'active'",

@@ -1,4 +1,4 @@
-use s1post_store::{BodyDoc, BodyKind, Field, SavedBody};
+use apivo_store::{BodyDoc, BodyKind, Field, SavedBody};
 use serde_json::{Value as Json, json};
 
 use super::{

@@ -302,16 +302,16 @@ mod tests {
     fn an_app_that_was_not_moved_out_of_its_download_cannot_be_replaced() {
         let borrowed = |path: &str| is_borrowed(Path::new(path));
         assert!(borrowed(
-            "/Volumes/apivo/apivo.app/Contents/MacOS/s1post-app"
+            "/Volumes/apivo/apivo.app/Contents/MacOS/apivo-app"
         ));
         assert!(borrowed(
-            "/private/var/folders/ab/T/AppTranslocation/1F/d/apivo.app/Contents/MacOS/s1post-app"
+            "/private/var/folders/ab/T/AppTranslocation/1F/d/apivo.app/Contents/MacOS/apivo-app"
         ));
         assert!(!borrowed(
-            "/Applications/apivo.app/Contents/MacOS/s1post-app"
+            "/Applications/apivo.app/Contents/MacOS/apivo-app"
         ));
         assert!(!borrowed(
-            "/Users/a/Applications/apivo.app/Contents/MacOS/s1post-app"
+            "/Users/a/Applications/apivo.app/Contents/MacOS/apivo-app"
         ));
     }
 

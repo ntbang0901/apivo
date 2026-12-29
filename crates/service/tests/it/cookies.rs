@@ -1,7 +1,7 @@
 use std::{fs, time::Duration};
 
-use s1post_service::AppEvent;
-use s1post_testkit::Server;
+use apivo_service::AppEvent;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard};
@@ -38,7 +38,7 @@ async fn send(bench: &Bench, url: String) -> Value {
 }
 
 fn soon() -> i64 {
-    s1post_local::now() + 3_600_000
+    apivo_local::now() + 3_600_000
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -251,9 +251,9 @@ async fn editing_while_requests_are_running_loses_nothing() {
 
 /// Another process, like `s1post send`, writes into the machine store while the app is open.
 fn kept_from_outside(bench: &Bench, name: &str, value: &str) {
-    let db = s1post_local::Db::open_beside(
-        &bench.data_dir().join(s1post_local::DATABASE),
-        std::sync::Arc::new(s1post_local::FileKey(bench.data_dir().join("key"))),
+    let db = apivo_local::Db::open_beside(
+        &bench.data_dir().join(apivo_local::DATABASE),
+        std::sync::Arc::new(apivo_local::FileKey(bench.data_dir().join("key"))),
     )
     .unwrap();
     let kept = db.cookies(&bench.workspace).unwrap();

@@ -1,8 +1,8 @@
 //! Prints what will be imported, or what just was.
 
 use anyhow::Result;
-use s1post_core::plural;
-use s1post_shared::{
+use apivo_core::plural;
+use apivo_shared::{
     export::{PlainPart, PlainSecret},
     import::{
         plan::{Plan, Row},
@@ -10,7 +10,7 @@ use s1post_shared::{
         writer::ImportDone,
     },
 };
-use s1post_store::Tree;
+use apivo_store::Tree;
 use serde_json::{Value, json};
 
 use crate::{

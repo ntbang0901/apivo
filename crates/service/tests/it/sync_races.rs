@@ -2,7 +2,7 @@
 
 use std::{fs, time::Duration};
 
-use s1post_server::testing::TestServer;
+use apivo_server::testing::TestServer;
 use serde_json::{Value, json};
 
 use crate::{

@@ -1,9 +1,9 @@
 //! Scripts using the vault: an unattended run goes only when that script is always allowed, and
 //! never sends halfway otherwise.
 
-use s1post_local::now;
-use s1post_service::AppEvent;
-use s1post_testkit::Server;
+use apivo_local::now;
+use apivo_service::AppEvent;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};

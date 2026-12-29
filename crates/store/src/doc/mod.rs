@@ -21,6 +21,7 @@ use ts_rs::TS;
 
 use crate::compact;
 
+pub use apivo_inspect::payload::PayloadKind;
 pub use check::CheckDoc;
 pub(crate) use check::same_check;
 pub use dataset::{
@@ -42,7 +43,6 @@ pub use request::{BodyDoc, BodyKind, PartDoc, PartKind, RequestDoc, SavedBody};
 pub use run::{
     RunBeyond, RunBodies, RunConfig, RunCookies, RunMock, RunRows, RunStop, picked_by_tags,
 };
-pub use s1post_inspect::payload::PayloadKind;
 pub use settings::{HttpChoice, ProxyChoice, SendSettings, UrlRules};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
 

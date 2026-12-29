@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use s1post_exchange::{Alone, Chosen, Source, formats};
+use apivo_exchange::{Alone, Chosen, Source, formats};
 use serde_json::{Map, json};
 
 fn entry(index: usize, body: &str) -> serde_json::Value {

@@ -8,8 +8,8 @@ mod walk;
 
 use std::sync::Arc;
 
-use s1post_model::{ModelError, UrlDef};
-use s1post_store::{
+use apivo_model::{ModelError, UrlDef};
+use apivo_store::{
     AuthDoc, BodyKind, CollectionDoc, Doc, Field, FolderDoc, RequestDoc, Tree, VariableDoc, new_id,
 };
 use serde_json::Value;

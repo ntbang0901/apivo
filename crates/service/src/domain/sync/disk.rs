@@ -7,9 +7,9 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-use s1post_local::{SyncRow, now};
-use s1post_store::{Content, GLOBALS, StoreError, Workspace, settle_files};
-use s1post_sync::{Beside, Delta, Disk, Node, Snapshot, State, Tracked, Trouble};
+use apivo_local::{SyncRow, now};
+use apivo_store::{Content, GLOBALS, StoreError, Workspace, settle_files};
+use apivo_sync::{Beside, Delta, Disk, Node, Snapshot, State, Tracked, Trouble};
 
 use super::{removed, rows};
 use crate::{

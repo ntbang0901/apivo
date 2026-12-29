@@ -8,10 +8,10 @@ mod error;
 
 use std::{fmt, time::Duration};
 
-use s1post_core::{Body, Headers, Request, Response, WireUrl};
-use s1post_http::{Client, SendOptions};
-use s1post_sync::{Call, Heard};
-use s1post_wire::{
+use apivo_core::{Body, Headers, Request, Response, WireUrl};
+use apivo_http::{Client, SendOptions};
+use apivo_sync::{Call, Heard};
+use apivo_wire::{
     Answer, Epoch, ErrorCode, ErrorInfo, Feed, Hello, Login, MAX_OPS, Page, Pull, Recalled,
     SignedIn, WorkspaceInfo,
 };
@@ -244,7 +244,7 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
     if response.status == 200 {
         return serde_json::from_slice(&response.body).map_err(|_| RemoteError::Broken);
     }
-    let body: Result<s1post_wire::ErrorBody, _> = serde_json::from_slice(&response.body);
+    let body: Result<apivo_wire::ErrorBody, _> = serde_json::from_slice(&response.body);
     let Ok(body) = body else {
         // A proxy in between may answer in place of a server that is down.
         return Err(match response.status {
@@ -281,7 +281,7 @@ fn refusal(error: ErrorInfo) -> Result<Heard, RemoteError> {
 
 #[cfg(test)]
 mod tests {
-    use s1post_core::HttpVersion;
+    use apivo_core::HttpVersion;
 
     use super::*;
 
@@ -301,7 +301,7 @@ mod tests {
 
     #[test]
     fn a_full_pack_gets_enough_time_on_a_slow_line() {
-        let full = vec![0; s1post_wire::MAX_PACK_BYTES];
+        let full = vec![0; apivo_wire::MAX_PACK_BYTES];
         // 1 Mbit per second.
         assert!(time_to_send(&full).as_secs() as usize * 125_000 > full.len());
         assert_eq!(time_to_send(b"{}"), LIMIT);

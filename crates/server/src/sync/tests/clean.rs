@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use s1post_wire::Question;
+use apivo_wire::Question;
 
 use super::*;
 use crate::data::clean::{Keep, clean};

@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use s1post_store::{Doc, Picked, RequestDoc, RunConfig, StoreError, Tree, Workspace, picks};
+use apivo_store::{Doc, Picked, RequestDoc, RunConfig, StoreError, Tree, Workspace, picks};
 
 use crate::{domain::request::Layers, values::Layer};
 

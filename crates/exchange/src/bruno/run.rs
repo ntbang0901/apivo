@@ -1,7 +1,7 @@
 //! `bru.runRequest('Folder/Name')` refers to a request by path, while `pm.execution.runRequest` takes an ID or
 //! a name.
 
-use s1post_store::{Doc, Tree};
+use apivo_store::{Doc, Tree};
 
 use crate::{Bundle, foreign};
 

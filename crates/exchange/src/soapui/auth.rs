@@ -1,6 +1,6 @@
 //! Credentials on requests and the OAuth 2.0 profiles of a project.
 
-use s1post_store::AuthDoc;
+use apivo_store::AuthDoc;
 use serde_json::{Map, Value};
 
 use crate::{legacy::variables::Variables, xml::Element};

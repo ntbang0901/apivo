@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use s1post_store::VariableDoc;
+use apivo_store::VariableDoc;
 use serde_json::json;
 use support::{Place, Ran};
 
@@ -314,7 +314,7 @@ fn a_vault_item_is_used_instead_of_the_value_kept_before() {
         assert_eq!(has_value()["value"], json!(null));
         keep(args, "");
         assert_eq!(has_value()["value"], "{{vault:mục}}");
-        let db = s1post_local::Db::open(&place.path("data").join(s1post_local::DATABASE)).unwrap();
+        let db = apivo_local::Db::open(&place.path("data").join(apivo_local::DATABASE)).unwrap();
         let workspace = &db.workspaces().unwrap()[0].id;
         let env = keep(&["env", "get", "Prod", "--json"], "").json()["id"].clone();
         let owner = format!("values/{workspace}/{}", env.as_str().unwrap());

@@ -1,11 +1,11 @@
 //! Routes about the server itself: whether it is alive, how to sign in, which routes exist.
 
+use apivo_access::Caller;
+use apivo_wire::Hello;
 use axum::{
     http::{Method, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use s1post_access::Caller;
-use s1post_wire::Hello;
 use serde_json::Value;
 
 use crate::{

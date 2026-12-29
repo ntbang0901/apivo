@@ -5,9 +5,9 @@ mod sso;
 
 use std::time::SystemTime;
 
+use apivo_auth::{SignContext, Signer};
+use apivo_core::{Auth, Request, Response};
 use base64::{Engine, prelude::BASE64_STANDARD};
-use s1post_auth::{SignContext, Signer};
-use s1post_core::{Auth, Request, Response};
 use serde_json::{Value, json};
 
 use crate::{
@@ -23,8 +23,8 @@ pub(crate) fn is_sso(keeper: &Keeper, profile: &str) -> bool {
     let login = keeper
         .aws
         .as_ref()
-        .map(|dir| s1post_auth::load_aws_profile(dir, profile));
-    matches!(login, Some(Ok(s1post_auth::AwsLogin::Sso(_))))
+        .map(|dir| apivo_auth::load_aws_profile(dir, profile));
+    matches!(login, Some(Ok(apivo_auth::AwsLogin::Sso(_))))
 }
 
 /// The key that signs one call.

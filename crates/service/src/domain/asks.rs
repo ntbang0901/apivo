@@ -10,8 +10,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_keystore::Step;
-use s1post_runner::{Listener, Reveal};
+use apivo_keystore::Step;
+use apivo_runner::{Listener, Reveal};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 use ts_rs::TS;

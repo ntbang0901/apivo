@@ -6,7 +6,7 @@ use std::{
     path::Path,
 };
 
-use s1post_store::id_from;
+use apivo_store::id_from;
 
 use crate::{ApiError, App};
 

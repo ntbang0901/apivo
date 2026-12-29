@@ -10,12 +10,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+use apivo_core::WireUrl;
+use apivo_inspect::payload::PayloadKind;
+use apivo_runner::Redactor;
+use apivo_socket::{Handle, Refused};
+use apivo_store::WebSocketDoc;
 use bytes::Bytes;
-use s1post_core::WireUrl;
-use s1post_inspect::payload::PayloadKind;
-use s1post_runner::Redactor;
-use s1post_socket::{Handle, Refused};
-use s1post_store::WebSocketDoc;
 use tokio::{runtime, sync::Notify, task::JoinHandle};
 
 use super::{SocketHeartbeat, SocketState, SocketView};

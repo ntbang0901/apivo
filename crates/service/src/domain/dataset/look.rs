@@ -8,13 +8,13 @@ use std::{
     time::{Duration, Instant, UNIX_EPOCH},
 };
 
-use base64::Engine;
-use s1post_dataset::{
+use apivo_dataset::{
     Cache, Column, Files, Loaded, Look, SAMPLE_CSV, SAMPLE_FILE, TroubleKind, keep, keep_copy,
     resolve, safe_name,
 };
-use s1post_local::Db;
-use s1post_store::{DatasetDoc, Doc, Place, ReadOptions, SourceDoc, ViewDoc, new_id};
+use apivo_local::Db;
+use apivo_store::{DatasetDoc, Doc, Place, ReadOptions, SourceDoc, ViewDoc, new_id};
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -82,7 +82,7 @@ async fn look(ctx: Ctx, params: LookAtFile) -> Result<Look, ApiError> {
     let file = resolve(&ctx.space()?.root, &params.path);
     let options = params.options.unwrap_or_default();
     tokio::task::spawn_blocking(move || {
-        Ok(s1post_dataset::look(
+        Ok(apivo_dataset::look(
             &file,
             &options,
             &AtomicBool::new(false),
@@ -264,7 +264,7 @@ fn shape_of(cache: &Cache, root: &Path, trusted: &Trusted, source: &SourceDoc) -
                 .load(&file, &source.read, &stop, &mut |_, _| {})
                 .map(Some);
         }
-        shape.columns = s1post_dataset::look(&file, &source.read, &stop)?.columns;
+        shape.columns = apivo_dataset::look(&file, &source.read, &stop)?.columns;
         Ok(None)
     });
     match checked {

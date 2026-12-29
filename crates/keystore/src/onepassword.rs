@@ -220,7 +220,7 @@ pub(crate) async fn check(
         signed_in: true,
         detail: format!(
             "The op command can read {}",
-            s1post_core::plural(found.entries.len(), "vault")
+            apivo_core::plural(found.entries.len(), "vault")
         ),
     })
 }

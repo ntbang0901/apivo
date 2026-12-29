@@ -15,8 +15,8 @@ use std::{
     thread,
 };
 
+use apivo_grpc::{Schema, Sources};
 use bytes::Bytes;
-use s1post_grpc::{Schema, Sources};
 use tokio::{net::TcpStream, sync::oneshot};
 
 pub use fixtures::e2e_fixtures;

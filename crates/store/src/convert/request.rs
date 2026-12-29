@@ -1,5 +1,5 @@
-use s1post_core::{Variable, value_to_text};
-use s1post_model::{Extra, RequestDef, UrlDef};
+use apivo_core::{Variable, value_to_text};
+use apivo_model::{Extra, RequestDef, UrlDef};
 use serde_json::{Map, Value};
 
 use super::{

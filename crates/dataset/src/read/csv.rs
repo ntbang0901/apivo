@@ -3,9 +3,9 @@
 
 use std::{borrow::Cow, io::Read as _, path::Path};
 
+use apivo_store::{CsvOptions, ReadOptions};
 use encoding_rs::{Encoding, UTF_8, WINDOWS_1258};
 use icu_normalizer::ComposingNormalizerBorrowed;
-use s1post_store::{CsvOptions, ReadOptions};
 
 use super::{Names, Summary, Watch, extension, failed, open, room};
 use crate::{Cell, Column, Sink, Trouble};

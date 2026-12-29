@@ -1,7 +1,7 @@
 //! Places where a `.http` file looks right but sends the wrong thing.
 
+use apivo_store::AuthDoc;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_store::AuthDoc;
 
 use super::*;
 

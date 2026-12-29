@@ -1,7 +1,7 @@
 use std::{io, path::PathBuf};
 
+use apivo_core::{Body, Part};
 use bytes::{Bytes, BytesMut};
-use s1post_core::{Body, Part};
 use tokio::{fs::File, io::AsyncReadExt};
 
 use crate::HttpError;

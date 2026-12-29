@@ -1,7 +1,7 @@
 //! An exported `.http` file reimported must send exactly like the original, however files are split
 //! and variables stored.
 
-use s1post_testkit::Server;
+use apivo_testkit::Server;
 
 use super::*;
 

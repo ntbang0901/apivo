@@ -85,7 +85,7 @@ async fn a_value_said_not_to_be_secret_stays_quiet_after_a_restart() {
     let place = json!({ "item": id, "pointer": "/headers/0/value", "from": 6 });
     let params = json!({ "items": [{ "id": id }], "places": [place], "reason": "khóa thử" });
     bench.call("scan.ignore", params.clone()).await;
-    let file = std::fs::read_to_string(bench.root().join(".s1post-scan")).unwrap();
+    let file = std::fs::read_to_string(bench.root().join(".apivo-scan")).unwrap();
     assert!(
         !file.contains(&key()) && file.contains("khóa thử"),
         "{file}"
@@ -108,20 +108,20 @@ async fn a_broken_ignore_file_is_left_alone() {
     let bench = Bench::new().await;
     let group = collection(&bench).await;
     let id = bench.add(Some(&group), with_key("Sách")).await;
-    std::fs::write(bench.root().join(".s1post-scan"), "<<<<<<< của tôi").unwrap();
+    std::fs::write(bench.root().join(".apivo-scan"), "<<<<<<< của tôi").unwrap();
     let result = bench
         .call("scan.check", json!({ "items": [{ "id": id }] }))
         .await;
     assert_eq!(result["findings"].as_array().unwrap().len(), 1);
-    assert!(result["problem"].as_str().unwrap().contains(".s1post-scan"));
+    assert!(result["problem"].as_str().unwrap().contains(".apivo-scan"));
     let place = json!({ "item": id, "pointer": "/headers/0/value", "from": 6 });
     let params = json!({ "items": [{ "id": id }], "places": [place] });
     bench.fails("scan.ignore", params).await;
     let scanned = run_scan(&bench).await;
     let failed = scanned["failed"].to_string();
-    assert!(failed.contains(".s1post-scan"), "{failed}");
+    assert!(failed.contains(".apivo-scan"), "{failed}");
     assert_eq!(scanned["places"], 1);
-    let file = std::fs::read_to_string(bench.root().join(".s1post-scan")).unwrap();
+    let file = std::fs::read_to_string(bench.root().join(".apivo-scan")).unwrap();
     assert_eq!(file, "<<<<<<< của tôi");
 }
 
@@ -453,7 +453,7 @@ async fn every_workspace_is_scanned_and_values_are_grouped_without_being_stored(
     crate::support::heard(&mut events, |event| {
         matches!(
             event,
-            s1post_service::AppEvent::ScanProgress { total: 2, .. }
+            apivo_service::AppEvent::ScanProgress { total: 2, .. }
         )
     })
     .await;
@@ -524,7 +524,7 @@ async fn a_value_marked_as_not_secret_is_written_to_every_workspace_and_can_be_r
     let mark = json!({ "keys": [key_of], "status": "ignored", "reason": "khóa mẫu" });
     bench.call("scan.mark", mark).await;
     for folder in [bench.root(), root.clone().into()] {
-        let file = std::fs::read_to_string(folder.join(".s1post-scan")).unwrap();
+        let file = std::fs::read_to_string(folder.join(".apivo-scan")).unwrap();
         assert!(
             file.contains("khóa mẫu") && !file.contains(&key()),
             "{file}"
@@ -708,12 +708,12 @@ async fn what_is_about_to_be_committed_is_checked_first() {
         .await;
     assert_eq!(found["findings"], json!([]));
     let ignore = std::fs::read_to_string(root.join(".gitignore")).unwrap();
-    assert!(ignore.ends_with("!.s1post-scan\n"), "{ignore}");
+    assert!(ignore.ends_with("!.apivo-scan\n"), "{ignore}");
     let status = kit.status().await;
     let listed = status["changes"].as_array().unwrap();
     let file = listed
         .iter()
-        .find(|one| one["key"] == ".s1post-scan")
+        .find(|one| one["key"] == ".apivo-scan")
         .unwrap();
     assert_eq!(file["own"], true);
 }

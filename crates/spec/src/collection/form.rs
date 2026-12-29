@@ -1,4 +1,4 @@
-use s1post_store::{Field, PartDoc, PartKind};
+use apivo_store::{Field, PartDoc, PartKind};
 use serde_json::Value as Json;
 
 use super::{Builder, body::Sample, param};

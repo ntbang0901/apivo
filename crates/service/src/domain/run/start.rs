@@ -6,13 +6,13 @@ use std::{
     time::Duration,
 };
 
-use s1post_cookies::Jar;
-use s1post_core::Scopes;
-use s1post_dynamic::expression::Question;
-use s1post_local::{NewRun, now};
-use s1post_model::Collection;
-use s1post_runner::{Ahead, Beyond, Datasets, Parallel, Pick, Retry, Rows, RunOptions, Selection};
-use s1post_store::{Doc, Picked, RunBeyond, RunConfig, RunCookies, RunStop, collection_to_model};
+use apivo_cookies::Jar;
+use apivo_core::Scopes;
+use apivo_dynamic::expression::Question;
+use apivo_local::{NewRun, now};
+use apivo_model::Collection;
+use apivo_runner::{Ahead, Beyond, Datasets, Parallel, Pick, Retry, Rows, RunOptions, Selection};
+use apivo_store::{Doc, Picked, RunBeyond, RunConfig, RunCookies, RunStop, collection_to_model};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 use ts_rs::TS;
@@ -312,7 +312,7 @@ impl Ready {
         everywhere.keeps_variables = config.keep_variables;
         let common = Common {
             datasets: dataset::script_datasets(ctx),
-            names: Arc::new(s1post_dataset::ids(dataset::dataset_names(ctx))),
+            names: Arc::new(apivo_dataset::ids(dataset::dataset_names(ctx))),
             ctx,
             config: &config,
             rows,
@@ -456,8 +456,8 @@ fn places(collection: &Collection, leg: &Leg, first: u32) -> HashMap<usize, u32>
         .zip(&leg.picks)
         .map(|(place, pick)| (pick.id.as_str(), place))
         .collect();
-    let items = s1post_runner::items(collection);
-    let place = |(index, item): (usize, &&s1post_model::Item)| {
+    let items = apivo_runner::items(collection);
+    let place = |(index, item): (usize, &&apivo_model::Item)| {
         Some((index, *chosen.get(item.id.as_deref()?)?))
     };
     items.iter().enumerate().filter_map(place).collect()

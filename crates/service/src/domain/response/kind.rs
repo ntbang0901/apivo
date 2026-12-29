@@ -1,6 +1,6 @@
 //! Guesses content type from the server's declaration and the content itself.
 
-use s1post_inspect::charset;
+use apivo_inspect::charset;
 use serde::{Deserialize, Serialize, de::IgnoredAny};
 use ts_rs::TS;
 

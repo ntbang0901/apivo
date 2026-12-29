@@ -5,9 +5,9 @@ mod support;
 
 use std::{fs, process::Command};
 
-use s1post_local::{DATABASE, Db};
-use s1post_scan::Ignores;
-use s1post_store::Workspace;
+use apivo_local::{DATABASE, Db};
+use apivo_scan::Ignores;
+use apivo_store::Workspace;
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -63,7 +63,7 @@ fn shop() -> Place {
 fn ignore_the_password(place: &Place) {
     let mut ignores = Ignores::new();
     ignores.add(&password(), "", "mật khẩu của máy thử");
-    fs::write(place.path("w/.s1post-scan"), ignores.to_text()).unwrap();
+    fs::write(place.path("w/.apivo-scan"), ignores.to_text()).unwrap();
 }
 
 #[test]
@@ -92,9 +92,9 @@ fn nothing_leaves_a_blocking_workspace_until_typed_secrets_are_dealt_with() {
     run(&place, &["convert", ".", "-o", &to("bốn.json")]).exits(0);
 
     // A broken list is reported, not silently treated as handled.
-    fs::write(place.path("w/.s1post-scan"), "hỏng").unwrap();
+    fs::write(place.path("w/.apivo-scan"), "hỏng").unwrap();
     let ran = run(&place, &["export", "-o", &to("năm.json")]).exits(2);
-    assert!(ran.err.contains(".s1post-scan"), "{}", ran.err);
+    assert!(ran.err.contains(".apivo-scan"), "{}", ran.err);
 }
 
 #[test]
@@ -178,11 +178,11 @@ fn values_accepted_in_the_app_are_not_pointed_at_again() {
     assert_eq!(plain(&place).as_array().unwrap().len(), 1);
 
     let db = Db::open(&place.path("data").join(DATABASE)).unwrap();
-    let key = s1post_scan::hash(&s1post_shared::scan::salt(&db).unwrap(), &password());
+    let key = apivo_scan::hash(&apivo_shared::scan::salt(&db).unwrap(), &password());
     let id = Workspace::read_manifest(&place.path("w")).unwrap().id;
-    let seen = s1post_local::ScanSeen {
+    let seen = apivo_local::ScanSeen {
         value: key.clone(),
-        place: s1post_local::ScanPlaceRow {
+        place: apivo_local::ScanPlaceRow {
             workspace: id.clone(),
             item: "x".into(),
             ..Default::default()

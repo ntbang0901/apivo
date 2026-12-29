@@ -13,15 +13,15 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_http::{ClientConfig, ProxyConfig};
-use s1post_shared::import::{
+use apivo_http::{ClientConfig, ProxyConfig};
+use apivo_shared::import::{
     Stop, environment_variables,
     gather::{self, ImportSource},
     plan::Plan,
     web::Downloader,
     writer::{ImportDone, Writer},
 };
-use s1post_store::Kind;
+use apivo_store::Kind;
 use serde_json::Value;
 
 use self::desk::Desk;
@@ -99,7 +99,7 @@ fn commit(
         Some(db) => space.local_id(db)?.to_owned(),
         None => space.files.manifest().id.clone(),
     };
-    let bin = s1post_shared::trash::folder(&data, &workspace);
+    let bin = apivo_shared::trash::folder(&data, &workspace);
     let mut desk = Desk::new(space, bin, skip_secrets);
     let mut writer = Writer::new(&mut desk);
     let written = writer.write(plan, &choices);

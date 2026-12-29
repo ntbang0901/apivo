@@ -1,9 +1,9 @@
 //! Who manages which key: you only see your own keys or those of a team you look after, and a key
 //! never creates a key wider than itself.
 
+use apivo_access::{Access, Caller, Limits, On, narrower, need};
+use apivo_wire::{KeyInfo, KeyLimits};
 use rusqlite::{Connection, OptionalExtension, Row};
-use s1post_access::{Access, Caller, Limits, On, narrower, need};
-use s1post_wire::{KeyInfo, KeyLimits};
 
 use crate::door::{Call, error::Trouble};
 
@@ -47,7 +47,7 @@ pub(super) fn manages_team(
     };
     match access.check::<need::Keys>(who, On::Team(team)) {
         Ok(_) => Ok(true),
-        Err(s1post_access::Denied::Broken(error)) => Err(Trouble::Internal(error)),
+        Err(apivo_access::Denied::Broken(error)) => Err(Trouble::Internal(error)),
         Err(_) => Ok(false),
     }
 }

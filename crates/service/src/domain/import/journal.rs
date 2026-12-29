@@ -5,11 +5,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_local::{ChangeKind, EnvFile, SecretInfo};
-use s1post_store::{Doc, HeaderPreset, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
+use apivo_local::{ChangeKind, EnvFile, SecretInfo};
+use apivo_store::{Doc, HeaderPreset, Place, Removed, RunConfig, Tree, VariableDoc, Workspace};
 use serde_json::Value;
 
-use s1post_shared::{
+use apivo_shared::{
     import::{data, writer},
     presets,
 };
@@ -325,7 +325,7 @@ impl Desk<'_> {
     ) -> Result<(), ApiError> {
         self.hold(scope, name, |before| {
             if secret {
-                let text = s1post_core::value_to_text(value);
+                let text = apivo_core::value_to_text(value);
                 Held {
                     plain: None,
                     secret: Some(text),

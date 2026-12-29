@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use s1post_server::testing::{Person, TestServer};
+use apivo_server::testing::{Person, TestServer};
 use serde_json::{Value, json};
 
 use crate::support::{confirmed, key, push, request_op};
@@ -342,14 +342,14 @@ async fn using_a_key_never_pushes_its_end_back() {
     // back.
     let credential = id.clone();
     let badge = server
-        .write(move |tx| s1post_server::account::badge(tx.db, &credential))
+        .write(move |tx| apivo_server::account::badge(tx.db, &credential))
         .await;
     let (status, _) = linh
         .call("POST", &format!("/keys/{id}/rotate"), json!({}))
         .await;
     assert_eq!(status, 200);
     let ip = std::net::IpAddr::from([127, 0, 0, 1]);
-    s1post_server::account::session::touch(server.app(), &id, &badge, ip).await;
+    apivo_server::account::session::touch(server.app(), &id, &badge, ip).await;
     assert_eq!(ci.get("/me").await.0, 401);
 }
 

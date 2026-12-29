@@ -4,11 +4,11 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use common::*;
-use s1post_core::Request;
-use s1post_http::{
+use apivo_core::Request;
+use apivo_http::{
     Client, ClientConfig, HttpError, ProxyConfig, ProxyKind, ProxyRule, SendOptions, VersionChoice,
 };
+use common::*;
 
 fn through(kind: ProxyKind, proxy: &Server, tunnel: bool) -> Client {
     let rule = ProxyRule {

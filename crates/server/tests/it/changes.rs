@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use s1post_server::testing::{Person, TestServer};
+use apivo_server::testing::{Person, TestServer};
 use serde_json::{Value, json};
 use tokio::{task::JoinHandle, time::timeout};
 

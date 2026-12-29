@@ -2,10 +2,10 @@
 
 mod connect;
 
-use s1post_core::APP_NAME;
-use s1post_local::{RemoteRow, SessionRow, now};
-use s1post_remote::{Remote, RemoteError, Server, Token, address, invite};
-use s1post_wire::{ClientKind, Login};
+use apivo_core::APP_NAME;
+use apivo_local::{RemoteRow, SessionRow, now};
+use apivo_remote::{Remote, RemoteError, Server, Token, address, invite};
+use apivo_wire::{ClientKind, Login};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use s1post_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
-use s1post_script::TestStatus;
-use s1post_store::{CollectionDoc, RequestDoc, Scripts, VariableDoc, collection_to_model};
-use s1post_testkit::{Reply, Server};
+use apivo_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
+use apivo_script::TestStatus;
+use apivo_store::{CollectionDoc, RequestDoc, Scripts, VariableDoc, collection_to_model};
+use apivo_testkit::{Reply, Server};
 use serde_json::json;
 
 use super::*;
@@ -44,8 +44,8 @@ async fn run(dialect: Dialect, before: &str, after: &str, next: &str) -> Ran {
             scripts,
             ..foreign::request_to(name, "POST", &format!("{{{{host}}}}{path}"))
         };
-        doc.headers = vec![s1post_store::Field::new("X-Token", "{{token}}")];
-        doc.body.kind = s1post_store::BodyKind::Json;
+        doc.headers = vec![apivo_store::Field::new("X-Token", "{{token}}")];
+        doc.body.kind = apivo_store::BodyKind::Json;
         doc.body.text = r#"{"n":1}"#.into();
         foreign::request(doc)
     };

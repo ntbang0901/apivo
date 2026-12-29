@@ -2,9 +2,9 @@
 
 use std::{pin::Pin, sync::Arc};
 
-use s1post_core::{Auth, Scopes};
-use s1post_http::SendOptions;
-use s1post_oauth::{Config, KIND as OAUTH2, Token};
+use apivo_core::{Auth, Scopes};
+use apivo_http::SendOptions;
+use apivo_oauth::{Config, KIND as OAUTH2, Token};
 
 use super::{
     Desk, TokenError, TokenInfo, Want,

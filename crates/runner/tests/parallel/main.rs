@@ -10,13 +10,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::{Headers, Scope};
-use s1post_model::{Collection, Encoding, UrlDef};
-use s1post_runner::{
+use apivo_core::{Headers, Scope};
+use apivo_model::{Collection, Encoding, UrlDef};
+use apivo_runner::{
     Event, Lane, Listener, Ordered, Parallel, Pick, Replay, RunEnd, RunOptions, Runner, Selection,
 };
-use s1post_script::ResponseView;
-use s1post_testkit::{Reply, Server};
+use apivo_script::ResponseView;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{after, before, collection, config, get, options, run_with, scripted, text};
 
@@ -82,7 +82,7 @@ async fn go(
     items: &[Value],
     options: RunOptions,
     listener: Arc<dyn Listener>,
-) -> s1post_runner::RunOutcome {
+) -> apivo_runner::RunOutcome {
     let collection = Collection::from_value(&collection(items)).unwrap();
     let runner = Runner::new(config()).unwrap();
     runner.run(&collection, options, listener).await.unwrap()
@@ -375,8 +375,8 @@ async fn tests_run_again_on_the_kept_answer_without_sending() {
         .test_again(&collection, run, replay, Arc::new(Heard::default()))
         .await
         .unwrap();
-    let failed = |test: &&s1post_runner::TestReport| {
-        matches!(test.result.status, s1post_script::TestStatus::Failed(_))
+    let failed = |test: &&apivo_runner::TestReport| {
+        matches!(test.result.status, apivo_script::TestStatus::Failed(_))
     };
     assert_eq!(done.tests.len(), 3);
     assert_eq!(

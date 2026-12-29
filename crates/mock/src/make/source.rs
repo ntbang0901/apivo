@@ -5,10 +5,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_exchange::Beside;
-use s1post_model::Collection;
-use s1post_spec::{ApiOperation, operations};
-use s1post_store::{
+use apivo_exchange::Beside;
+use apivo_model::Collection;
+use apivo_spec::{ApiOperation, operations};
+use apivo_store::{
     MockDoc, MockFrom, MockHelper, MockSourceKind, Workspace, collection_from_model,
 };
 

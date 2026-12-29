@@ -6,8 +6,8 @@ use std::{
     sync::Arc,
 };
 
-use s1post_local::ChangeKind;
-use s1post_store::{Doc, Kind, PartChange, Place, StoreError, Tree, Workspace, diff};
+use apivo_local::ChangeKind;
+use apivo_store::{Doc, Kind, PartChange, Place, StoreError, Tree, Workspace, diff};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

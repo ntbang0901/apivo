@@ -7,9 +7,9 @@ use std::{
     sync::atomic::Ordering,
 };
 
-use s1post_local::{ScanPlaceRow, ScanSeen, WorkspaceRow};
-use s1post_scan::{Confidence, Context, Ignores, Scanner, walk};
-use s1post_store::{Doc, MANIFEST, StoreError, Workspace, mock_files_at_run};
+use apivo_local::{ScanPlaceRow, ScanSeen, WorkspaceRow};
+use apivo_scan::{Confidence, Context, Ignores, Scanner, walk};
+use apivo_store::{Doc, MANIFEST, StoreError, Workspace, mock_files_at_run};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

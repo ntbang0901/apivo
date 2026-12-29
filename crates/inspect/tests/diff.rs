@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use s1post_inspect::diff::{
+use apivo_inspect::diff::{
     Answer, Body, Change, ChangeKind, Diff, Form, Rules, answers, check, texts,
 };
 

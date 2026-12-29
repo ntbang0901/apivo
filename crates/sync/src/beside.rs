@@ -3,8 +3,8 @@
 
 use std::{collections::HashSet, fs, path::Path, time::SystemTime};
 
+use apivo_store::{Content, StoreError, Workspace};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use s1post_store::{Content, StoreError, Workspace};
 use serde_json::Value;
 
 use crate::{Node, Snapshot, state::Reason};
@@ -33,7 +33,7 @@ impl Beside {
         id: &str,
         trash: &Path,
     ) -> Result<(), StoreError> {
-        let folder = trash.join(s1post_store::new_id());
+        let folder = trash.join(apivo_store::new_id());
         let keep = |name: &str, bytes: &[u8]| {
             let path = folder.join(name);
             fs::create_dir_all(&folder)
@@ -81,7 +81,7 @@ pub(crate) fn file_path(content: &Content) -> Option<&str> {
 /// Text files travel as text so that edits to different lines on both sides can be merged; the rest
 /// travel as bytes.
 pub(crate) fn file_content(path: &str, bytes: &[u8]) -> Content {
-    let is_text = path == s1post_store::SHARED_FILE
+    let is_text = path == apivo_store::SHARED_FILE
         || [
             ".proto", ".csv", ".tsv", ".json", ".jsonl", ".ndjson", ".js", ".txt", ".sql",
         ]
@@ -132,7 +132,7 @@ const LONGEST_NAME: usize = 255;
 /// match the path, or missing content.
 pub(crate) fn misfit_file(id: &str, node: &Node) -> Option<Reason> {
     let fits = file_path(&node.content).is_some_and(|path| {
-        s1post_store::is_shared_path(path)
+        apivo_store::is_shared_path(path)
             && file_id(path) == id
             && path.split('/').all(|part| part.len() <= LONGEST_NAME)
     });

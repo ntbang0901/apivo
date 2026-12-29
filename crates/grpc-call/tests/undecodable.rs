@@ -4,9 +4,9 @@ mod support;
 
 use std::sync::Arc;
 
-use s1post_grpc::{Schema, Sources};
-use s1post_runner::call::Say;
-use s1post_testkit::grpc::GrpcServer;
+use apivo_grpc::{Schema, Sources};
+use apivo_runner::call::Say;
+use apivo_testkit::grpc::GrpcServer;
 use serde_json::{Value, json};
 use support::{Shop, answer, config, grpc, start, view};
 

@@ -5,9 +5,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_local::now;
-use s1post_service::Conditions;
-use s1post_testkit::{Reply, Server};
+use apivo_local::now;
+use apivo_service::Conditions;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
@@ -133,7 +133,7 @@ async fn a_scheduled_run_waits_for_the_network_to_come_up() {
 }
 
 /// Runs one tick in a separate "process" and kills it after `alive`.
-async fn killed_tick(app: s1post_service::App, at: i64, alive: Duration) {
+async fn killed_tick(app: apivo_service::App, at: i64, alive: Duration) {
     tokio::task::spawn_blocking(move || {
         let process = tokio::runtime::Runtime::new().unwrap();
         let cut = process.block_on(async { tokio::time::timeout(alive, app.tick(at)).await });

@@ -4,12 +4,12 @@ mod support;
 
 use std::{sync::Arc, time::Duration};
 
-use s1post_script::{Engine, EngineConfig, Host, MODULE_REGISTRY, Outcome, Script};
+use apivo_script::{Engine, EngineConfig, Host, MODULE_REGISTRY, Outcome, Script};
 use support::{FakeHost, error_of, script};
 
 async fn run_script(script: Script) -> (Outcome, Arc<FakeHost>) {
     let engine = Engine::new(EngineConfig {
-        extensions: vec![s1post_webapi::install],
+        extensions: vec![apivo_webapi::install],
         ..EngineConfig::default()
     })
     .unwrap();
@@ -24,7 +24,7 @@ async fn run(source: &str) -> (Outcome, Arc<FakeHost>) {
 
 #[test]
 fn both_crates_agree_on_the_module_table() {
-    assert_eq!(MODULE_REGISTRY, s1post_webapi::MODULE_REGISTRY);
+    assert_eq!(MODULE_REGISTRY, apivo_webapi::MODULE_REGISTRY);
 }
 
 #[tokio::test]

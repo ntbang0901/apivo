@@ -1,5 +1,5 @@
 [package]
-name = "s1post-sync"
+name = "apivo-sync"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,8 +13,8 @@ broken-rules = []
 
 [dependencies]
 base64.workspace = true
-s1post-store.workspace = true
-s1post-wire.workspace = true
+apivo-store.workspace = true
+apivo-wire.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -22,9 +22,9 @@ uuid = { version = "1", features = ["v4", "v5"] }
 
 [dev-dependencies]
 rusqlite = { workspace = true, features = ["serialize"] }
-s1post-access.workspace = true
-s1post-server = { workspace = true, features = ["testing"] }
-s1post-sync = { path = ".", features = ["broken-rules"] }
+apivo-access.workspace = true
+apivo-server = { workspace = true, features = ["testing"] }
+apivo-sync = { path = ".", features = ["broken-rules"] }
 serde-saphyr.workspace = true
 sha2.workspace = true
 tempfile.workspace = true

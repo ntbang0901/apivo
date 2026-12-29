@@ -5,7 +5,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_store::{Doc, GLOBALS, StoreError, Workspace};
+use apivo_store::{Doc, GLOBALS, StoreError, Workspace};
 
 use super::{
     SearchFilter, SearchScope,

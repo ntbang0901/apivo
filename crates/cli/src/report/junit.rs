@@ -2,12 +2,12 @@
 
 use std::{slice, time::Duration};
 
-use s1post_report::{
+use apivo_report::{
     iso,
     junit::{self, Case, Problem, SEND, Suite},
 };
-use s1post_runner::{ItemOutcome, ItemReport};
-use s1post_script::{Phase, ScriptError, TestStatus};
+use apivo_runner::{ItemOutcome, ItemReport};
+use apivo_script::{Phase, ScriptError, TestStatus};
 
 use super::RunRecord;
 use crate::{
@@ -139,7 +139,7 @@ fn unanswered(kind: &str, reason: &str, masks: &Masks) -> Problem {
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
 
     use super::*;
     use crate::sample;

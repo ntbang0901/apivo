@@ -7,10 +7,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::{Scope, Scopes};
-use s1post_http::{Client, ClientConfig, HttpError};
-use s1post_model::{Collection, PROXY_KEY};
-use s1post_script::{Engine, EngineConfig, NextRequest, ScriptError};
+use apivo_core::{Scope, Scopes};
+use apivo_http::{Client, ClientConfig, HttpError};
+use apivo_model::{Collection, PROXY_KEY};
+use apivo_script::{Engine, EngineConfig, NextRequest, ScriptError};
 use tokio::{sync::Semaphore, task::yield_now, time::sleep};
 
 use crate::{
@@ -69,8 +69,8 @@ impl Runner {
         let usual = EngineConfig::default();
         let engine = Engine::new(EngineConfig {
             memory_limit: config.script_memory.unwrap_or(usual.memory_limit),
-            dynamic: Arc::new(s1post_dynamic::generate),
-            extensions: vec![|ctx| s1post_webapi::install(ctx)],
+            dynamic: Arc::new(apivo_dynamic::generate),
+            extensions: vec![|ctx| apivo_webapi::install(ctx)],
             ..usual
         })?;
         Ok(Self {

@@ -3,7 +3,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_store::{Doc, StoreError, Workspace};
+use apivo_store::{Doc, StoreError, Workspace};
 
 /// The mock field holding the content of a `.js` file.
 pub struct MockCode {

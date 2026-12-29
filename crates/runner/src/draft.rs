@@ -1,7 +1,7 @@
+use apivo_core::{Headers, Request, WireUrl};
+use apivo_model::{RequestDef, UrlError};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use percent_encoding::percent_decode_str;
-use s1post_core::{Headers, Request, WireUrl};
-use s1post_model::{RequestDef, UrlError};
 
 use crate::{
     files::{FileAccess, FileError},
@@ -109,7 +109,7 @@ impl Draft {
         add("Accept", Some("*/*".to_owned()));
         add("Cache-Control", Some("no-cache".to_owned()));
         if let Some(name) = &identity.request_id_header {
-            add(name, s1post_dynamic::generate("$guid"));
+            add(name, apivo_dynamic::generate("$guid"));
         }
         add("Host", Some(host));
         add("Accept-Encoding", Some("gzip, deflate, br".to_owned()));

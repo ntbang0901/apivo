@@ -2,10 +2,10 @@
 
 use std::collections::HashMap;
 
+use apivo_model::{UrlDef, variable_names};
+use apivo_store::{BodyDoc, Doc, ExampleDoc, ExampleRequest, Field, RequestDoc, Workspace};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use bytes::Bytes;
-use s1post_model::{UrlDef, variable_names};
-use s1post_store::{BodyDoc, Doc, ExampleDoc, ExampleRequest, Field, RequestDoc, Workspace};
 use serde::Serialize;
 use ts_rs::TS;
 

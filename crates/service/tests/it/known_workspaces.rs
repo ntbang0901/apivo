@@ -2,7 +2,7 @@
 
 use std::{fs, path::Path};
 
-use s1post_service::{AppEvent, ErrorCode};
+use apivo_service::{AppEvent, ErrorCode};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};
@@ -92,7 +92,7 @@ async fn details_count_what_is_inside_and_what_git_has_not_committed() {
         details["changes"], 5,
         "only the workspace's files are counted"
     );
-    fs::write(bench.root().join(".s1post-scan"), "").unwrap();
+    fs::write(bench.root().join(".apivo-scan"), "").unwrap();
     let details = bench
         .call("workspace.details", json!({ "id": bench.workspace }))
         .await;
@@ -336,13 +336,13 @@ async fn only_the_apps_files_are_removed_from_a_code_repo() {
     fs::create_dir_all(root.join(".git")).unwrap();
     fs::create_dir_all(root.join("src")).unwrap();
     fs::write(root.join("src/main.rs"), "fn main() {}").unwrap();
-    fs::write(root.join(".s1post-scan"), "").unwrap();
+    fs::write(root.join(".apivo-scan"), "").unwrap();
     bench
         .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
         .await;
     let ask = json!({ "id": bench.workspace });
     let plan = bench.call("workspace.removal", ask).await;
-    let own = json!(["s1post.yaml", "collections", ".s1post-scan"]);
+    let own = json!(["s1post.yaml", "collections", ".apivo-scan"]);
     assert_eq!(plan["entries"], own);
     assert_eq!(plan["others"], json!(["src"]));
     let whole = json!({ "id": bench.workspace, "whole": true });
@@ -354,7 +354,7 @@ async fn only_the_apps_files_are_removed_from_a_code_repo() {
     bench.call("workspace.remove", part).await;
     assert!(root.join("src/main.rs").exists() && root.join(".git").exists());
     assert!(!root.join("s1post.yaml").exists() && !root.join("collections").exists());
-    assert!(!root.join(".s1post-scan").exists());
+    assert!(!root.join(".apivo-scan").exists());
 }
 
 #[tokio::test(flavor = "multi_thread")]

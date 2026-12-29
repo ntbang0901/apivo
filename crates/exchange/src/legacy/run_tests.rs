@@ -2,11 +2,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use s1post_core::Scope;
-use s1post_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
-use s1post_script::TestStatus;
-use s1post_store::{Doc, Tree, collection_to_model};
-use s1post_testkit::{Reply, Server};
+use apivo_core::Scope;
+use apivo_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
+use apivo_script::TestStatus;
+use apivo_store::{Doc, Tree, collection_to_model};
+use apivo_testkit::{Reply, Server};
 
 use crate::testing;
 
@@ -103,7 +103,7 @@ async fn a_soapui_suite_passes_from_start_to_end() {
 
 #[tokio::test]
 async fn every_helper_runs_in_the_sandbox() {
-    use s1post_store::{CollectionDoc, RequestDoc, Scripts};
+    use apivo_store::{CollectionDoc, RequestDoc, Scripts};
 
     use super::{paths, script::Script};
 
@@ -154,7 +154,7 @@ async fn every_helper_runs_in_the_sandbox() {
         children: vec![Tree::leaf(Doc::Request(Box::new(doc)))],
         ..Tree::leaf(Doc::Collection(CollectionDoc {
             name: "C".into(),
-            variables: vec![s1post_store::VariableDoc::new("baseUrl", "")],
+            variables: vec![apivo_store::VariableDoc::new("baseUrl", "")],
             ..CollectionDoc::default()
         }))
     };

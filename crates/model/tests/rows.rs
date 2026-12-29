@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use s1post_core::{Scope, value_to_text};
-use s1post_model::{RowFormat, parse_rows, uneven_lines};
+use apivo_core::{Scope, value_to_text};
+use apivo_model::{RowFormat, parse_rows, uneven_lines};
 use serde_json::{Value, json};
 
 fn pairs(rows: &[Scope]) -> Value {
@@ -63,7 +63,7 @@ fn whole_numbers_print_without_a_decimal_point() {
     let texts: Vec<_> = rows[0]
         .values
         .iter()
-        .map(|v| s1post_core::value_to_text(&v.value))
+        .map(|v| apivo_core::value_to_text(&v.value))
         .collect();
     assert_eq!(texts, ["5", "1000", "12345678901234567890"]);
 }

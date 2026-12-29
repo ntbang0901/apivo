@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use s1post_scan::{Confidence, manage_page};
-pub(super) use s1post_shared::scan::ScanStatus;
+use apivo_scan::{Confidence, manage_page};
+pub(super) use apivo_shared::scan::ScanStatus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

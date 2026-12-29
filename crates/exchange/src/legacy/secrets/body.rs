@@ -1,6 +1,6 @@
 //! Secrets in bodies: JSON, form, XML, even when unquoted variables keep the body from being valid JSON.
 
-use s1post_store::{BodyKind, RequestDoc};
+use apivo_store::{BodyKind, RequestDoc};
 
 use super::{
     Variables, hide_params,
@@ -131,7 +131,7 @@ fn hide_value(
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::BodyDoc;
+    use apivo_store::BodyDoc;
 
     use super::*;
 

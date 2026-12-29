@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_git::{Git, Limit, RemoteRefs};
+use apivo_git::{Git, Limit, RemoteRefs};
 
 use super::{Stop, files::FileSet, web::Repo};
 
@@ -77,7 +77,7 @@ pub fn probe(url: &str, stop: &Stop) -> Option<RemoteRefs> {
     (!found.branches.is_empty()).then_some(found)
 }
 
-fn ssh_refs(url: &str, stop: &Stop) -> Result<RemoteRefs, s1post_git::Error> {
+fn ssh_refs(url: &str, stop: &Stop) -> Result<RemoteRefs, apivo_git::Error> {
     let limit = Limit {
         timeout: SSH_LIMIT,
         stop: Some(&stop.flag),
@@ -170,7 +170,7 @@ fn clone(url: &str, branch: &str, stop: &Stop) -> Result<tempfile::TempDir, Fail
 }
 
 fn spawn(url: &str, branch: &str, into: &Path) -> std::io::Result<std::process::Child> {
-    let mut command = s1post_git::command();
+    let mut command = apivo_git::command();
     command
         // A stranger's repository must not add links that point outside, or call a password prompt.
         .args(["-c", "core.symlinks=false", "-c", "core.askPass="])

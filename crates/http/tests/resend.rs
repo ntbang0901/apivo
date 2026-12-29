@@ -10,9 +10,9 @@ use std::{
     time::Duration,
 };
 
+use apivo_core::Request;
+use apivo_http::{Client, ClientConfig, HttpError, SendOptions, VersionChoice};
 use common::{pki::*, *};
-use s1post_core::Request;
-use s1post_http::{Client, ClientConfig, HttpError, SendOptions, VersionChoice};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 /// The first connection answers once, takes the whole second request and closes without a word.

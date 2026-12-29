@@ -3,7 +3,7 @@
 //
 // Usage:
 //   ORACLE=<as for generate.mjs> node random.mjs <output dir> <seed> <number of cases>
-//   S1POST_CASES=<full path of the output dir> cargo test -p s1post-runner --test postman cases_from -- --ignored
+//   S1POST_CASES=<full path of the output dir> cargo test -p apivo-runner --test postman cases_from -- --ignored
 //
 // The first command writes <output dir>/random-<seed>.json, shaped like expected/. The same seed gives the same cases; a larger
 // count only appends. Each case opens a few ports the machine holds for a while after closing, so run batches of a few hundred

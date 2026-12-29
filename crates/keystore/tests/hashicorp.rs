@@ -2,8 +2,8 @@ mod support;
 
 use std::{sync::Arc, time::Duration};
 
-use s1post_keystore::{Kind, Place, Status, TroubleKind};
-use s1post_testkit::{Reply, Server};
+use apivo_keystore::{Kind, Place, Status, TroubleKind};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{Memory, keeper, keeper_at, store, vault};
 
@@ -288,7 +288,7 @@ async fn the_browser_login_of_vault_accepts_only_its_own_answer() {
         vault(server.url(""), json!({ "method": "oidc", "role": "dev" })),
         json!({}),
     );
-    let redirect = s1post_keystore::Keeper::redirect(&store).unwrap();
+    let redirect = apivo_keystore::Keeper::redirect(&store).unwrap();
     assert_eq!(redirect, "http://localhost:8250/oidc/callback");
     let browser = keeper
         .begin_browser(&store, redirect, &sessions)
@@ -652,7 +652,7 @@ async fn a_session_never_reaches_a_server_it_was_not_opened_on() {
             server.url(""),
             json!({ "method": "appRole", "roleId": "role-1" }),
         );
-        s1post_keystore::Store {
+        apivo_keystore::Store {
             remember,
             ..store(config, json!({ "secretId": "secret-id-1" }))
         }

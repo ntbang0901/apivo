@@ -1,6 +1,6 @@
 //! The workspace's own colour.
 
-use s1post_store::Manifest;
+use apivo_store::Manifest;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

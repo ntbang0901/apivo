@@ -1,10 +1,10 @@
 //! Reflection service: reads the question and answers using the published gRPC definitions.
 
+use apivo_grpc::{Schema, Sources};
 use prost_reflect::{DynamicMessage, MessageDescriptor, Value, prost::Message};
 use prost_types::{
     FileDescriptorProto, FileDescriptorSet, MethodDescriptorProto, ServiceDescriptorProto,
 };
-use s1post_grpc::{Schema, Sources};
 
 use super::{Reflect, State};
 

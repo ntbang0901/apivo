@@ -3,9 +3,9 @@ use std::{
     collections::{BTreeSet, HashMap, HashSet},
 };
 
-use s1post_core::{Auth, Scope, Scopes};
-use s1post_dynamic::expression::{Question, Resend};
-use s1post_model::Collection;
+use apivo_core::{Auth, Scope, Scopes};
+use apivo_dynamic::expression::{Question, Resend};
+use apivo_model::Collection;
 use serde_json::json;
 
 use crate::{

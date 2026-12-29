@@ -1,6 +1,6 @@
 //! Small helpers to read and write JSON without losing unknown keys.
 
-use s1post_core::{Variable, value_to_text};
+use apivo_core::{Variable, value_to_text};
 use serde_json::{Map, Value};
 
 use crate::{Extra, ModelError};

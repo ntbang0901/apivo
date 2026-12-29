@@ -1,7 +1,7 @@
 //! Read and re-export hundreds of real collections, to see what gets lost on the way.
 
-use s1post_model::{Collection, UrlDef};
-use s1post_store::collection_to_model;
+use apivo_model::{Collection, UrlDef};
+use apivo_store::collection_to_model;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 

@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use s1post_core::Scope;
-use s1post_runner::{Parallel, RunOptions, Selection};
-use s1post_testkit::{Reply, Server};
+use apivo_core::Scope;
+use apivo_runner::{Parallel, RunOptions, Selection};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::{

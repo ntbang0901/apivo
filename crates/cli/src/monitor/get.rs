@@ -1,9 +1,9 @@
 //! `monitor get`: settings, last run, next run and what needs fixing.
 
 use anyhow::Result;
-use s1post_core::plural;
-use s1post_service::RUN_LIMITS;
-use s1post_store::{Doc, Workspace};
+use apivo_core::plural;
+use apivo_service::RUN_LIMITS;
+use apivo_store::{Doc, Workspace};
 use serde_json::{Value, json};
 
 use super::{

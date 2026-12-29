@@ -9,7 +9,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-use s1post_local::{DATABASE, Db};
+use apivo_local::{DATABASE, Db};
 use serde_json::Value;
 use support::{Place, Ran};
 
@@ -220,7 +220,7 @@ fn an_answer_points_at_its_line_in_the_history_the_app_reads() {
 
     let runs = db.mock_runs("w1", Some("m1")).unwrap();
     assert_eq!(runs.len(), 1);
-    let marked = format!("x-s1post-mock: {}-1", runs[0].id);
+    let marked = format!("x-apivo-mock: {}-1", runs[0].id);
     assert!(answer.to_lowercase().contains(&marked), "{answer}");
     let row = db.mock_call(runs[0].id, 1).unwrap().unwrap();
     assert_eq!((row.status, row.path.as_str()), (200, "/don/7"));

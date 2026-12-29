@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_local::now;
+use apivo_local::now;
 
 use crate::App;
 

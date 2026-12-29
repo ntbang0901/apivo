@@ -7,9 +7,9 @@ use std::{
     time::Duration,
 };
 
-use s1post_keystore::{Place, Store, Trouble, TroubleKind};
-use s1post_local::{Key, VaultItem, VaultLink};
-use s1post_runner::VaultSecret;
+use apivo_keystore::{Place, Store, Trouble, TroubleKind};
+use apivo_local::{Key, VaultItem, VaultLink};
+use apivo_runner::VaultSecret;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex as AsyncMutex;
 use ts_rs::TS;

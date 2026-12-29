@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, process::Command};
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 use super::{
     Proxy,

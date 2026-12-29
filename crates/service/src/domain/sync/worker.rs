@@ -2,7 +2,7 @@
 
 use std::{sync::Arc, time::Duration};
 
-use s1post_remote::RemoteError;
+use apivo_remote::RemoteError;
 use tokio::{
     sync::watch,
     time::{Instant, sleep, timeout_at},

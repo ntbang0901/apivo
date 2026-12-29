@@ -1,4 +1,4 @@
-//! The s1post window. The app's work lives in `s1post-service`; this only connects it to the webview.
+//! The s1post window. The app's work lives in `apivo-service`; this only connects it to the webview.
 
 // On Windows, a release build must not bring up a console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -19,9 +19,9 @@ mod windows;
 
 use std::{env, ffi::OsStr, path::Path, process::ExitCode, time::Duration};
 
+use apivo_service::{ApiError, Diary};
 use engine::Engine;
 use menu::MenuBar;
-use s1post_service::{ApiError, Diary};
 use serde_json::Value;
 use tauri::{
     AppHandle, Emitter, Manager, RunEvent, State, Url, Window, WindowEvent, Wry,
@@ -118,7 +118,7 @@ fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
 /// was called by, so the app does not have to ship a second copy of the request engine.
 fn main() -> ExitCode {
     if is_command(env::args_os().next().as_deref()) {
-        return s1post_cli::main();
+        return apivo_cli::main();
     }
     open_app();
     ExitCode::SUCCESS
@@ -259,9 +259,7 @@ mod tests {
         let called = |name: &str| is_command(Some(OsStr::new(name)));
         assert!(called("s1post"));
         assert!(called("/Users/a/.local/bin/s1post"));
-        assert!(!called(
-            "/Applications/s1post.app/Contents/MacOS/s1post-app"
-        ));
+        assert!(!called("/Applications/s1post.app/Contents/MacOS/apivo-app"));
         assert!(!is_command(None));
     }
 

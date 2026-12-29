@@ -1,9 +1,9 @@
 //! Overview of a workspace in one command, for people new to the project and for coding agents.
 
 use anyhow::Result;
-use s1post_core::plural;
-use s1post_runner::Redactor;
-use s1post_store::{Doc, Tree};
+use apivo_core::plural;
+use apivo_runner::Redactor;
+use apivo_store::{Doc, Tree};
 use serde_json::{Map, Value, json};
 use time::UtcOffset;
 

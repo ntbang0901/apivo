@@ -1,4 +1,4 @@
-use s1post_wire::{At, Epoch, Pull, shared_until};
+use apivo_wire::{At, Epoch, Pull, shared_until};
 
 use super::*;
 use crate::data::clean::{Keep, clean};
@@ -39,7 +39,7 @@ async fn a_new_machine_gets_an_old_workspace_in_three_pages() {
         limit: Some(500),
         began: None,
     };
-    let resync = |error: Result<s1post_wire::Page, Trouble>| match error {
+    let resync = |error: Result<apivo_wire::Page, Trouble>| match error {
         Err(Trouble::Api(error)) => {
             let detail = error.detail.unwrap();
             (
@@ -147,7 +147,7 @@ async fn a_restored_server_is_noticed_and_tells_what_it_still_has() {
         began: None,
     };
     match world.pull_page(&a, asked).await {
-        Err(Trouble::Api(error)) => assert_eq!(error.code, s1post_wire::ErrorCode::Forked),
+        Err(Trouble::Api(error)) => assert_eq!(error.code, apivo_wire::ErrorCode::Forked),
         other => panic!("{:?}", other.map(|p| p.next)),
     }
     let server = world

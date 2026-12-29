@@ -6,8 +6,8 @@ mod common;
 
 use std::time::{Duration, Instant};
 
+use apivo_http::{ConnectionUse, SendOptions, VersionChoice};
 use common::*;
-use s1post_http::{ConnectionUse, SendOptions, VersionChoice};
 use tokio::sync::{Mutex, mpsc};
 
 static ALONE: Mutex<()> = Mutex::const_new(());

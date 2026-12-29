@@ -8,8 +8,8 @@ use std::{
     path::PathBuf,
 };
 
-use s1post_local::{TrashEntry, now};
-use s1post_store::{Doc, Kind, Place, Removed, StoreError, Workspace};
+use apivo_local::{TrashEntry, now};
+use apivo_store::{Doc, Kind, Place, Removed, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -20,9 +20,9 @@ use crate::{
     route::{Nothing, Route},
 };
 
-use s1post_shared::trash as shared;
-use s1post_shared::trash::Origin;
-pub(crate) use s1post_shared::trash::{Thrown, TrashReason, throw};
+use apivo_shared::trash as shared;
+use apivo_shared::trash::Origin;
+pub(crate) use apivo_shared::trash::{Thrown, TrashReason, throw};
 
 pub(crate) use restore::bring_back;
 

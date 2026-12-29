@@ -8,11 +8,9 @@ use std::{
     time::SystemTime,
 };
 
-use s1post_core::{Exchange, Headers, Hop, Response, Timings, plural};
-use s1post_runner::{
-    Delivery, Event, ItemOutcome, ItemReport, Listener, Source, hops, status_text,
-};
-use s1post_script::{LogLevel, ScriptError, TestResult, TestStatus};
+use apivo_core::{Exchange, Headers, Hop, Response, Timings, plural};
+use apivo_runner::{Delivery, Event, ItemOutcome, ItemReport, Listener, Source, hops, status_text};
+use apivo_script::{LogLevel, ScriptError, TestResult, TestStatus};
 
 use time::UtcOffset;
 
@@ -408,7 +406,7 @@ fn shorten(text: &str) -> String {
 mod tests {
     use std::{sync::Arc, time::Duration};
 
-    use s1post_runner::{Listener, Redactor, RunEnd};
+    use apivo_runner::{Listener, Redactor, RunEnd};
 
     use super::*;
     use crate::{

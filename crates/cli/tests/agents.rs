@@ -5,7 +5,7 @@ mod support;
 
 use std::process;
 
-use s1post_store::{DatasetDoc, Doc, MockDoc, SourceDoc, ViewDoc};
+use apivo_store::{DatasetDoc, Doc, MockDoc, SourceDoc, ViewDoc};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 

@@ -4,8 +4,8 @@ mod support;
 
 use std::{env, fs, process::Command};
 
-use s1post_local::{DATABASE, Db};
-use s1post_scan::Ignores;
+use apivo_local::{DATABASE, Db};
+use apivo_scan::Ignores;
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
@@ -82,7 +82,7 @@ fn values_marked_as_not_secret_in_the_workspace_are_skipped() {
     let place = workspace(&key());
     let mut ignores = Ignores::new();
     ignores.add(&key(), "r1/headers/0/value", "khóa dùng thử công khai");
-    put(&place, "kho/.s1post-scan", &ignores.to_text());
+    put(&place, "kho/.apivo-scan", &ignores.to_text());
     place.s1post(&["scan", "kho"]).exits(0);
 
     // A short value is only ignored at the marked place.
@@ -90,12 +90,12 @@ fn values_marked_as_not_secret_in_the_workspace_are_skipped() {
     place.s1post(&["scan", "kho"]).exits(1);
     let mut ignores = Ignores::new();
     ignores.add("Zq8!x", "r1/headers/0/value", "");
-    put(&place, "kho/.s1post-scan", &ignores.to_text());
+    put(&place, "kho/.apivo-scan", &ignores.to_text());
     place.s1post(&["scan", "kho"]).exits(0);
 
-    put(&place, "kho/.s1post-scan", "hỏng");
+    put(&place, "kho/.apivo-scan", "hỏng");
     let ran = place.s1post(&["scan", "kho"]).exits(2);
-    assert!(ran.err.contains(".s1post-scan"), "{}", ran.err);
+    assert!(ran.err.contains(".apivo-scan"), "{}", ran.err);
 }
 
 #[test]
@@ -251,6 +251,6 @@ fn a_short_value_ignored_in_the_code_of_a_mock_is_not_reported_again() {
     place.s1post(&["scan", "kho"]).exits(1);
     let mut ignores = Ignores::new();
     ignores.add(short, "m1/scenarios/0/code", "mẫu");
-    put(&place, "kho/.s1post-scan", &ignores.to_text());
+    put(&place, "kho/.apivo-scan", &ignores.to_text());
     place.s1post(&["scan", "kho"]).exits(0);
 }

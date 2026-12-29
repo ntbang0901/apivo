@@ -1,7 +1,7 @@
 //! Monitors go with their collection, with the enabled schedule, results and values copied from the
 //! vault.
 
-use s1post_store::StoreError;
+use apivo_store::StoreError;
 
 use super::Receipt;
 use crate::{ApiError, ctx::Ctx, domain::monitor};

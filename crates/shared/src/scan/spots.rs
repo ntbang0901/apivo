@@ -1,7 +1,7 @@
 //! Suspected secrets in one document.
 
-use s1post_scan::{Context, Finding, NamedField, SHORT, Scanner, comments, hash, walk};
-use s1post_store::{Doc, Field, MANIFEST, Manifest};
+use apivo_scan::{Context, Finding, NamedField, SHORT, Scanner, comments, hash, walk};
+use apivo_store::{Doc, Field, MANIFEST, Manifest};
 
 use crate::Error;
 

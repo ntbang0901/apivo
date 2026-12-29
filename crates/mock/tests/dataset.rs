@@ -9,11 +9,11 @@ use std::{
     sync::Arc,
 };
 
-use s1post_dataset::{Cache, Given, ResultStore, ScriptData, Shown};
-use s1post_mock::{
+use apivo_dataset::{Cache, Given, ResultStore, ScriptData, Shown};
+use apivo_mock::{
     DATASET_GONE, DatasetPick, Fetched, Made, PortChoice, dataset_of, dataset_tables, from_source,
 };
-use s1post_store::{
+use apivo_store::{
     DatasetDoc, Doc, MockAnswers, MockFrom, MockHelper, MockMode, MockSourceKind, Place, SourceDoc,
 };
 use serde_json::{Value, json};
@@ -89,7 +89,7 @@ fn made(shop: &Shop, reference: &str, outside: &dyn Fn(&Path) -> bool) -> Result
 }
 
 struct Running {
-    live: s1post_mock::Live,
+    live: apivo_mock::Live,
     /// Code `require`s files next to the mock at run time, so the folder has to stay.
     _shop: Shop,
 }

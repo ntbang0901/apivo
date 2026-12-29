@@ -3,9 +3,9 @@ use std::{
     sync::{Arc, Mutex, PoisonError, RwLock},
 };
 
-use s1post_core::{Header, Scopes};
-use s1post_model::Collection;
-use s1post_runner::{Event, Listener, Redactor, Reveal, hops};
+use apivo_core::{Header, Scopes};
+use apivo_model::Collection;
+use apivo_runner::{Event, Listener, Redactor, Reveal, hops};
 use serde_json::Value;
 
 /// The secret masker shared by the terminal and every report.

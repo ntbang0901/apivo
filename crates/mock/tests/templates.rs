@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::ExampleDoc;
+use apivo_store::ExampleDoc;
 use serde_json::{Value, json};
 use support::{Shop, example, header, reply, request, text_of};
 

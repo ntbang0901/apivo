@@ -1,4 +1,4 @@
-use s1post_store::{Field, HeaderPreset};
+use apivo_store::{Field, HeaderPreset};
 use serde_json::Value;
 
 use super::{read_collection, scope::read_scope};

@@ -1,7 +1,7 @@
 use std::{fs, sync::Arc, time::Duration};
 
-use s1post_local::FileKey;
-use s1post_store::Workspace;
+use apivo_local::FileKey;
+use apivo_store::Workspace;
 
 use super::*;
 use crate::{Options, Shell};

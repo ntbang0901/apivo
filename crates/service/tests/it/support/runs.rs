@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use s1post_service::{AppEvent, Events};
+use apivo_service::{AppEvent, Events};
 use serde_json::{Value, json};
 
 use super::{Bench, heard};

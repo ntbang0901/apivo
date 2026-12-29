@@ -1,6 +1,6 @@
 use std::fmt;
 
-use s1post_core::Response;
+use apivo_core::Response;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -206,7 +206,7 @@ fn unreadable(response: &Response, text: &str) -> String {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use s1post_core::{Headers, HttpVersion};
+    use apivo_core::{Headers, HttpVersion};
     use serde_json::json;
 
     use super::*;

@@ -4,9 +4,9 @@
 use std::{collections::BTreeSet, fmt::Write};
 
 use anyhow::Result;
-use s1post_mock::code_endpoints;
-use s1post_runner::Redactor;
-use s1post_store::{
+use apivo_mock::code_endpoints;
+use apivo_runner::Redactor;
+use apivo_store::{
     DatasetDoc, Doc, Entry, Field, GLOBALS, Kind, MockAnswers, MockDoc, RequestDoc, VariableDoc,
     Workspace,
 };
@@ -214,7 +214,7 @@ fn variables(text: &mut String, variables: &[VariableDoc], mask: &Redactor) {
         let value = match &variable.value {
             _ if variable.secret => "(secret)".to_owned(),
             Some(value) => {
-                let value = s1post_core::value_to_text(value);
+                let value = apivo_core::value_to_text(value);
                 format!("`{}`", mask.field(&variable.name, &value))
             }
             None => "(not set)".to_owned(),

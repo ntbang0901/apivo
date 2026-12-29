@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{

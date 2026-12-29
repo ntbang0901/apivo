@@ -3,9 +3,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use s1post_core::{Variable, value_to_text};
-use s1post_model::Collection;
-use s1post_store::{GLOBALS, VariableDoc, scope_from_environment};
+use apivo_core::{Variable, value_to_text};
+use apivo_model::Collection;
+use apivo_store::{GLOBALS, VariableDoc, scope_from_environment};
 use serde_json::{Map, Value};
 
 use super::{PRIVATE, PUBLIC};

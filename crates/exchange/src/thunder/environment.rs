@@ -1,4 +1,4 @@
-use s1post_store::{EnvironmentDoc, VariableDoc};
+use apivo_store::{EnvironmentDoc, VariableDoc};
 use serde_json::Value;
 
 use super::system;

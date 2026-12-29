@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use s1post_runner::{Event, Listener, Reveal};
+use apivo_runner::{Event, Listener, Reveal};
 
 /// Skips polls the server only answers "not yet". One every few seconds for minutes would bury the
 /// console lines worth reading.

@@ -5,8 +5,8 @@ use std::{
     collections::{HashMap, hash_map::Entry as Slot},
 };
 
-use s1post_local::{SentAddress, fold, now};
-use s1post_runner::Redactor;
+use apivo_local::{SentAddress, fold, now};
+use apivo_runner::Redactor;
 
 use super::{
     Saved, UrlSource, UrlSuggestion,

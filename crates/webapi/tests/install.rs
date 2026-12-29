@@ -16,7 +16,7 @@ const GLOBAL_NAMES: &str = "Object.getOwnPropertyNames(globalThis)";
 
 fn installed<R>(context: &Context, test: impl FnOnce(&Ctx<'_>) -> R) -> R {
     context.with(|ctx| {
-        s1post_webapi::install(&ctx).catch(&ctx).unwrap();
+        apivo_webapi::install(&ctx).catch(&ctx).unwrap();
         test(&ctx)
     })
 }

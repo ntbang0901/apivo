@@ -1,6 +1,6 @@
 use std::net::IpAddr;
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 use crate::{
     net::normalize,

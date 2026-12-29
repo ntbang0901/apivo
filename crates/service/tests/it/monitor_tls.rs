@@ -8,6 +8,7 @@ use std::{
     thread,
 };
 
+use apivo_local::now;
 use openssl::{
     asn1::Asn1Time,
     hash::MessageDigest,
@@ -16,7 +17,6 @@ use openssl::{
     ssl::{SslAcceptor, SslMethod},
     x509::{X509, X509NameBuilder, extension::SubjectAlternativeName},
 };
-use s1post_local::now;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};

@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use s1post_core::{Connection, Headers, WireUrl};
+use apivo_core::{Connection, Headers, WireUrl};
 
 use crate::{
     ConnectionUse, Detour, HttpError, ProxyKind, ProxyOverride, SendOptions, VersionChoice,

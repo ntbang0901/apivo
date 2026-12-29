@@ -17,8 +17,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_http::Client;
-use s1post_keystore::{Environment, Keeper};
+use apivo_http::Client;
+use apivo_keystore::{Environment, Keeper};
 
 use crate::{
     ApiError, App, Shell, domain::command_line::search_path, network, route::Route, space::lock,
@@ -82,7 +82,7 @@ impl Keystores {
         let mut failed = lock(&self.failed);
         match problem {
             Some(problem) => {
-                failed.insert(store.to_owned(), (problem.to_owned(), s1post_local::now()));
+                failed.insert(store.to_owned(), (problem.to_owned(), apivo_local::now()));
             }
             None => {
                 failed.remove(store);

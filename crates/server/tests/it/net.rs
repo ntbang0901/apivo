@@ -2,7 +2,7 @@
 
 use std::{net::SocketAddr, time::Duration};
 
-use s1post_server::{
+use apivo_server::{
     Surroundings,
     command::{self, Options},
     config::{Config, TlsMode},
@@ -52,7 +52,7 @@ async fn seen_address(trusted: &[&str], forwarded: &str) -> Option<String> {
         log: Log::memory().0,
         ..Surroundings::default()
     };
-    let running = s1post_server::start(dir.path(), config, around)
+    let running = apivo_server::start(dir.path(), config, around)
         .await
         .unwrap();
     let body = json!({ "login": "an", "password": password }).to_string();

@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
+use apivo_auth::{AwsLogin, load_aws_profile};
 use quick_xml::{Reader, events::Event};
-use s1post_auth::{AwsLogin, load_aws_profile};
 use serde_json::json;
 
 use super::{Aws, Keys, hidden};
@@ -131,7 +131,7 @@ impl Aws<'_> {
         let form = [
             ("Action", "AssumeRole"),
             ("RoleArn", role),
-            ("RoleSessionName", s1post_core::APP_NAME),
+            ("RoleSessionName", apivo_core::APP_NAME),
             ("DurationSeconds", ROLE_SECONDS),
         ];
         let answer = self.sts(&keys, &form).await?;

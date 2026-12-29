@@ -1,4 +1,4 @@
-use s1post_core::{Auth, value_to_text};
+use apivo_core::{Auth, value_to_text};
 use serde_json::{Map, Value};
 
 use crate::AuthError;

@@ -4,8 +4,8 @@ mod common;
 
 use std::{sync::Arc, time::Duration};
 
+use apivo_http::{Halt, HttpError, Observer, Progress, SendOptions};
 use common::*;
-use s1post_http::{Halt, HttpError, Observer, Progress, SendOptions};
 
 struct StopAtFirstChunk(Arc<Halt>);
 

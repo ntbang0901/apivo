@@ -1,6 +1,6 @@
 use std::{pin::pin, sync::Arc, time::Duration};
 
-use s1post_core::{CookieStore, Exchange, Request};
+use apivo_core::{CookieStore, Exchange, Request};
 
 use crate::{
     ClientConfig, HttpError, ResolveOverride, SendError, SendOptions, hop, pool::Pool,

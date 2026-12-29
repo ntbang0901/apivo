@@ -1,6 +1,6 @@
 //! WS-Security and WS-Addressing that SoapUI adds to the envelope when sending, per the request's settings.
 
-use s1post_store::RequestDoc;
+use apivo_store::RequestDoc;
 
 use super::{
     convert::Converter,

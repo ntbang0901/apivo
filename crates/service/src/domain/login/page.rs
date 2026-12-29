@@ -1,6 +1,6 @@
 //! The page the browser shows after signing in. Loads nothing from elsewhere.
 
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 
 use super::Refusal;
 

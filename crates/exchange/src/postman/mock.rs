@@ -5,7 +5,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use s1post_store::{MockAnswers, MockDoc, MockHelper, MockScenario, is_mock_helper};
+use apivo_store::{MockAnswers, MockDoc, MockHelper, MockScenario, is_mock_helper};
 use serde_json::{Map, Value};
 
 use crate::{Unreadable, yaml};

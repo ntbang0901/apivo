@@ -1,7 +1,7 @@
 //! What JMeter does at run time that the converted requests and scripts must keep.
 
-use s1post_store::{Doc, RequestDoc, Tree};
-use s1post_testkit::{Reply, Server};
+use apivo_store::{Doc, RequestDoc, Tree};
+use apivo_testkit::{Reply, Server};
 
 use crate::{Bundle, legacy::run_tests::run, testing};
 

@@ -1,8 +1,8 @@
 use std::{borrow::Cow, collections::BTreeSet, sync::Arc};
 
-use s1post_core::{Auth, Part, Request, WireUrl};
-use s1post_http::{Barred, Guard};
-use s1post_model::RequestDef;
+use apivo_core::{Auth, Part, Request, WireUrl};
+use apivo_http::{Barred, Guard};
+use apivo_model::RequestDef;
 
 use super::{Released, Taken, VaultSecret, allows};
 use crate::{

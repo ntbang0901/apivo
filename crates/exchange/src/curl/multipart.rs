@@ -1,4 +1,4 @@
-use s1post_store::{BodyDoc, BodyKind, PartDoc, PartKind};
+use apivo_store::{BodyDoc, BodyKind, PartDoc, PartKind};
 
 /// DevTools copies a multipart form as one raw block. Split it back into parts so it can be edited.
 /// `None` when the block does not follow the format.

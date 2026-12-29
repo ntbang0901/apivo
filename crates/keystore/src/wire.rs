@@ -2,10 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use s1post_core::{APP_NAME, Body, Headers, Request, Response, WireUrl};
-use s1post_http::{Client, SendOptions};
-use s1post_model::{Encoding, UrlDef};
-use s1post_runner::Redactor;
+use apivo_core::{APP_NAME, Body, Headers, Request, Response, WireUrl};
+use apivo_http::{Client, SendOptions};
+use apivo_model::{Encoding, UrlDef};
+use apivo_runner::Redactor;
 
 use crate::{Call, Sessions, Trouble, TroubleKind};
 

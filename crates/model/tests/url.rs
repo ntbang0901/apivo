@@ -1,7 +1,7 @@
 //! Checks splitting, joining and encoding URLs against reference results in `fixtures/`.
 
-use s1post_core::{Variable, WireUrl, value_to_text};
-use s1post_model::{Encoding, RequestDef, UrlDef, UrlError};
+use apivo_core::{Variable, WireUrl, value_to_text};
+use apivo_model::{Encoding, RequestDef, UrlDef, UrlError};
 use serde_json::{Value, json};
 
 fn fixture(text: &str) -> Value {
@@ -303,7 +303,7 @@ fn request_line_never_contains_spaces_or_control_characters() {
     let url = UrlDef {
         host: Some("h.com".into()),
         path: Some(vec![nasty.clone(), ":id".into()]),
-        query: vec![s1post_model::Param {
+        query: vec![apivo_model::Param {
             key: nasty.clone(),
             value: Some(nasty.clone()),
             ..Default::default()

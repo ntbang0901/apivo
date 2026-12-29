@@ -5,8 +5,8 @@ mod omissions;
 mod request;
 mod variables;
 
-use s1post_model::{Collection, Folder, Node};
-use s1post_store::{Doc, GLOBALS, collection_to_model};
+use apivo_model::{Collection, Folder, Node};
+use apivo_store::{Doc, GLOBALS, collection_to_model};
 
 use super::{
     Export, Omission, OmissionNote, OutFile, Output, Writer, environments::flattened, names::Names,

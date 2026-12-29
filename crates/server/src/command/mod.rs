@@ -1,4 +1,4 @@
-//! The `s1post-server` command line.
+//! The `apivo-server` command line.
 
 mod args;
 mod doors;
@@ -73,10 +73,10 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
 /// The next command for the user to copy, with `--data` when the folder is not the default.
 fn typed(data: &Path, rest: &str) -> String {
     if args::default_data().is_ok_and(|usual| usual == data) {
-        return format!("s1post-server {rest}");
+        return format!("apivo-server {rest}");
     }
     let data = absolute(data).unwrap_or_else(|_| data.to_owned());
-    format!("s1post-server {rest} --data \"{}\"", data.display())
+    format!("apivo-server {rest} --data \"{}\"", data.display())
 }
 
 fn say(text: &str) {

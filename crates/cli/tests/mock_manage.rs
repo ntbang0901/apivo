@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::{DATABASE, Db};
+use apivo_local::{DATABASE, Db};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 

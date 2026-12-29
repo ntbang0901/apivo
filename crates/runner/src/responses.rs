@@ -7,9 +7,9 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Exchange, Headers, Scopes, charset};
-use s1post_dynamic::expression::{Resend, ResponseRef};
-use s1post_inspect::{Origins, jsonpath};
+use apivo_core::{Exchange, Headers, Scopes, charset};
+use apivo_dynamic::expression::{Resend, ResponseRef};
+use apivo_inspect::{Origins, jsonpath};
 use serde::de::IgnoredAny;
 use serde_json::{Deserializer, Value};
 
@@ -41,7 +41,7 @@ impl Answer {
             at,
             status: response.status,
             headers: response.headers.clone(),
-            body: s1post_script::decode_text(&response.body, charset.unwrap_or_default())
+            body: apivo_script::decode_text(&response.body, charset.unwrap_or_default())
                 .into_owned(),
         }
     }

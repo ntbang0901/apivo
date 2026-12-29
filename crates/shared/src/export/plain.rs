@@ -3,9 +3,9 @@
 
 use std::collections::HashSet;
 
-use s1post_exchange::{looks_secret, write::Writer};
-use s1post_runner::Redactor;
-use s1post_store::{
+use apivo_exchange::{looks_secret, write::Writer};
+use apivo_runner::Redactor;
+use apivo_store::{
     AuthDoc, BodyDoc, CheckDoc, Doc, EnvironmentDoc, ExampleDoc, Field, GrpcDoc, RequestDoc,
     Scripts, VariableDoc, WebSocketDoc,
 };
@@ -137,7 +137,7 @@ pub fn plain_secrets(
         finder.weigh(before, &doc, judge)?;
     }
     if let Some(globals) = &export.globals {
-        finder.item = s1post_store::GLOBALS.into();
+        finder.item = apivo_store::GLOBALS.into();
         let before = finder.found.len();
         finder.variables(&globals.variables);
         let doc = Doc::Environment(EnvironmentDoc {

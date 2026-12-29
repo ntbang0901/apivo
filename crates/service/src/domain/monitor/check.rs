@@ -1,6 +1,6 @@
 //! Things that will stop a monitor or make it behave unexpectedly, told before it runs.
 
-use s1post_store::{Doc, MonitorDoc, RunMock, Workspace};
+use apivo_store::{Doc, MonitorDoc, RunMock, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

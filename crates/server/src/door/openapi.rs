@@ -40,7 +40,7 @@ pub fn document(endpoints: &[Endpoint]) -> Value {
     let schemas = generator.take_definitions(true);
     json!({
         "openapi": "3.0.3",
-        "info": { "title": "s1post-server", "version": "1" },
+        "info": { "title": "apivo-server", "version": "1" },
         "paths": paths,
         "components": {
             "schemas": schemas,

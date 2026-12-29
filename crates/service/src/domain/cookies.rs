@@ -10,8 +10,8 @@ mod view;
 
 use std::path::{Path, PathBuf};
 
-use s1post_cookies::Jar;
-use s1post_local::now;
+use apivo_cookies::Jar;
+use apivo_local::now;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

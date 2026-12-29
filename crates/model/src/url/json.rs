@@ -1,4 +1,4 @@
-use s1post_core::value_to_text;
+use apivo_core::value_to_text;
 use serde_json::{Map, Value};
 
 use super::{UrlDef, escape_outside, parse::split_path};

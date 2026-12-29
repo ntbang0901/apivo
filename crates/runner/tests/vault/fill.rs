@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use s1post_core::WireUrl;
-use s1post_model::{Collection, Encoding, UrlDef};
-use s1post_runner::{Event, FilledDoc, Listener, RunOptions, Runner};
-use s1post_testkit::Server;
+use apivo_core::WireUrl;
+use apivo_model::{Collection, Encoding, UrlDef};
+use apivo_runner::{Event, FilledDoc, Listener, RunOptions, Runner};
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::{

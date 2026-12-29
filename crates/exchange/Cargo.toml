@@ -1,5 +1,5 @@
 [package]
-name = "s1post-exchange"
+name = "apivo-exchange"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,11 +14,11 @@ percent-encoding.workspace = true
 quick-xml.workspace = true
 rand = { version = "0.10", default-features = false, features = ["thread_rng"] }
 rquickjs.workspace = true
-s1post-core.workspace = true
-s1post-dynamic.workspace = true
-s1post-model.workspace = true
-s1post-oauth.workspace = true
-s1post-store.workspace = true
+apivo-core.workspace = true
+apivo-dynamic.workspace = true
+apivo-model.workspace = true
+apivo-oauth.workspace = true
+apivo-store.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true
@@ -28,9 +28,9 @@ url.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
-s1post-runner.workspace = true
-s1post-script.workspace = true
-s1post-testkit.workspace = true
+apivo-runner.workspace = true
+apivo-script.workspace = true
+apivo-testkit.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
 

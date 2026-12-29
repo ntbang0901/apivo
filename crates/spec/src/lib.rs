@@ -20,7 +20,7 @@ mod wadl;
 mod wsdl;
 mod xsd;
 
-use s1post_exchange::Format;
+use apivo_exchange::Format;
 
 pub use operations::{ApiOperation, ApiReply, Described, operations};
 

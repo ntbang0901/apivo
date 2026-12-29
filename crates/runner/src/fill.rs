@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use s1post_core::{Auth, WireUrl};
-use s1post_http::Barred;
-use s1post_model::{Collection, Param, RequestDef};
+use apivo_core::{Auth, WireUrl};
+use apivo_http::Barred;
+use apivo_model::{Collection, Param, RequestDef};
 use serde_json::{Map, Value};
 
 use crate::{

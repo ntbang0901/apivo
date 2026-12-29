@@ -1,8 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
-use s1post_local::now;
-use s1post_oauth::{Answer, Authorization, Config, OAuthError, Redirect};
-use s1post_runner::TokenError;
+use apivo_local::now;
+use apivo_oauth::{Answer, Authorization, Config, OAuthError, Redirect};
+use apivo_runner::TokenError;
 use tokio::{
     sync::{Notify, mpsc},
     time::sleep,

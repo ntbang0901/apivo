@@ -1,6 +1,6 @@
+use apivo_core::Headers;
 use bytes::{Buf, Bytes, BytesMut};
 use httparse::{EMPTY_HEADER, Error as Bad, Status};
-use s1post_core::Headers;
 
 use super::head::{collect, describe, find_end, mask, require_crlf};
 use crate::HttpError;

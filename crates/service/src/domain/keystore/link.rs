@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use s1post_keystore::{Place, Store, Trouble, TroubleKind};
-use s1post_local::{NewVaultItem, VaultChange, VaultLink, now, vault_name};
+use apivo_keystore::{Place, Store, Trouble, TroubleKind};
+use apivo_local::{NewVaultItem, VaultChange, VaultLink, now, vault_name};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

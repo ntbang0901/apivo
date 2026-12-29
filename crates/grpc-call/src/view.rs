@@ -1,6 +1,6 @@
 //! The gRPC result as the interface and reports read it.
 
-use s1post_grpc::MethodKind;
+use apivo_grpc::MethodKind;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

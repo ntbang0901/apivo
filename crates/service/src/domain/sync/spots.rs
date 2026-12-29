@@ -1,7 +1,7 @@
 //! Each place two versions differ, written as the user sees it in the editor.
 
-use s1post_store::{Spot, Step, choose, content_yaml, describe_check};
-use s1post_wire::{Content, Question};
+use apivo_store::{Spot, Step, choose, content_yaml, describe_check};
+use apivo_wire::{Content, Question};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;

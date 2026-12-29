@@ -6,10 +6,10 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use s1post_git::Git;
-use s1post_local::{ScanPlaceRow, ScanSeen};
-use s1post_scan::{Ignores, SHORT, Scanner, hash};
-use s1post_store::{kind_of, parse_file};
+use apivo_git::Git;
+use apivo_local::{ScanPlaceRow, ScanSeen};
+use apivo_scan::{Ignores, SHORT, Scanner, hash};
+use apivo_store::{kind_of, parse_file};
 use serde::Serialize;
 use ts_rs::TS;
 

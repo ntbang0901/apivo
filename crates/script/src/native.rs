@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use apivo_core::Variable;
 use bytes::Bytes;
 use jiff::{Timestamp, tz::TimeZone};
 use rquickjs::{
@@ -9,7 +10,6 @@ use rquickjs::{
     context::EvalOptions,
     function::{IntoJsFunc, Opt},
 };
-use s1post_core::Variable;
 use serde_json::Value;
 
 use crate::{
@@ -38,7 +38,7 @@ pub(crate) fn shared<'js>(
     set(&native, "zoneNames", |zone: String, time_ms: f64| {
         zone_names(&zone, time_ms)
     })?;
-    set(&native, "localZone", s1post_dynamic::local_zone)?;
+    set(&native, "localZone", apivo_dynamic::local_zone)?;
     let dynamic = dynamic.clone();
     set(&native, "dynamic", move |name: Coerced<String>| {
         dynamic(&name.0)
@@ -110,7 +110,7 @@ fn zone_names(zone: &str, time_ms: f64) -> Option<Vec<String>> {
     let info = found.to_offset_info(at(time_ms));
     Some(vec![
         info.abbreviation().to_owned(),
-        s1post_dynamic::zone_name(zone, info.offset().seconds() / 60),
+        apivo_dynamic::zone_name(zone, info.offset().seconds() / 60),
     ])
 }
 

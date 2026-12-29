@@ -70,7 +70,7 @@ impl Diary {
                 let _ = fs::rename(self.aged(age), self.aged(age + 1));
             }
         }
-        let at = s1post_dynamic::iso_timestamp();
+        let at = apivo_dynamic::iso_timestamp();
         let what = what.trim_end().replace('\n', "\n    ");
         let mut file = OpenOptions::new().create(true).append(true).open(file)?;
         file.write_all(format!("{at}  {what}\n").as_bytes())
@@ -138,7 +138,7 @@ mod tests {
         assert!(text.contains(concat!(file!(), ":")), "{text}");
         assert!(text.contains("(thread thử)"), "{text}");
         assert!(text.contains("`Result::unwrap()`"), "{text}");
-        assert!(text.contains("s1post_service::diary::tests"), "{text}");
+        assert!(text.contains("apivo_service::diary::tests"), "{text}");
         assert!(!text.contains("mật khẩu"), "{text}");
     }
 }

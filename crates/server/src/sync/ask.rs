@@ -1,6 +1,6 @@
+use apivo_access::{Access, Denied, On, need};
+use apivo_wire::{Asked, Question, holds_secret};
 use rusqlite::{OptionalExtension, params};
-use s1post_access::{Access, Denied, On, need};
-use s1post_wire::{Asked, Question, holds_secret};
 
 use super::{push::Receiving, stored};
 use crate::{data::epoch, door::error::Trouble};

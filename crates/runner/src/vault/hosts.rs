@@ -1,7 +1,7 @@
 use std::fmt;
 
-use s1post_core::WireUrl;
-use s1post_model::{Encoding, UrlDef};
+use apivo_core::WireUrl;
+use apivo_model::{Encoding, UrlDef};
 
 /// A host allowed to receive the value: `api.example.com`, `*.example.com`, optionally with a port.
 #[derive(Clone, Debug, PartialEq, Eq)]

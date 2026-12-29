@@ -1,4 +1,4 @@
-use s1post_inspect::charset::{Reader, Source, decode, detect, encode};
+use apivo_inspect::charset::{Reader, Source, decode, detect, encode};
 
 const VIETNAMESE: &[u8] = b"Ti\xea\xecng Vi\xea\xf2t, \xf0\xfd\xf5ng";
 

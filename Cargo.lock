@@ -115,6 +115,723 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
+name = "apivo-access"
+version = "0.2.3"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "apivo-app"
+version = "0.2.3"
+dependencies = [
+ "apivo-cli",
+ "apivo-local",
+ "apivo-service",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "tempfile",
+ "tokio",
+ "webkit2gtk",
+]
+
+[[package]]
+name = "apivo-auth"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-http",
+ "base64 0.22.1",
+ "openssl",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+]
+
+[[package]]
+name = "apivo-bridge"
+version = "0.2.3"
+dependencies = [
+ "apivo-local",
+ "apivo-service",
+ "apivo-testkit",
+ "axum",
+ "clap",
+ "futures-util",
+ "getrandom 0.4.4",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tower",
+ "tower-http 0.7.1",
+]
+
+[[package]]
+name = "apivo-cli"
+version = "0.2.3"
+dependencies = [
+ "anyhow",
+ "apivo-cookies",
+ "apivo-core",
+ "apivo-dataset",
+ "apivo-dynamic",
+ "apivo-exchange",
+ "apivo-git",
+ "apivo-http",
+ "apivo-inspect",
+ "apivo-keystore",
+ "apivo-local",
+ "apivo-mock",
+ "apivo-model",
+ "apivo-report",
+ "apivo-runner",
+ "apivo-scan",
+ "apivo-script",
+ "apivo-service",
+ "apivo-shared",
+ "apivo-spec",
+ "apivo-store",
+ "apivo-testkit",
+ "async-trait",
+ "base64 0.22.1",
+ "clap",
+ "encoding_rs",
+ "icu_normalizer",
+ "notify-debouncer-full",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "time",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "apivo-cookies"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "psl",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "time",
+ "url",
+]
+
+[[package]]
+name = "apivo-core"
+version = "0.2.3"
+dependencies = [
+ "bytes",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "apivo-dataset"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-dynamic",
+ "apivo-model",
+ "apivo-runner",
+ "apivo-store",
+ "async-trait",
+ "base64 0.22.1",
+ "calamine",
+ "encoding_rs",
+ "icu_normalizer",
+ "jsonpath-rust",
+ "openssl",
+ "rusqlite",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sqlformat",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+]
+
+[[package]]
+name = "apivo-dynamic"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "iana-time-zone",
+ "jiff 1.1.1",
+ "openssl",
+ "percent-encoding",
+ "rand",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
+name = "apivo-exchange"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-dynamic",
+ "apivo-model",
+ "apivo-oauth",
+ "apivo-runner",
+ "apivo-script",
+ "apivo-store",
+ "apivo-testkit",
+ "base64 0.22.1",
+ "encoding_rs",
+ "percent-encoding",
+ "quick-xml 0.42.0",
+ "rand",
+ "rquickjs",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+ "url",
+ "zip",
+]
+
+[[package]]
+name = "apivo-git"
+version = "0.2.3"
+dependencies = [
+ "tempfile",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
+name = "apivo-grpc"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "flate2",
+ "percent-encoding",
+ "prost",
+ "prost-reflect",
+ "prost-types",
+ "protox",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "ts-rs",
+]
+
+[[package]]
+name = "apivo-grpc-call"
+version = "0.2.3"
+dependencies = [
+ "apivo-auth",
+ "apivo-core",
+ "apivo-grpc",
+ "apivo-http",
+ "apivo-model",
+ "apivo-runner",
+ "apivo-store",
+ "apivo-testkit",
+ "async-trait",
+ "bytes",
+ "getrandom 0.3.4",
+ "prost-reflect",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
+name = "apivo-http"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "brotli-decompressor",
+ "bytes",
+ "flate2",
+ "foreign-types 0.3.2",
+ "h2",
+ "http",
+ "httparse",
+ "openssl",
+ "rustls-native-certs",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-openssl",
+ "url",
+ "zstd-safe",
+]
+
+[[package]]
+name = "apivo-inspect"
+version = "0.2.3"
+dependencies = [
+ "base64 0.22.1",
+ "encoding_rs",
+ "jaq-core",
+ "jaq-json",
+ "jaq-std",
+ "jsonpath-rust",
+ "quick-xml 0.42.0",
+ "serde",
+ "serde_json",
+ "similar",
+ "thiserror 2.0.24",
+ "ts-rs",
+]
+
+[[package]]
+name = "apivo-keystore"
+version = "0.2.3"
+dependencies = [
+ "apivo-auth",
+ "apivo-core",
+ "apivo-http",
+ "apivo-model",
+ "apivo-oauth",
+ "apivo-runner",
+ "apivo-testkit",
+ "base64 0.22.1",
+ "percent-encoding",
+ "quick-xml 0.42.0",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
+name = "apivo-local"
+version = "0.2.3"
+dependencies = [
+ "flate2",
+ "icu_normalizer",
+ "icu_properties",
+ "openssl",
+ "percent-encoding",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "ts-rs",
+]
+
+[[package]]
+name = "apivo-mock"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-dataset",
+ "apivo-dynamic",
+ "apivo-exchange",
+ "apivo-model",
+ "apivo-runner",
+ "apivo-script",
+ "apivo-spec",
+ "apivo-store",
+ "apivo-webapi",
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "percent-encoding",
+ "rand",
+ "serde",
+ "serde_json",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+]
+
+[[package]]
+name = "apivo-model"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
+name = "apivo-monitor"
+version = "0.2.3"
+dependencies = [
+ "croner",
+ "iana-time-zone",
+ "jiff 1.1.1",
+ "objc2",
+ "objc2-foundation",
+ "serde",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "apivo-oauth"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-model",
+ "base64 0.22.1",
+ "openssl",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
+name = "apivo-remote"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-http",
+ "apivo-server",
+ "apivo-sync",
+ "apivo-wire",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "apivo-report"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "serde_json",
+ "time",
+]
+
+[[package]]
+name = "apivo-runner"
+version = "0.2.3"
+dependencies = [
+ "apivo-auth",
+ "apivo-cookies",
+ "apivo-core",
+ "apivo-dynamic",
+ "apivo-http",
+ "apivo-inspect",
+ "apivo-model",
+ "apivo-oauth",
+ "apivo-script",
+ "apivo-testkit",
+ "apivo-webapi",
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "getrandom 0.3.4",
+ "http",
+ "jsonpath-rust",
+ "mime_guess",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "apivo-scan"
+version = "0.2.3"
+dependencies = [
+ "apivo-inspect",
+ "apivo-runner",
+ "base64 0.22.1",
+ "openssl",
+ "serde",
+ "serde_json",
+ "ts-rs",
+]
+
+[[package]]
+name = "apivo-script"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-dynamic",
+ "apivo-webapi",
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "encoding_rs",
+ "getrandom 0.4.4",
+ "jiff 1.1.1",
+ "libc",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+]
+
+[[package]]
+name = "apivo-server"
+version = "0.2.3"
+dependencies = [
+ "apivo-access",
+ "apivo-local",
+ "apivo-server",
+ "apivo-wire",
+ "axum",
+ "base64 0.22.1",
+ "bytes",
+ "clap",
+ "futures-util",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "icu_normalizer",
+ "openssl",
+ "rusqlite",
+ "schemars 1.2.3",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tokio-openssl",
+ "tower",
+]
+
+[[package]]
+name = "apivo-service"
+version = "0.2.3"
+dependencies = [
+ "apivo-auth",
+ "apivo-cookies",
+ "apivo-core",
+ "apivo-dataset",
+ "apivo-dynamic",
+ "apivo-exchange",
+ "apivo-git",
+ "apivo-grpc",
+ "apivo-grpc-call",
+ "apivo-http",
+ "apivo-inspect",
+ "apivo-keystore",
+ "apivo-local",
+ "apivo-mock",
+ "apivo-model",
+ "apivo-monitor",
+ "apivo-oauth",
+ "apivo-remote",
+ "apivo-report",
+ "apivo-runner",
+ "apivo-scan",
+ "apivo-script",
+ "apivo-server",
+ "apivo-shared",
+ "apivo-socket",
+ "apivo-spec",
+ "apivo-store",
+ "apivo-sync",
+ "apivo-testkit",
+ "apivo-wire",
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "notify",
+ "notify-debouncer-full",
+ "openssl",
+ "percent-encoding",
+ "portable-pty",
+ "rusqlite",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+ "url",
+ "zip",
+]
+
+[[package]]
+name = "apivo-shared"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-exchange",
+ "apivo-git",
+ "apivo-http",
+ "apivo-local",
+ "apivo-model",
+ "apivo-runner",
+ "apivo-scan",
+ "apivo-spec",
+ "apivo-store",
+ "apivo-testkit",
+ "base64 0.22.1",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+ "url",
+ "zip",
+]
+
+[[package]]
+name = "apivo-socket"
+version = "0.2.3"
+dependencies = [
+ "apivo-testkit",
+ "base64 0.22.1",
+ "bytes",
+ "futures-util",
+ "openssl",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-tungstenite",
+]
+
+[[package]]
+name = "apivo-spec"
+version = "0.2.3"
+dependencies = [
+ "apivo-exchange",
+ "apivo-store",
+ "percent-encoding",
+ "quick-xml 0.42.0",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "thiserror 2.0.24",
+ "url",
+]
+
+[[package]]
+name = "apivo-store"
+version = "0.2.3"
+dependencies = [
+ "apivo-core",
+ "apivo-inspect",
+ "apivo-model",
+ "apivo-runner",
+ "apivo-script",
+ "apivo-testkit",
+ "deunicode",
+ "rustix",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "apivo-sync"
+version = "0.2.3"
+dependencies = [
+ "apivo-access",
+ "apivo-server",
+ "apivo-store",
+ "apivo-sync",
+ "apivo-wire",
+ "base64 0.22.1",
+ "rusqlite",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.24",
+ "uuid",
+]
+
+[[package]]
+name = "apivo-testkit"
+version = "0.2.3"
+dependencies = [
+ "apivo-grpc",
+ "base64 0.22.1",
+ "bytes",
+ "flate2",
+ "h2",
+ "http",
+ "openssl",
+ "prost",
+ "prost-reflect",
+ "prost-types",
+ "serde_json",
+ "tokio",
+ "tokio-openssl",
+ "tungstenite",
+]
+
+[[package]]
+name = "apivo-webapi"
+version = "0.2.3"
+dependencies = [
+ "encoding_rs",
+ "flate2",
+ "openssl",
+ "rquickjs",
+ "serde_json",
+ "url",
+]
+
+[[package]]
+name = "apivo-wire"
+version = "0.2.3"
+dependencies = [
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "ar_archive_writer"
 version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4317,723 +5034,6 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
-name = "s1post-access"
-version = "0.2.3"
-dependencies = [
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "s1post-app"
-version = "0.2.3"
-dependencies = [
- "percent-encoding",
- "s1post-cli",
- "s1post-local",
- "s1post-service",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "tempfile",
- "tokio",
- "webkit2gtk",
-]
-
-[[package]]
-name = "s1post-auth"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "openssl",
- "s1post-core",
- "s1post-http",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
-]
-
-[[package]]
-name = "s1post-bridge"
-version = "0.2.3"
-dependencies = [
- "axum",
- "clap",
- "futures-util",
- "getrandom 0.4.4",
- "s1post-local",
- "s1post-service",
- "s1post-testkit",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tower",
- "tower-http 0.7.1",
-]
-
-[[package]]
-name = "s1post-cli"
-version = "0.2.3"
-dependencies = [
- "anyhow",
- "async-trait",
- "base64 0.22.1",
- "clap",
- "encoding_rs",
- "icu_normalizer",
- "notify-debouncer-full",
- "rustix",
- "s1post-cookies",
- "s1post-core",
- "s1post-dataset",
- "s1post-dynamic",
- "s1post-exchange",
- "s1post-git",
- "s1post-http",
- "s1post-inspect",
- "s1post-keystore",
- "s1post-local",
- "s1post-mock",
- "s1post-model",
- "s1post-report",
- "s1post-runner",
- "s1post-scan",
- "s1post-script",
- "s1post-service",
- "s1post-shared",
- "s1post-spec",
- "s1post-store",
- "s1post-testkit",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.24",
- "time",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "s1post-cookies"
-version = "0.2.3"
-dependencies = [
- "psl",
- "s1post-core",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "time",
- "url",
-]
-
-[[package]]
-name = "s1post-core"
-version = "0.2.3"
-dependencies = [
- "bytes",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "s1post-dataset"
-version = "0.2.3"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "calamine",
- "encoding_rs",
- "icu_normalizer",
- "jsonpath-rust",
- "openssl",
- "rusqlite",
- "rustix",
- "s1post-core",
- "s1post-dynamic",
- "s1post-model",
- "s1post-runner",
- "s1post-store",
- "serde",
- "serde_json",
- "sqlformat",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
-]
-
-[[package]]
-name = "s1post-dynamic"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "iana-time-zone",
- "jiff 1.1.1",
- "openssl",
- "percent-encoding",
- "rand",
- "regex",
- "serde_json",
-]
-
-[[package]]
-name = "s1post-exchange"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "encoding_rs",
- "percent-encoding",
- "quick-xml 0.42.0",
- "rand",
- "rquickjs",
- "s1post-core",
- "s1post-dynamic",
- "s1post-model",
- "s1post-oauth",
- "s1post-runner",
- "s1post-script",
- "s1post-store",
- "s1post-testkit",
- "serde",
- "serde-saphyr",
- "serde_json",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
- "url",
- "zip",
-]
-
-[[package]]
-name = "s1post-git"
-version = "0.2.3"
-dependencies = [
- "tempfile",
- "thiserror 2.0.24",
- "url",
-]
-
-[[package]]
-name = "s1post-grpc"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "flate2",
- "percent-encoding",
- "prost",
- "prost-reflect",
- "prost-types",
- "protox",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "ts-rs",
-]
-
-[[package]]
-name = "s1post-grpc-call"
-version = "0.2.3"
-dependencies = [
- "async-trait",
- "bytes",
- "getrandom 0.3.4",
- "prost-reflect",
- "s1post-auth",
- "s1post-core",
- "s1post-grpc",
- "s1post-http",
- "s1post-model",
- "s1post-runner",
- "s1post-store",
- "s1post-testkit",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
- "url",
-]
-
-[[package]]
-name = "s1post-http"
-version = "0.2.3"
-dependencies = [
- "brotli-decompressor",
- "bytes",
- "flate2",
- "foreign-types 0.3.2",
- "h2",
- "http",
- "httparse",
- "openssl",
- "rustls-native-certs",
- "s1post-core",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
- "tokio-openssl",
- "url",
- "zstd-safe",
-]
-
-[[package]]
-name = "s1post-inspect"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "encoding_rs",
- "jaq-core",
- "jaq-json",
- "jaq-std",
- "jsonpath-rust",
- "quick-xml 0.42.0",
- "serde",
- "serde_json",
- "similar",
- "thiserror 2.0.24",
- "ts-rs",
-]
-
-[[package]]
-name = "s1post-keystore"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "percent-encoding",
- "quick-xml 0.42.0",
- "s1post-auth",
- "s1post-core",
- "s1post-http",
- "s1post-model",
- "s1post-oauth",
- "s1post-runner",
- "s1post-testkit",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "ts-rs",
- "url",
-]
-
-[[package]]
-name = "s1post-local"
-version = "0.2.3"
-dependencies = [
- "flate2",
- "icu_normalizer",
- "icu_properties",
- "openssl",
- "percent-encoding",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.24",
- "ts-rs",
-]
-
-[[package]]
-name = "s1post-mock"
-version = "0.2.3"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
- "http-body-util",
- "hyper",
- "hyper-util",
- "percent-encoding",
- "rand",
- "s1post-core",
- "s1post-dataset",
- "s1post-dynamic",
- "s1post-exchange",
- "s1post-model",
- "s1post-runner",
- "s1post-script",
- "s1post-spec",
- "s1post-store",
- "s1post-webapi",
- "serde",
- "serde_json",
- "similar",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
-]
-
-[[package]]
-name = "s1post-model"
-version = "0.2.3"
-dependencies = [
- "s1post-core",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "url",
-]
-
-[[package]]
-name = "s1post-monitor"
-version = "0.2.3"
-dependencies = [
- "croner",
- "iana-time-zone",
- "jiff 1.1.1",
- "objc2",
- "objc2-foundation",
- "serde",
- "thiserror 2.0.24",
-]
-
-[[package]]
-name = "s1post-oauth"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "openssl",
- "percent-encoding",
- "s1post-core",
- "s1post-model",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "url",
-]
-
-[[package]]
-name = "s1post-remote"
-version = "0.2.3"
-dependencies = [
- "s1post-core",
- "s1post-http",
- "s1post-server",
- "s1post-sync",
- "s1post-wire",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "s1post-report"
-version = "0.2.3"
-dependencies = [
- "s1post-core",
- "serde_json",
- "time",
-]
-
-[[package]]
-name = "s1post-runner"
-version = "0.2.3"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
- "getrandom 0.3.4",
- "http",
- "jsonpath-rust",
- "mime_guess",
- "percent-encoding",
- "s1post-auth",
- "s1post-cookies",
- "s1post-core",
- "s1post-dynamic",
- "s1post-http",
- "s1post-inspect",
- "s1post-model",
- "s1post-oauth",
- "s1post-script",
- "s1post-testkit",
- "s1post-webapi",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "url",
-]
-
-[[package]]
-name = "s1post-scan"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "openssl",
- "s1post-inspect",
- "s1post-runner",
- "serde",
- "serde_json",
- "ts-rs",
-]
-
-[[package]]
-name = "s1post-script"
-version = "0.2.3"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
- "encoding_rs",
- "getrandom 0.4.4",
- "jiff 1.1.1",
- "libc",
- "rquickjs",
- "s1post-core",
- "s1post-dynamic",
- "s1post-webapi",
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tokio",
-]
-
-[[package]]
-name = "s1post-server"
-version = "0.2.3"
-dependencies = [
- "axum",
- "base64 0.22.1",
- "bytes",
- "clap",
- "futures-util",
- "http-body-util",
- "hyper",
- "hyper-util",
- "icu_normalizer",
- "openssl",
- "rusqlite",
- "s1post-access",
- "s1post-local",
- "s1post-server",
- "s1post-wire",
- "schemars 1.2.3",
- "serde",
- "serde-saphyr",
- "serde_json",
- "sha2",
- "tempfile",
- "tokio",
- "tokio-openssl",
- "tower",
-]
-
-[[package]]
-name = "s1post-service"
-version = "0.2.3"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
- "futures-util",
- "notify",
- "notify-debouncer-full",
- "openssl",
- "percent-encoding",
- "portable-pty",
- "rusqlite",
- "rustix",
- "s1post-auth",
- "s1post-cookies",
- "s1post-core",
- "s1post-dataset",
- "s1post-dynamic",
- "s1post-exchange",
- "s1post-git",
- "s1post-grpc",
- "s1post-grpc-call",
- "s1post-http",
- "s1post-inspect",
- "s1post-keystore",
- "s1post-local",
- "s1post-mock",
- "s1post-model",
- "s1post-monitor",
- "s1post-oauth",
- "s1post-remote",
- "s1post-report",
- "s1post-runner",
- "s1post-scan",
- "s1post-script",
- "s1post-server",
- "s1post-shared",
- "s1post-socket",
- "s1post-spec",
- "s1post-store",
- "s1post-sync",
- "s1post-testkit",
- "s1post-wire",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
- "url",
- "zip",
-]
-
-[[package]]
-name = "s1post-shared"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "percent-encoding",
- "s1post-core",
- "s1post-exchange",
- "s1post-git",
- "s1post-http",
- "s1post-local",
- "s1post-model",
- "s1post-runner",
- "s1post-scan",
- "s1post-spec",
- "s1post-store",
- "s1post-testkit",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
- "url",
- "zip",
-]
-
-[[package]]
-name = "s1post-socket"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "futures-util",
- "openssl",
- "s1post-testkit",
- "thiserror 2.0.24",
- "tokio",
- "tokio-tungstenite",
-]
-
-[[package]]
-name = "s1post-spec"
-version = "0.2.3"
-dependencies = [
- "percent-encoding",
- "quick-xml 0.42.0",
- "s1post-exchange",
- "s1post-store",
- "serde",
- "serde-saphyr",
- "serde_json",
- "thiserror 2.0.24",
- "url",
-]
-
-[[package]]
-name = "s1post-store"
-version = "0.2.3"
-dependencies = [
- "deunicode",
- "rustix",
- "s1post-core",
- "s1post-inspect",
- "s1post-model",
- "s1post-runner",
- "s1post-script",
- "s1post-testkit",
- "serde",
- "serde-saphyr",
- "serde_json",
- "similar",
- "tempfile",
- "thiserror 2.0.24",
- "tokio",
- "ts-rs",
- "uuid",
-]
-
-[[package]]
-name = "s1post-sync"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "rusqlite",
- "s1post-access",
- "s1post-server",
- "s1post-store",
- "s1post-sync",
- "s1post-wire",
- "serde",
- "serde-saphyr",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.24",
- "uuid",
-]
-
-[[package]]
-name = "s1post-testkit"
-version = "0.2.3"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "flate2",
- "h2",
- "http",
- "openssl",
- "prost",
- "prost-reflect",
- "prost-types",
- "s1post-grpc",
- "serde_json",
- "tokio",
- "tokio-openssl",
- "tungstenite",
-]
-
-[[package]]
-name = "s1post-webapi"
-version = "0.2.3"
-dependencies = [
- "encoding_rs",
- "flate2",
- "openssl",
- "rquickjs",
- "serde_json",
- "url",
-]
-
-[[package]]
-name = "s1post-wire"
-version = "0.2.3"
-dependencies = [
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "sha2",
-]
 
 [[package]]
 name = "same-file"

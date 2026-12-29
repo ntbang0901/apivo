@@ -2,12 +2,12 @@
 
 use std::{collections::BTreeMap, fs, sync::Arc};
 
-use s1post_git::Git;
-use s1post_local::SyncLink;
-use s1post_remote::Remote;
-use s1post_store::Workspace;
-use s1post_sync::{Call, Heard, MANIFEST, Node, Tracked};
-use s1post_wire::{Pull, Remote as Item};
+use apivo_git::Git;
+use apivo_local::SyncLink;
+use apivo_remote::Remote;
+use apivo_store::Workspace;
+use apivo_sync::{Call, Heard, MANIFEST, Node, Tracked};
+use apivo_wire::{Pull, Remote as Item};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -240,7 +240,7 @@ async fn checkout(ctx: Ctx, params: Checkout) -> Result<CheckedOut, ApiError> {
         if let Some(node) = manifest {
             Tracked::default().put(&mut files, MANIFEST, &node)?;
         }
-        Ok::<_, s1post_store::StoreError>(())
+        Ok::<_, apivo_store::StoreError>(())
     })
     .await??;
     let opened = ctx.at(Some(root.display().to_string())).await?;

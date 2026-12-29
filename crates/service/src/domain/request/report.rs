@@ -3,12 +3,12 @@
 
 use std::time::{Duration, UNIX_EPOCH};
 
-use s1post_core::{Body, Connection, Exchange, Header, Headers, Hop, Response, Timings, TlsInfo};
-use s1post_local::now;
-use s1post_runner::{
+use apivo_core::{Body, Connection, Exchange, Header, Headers, Hop, Response, Timings, TlsInfo};
+use apivo_local::now;
+use apivo_runner::{
     ItemOutcome, ItemReport, Redactor, ScriptFailure, TestReport, call::Answer, reason_phrase,
 };
-use s1post_script::{Phase, ScriptError, TestStatus};
+use apivo_script::{Phase, ScriptError, TestStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -51,7 +51,7 @@ pub struct SendReport {
     pub response: Option<ResponseView>,
     /// The part specific to a gRPC call.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub grpc: Option<s1post_grpc_call::Outcome>,
+    pub grpc: Option<apivo_grpc_call::Outcome>,
     /// Every exchange, redirects and sign-in probes included.
     pub hops: Vec<HopView>,
     pub tests: Vec<TestView>,
@@ -595,9 +595,9 @@ impl BodyPreview {
         let mut start = vec![];
         for part in body.parts() {
             match part {
-                s1post_core::Part::Bytes(bytes) => start.extend_from_slice(bytes),
+                apivo_core::Part::Bytes(bytes) => start.extend_from_slice(bytes),
                 // Do not read a whole file just to preview.
-                s1post_core::Part::File { path, .. } => {
+                apivo_core::Part::File { path, .. } => {
                     let name = path.file_name().unwrap_or_default().to_string_lossy();
                     start.extend(format!("<content of file {name}>").into_bytes());
                 }

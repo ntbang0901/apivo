@@ -6,7 +6,7 @@ use std::{
     path::Path,
 };
 
-use s1post_store::DatasetDoc;
+use apivo_store::DatasetDoc;
 
 use crate::sql;
 

@@ -1,4 +1,4 @@
-use s1post_inspect::json::{Segment, locate, parse};
+use apivo_inspect::json::{Segment, locate, parse};
 
 /// `|` marks where the cursor is.
 fn find(marked: &str) -> Option<(String, String)> {

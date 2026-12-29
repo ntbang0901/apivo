@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use s1post_core::Headers;
-use s1post_model::{Encoding, UrlDef};
-use s1post_runner::Replay;
-use s1post_script::ResponseView;
+use apivo_core::Headers;
+use apivo_model::{Encoding, UrlDef};
+use apivo_runner::Replay;
+use apivo_script::ResponseView;
 use serde::Deserialize;
 use ts_rs::TS;
 

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use s1post_store::VariableDoc;
+use apivo_store::VariableDoc;
 
 use crate::looks_secret;
 

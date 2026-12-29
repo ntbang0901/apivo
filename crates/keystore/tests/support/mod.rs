@@ -7,8 +7,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use s1post_http::{Client, ClientConfig};
-use s1post_keystore::{Call, Config, Credentials, Environment, Keeper, Session, Sessions, Store};
+use apivo_http::{Client, ClientConfig};
+use apivo_keystore::{Call, Config, Credentials, Environment, Keeper, Session, Sessions, Store};
 use serde_json::{Value, json};
 
 #[derive(Default)]

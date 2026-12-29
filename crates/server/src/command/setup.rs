@@ -6,8 +6,8 @@ use std::{
     path::{PathBuf, absolute},
 };
 
+use apivo_local::{FileKey, KeySource};
 use rusqlite::params;
-use s1post_local::{FileKey, KeySource};
 
 use super::{
     args::SetupArgs,

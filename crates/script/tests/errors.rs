@@ -4,7 +4,7 @@ mod support;
 
 use std::time::Duration;
 
-use s1post_script::{ScriptError, TestStatus};
+use apivo_script::{ScriptError, TestStatus};
 use support::{FakeHost, error_of, run, run_with, script};
 
 fn frames(error: &ScriptError) -> Vec<&str> {

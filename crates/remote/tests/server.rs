@@ -2,11 +2,11 @@
 
 use std::time::Duration;
 
-use s1post_http::{Client, ClientConfig};
-use s1post_remote::{Remote, RemoteError, Server, Token, invite};
-use s1post_server::testing::{TestServer, WORKSPACE};
-use s1post_sync::{Call, Heard};
-use s1post_wire::{Login, Pull};
+use apivo_http::{Client, ClientConfig};
+use apivo_remote::{Remote, RemoteError, Server, Token, invite};
+use apivo_server::testing::{TestServer, WORKSPACE};
+use apivo_sync::{Call, Heard};
+use apivo_wire::{Login, Pull};
 
 fn client() -> Client {
     Client::new(ClientConfig::default()).unwrap()
@@ -29,7 +29,7 @@ async fn signing_in_and_pulling_over_a_pinned_connection() {
     let login = Login {
         login: "an".into(),
         password: server.owner.password.clone(),
-        client: s1post_wire::ClientKind::App,
+        client: apivo_wire::ClientKind::App,
         name: "An's laptop".into(),
         stay: true,
         code: None,

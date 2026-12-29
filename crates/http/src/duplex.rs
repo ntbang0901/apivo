@@ -3,9 +3,9 @@
 
 use std::{future::poll_fn, sync::Arc, time::Duration};
 
+use apivo_core::{Connection, Headers, HttpVersion, Request, SentRequest};
 use bytes::Bytes;
 use h2::{Reason, RecvStream, SendStream, client::ResponseFuture};
-use s1post_core::{Connection, Headers, HttpVersion, Request, SentRequest};
 
 use crate::{
     Client, HttpError, SendOptions, VersionChoice,

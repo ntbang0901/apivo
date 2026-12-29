@@ -5,14 +5,14 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 
-use s1post_grpc::Schema;
-use s1post_grpc_call::{GrpcCaller, Hint, Schemas, descriptor_set};
-use s1post_local::now;
-use s1post_runner::{
+use apivo_grpc::Schema;
+use apivo_grpc_call::{GrpcCaller, Hint, Schemas, descriptor_set};
+use apivo_local::now;
+use apivo_runner::{
     ItemOutcome, Redactor,
     call::{Say, Viewer},
 };
-use s1post_store::new_id;
+use apivo_store::new_id;
 use serde::Deserialize;
 use tokio::sync::mpsc::UnboundedSender;
 use ts_rs::TS;

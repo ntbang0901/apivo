@@ -1,6 +1,6 @@
 //! The kind of a column, inferred from all its cells.
 
-use s1post_store::{ColumnKind, ReadOptions};
+use apivo_store::{ColumnKind, ReadOptions};
 
 use crate::Cell;
 

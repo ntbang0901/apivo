@@ -7,10 +7,10 @@ mod postman;
 
 use std::{collections::HashMap, path::PathBuf};
 
-use s1post_core::{COMMAND, Scopes};
-use s1post_local::{NewRun, NewRunItem, now};
-use s1post_model::{Collection, parse_scope};
-use s1post_runner::Redactor;
+use apivo_core::{COMMAND, Scopes};
+use apivo_local::{NewRun, NewRunItem, now};
+use apivo_model::{Collection, parse_scope};
+use apivo_runner::Redactor;
 use serde::Deserialize;
 use serde_json::Value;
 use ts_rs::TS;

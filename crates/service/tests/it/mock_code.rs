@@ -1,6 +1,6 @@
 use std::{fs, time::Duration};
 
-use s1post_service::AppEvent;
+use apivo_service::AppEvent;
 use serde_json::{Value, json};
 
 use crate::{

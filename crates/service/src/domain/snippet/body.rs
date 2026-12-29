@@ -1,9 +1,9 @@
 use std::path::Path;
 
-use s1post_core::{Body, Part};
-use s1post_exchange::snippet::{PartContent, SnippetBody, SnippetPart};
-use s1post_model::{BodyDef, BodyMode, FileSource, FormContent, FormPart, Param, RequestDef};
-use s1post_runner::content_type;
+use apivo_core::{Body, Part};
+use apivo_exchange::snippet::{PartContent, SnippetBody, SnippetPart};
+use apivo_model::{BodyDef, BodyMode, FileSource, FormContent, FormPart, Param, RequestDef};
+use apivo_runner::content_type;
 
 /// A placeholder for the reader, when a file field of the request is empty.
 const NOT_CHOSEN: &str = "/path/to/file";

@@ -1,9 +1,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
-use s1post_core::APP_NAME;
-use s1post_store::{
-    CollectionDoc, Doc, FolderDoc, GLOBALS, ProxyChoice, Tree, VariableDoc, new_id,
-};
+use apivo_core::APP_NAME;
+use apivo_store::{CollectionDoc, Doc, FolderDoc, GLOBALS, ProxyChoice, Tree, VariableDoc, new_id};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -276,7 +274,7 @@ impl Beside for Within<'_> {
 mod tests {
     use std::io;
 
-    use s1post_store::{EnvironmentDoc, Place, RequestDoc, Workspace};
+    use apivo_store::{EnvironmentDoc, Place, RequestDoc, Workspace};
 
     use super::*;
     use crate::testing::read_beside;

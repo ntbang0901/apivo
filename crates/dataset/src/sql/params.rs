@@ -1,4 +1,4 @@
-use s1post_core::plural;
+use apivo_core::plural;
 
 use super::scan::{Dialect, Token, TokenKind, scan};
 use crate::{Cell, Trouble, kinds::number};

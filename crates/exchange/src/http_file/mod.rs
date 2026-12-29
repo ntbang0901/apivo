@@ -9,8 +9,8 @@ mod variables;
 
 use std::sync::Arc;
 
-use s1post_model::parse_dotenv;
-use s1post_store::{CollectionDoc, Doc, EnvironmentDoc, Tree, VariableDoc};
+use apivo_model::parse_dotenv;
+use apivo_store::{CollectionDoc, Doc, EnvironmentDoc, Tree, VariableDoc};
 use serde_json::Value;
 
 use crate::{Beside, Bundle, Chosen, Format, Source, Unreadable, foreign, text::decode};

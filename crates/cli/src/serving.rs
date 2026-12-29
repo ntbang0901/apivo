@@ -1,6 +1,6 @@
 //! Keeps a mock running on the command line: prints calls, reloads changed files and records history.
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
@@ -9,13 +9,13 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use notify_debouncer_full::{DebounceEventResult, new_debouncer, notify::RecursiveMode};
-use s1post_local::{Db, MockCallRow, NewMockRun, WorkspaceRow};
-use s1post_mock::{
+use apivo_local::{Db, MockCallRow, NewMockRun, WorkspaceRow};
+use apivo_mock::{
     CallKind, CallRecord, Live, Mask, MockCounts, Options, Plan, PortChoice, Watcher, running,
 };
-use s1post_runner::{Datasets, Redactor};
-use s1post_store::Workspace;
+use apivo_runner::{Datasets, Redactor};
+use apivo_store::Workspace;
+use notify_debouncer_full::{DebounceEventResult, new_debouncer, notify::RecursiveMode};
 use serde_json::{Value, json};
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::mpsc;
@@ -250,7 +250,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
             let PortChoice::Exact(port) = choice else {
                 return Err(error).context("cannot open a port for the mock");
             };
-            let holder = s1post_mock::port::holder(port);
+            let holder = apivo_mock::port::holder(port);
             let holder = holder.map_or_else(String::new, |who| format!(" by {who}"));
             bail!("port {port} is in use{holder}. Pick another port or use --port auto");
         }
@@ -314,7 +314,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         ));
     }
     let lan_url = lan
-        .then(s1post_mock::port::lan_address)
+        .then(apivo_mock::port::lan_address)
         .flatten()
         .map(|address| format!("http://{address}:{port}"));
     match output {

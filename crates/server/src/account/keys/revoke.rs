@@ -1,7 +1,7 @@
 //! Revoking keys.
 
+use apivo_access::Caller;
 use rusqlite::params;
-use s1post_access::Caller;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 

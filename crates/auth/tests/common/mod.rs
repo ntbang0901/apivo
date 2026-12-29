@@ -2,9 +2,9 @@ pub mod keys;
 
 use std::time::{Duration, SystemTime};
 
+use apivo_auth::SignContext;
+use apivo_core::{Auth, Body, Headers, HttpVersion, Request, Response, WireUrl};
 use base64::{Engine, prelude::BASE64_STANDARD};
-use s1post_auth::SignContext;
-use s1post_core::{Auth, Body, Headers, HttpVersion, Request, Response, WireUrl};
 use serde_json::Value;
 
 pub fn request(method: &str, url: &str) -> Request {
@@ -67,8 +67,8 @@ pub fn sign(
     request: &mut Request,
     seconds: u64,
     nonce: &str,
-) -> Result<(), s1post_auth::AuthError> {
-    s1post_auth::Signer::new(auth)?.sign(
+) -> Result<(), apivo_auth::AuthError> {
+    apivo_auth::Signer::new(auth)?.sign(
         request,
         &SignContext {
             now: at(seconds),

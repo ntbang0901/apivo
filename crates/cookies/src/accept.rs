@@ -1,4 +1,4 @@
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 use crate::cookie::{Cookie, CookieError, Entry};
 use crate::domain;

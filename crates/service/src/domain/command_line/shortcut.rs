@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_core::{APP_NAME, COMMAND};
+use apivo_core::{APP_NAME, COMMAND};
 
 use crate::{ApiError, domain::workspace::real};
 
@@ -153,12 +153,12 @@ mod tests {
     #[test]
     fn an_app_that_will_not_stay_there_is_not_linked() {
         for program in [
-            "/Volumes/s1post/s1post.app/Contents/MacOS/s1post-app",
-            "/private/var/folders/ab/T/AppTranslocation/1F/d/s1post.app/Contents/MacOS/s1post-app",
+            "/Volumes/s1post/s1post.app/Contents/MacOS/apivo-app",
+            "/private/var/folders/ab/T/AppTranslocation/1F/d/s1post.app/Contents/MacOS/apivo-app",
         ] {
             assert!(is_temporary(Path::new(program)), "{program}");
         }
-        let settled = "/Applications/s1post.app/Contents/MacOS/s1post-app";
+        let settled = "/Applications/s1post.app/Contents/MacOS/apivo-app";
         assert!(!is_temporary(Path::new(settled)));
     }
 }

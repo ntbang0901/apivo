@@ -1,7 +1,7 @@
 //! A mock with data: a `/x` and `/x/:id` pair with a create operation becomes one kind of data with create, read,
 //! update and delete; every other operation returns a fixed response.
 
-use s1post_spec::{ApiOperation, ApiReply};
+use apivo_spec::{ApiOperation, ApiReply};
 use serde_json::{Map, Value, json};
 
 use super::{Route, Script, fixed, guess, js, success};

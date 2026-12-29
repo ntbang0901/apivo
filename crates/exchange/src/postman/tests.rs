@@ -1,4 +1,4 @@
-use s1post_store::{BodyKind, Doc, RequestDoc, Tree};
+use apivo_store::{BodyKind, Doc, RequestDoc, Tree};
 use serde_json::{Value, json};
 
 use crate::{

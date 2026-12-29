@@ -5,7 +5,7 @@ use crate::{Surroundings, config::Config, door::error::Trouble, invite::Invite, 
 pub async fn serve(data: &Path) -> Result<(), Trouble> {
     if !super::is_set_up(data)? {
         return Err(Trouble::conflict(&format!(
-            "{} has not been set up yet; run s1post-server setup first",
+            "{} has not been set up yet; run apivo-server setup first",
             data.display()
         )));
     }

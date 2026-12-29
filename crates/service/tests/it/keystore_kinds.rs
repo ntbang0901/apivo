@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use s1post_testkit::{Reply, Server, grpc::GrpcServer, socket::SocketServer};
+use apivo_testkit::{Reply, Server, grpc::GrpcServer, socket::SocketServer};
 use serde_json::{Value, json};
 
 use crate::{

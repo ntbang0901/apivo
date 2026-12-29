@@ -5,8 +5,8 @@ mod monitors;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use s1post_local::Handover;
-use s1post_store::{Doc, GLOBALS, StoreError, VariableDoc, Workspace};
+use apivo_local::Handover;
+use apivo_store::{Doc, GLOBALS, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

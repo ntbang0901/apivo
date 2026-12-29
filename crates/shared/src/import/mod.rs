@@ -21,8 +21,8 @@ use std::{
     },
 };
 
-use s1post_exchange::{ENVIRONMENT_ID, Format};
-use s1post_store::{Doc, EnvironmentDoc, GLOBALS, Kind, Tree, VariableDoc, Workspace};
+use apivo_exchange::{ENVIRONMENT_ID, Format};
+use apivo_store::{Doc, EnvironmentDoc, GLOBALS, Kind, Tree, VariableDoc, Workspace};
 use tokio::sync::Notify;
 
 /// Stops both the network waits and the reading on a separate thread.
@@ -53,7 +53,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// Every format that can be imported.
 pub fn formats() -> impl Iterator<Item = &'static dyn Format> {
-    let known = [s1post_exchange::formats(), s1post_spec::formats()];
+    let known = [apivo_exchange::formats(), apivo_spec::formats()];
     known.into_iter().flatten().copied()
 }
 

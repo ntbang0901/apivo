@@ -2,9 +2,9 @@
 
 use std::{collections::BTreeMap, fs};
 
-use s1post_scan::{Confidence, IGNORE_FILE};
-use s1post_shared::scan::{Judge, ScanMode, Spot, mock_codes};
-use s1post_store::{Field, Kind};
+use apivo_scan::{Confidence, IGNORE_FILE};
+use apivo_shared::scan::{Judge, ScanMode, Spot, mock_codes};
+use apivo_store::{Field, Kind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

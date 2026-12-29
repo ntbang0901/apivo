@@ -9,8 +9,8 @@ use std::{
     time::Duration,
 };
 
+use apivo_store::new_id;
 use rusqlite::{Connection, OpenFlags, functions::FunctionFlags, params, params_from_iter};
-use s1post_store::new_id;
 
 use crate::{Cell, Column, Sink, Trouble, cache};
 

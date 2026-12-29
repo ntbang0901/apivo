@@ -3,7 +3,7 @@ use std::{
     sync::Mutex,
 };
 
-use s1post_store::{Doc, Save, new_id};
+use apivo_store::{Doc, Save, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

@@ -1,7 +1,7 @@
 //! Creates, edits, pauses, deletes and restores monitors.
 
 use anyhow::{Context, Result, bail};
-use s1post_store::MonitorDoc;
+use apivo_store::MonitorDoc;
 use serde_json::{Value, json};
 
 use super::{

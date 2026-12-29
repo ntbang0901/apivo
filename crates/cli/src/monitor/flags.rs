@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Result, bail};
-use s1post_store::{MonitorDoc, Workspace};
+use apivo_store::{MonitorDoc, Workspace};
 
 use super::{args::Settings, find};
 

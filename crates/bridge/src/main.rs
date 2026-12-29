@@ -1,9 +1,9 @@
 use std::{error::Error, io::Write, net::Ipv4Addr, path::PathBuf, sync::Arc, time::Duration};
 
+use apivo_bridge::{Bridge, new_token, router};
+use apivo_local::FileKey;
+use apivo_service::{App, Options, Shell};
 use clap::Parser;
-use s1post_bridge::{Bridge, new_token, router};
-use s1post_local::FileKey;
-use s1post_service::{App, Options, Shell};
 use tokio::{io::AsyncReadExt, net::TcpListener};
 
 /// Runs the app core and opens the UI in a browser on this machine.

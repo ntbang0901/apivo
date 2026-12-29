@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_oauth::{AwsKeys, AwsPortal, Config, Grant, Token};
+use apivo_oauth::{AwsKeys, AwsPortal, Config, Grant, Token};
 use tokio::{sync::Mutex as Gate, time::timeout};
 
 use super::TokenError;

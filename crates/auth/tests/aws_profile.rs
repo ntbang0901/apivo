@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_auth::{AwsLogin, AwsProfile, AwsSso, list_aws_profiles, load_aws_profile};
+use apivo_auth::{AwsLogin, AwsProfile, AwsSso, list_aws_profiles, load_aws_profile};
 
 /// A folder like `~/.aws`, deleted when done.
 struct Home(PathBuf);
@@ -11,7 +11,7 @@ struct Home(PathBuf);
 impl Home {
     fn new(name: &str, credentials: Option<&str>, config: Option<&str>) -> Self {
         let path =
-            std::env::temp_dir().join(format!("s1post-auth-aws-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("apivo-auth-aws-{name}-{}", std::process::id()));
         fs::create_dir_all(&path).unwrap();
         for (file, text) in [("credentials", credentials), ("config", config)] {
             if let Some(text) = text {

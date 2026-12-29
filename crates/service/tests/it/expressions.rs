@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use tokio::time::timeout;
 

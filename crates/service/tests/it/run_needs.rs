@@ -1,8 +1,8 @@
 //! A run needing things outside the collection: vault items, user answers, other requests'
 //! responses.
 
-use s1post_service::{AppEvent, Events};
-use s1post_testkit::{Reply, Server};
+use apivo_service::{AppEvent, Events};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{

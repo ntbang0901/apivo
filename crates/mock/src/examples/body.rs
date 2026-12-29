@@ -1,7 +1,7 @@
 //! Reads the body of the incoming call and compares it with the body of an example.
 
+use apivo_store::{BodyDoc, BodyKind, PartKind};
 use percent_encoding::percent_decode_str;
-use s1post_store::{BodyDoc, BodyKind, PartKind};
 use serde_json::Value;
 
 use crate::{answer::Incoming, json_text::each_variable, plan::Variables};

@@ -8,8 +8,8 @@ pub mod password;
 mod policy;
 pub mod session;
 
+use apivo_access::{Access, Caller};
 use rusqlite::{Connection, OptionalExtension, params};
-use s1post_access::{Access, Caller};
 use sha2::{Digest, Sha256};
 
 use crate::{

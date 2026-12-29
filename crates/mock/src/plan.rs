@@ -5,9 +5,9 @@ use std::{
     sync::Arc,
 };
 
-use s1post_core::{Scopes, value_in_request};
-use s1post_model::substitute;
-use s1post_store::{Doc, MockAnswers, MockDoc, MockMatch, MockScenario, Workspace};
+use apivo_core::{Scopes, value_in_request};
+use apivo_model::substitute;
+use apivo_store::{Doc, MockAnswers, MockDoc, MockMatch, MockScenario, Workspace};
 
 use crate::{
     code::{CodeEndpoint, CodePlan, endpoints as code_endpoints},

@@ -1,4 +1,4 @@
-use s1post_core::{Auth, Request};
+use apivo_core::{Auth, Request};
 use serde_json::{Map, Value};
 
 use crate::{

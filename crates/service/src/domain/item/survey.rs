@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use s1post_store::Doc;
+use apivo_store::Doc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

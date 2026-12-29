@@ -11,7 +11,7 @@ mod marks;
 mod redact;
 mod stage;
 
-use s1post_exchange::{
+use apivo_exchange::{
     OptionSpec,
     snippet::{Gap, Target, target, targets},
 };

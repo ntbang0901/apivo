@@ -1,6 +1,6 @@
 //! What SoapUI does when sending or checking, run for real in the runner against a test server.
 
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 
 use crate::{Bundle, legacy::run_tests::run, testing};
 

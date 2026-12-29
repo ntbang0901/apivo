@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use s1post_git::Git;
-use s1post_local::{LogRow, now};
-use s1post_remote::RemoteError;
-use s1post_sync::{ChangeKind, Disk, Heard, Report, Step, Why};
+use apivo_git::Git;
+use apivo_local::{LogRow, now};
+use apivo_remote::RemoteError;
+use apivo_sync::{ChangeKind, Disk, Heard, Report, Step, Why};
 
 use super::{
     session::{Session, not_connected},
@@ -15,7 +15,7 @@ use crate::{ApiError, App, domain::remote::connect, space::Space};
 
 /// A round longer than this is spinning.
 const MOST_CALLS: usize = 2000;
-const MOST_PAGE: u32 = s1post_wire::MAX_OPS as u32;
+const MOST_PAGE: u32 = apivo_wire::MAX_OPS as u32;
 const LEAST_PAGE: u32 = 50;
 
 #[derive(Debug, PartialEq)]

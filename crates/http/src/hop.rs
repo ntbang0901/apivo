@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use s1post_core::{Hop, HttpVersion, Request, SentRequest};
+use apivo_core::{Hop, HttpVersion, Request, SentRequest};
 
 use crate::{
     ConnectionUse, Detour, HttpError, SendOptions, VersionChoice,
@@ -232,7 +232,7 @@ async fn exchange(
 
 /// The proxy password is added from the settings, the user never typed it into the request, so it
 /// must not reach the console or reports.
-fn shown(mut headers: s1post_core::Headers, route: &Route) -> s1post_core::Headers {
+fn shown(mut headers: apivo_core::Headers, route: &Route) -> apivo_core::Headers {
     let secret = route.forwarder().and_then(|proxy| proxy.authorization());
     if secret.is_some() && headers.get("Proxy-Authorization") == secret.as_deref() {
         headers.set("Proxy-Authorization", "Basic ***");
@@ -249,7 +249,7 @@ fn give_back(inner: &Inner, route: &Route, lease: Lease, trace: &Trace) {
 }
 
 /// How soon the server says it will close (`Keep-Alive: timeout=5`). One second is taken off to avoid racing it.
-fn server_patience(headers: &s1post_core::Headers) -> Option<Duration> {
+fn server_patience(headers: &apivo_core::Headers) -> Option<Duration> {
     let value = headers.get("Keep-Alive")?;
     let seconds = value.split(',').find_map(|part| {
         let (name, seconds) = part.split_once('=')?;

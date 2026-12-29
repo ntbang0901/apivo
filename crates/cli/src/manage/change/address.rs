@@ -1,8 +1,8 @@
 //! A URL typed on one line is split as the app's address bar does: query params and `:name` segments
 //! have their own tables.
 
-use s1post_model::UrlDef;
-use s1post_store::{Field, RequestDoc};
+use apivo_model::UrlDef;
+use apivo_store::{Field, RequestDoc};
 
 pub fn set(doc: &mut RequestDoc, typed: &str) {
     let typed = typed.trim();

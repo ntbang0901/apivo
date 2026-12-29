@@ -8,8 +8,8 @@ use std::{
     },
 };
 
-use s1post_local::ScanPlaceRow;
-use s1post_store::{Doc, Save, StoreError, Workspace};
+use apivo_local::ScanPlaceRow;
+use apivo_store::{Doc, Save, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

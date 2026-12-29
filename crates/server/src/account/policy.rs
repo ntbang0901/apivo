@@ -1,8 +1,8 @@
 //! Team rules for API keys: the longest lifetime of a new key.
 
+use apivo_access::{Pass, need};
 use axum::http::Method;
 use rusqlite::params;
-use s1post_access::{Pass, need};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

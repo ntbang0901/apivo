@@ -14,8 +14,8 @@ pub use settings::to_model as settings_to_model;
 
 use std::sync::Arc;
 
-use s1post_core::{Scope, Variable};
-use s1post_model::{CallDef, Collection, Event, Extra, Folder, Item, Listen, Node};
+use apivo_core::{Scope, Variable};
+use apivo_model::{CallDef, Collection, Event, Extra, Folder, Item, Listen, Node};
 use serde_json::{Map, Value};
 
 use crate::{

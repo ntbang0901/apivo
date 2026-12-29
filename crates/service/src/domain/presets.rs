@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use s1post_shared::presets::add_missing;
-use s1post_store::{HeaderPreset, Manifest, StoreError, Workspace, new_id};
+use apivo_shared::presets::add_missing;
+use apivo_store::{HeaderPreset, Manifest, StoreError, Workspace, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

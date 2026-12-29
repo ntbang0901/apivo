@@ -5,12 +5,12 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use apivo_core::{Headers, charset};
+use apivo_local::{Db, HistoryDetail, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
+use apivo_runner::{Answer, MASK, Redactor};
+use apivo_script::decode_text;
+use apivo_store::{RequestDoc, Tree, new_id};
 use bytes::Bytes;
-use s1post_core::{Headers, charset};
-use s1post_local::{Db, HistoryDetail, HistoryEntry, HistoryFilter, HistoryUsage, NewHistory, now};
-use s1post_runner::{Answer, MASK, Redactor};
-use s1post_script::decode_text;
-use s1post_store::{RequestDoc, Tree, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -82,7 +82,7 @@ pub(crate) async fn remember(
         // A deleted request reopened from history still needs the variables and auth of what
         // contained it.
         Some(id) => {
-            let home = |entry: &s1post_store::Entry| entry.parent.clone();
+            let home = |entry: &apivo_store::Entry| entry.parent.clone();
             ctx.files(move |files| Ok(files.get(&id).ok().and_then(home)))
                 .await?
         }

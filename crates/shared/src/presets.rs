@@ -1,6 +1,6 @@
 //! Brings header presets from elsewhere into the workspace.
 
-use s1post_store::{HeaderPreset, new_id};
+use apivo_store::{HeaderPreset, new_id};
 
 /// Adds presets from elsewhere. An identical preset is skipped; the same name with different
 /// content gets a number. Returns the IDs of the added presets.

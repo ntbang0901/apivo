@@ -4,10 +4,10 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable, plural};
-use s1post_http::{ProxyOverride, SendError};
-use s1post_model::RequestDef;
-use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
+use apivo_core::{Auth, Exchange, Hop, Request, Scopes, Variable, plural};
+use apivo_http::{ProxyOverride, SendError};
+use apivo_model::RequestDef;
+use apivo_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
 use serde_json::Value;
 
 use crate::{follow::Follower, plan::ItemInfo, vault::LoginSecrets};

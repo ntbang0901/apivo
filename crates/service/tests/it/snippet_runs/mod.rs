@@ -8,10 +8,10 @@ mod languages;
 
 use std::{fs, path::Path};
 
+use apivo_testkit::{Reply, Server};
 use cases::Case;
 use compare::Meaning;
 use languages::Language;
-use s1post_testkit::{Reply, Server};
 use serde_json::json;
 
 use crate::support::Bench;

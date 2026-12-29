@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use s1post_inspect::{BadExpression, Origins, jq, jsonpath};
+use apivo_inspect::{BadExpression, Origins, jq, jsonpath};
 
 const BOOKS: &str = r#"{"total": 3, "items": [
   {"id": 9007199254740993, "title": "Số đỏ", "price": 12.50, "tags": ["cũ"]},

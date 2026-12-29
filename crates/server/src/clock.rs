@@ -16,7 +16,7 @@ pub struct Clock(Arc<AtomicI64>);
 impl Clock {
     /// Milliseconds since 1970.
     pub fn now(&self) -> i64 {
-        s1post_local::now() + self.0.load(Ordering::Relaxed)
+        apivo_local::now() + self.0.load(Ordering::Relaxed)
     }
 
     pub fn advance(&self, by: Duration) {

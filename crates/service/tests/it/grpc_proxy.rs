@@ -7,8 +7,8 @@ use std::{
     thread,
 };
 
+use apivo_testkit::grpc::GrpcServer;
 use base64::{Engine, prelude::BASE64_STANDARD};
-use s1post_testkit::grpc::GrpcServer;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, leaks::assert_nowhere};

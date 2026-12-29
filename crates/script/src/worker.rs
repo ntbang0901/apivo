@@ -79,7 +79,7 @@ impl Worker {
     ) -> io::Result<()> {
         let is_retired = Arc::clone(&self.is_retired);
         thread::Builder::new()
-            .name("s1post-script".into())
+            .name("apivo-script".into())
             .stack_size(config.stack_limit + STACK_MARGIN)
             .spawn(move || {
                 let worker = RetireOnDrop(is_retired);

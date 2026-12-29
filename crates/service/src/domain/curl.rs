@@ -1,5 +1,5 @@
-use s1post_exchange::{CurlRequests, Unreadable, read_curl};
-use s1post_store::RequestDoc;
+use apivo_exchange::{CurlRequests, Unreadable, read_curl};
+use apivo_store::RequestDoc;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;

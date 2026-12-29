@@ -1,7 +1,7 @@
 //! Find the parts of a collection that s1post reads differently or cannot do yet.
 
-use s1post_core::APP_NAME;
-use s1post_model::{BodyMode, Collection, Event, Listen, Node};
+use apivo_core::APP_NAME;
+use apivo_model::{BodyMode, Collection, Event, Listen, Node};
 use serde_json::Value;
 
 use crate::{Bundle, looks_secret};

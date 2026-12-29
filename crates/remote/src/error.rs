@@ -1,6 +1,6 @@
-use s1post_core::APP_NAME;
-use s1post_http::HttpError;
-use s1post_wire::ErrorInfo;
+use apivo_core::APP_NAME;
+use apivo_http::HttpError;
+use apivo_wire::ErrorInfo;
 
 /// No message carries the sign-in token.
 #[derive(Debug, thiserror::Error)]

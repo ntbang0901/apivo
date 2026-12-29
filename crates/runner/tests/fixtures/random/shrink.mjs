@@ -55,7 +55,7 @@ async function differences(cases) {
   if (!results.length) return cases.map(() => []);
   writeFileSync(file, JSON.stringify(results));
   const built = process.env.S1POST_TEST;
-  const [command, ...args] = built ? [built, 'cases_from', '--ignored'] : ['cargo', 'test', '-p', 's1post-runner', '--test', 'postman', 'cases_from', '--', '--ignored'];
+  const [command, ...args] = built ? [built, 'cases_from', '--ignored'] : ['cargo', 'test', '-p', 'apivo-runner', '--test', 'postman', 'cases_from', '--', '--ignored'];
   const { stdout } = spawnSync(command, args, { env: { ...process.env, S1POST_CASES: file }, maxBuffer: 2 ** 30, encoding: 'utf8' });
   rmSync(folder, { recursive: true });
   if (!/^test result: ok|differences from Postman/m.test(stdout)) {

@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime};
 
-use s1post_core::{Scope, Variable};
-use s1post_model::{ScopeFile, parse_dotenv, parse_scope, scope_to_value};
+use apivo_core::{Scope, Variable};
+use apivo_model::{ScopeFile, parse_dotenv, parse_scope, scope_to_value};
 use serde_json::{Value, json};
 
 fn read(value: Value) -> Scope {

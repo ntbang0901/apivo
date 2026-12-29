@@ -4,8 +4,8 @@ mod support;
 
 use std::{fs, path::Path, sync::Arc};
 
-use s1post_local::{DATABASE, Db, FileKey, NewVaultStore, StoreSecret};
-use s1post_testkit::{Reply, Server};
+use apivo_local::{DATABASE, Db, FileKey, NewVaultStore, StoreSecret};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{Place, Ran, get};
 

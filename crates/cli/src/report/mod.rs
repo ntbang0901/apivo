@@ -11,9 +11,9 @@ pub mod terminal;
 
 use std::time::{Duration, SystemTime};
 
-use s1post_core::Scopes;
-use s1post_model::Collection;
-use s1post_runner::RunEnd;
+use apivo_core::Scopes;
+use apivo_model::Collection;
+use apivo_runner::RunEnd;
 
 use crate::ledger::{Results, place};
 

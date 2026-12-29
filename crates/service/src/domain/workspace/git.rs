@@ -2,8 +2,8 @@
 
 use std::{path::Path, time::Duration};
 
-use s1post_git::{Git, Limit};
-use s1post_store::{MONITORS, Workspace};
+use apivo_git::{Git, Limit};
+use apivo_store::{MONITORS, Workspace};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 
@@ -20,7 +20,7 @@ pub(super) fn changes(root: &Path) -> Option<u32> {
         "--untracked-files=all",
         "--",
         "s1post.yaml",
-        s1post_scan::IGNORE_FILE,
+        apivo_scan::IGNORE_FILE,
         MONITORS,
     ];
     args.extend(Workspace::ITEM_PATHS);

@@ -3,8 +3,8 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_store::Content;
-use s1post_sync::file_id;
+use apivo_store::Content;
+use apivo_sync::file_id;
 use serde_json::{Value, json};
 
 use crate::{
@@ -179,7 +179,7 @@ fn a_file_behind_something_of_the_users_own_waits_and_the_rest_arrives() {
 fn a_workspace_name_that_cannot_be_read_waits_and_the_rest_arrives() {
     let mut team = Team::new();
     let content = raw(json!({ "kind": "workspace", "name": 5 }));
-    team.an.disk.edit(s1post_sync::MANIFEST, &content);
+    team.an.disk.edit(apivo_sync::MANIFEST, &content);
     (team.an.disk).create("c-2", None, 1, &group("collection", "Other"));
     team.both();
     assert!(team.binh.disk.tree().contains_key("c-2"));

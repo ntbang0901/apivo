@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use s1post_store::Kind;
+use apivo_store::Kind;
 
 use super::changes::{ChangeAction, Item, group_file, homes};
 use crate::ApiError;

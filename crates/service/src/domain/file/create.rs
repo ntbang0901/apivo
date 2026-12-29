@@ -2,7 +2,7 @@
 
 use std::{fs, io, path::Path};
 
-use s1post_store::{is_portable, kind_of};
+use apivo_store::{is_portable, kind_of};
 
 use super::{FilePath, is_env};
 use crate::{ApiError, ctx::Ctx};

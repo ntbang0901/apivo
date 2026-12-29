@@ -1,4 +1,4 @@
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 use serde_json::{Map, Value, json};
 
 use crate::Note;

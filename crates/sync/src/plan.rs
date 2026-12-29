@@ -3,8 +3,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use s1post_store::{Content, Kind, MONITOR_KIND, merge_content};
-use s1post_wire::{News, Question, Remote, digest};
+use apivo_store::{Content, Kind, MONITOR_KIND, merge_content};
+use apivo_wire::{News, Question, Remote, digest};
 
 use crate::{
     Node, Notes, Snapshot,
@@ -388,7 +388,7 @@ fn misfit(id: &str, node: &Node, here: Option<&Node>, target: &Snapshot) -> Opti
         FILE => false,
         other => match serde_json::from_value::<Kind>(other.into()) {
             Err(_) => return Some(Reason::Newer),
-            Ok(Kind::Mock) => top && s1post_store::carries_only_its_files(&node.content),
+            Ok(Kind::Mock) => top && apivo_store::carries_only_its_files(&node.content),
             Ok(Kind::Collection | Kind::Environment | Kind::Dataset) => top,
             Ok(Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc) => inside_group,
         },

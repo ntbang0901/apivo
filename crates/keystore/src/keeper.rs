@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_http::Client;
+use apivo_http::Client;
 use serde_json::Value;
 use tokio::sync::Mutex as AsyncMutex;
 

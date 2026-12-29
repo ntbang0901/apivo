@@ -1,4 +1,4 @@
-//! Makes real gRPC calls over the app's HTTP/2 connection. The pure protocol part is in `s1post-grpc`; variables,
+//! Makes real gRPC calls over the app's HTTP/2 connection. The pure protocol part is in `apivo-grpc`; variables,
 //! the vault and authentication are handled by the engine and passed in through [`Caller`].
 
 mod address;
@@ -13,9 +13,9 @@ mod wire;
 
 use std::{fmt, sync::Arc};
 
+use apivo_grpc::Schema;
+use apivo_runner::call::{Answer, Call, CallError, Caller};
 use async_trait::async_trait;
-use s1post_grpc::Schema;
-use s1post_runner::call::{Answer, Call, CallError, Caller};
 
 pub use address::{Address, Reading, read as read_address};
 pub use call::NO_METHOD;

@@ -1,4 +1,4 @@
-use s1post_inspect::xml::pretty;
+use apivo_inspect::xml::pretty;
 
 fn nice(text: &str) -> String {
     pretty(text, "  ").unwrap()

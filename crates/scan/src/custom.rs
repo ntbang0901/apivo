@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_inspect::find::{Finder, Query};
+use apivo_inspect::find::{Finder, Query};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

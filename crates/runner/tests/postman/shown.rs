@@ -1,10 +1,10 @@
 //! Converts our result into the shape of tests/fixtures/shown.mjs.
 
+use apivo_core::{Scope, Variable};
+use apivo_runner::{Event, ItemOutcome};
+use apivo_script::{LogLevel, ScriptError, TestStatus};
+use apivo_testkit::Recorded;
 use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::{Scope, Variable};
-use s1post_runner::{Event, ItemOutcome};
-use s1post_script::{LogLevel, ScriptError, TestStatus};
-use s1post_testkit::Recorded;
 use serde_json::{Value, json};
 
 use crate::support::Ran;

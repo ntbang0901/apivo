@@ -1,8 +1,8 @@
 //! Signing in with a password and resetting it.
 
+use apivo_wire::{ClientKind, Login, SignedIn};
 use axum::http::Method;
 use rusqlite::{OptionalExtension, params};
-use s1post_wire::{ClientKind, Login, SignedIn};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -47,7 +47,7 @@ pub fn endpoints() -> Vec<Endpoint> {
 
 fn wrong() -> Trouble {
     Trouble::Api(crate::door::error::ApiError::new(
-        s1post_wire::ErrorCode::Unauthorized,
+        apivo_wire::ErrorCode::Unauthorized,
         "wrong login name or password",
     ))
 }

@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_store::{Doc, FolderDoc, RequestDoc, Tree};
+use apivo_store::{Doc, FolderDoc, RequestDoc, Tree};
 
 use super::Converter;
 

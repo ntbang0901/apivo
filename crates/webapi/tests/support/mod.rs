@@ -30,7 +30,7 @@ pub fn run(body: &str) -> String {
 
 pub fn run_in(context: &Context, body: &str) -> String {
     context.with(|ctx| {
-        s1post_webapi::install(&ctx).catch(&ctx).unwrap();
+        apivo_webapi::install(&ctx).catch(&ctx).unwrap();
         eval(&ctx, TIMERS);
         eval(&ctx, &format!("{PRELUDE}{REQUIRE}const KEYS = {KEYS};"));
         finish(&ctx, body)

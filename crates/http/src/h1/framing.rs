@@ -1,6 +1,6 @@
 //! Where the body of a response ends (RFC 9112 section 6.3).
 
-use s1post_core::{Headers, HttpVersion};
+use apivo_core::{Headers, HttpVersion};
 
 use super::head::Head;
 use crate::{HttpError, prepare::has_token};

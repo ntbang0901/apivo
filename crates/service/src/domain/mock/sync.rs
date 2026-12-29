@@ -1,7 +1,7 @@
 //! Keeps mock code matching the source it was generated from.
 
-use s1post_mock::{Freshness, apply_made, freshness, from_source, write_made};
-use s1post_store::{Doc, MockAnswers, MockFrom, MockSourceKind};
+use apivo_mock::{Freshness, apply_made, freshness, from_source, write_made};
+use apivo_store::{Doc, MockAnswers, MockFrom, MockSourceKind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

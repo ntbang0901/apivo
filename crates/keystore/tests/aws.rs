@@ -2,8 +2,8 @@ mod support;
 
 use std::{fs, time::Duration};
 
-use s1post_keystore::{Kind, Place, Step, TroubleKind};
-use s1post_testkit::{Reply, Server};
+use apivo_keystore::{Kind, Place, Step, TroubleKind};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{Memory, keeper, keeper_at, store};
 

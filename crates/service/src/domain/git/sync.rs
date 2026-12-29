@@ -2,7 +2,7 @@
 
 use std::{sync::atomic::AtomicBool, time::Duration};
 
-use s1post_git::{Limit, Trouble, Unfinished};
+use apivo_git::{Limit, Trouble, Unfinished};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -27,7 +27,7 @@ struct GitJob {
 }
 
 /// Returns what the server said.
-fn online(repo: &Repo, args: &[&str], stop: &AtomicBool) -> Result<String, s1post_git::Error> {
+fn online(repo: &Repo, args: &[&str], stop: &AtomicBool) -> Result<String, apivo_git::Error> {
     let limit = Limit {
         timeout: NETWORK,
         stop: Some(stop),

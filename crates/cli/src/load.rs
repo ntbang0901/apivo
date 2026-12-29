@@ -3,12 +3,10 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use s1post_cookies::Jar;
-use s1post_core::{Body, Headers, Request, Scope, Variable};
-use s1post_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
-use s1post_model::{
-    Collection, Encoding, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope,
-};
+use apivo_cookies::Jar;
+use apivo_core::{Body, Headers, Request, Scope, Variable};
+use apivo_http::{CertSource, Client, ClientCert, ClientConfig, SendOptions};
+use apivo_model::{Collection, Encoding, RowFormat, UrlDef, parse_dotenv, parse_rows, parse_scope};
 use serde_json::Value;
 
 use crate::workspace;
@@ -181,7 +179,7 @@ pub fn client_certs(text: &str) -> Result<Vec<ClientCert>> {
 mod tests {
     use serde_json::json;
 
-    use s1post_testkit::{Reply, Server};
+    use apivo_testkit::{Reply, Server};
 
     use super::*;
     use crate::problem;

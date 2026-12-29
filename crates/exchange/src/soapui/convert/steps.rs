@@ -1,6 +1,6 @@
 //! Test suites, test cases and steps in run order.
 
-use s1post_store::{RequestDoc, Scripts, Tree};
+use apivo_store::{RequestDoc, Scripts, Tree};
 
 use super::{Converter, data::Source, generators, interfaces::folder};
 use crate::{

@@ -3,9 +3,9 @@
 #[allow(dead_code)]
 mod common;
 
+use apivo_auth::{AuthError, SignContext, Signer, Verdict};
+use apivo_core::Body;
 use common::*;
-use s1post_auth::{AuthError, SignContext, Signer, Verdict};
-use s1post_core::Body;
 use serde_json::{Value, json};
 
 const SECRET: &str = "S3CRET-value";
@@ -87,7 +87,7 @@ fn missing_credentials_are_named_and_leave_the_request_alone() {
 
 #[test]
 fn unreadable_body_is_an_error_and_leaves_the_request_alone() {
-    let path = std::env::temp_dir().join(format!("s1post-auth-gone-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("apivo-auth-gone-{}", std::process::id()));
     std::fs::write(&path, "data").unwrap();
     let mut body = Body::empty();
     body.push_file(&path).unwrap();

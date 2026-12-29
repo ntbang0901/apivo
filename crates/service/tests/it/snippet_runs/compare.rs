@@ -1,6 +1,6 @@
 use std::fmt;
 
-use s1post_testkit::Recorded;
+use apivo_testkit::Recorded;
 
 /// What a request says to the server, after removing differences the server reads alike.
 #[derive(PartialEq)]

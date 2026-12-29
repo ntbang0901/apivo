@@ -4,8 +4,8 @@ mod support;
 
 use std::time::{Duration, Instant};
 
-use s1post_mock::{CallKind, PortChoice, running};
-use s1post_store::{FaultEnd, MockFaults, MockScenario};
+use apivo_mock::{CallKind, PortChoice, running};
+use apivo_store::{FaultEnd, MockFaults, MockScenario};
 use support::{Shop, example, header, request, send, start};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -52,7 +52,7 @@ async fn answers_over_http_with_cors_and_a_header_naming_the_call() {
         "{answer}"
     );
     assert!(
-        answer.to_lowercase().contains("x-s1post-mock: 7-1"),
+        answer.to_lowercase().contains("x-apivo-mock: 7-1"),
         "{answer}"
     );
     assert!(answer.contains("Đơn hàng"), "{answer}");
@@ -191,7 +191,7 @@ async fn a_long_body_is_masked_only_as_far_as_it_is_kept() {
     let detail = heard.0.lock().unwrap()[0].clone().detail.unwrap();
     let kept = detail.response.body;
     assert!(detail.response.cut && kept.contains("••••") && !kept.contains("kín"));
-    assert_eq!(kept.len(), s1post_mock::KEPT_BODY);
+    assert_eq!(kept.len(), apivo_mock::KEPT_BODY);
     assert!(heard.1.load(std::sync::atomic::Ordering::Relaxed) < 1 << 20);
     live.stop().await;
 }
@@ -201,13 +201,13 @@ async fn a_new_plan_takes_over_without_closing_the_port() {
     let mut shop = shop();
     let (live, _) = start(shop.plan(), PortChoice::Any).await;
     assert_eq!(status(&send(live.port(), "GET /c", &[], "").await), "404");
-    let inside = s1post_store::Place {
+    let inside = apivo_store::Place {
         parent: Some(shop.collection.clone()),
         index: None,
     };
     let added = request("GET", "/c", vec![example("moi", 202, "mới")]);
     shop.workspace
-        .add(s1post_store::Doc::Request(Box::new(added)), &inside)
+        .add(apivo_store::Doc::Request(Box::new(added)), &inside)
         .unwrap();
     live.swap(shop.plan());
     assert_eq!(status(&send(live.port(), "GET /c", &[], "").await), "202");
@@ -490,7 +490,7 @@ async fn recorded_cors_headers_do_not_fight_with_the_mocks_own() {
         ["true"]
     );
     let exposed = values(&answer, "Access-Control-Expose-Headers").join(", ");
-    for name in ["x-total", "x-s1post-mock", "content-type"] {
+    for name in ["x-total", "x-apivo-mock", "content-type"] {
         assert!(exposed.to_lowercase().contains(name), "{exposed}");
     }
     live.stop().await;

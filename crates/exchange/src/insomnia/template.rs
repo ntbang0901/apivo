@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
+use apivo_dynamic::expression::{Context, Expression, FUNCTIONS, Outcome, Question, ResponseRef};
+use apivo_store::{Doc, EnvironmentDoc, Tree, VariableDoc, id_from};
 use base64::{
     Engine,
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
-use s1post_dynamic::expression::{Context, Expression, FUNCTIONS, Outcome, Question, ResponseRef};
-use s1post_store::{Doc, EnvironmentDoc, Tree, VariableDoc, id_from};
 use serde_json::Value;
 
 use crate::{
@@ -129,7 +129,7 @@ impl Reader<'_> {
             "prompt" => prompt(&args),
             "faker" => {
                 let name = format!("${}", text_at(&args, 0));
-                s1post_dynamic::generate(&name).map(|_| format!("{{{{{name}}}}}"))
+                apivo_dynamic::generate(&name).map(|_| format!("{{{{{name}}}}}"))
             }
             "file" => match text_at(&args, 0) {
                 "" => None,

@@ -1,7 +1,7 @@
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use apivo_core::{Headers, Request, WireUrl};
 use bytes::Bytes;
-use s1post_core::{Headers, Request, WireUrl};
 
 use crate::{Halt, ProxyRule, Upgrade};
 

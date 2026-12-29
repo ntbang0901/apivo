@@ -7,10 +7,10 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Exchange, Scope, Variable};
-use s1post_model::{Collection, Item, Node};
-use s1post_runner::{ItemOutcome, ItemReport, SendFailure, TestReport, items, status_text};
-use s1post_script::{Phase, ScriptError, TestStatus};
+use apivo_core::{Exchange, Scope, Variable};
+use apivo_model::{Collection, Item, Node};
+use apivo_runner::{ItemOutcome, ItemReport, SendFailure, TestReport, items, status_text};
+use apivo_script::{Phase, ScriptError, TestStatus};
 use serde::{Serialize, Serializer, ser::SerializeMap};
 use serde_json::{Map, Value, json};
 
@@ -366,7 +366,7 @@ fn send_error(failure: &SendFailure) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
 
     use super::*;
     use crate::sample;

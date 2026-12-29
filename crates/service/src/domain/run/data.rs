@@ -5,8 +5,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_core::Scope;
-use s1post_model::{ModelError, RowFormat, parse_rows, uneven_lines};
+use apivo_core::Scope;
+use apivo_model::{ModelError, RowFormat, parse_rows, uneven_lines};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

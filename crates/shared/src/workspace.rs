@@ -5,9 +5,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_local::{Db, DbError, WorkspaceRow};
-use s1post_scan::IGNORE_FILE;
-use s1post_store::{Workspace, id_from};
+use apivo_local::{Db, DbError, WorkspaceRow};
+use apivo_scan::IGNORE_FILE;
+use apivo_store::{Workspace, id_from};
 
 pub fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())

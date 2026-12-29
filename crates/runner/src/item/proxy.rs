@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use s1post_core::WireUrl;
-use s1post_http::{ProxyOverride, ProxyRule};
-use s1post_model::{Encoding, RequestDef, UrlDef};
+use apivo_core::WireUrl;
+use apivo_http::{ProxyOverride, ProxyRule};
+use apivo_model::{Encoding, RequestDef, UrlDef};
 
 use super::Work;
 use crate::{fill::Items, settings::RequestSettings};

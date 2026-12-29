@@ -5,7 +5,7 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use s1post_runner::{Event, Listener};
+use apivo_runner::{Event, Listener};
 use serde_json::{Value, json};
 
 use super::{RunRecord, record};
@@ -86,7 +86,7 @@ impl Listener for Lines {
 
 #[cfg(test)]
 mod tests {
-    use s1post_runner::Redactor;
+    use apivo_runner::Redactor;
 
     use super::*;
     use crate::sample::{self, Shared};

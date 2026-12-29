@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use s1post_core::plural;
-use s1post_dataset::{Trouble, keep_copy, rename_source, sql};
-use s1post_store::{CsvOptions, JsonOptions, ReadOptions, SourceDoc, new_id};
+use apivo_core::plural;
+use apivo_dataset::{Trouble, keep_copy, rename_source, sql};
+use apivo_store::{CsvOptions, JsonOptions, ReadOptions, SourceDoc, new_id};
 use serde_json::{Value, json};
 
 use super::{

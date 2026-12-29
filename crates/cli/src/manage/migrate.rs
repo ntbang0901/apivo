@@ -4,9 +4,9 @@
 use std::{fs, path, path::Path};
 
 use anyhow::{Context, Result};
-use s1post_local::ChangeKind;
-use s1post_shared::workspace::local_id;
-use s1post_store::Workspace;
+use apivo_local::ChangeKind;
+use apivo_shared::workspace::local_id;
+use apivo_store::Workspace;
 
 use super::{
     import,

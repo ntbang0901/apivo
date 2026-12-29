@@ -2,9 +2,9 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_exchange::{Alone, Chosen, Source, Unreadable};
-use s1post_shared::search::places::Place;
-use s1post_store::Workspace;
+use apivo_exchange::{Alone, Chosen, Source, Unreadable};
+use apivo_shared::search::places::Place;
+use apivo_store::Workspace;
 use serde_json::json;
 
 use super::{Hit, Wanted};
@@ -65,7 +65,7 @@ pub(in crate::manage) fn spec_files(files: &Workspace) -> Vec<SpecFile> {
                 name: &name,
                 bytes: &bytes,
             };
-            let format = s1post_spec::formats()
+            let format = apivo_spec::formats()
                 .iter()
                 .find(|format| format.recognizes(&source));
             let Some(format) = format else {

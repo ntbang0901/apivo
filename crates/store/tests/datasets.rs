@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use s1post_store::{
+use apivo_store::{
     DatasetDoc, Doc, Kind, Place, ReadOptions, SourceDoc, SourceKind, ViewDoc, Workspace,
 };
 
@@ -182,7 +182,7 @@ fn hand_written_comments_stay_when_the_app_writes_the_file() {
     assert_eq!(*workspace.get(&id).unwrap().doc, Doc::Dataset(doc.clone()));
 
     // The same for a file outside the workspace.
-    s1post_store::write_dataset_file(&path, &id, &doc).unwrap();
+    apivo_store::write_dataset_file(&path, &id, &doc).unwrap();
     assert_eq!(
         fs::read_to_string(&path).unwrap().matches('#').count(),
         text.matches('#').count()

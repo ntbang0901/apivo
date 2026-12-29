@@ -1,6 +1,6 @@
 use std::{sync::Arc, thread};
 
-use s1post_local::{Db, DbError, EnvFile, FileKey, Key, KeySource, SecretInfo};
+use apivo_local::{Db, DbError, EnvFile, FileKey, Key, KeySource, SecretInfo};
 use serde_json::json;
 
 #[test]

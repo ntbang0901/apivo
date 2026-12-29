@@ -1,6 +1,6 @@
 //! Looks inside a store: test, browse, drop held values, and what the machine has.
 
-use s1post_keystore::locate;
+use apivo_keystore::locate;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -166,7 +166,7 @@ async fn tools(ctx: Ctx, params: LookForTools) -> Result<KeystoreTools, ApiError
         let profiles = ctx
             .app
             .aws()
-            .and_then(|dir| s1post_auth::list_aws_profiles(&dir).ok())
+            .and_then(|dir| apivo_auth::list_aws_profiles(&dir).ok())
             .unwrap_or_default();
         Ok(KeystoreTools {
             found: found.map(|name| (*name).to_owned()).collect(),

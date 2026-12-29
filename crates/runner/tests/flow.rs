@@ -7,13 +7,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::Scope;
-use s1post_model::Collection;
-use s1post_runner::{
+use apivo_core::Scope;
+use apivo_model::Collection;
+use apivo_runner::{
     Beyond, DataRows, Event, ItemOutcome, Limits, Listener, PlanError, Retry, Rows, RunEnd,
     RunOptions, Runner, Selection,
 };
-use s1post_testkit::{Reply, Server};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{
     Ran, after, before, collection, config, get, options, run, run_with, scripted, text,

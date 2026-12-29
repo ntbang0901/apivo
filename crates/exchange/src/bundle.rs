@@ -1,4 +1,4 @@
-use s1post_store::{Doc, EnvironmentDoc, HeaderPreset, RequestDoc, Tree, VariableDoc};
+use apivo_store::{Doc, EnvironmentDoc, HeaderPreset, RequestDoc, Tree, VariableDoc};
 
 /// Key in an environment's `extra` holding its old ID. Whoever places it into a workspace takes it out to reconnect the
 /// references to the environment, then drops it.

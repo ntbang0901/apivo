@@ -14,8 +14,8 @@ mod sync;
 
 use std::path::{Path, PathBuf};
 
-use s1post_git::{Error as GitError, Git, Status, Unfinished};
-use s1post_store::Workspace;
+use apivo_git::{Error as GitError, Git, Status, Unfinished};
+use apivo_store::Workspace;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -83,10 +83,10 @@ fn is_own(path: &str) -> bool {
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     };
     path == "s1post.yaml"
-        || path == s1post_scan::IGNORE_FILE
+        || path == apivo_scan::IGNORE_FILE
         || Workspace::ITEM_PATHS
             .iter()
-            .chain([&s1post_store::MONITORS])
+            .chain([&apivo_store::MONITORS])
             .any(is_under)
 }
 
@@ -206,7 +206,7 @@ fn read_status(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<GitStatus, Api
         .files
         .iter()
         .filter(|file| repo.inside(&file.path).is_none());
-    let count = |wanted: fn(&s1post_git::FileStatus) -> bool| {
+    let count = |wanted: fn(&apivo_git::FileStatus) -> bool| {
         u32::try_from(outside.clone().filter(|file| wanted(file)).count()).unwrap_or(u32::MAX)
     };
     let remotes = repo.git.remotes()?.into_iter().map(|remote| RemoteView {
@@ -219,7 +219,7 @@ fn read_status(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<GitStatus, Api
         head: status
             .head
             .as_ref()
-            .map(|head| head.chars().take(s1post_git::SHORT).collect()),
+            .map(|head| head.chars().take(apivo_git::SHORT).collect()),
         upstream: status.upstream.clone(),
         ahead: status.ahead,
         behind: status.behind,

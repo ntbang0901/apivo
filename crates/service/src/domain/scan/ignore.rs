@@ -1,4 +1,4 @@
-//! The workspace's `.s1post-scan` file: values declared not secret.
+//! The workspace's `.apivo-scan` file: values declared not secret.
 
 use std::{
     collections::BTreeSet,
@@ -6,10 +6,10 @@ use std::{
     path::{Component, Path},
 };
 
-use s1post_git::{Git, Limit};
-use s1post_scan::{IGNORE_FILE, Ignores};
-pub(super) use s1post_shared::scan::read_ignores as read;
-use s1post_store::{kind_of, parse_file, write_atomically};
+use apivo_git::{Git, Limit};
+use apivo_scan::{IGNORE_FILE, Ignores};
+pub(super) use apivo_shared::scan::read_ignores as read;
+use apivo_store::{kind_of, parse_file, write_atomically};
 use serde::Deserialize;
 use ts_rs::TS;
 

@@ -1,17 +1,17 @@
 //! The `s1post secret` command: this machine's vault, shared with the app. No command prints a value.
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{
     io::{self, IsTerminal, Write},
     sync::Arc,
 };
 
 use anyhow::{Context, Result, anyhow, bail};
-use s1post_keystore::Place;
-use s1post_local::{
+use apivo_keystore::Place;
+use apivo_local::{
     DbError, NewVaultItem, VaultChange, VaultItem, VaultLink, check_vault_name, vault_name,
 };
-use s1post_runner::{HostRule, VAULT_PREFIX};
+use apivo_runner::{HostRule, VAULT_PREFIX};
 use serde_json::{Value, json};
 
 use crate::{

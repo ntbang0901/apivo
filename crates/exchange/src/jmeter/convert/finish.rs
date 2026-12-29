@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use s1post_store::{CollectionDoc, Doc, Tree};
+use apivo_store::{CollectionDoc, Doc, Tree};
 
 use super::Converter;
 use crate::{

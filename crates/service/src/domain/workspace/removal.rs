@@ -1,10 +1,10 @@
 //! Deleting a workspace: the directory goes to the OS trash, local data is deleted for good.
 
-use s1post_git::Git;
+use apivo_git::Git;
 use std::{fs, path::PathBuf};
 
-use s1post_local::LocalData;
-use s1post_shared::{
+use apivo_local::LocalData;
+use apivo_shared::{
     trash::{has_system_bin, throw_away},
     workspace::own_paths,
 };

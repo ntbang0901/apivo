@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};
-use s1post_service::AppEvent;
+use apivo_service::AppEvent;
 
 pub fn grpc(name: &str) -> Value {
     json!({
@@ -149,7 +149,7 @@ async fn an_export_says_what_it_leaves_out_and_points_at_passwords() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn running_a_collection_leaves_grpc_out() {
-    let server = s1post_testkit::Server::start();
+    let server = apivo_testkit::Server::start();
     let bench = Bench::new().await;
     let (shop, _) = shop(&bench).await;
     bench

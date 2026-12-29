@@ -7,8 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_dataset::{copy_into, keep, resolve, same_content};
-use s1post_store::{Doc, Workspace};
+use apivo_dataset::{copy_into, keep, resolve, same_content};
+use apivo_store::{Doc, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

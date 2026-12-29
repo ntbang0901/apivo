@@ -8,8 +8,8 @@ pub use dump::DataDump;
 
 use std::time::SystemTime;
 
-use s1post_model::{ScopeFile, scope_to_value};
-use s1post_store::{BodyKind, Doc, EnvironmentDoc, scope_from_environment};
+use apivo_model::{ScopeFile, scope_to_value};
+use apivo_store::{BodyKind, Doc, EnvironmentDoc, scope_from_environment};
 use serde::Serialize;
 use serde_json::{Value, ser::PrettyFormatter};
 

@@ -35,8 +35,8 @@ fn without_places(line: &str) -> String {
 fn is_step(line: &str) -> bool {
     line.contains("tauri://localhost/")
         || line.contains("http://tauri.localhost/")
-        || line.starts_with("s1post")
-        || line.starts_with("<s1post")
+        || line.starts_with("apivo")
+        || line.starts_with("<apivo")
 }
 
 /// A source position, such as `crates/a/src/b.rs:1:2`.

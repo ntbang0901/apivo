@@ -5,7 +5,7 @@ pub(crate) mod open;
 mod send;
 mod session;
 
-use s1post_store::{Doc, WebSocketDoc};
+use apivo_store::{Doc, WebSocketDoc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

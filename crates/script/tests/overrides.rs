@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_script::TestStatus;
+use apivo_script::TestStatus;
 use serde_json::json;
 use support::{error_of, run};
 

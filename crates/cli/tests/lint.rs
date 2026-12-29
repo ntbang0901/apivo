@@ -3,7 +3,7 @@
 mod space;
 mod support;
 
-use s1post_store::VariableDoc;
+use apivo_store::VariableDoc;
 use serde_json::{Value, json};
 use support::{Place, Ran};
 

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use s1post_store::RunConfig;
+use apivo_store::RunConfig;
 
 use super::plan::{self, Node, flag, items, prop};
 use crate::{Unreadable, xml};

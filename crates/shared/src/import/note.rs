@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use s1post_store::{Tree, Workspace};
+use apivo_store::{Tree, Workspace};
 
 /// Resolves a place mentioned in a note to the ID of the item just imported.
 #[derive(Default)]
@@ -51,7 +51,7 @@ fn note(map: &mut HashMap<String, Option<String>>, key: String, id: &str) {
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::{CollectionDoc, Doc, FolderDoc, Place, RequestDoc};
+    use apivo_store::{CollectionDoc, Doc, FolderDoc, Place, RequestDoc};
 
     use super::*;
 

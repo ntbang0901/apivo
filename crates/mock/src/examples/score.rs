@@ -1,6 +1,6 @@
 //! Picks the example for a call.
 
-use s1post_store::MockScenario;
+use apivo_store::MockScenario;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

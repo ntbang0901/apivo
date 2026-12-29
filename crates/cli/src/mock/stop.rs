@@ -6,9 +6,9 @@ use std::{
 };
 
 use anyhow::{Result, bail};
-use s1post_mock::{running, running::Running};
-use s1post_shared::trash;
-use s1post_store::Workspace;
+use apivo_mock::{running, running::Running};
+use apivo_shared::trash;
+use apivo_store::Workspace;
 use serde_json::json;
 
 use super::{

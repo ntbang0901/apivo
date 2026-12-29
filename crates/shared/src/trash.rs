@@ -6,8 +6,8 @@ use std::{
     process::{Command, Stdio},
 };
 
-use s1post_local::{Db, TrashEntry, now};
-use s1post_store::{Doc, Kind, Removed, StoreError, Workspace, new_id};
+use apivo_local::{Db, TrashEntry, now};
+use apivo_store::{Doc, Kind, Removed, StoreError, Workspace, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

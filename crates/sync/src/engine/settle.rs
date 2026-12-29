@@ -1,6 +1,6 @@
 //! The server has answered the pending pack.
 
-use s1post_wire::{Answer, Asked, Outcome};
+use apivo_wire::{Answer, Asked, Outcome};
 
 use super::Engine;
 use crate::{

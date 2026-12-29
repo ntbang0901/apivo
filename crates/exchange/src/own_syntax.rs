@@ -1,5 +1,5 @@
-use s1post_dynamic::expression::is_extended;
-use s1post_model::variable_names;
+use apivo_dynamic::expression::is_extended;
+use apivo_model::variable_names;
 use serde_json::Value;
 
 /// The `{{…}}` segments only this app understands, such as `{{key | sha256}}` or `{{?OTP code}}`, each once. For

@@ -1,9 +1,9 @@
 //! Mocks started for one collection run only.
 
-use s1post_core::{Scopes, value_in_request};
-use s1post_model::{Encoding, UrlDef, substitute};
-use s1post_runner::Detour;
-use s1post_store::RunMock;
+use apivo_core::{Scopes, value_in_request};
+use apivo_model::{Encoding, UrlDef, substitute};
+use apivo_runner::Detour;
+use apivo_store::RunMock;
 
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::mock};
 
@@ -23,7 +23,7 @@ impl Mocked {
             if wanted.url.trim().is_empty() {
                 return Err(ApiError::refused("enter the base URL the mock answers for"));
             }
-            let token = s1post_mock::running::new_token();
+            let token = apivo_mock::running::new_token();
             let opened =
                 mock::open(ctx, &wanted.mock, "run", false, token, Box::new(|| {})).await?;
             let scenario = wanted.scenario.trim();

@@ -1,14 +1,14 @@
 //! Keeps time: in the foreground, through the operating system, or for a single tick.
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
 };
 
 use anyhow::Result;
-use s1post_local::{DbError, now};
-use s1post_service::{App, AppEvent, Envelope};
+use apivo_local::{DbError, now};
+use apivo_service::{App, AppEvent, Envelope};
 use serde_json::{Value, json};
 
 use super::{

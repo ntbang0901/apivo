@@ -121,7 +121,7 @@ async fn a_mock_from_someone_else_cannot_copy_a_private_file_into_its_code() {
     let code = doc(&bench, &mock).await["scenarios"][0]["code"].clone();
     // Like a mock pulled from someone else's repository: the source points outside the workspace
     // and the stamp matches the code, so the app thinks nobody edited it and regenerates.
-    let hash = s1post_mock::code_hash(code.as_str().unwrap(), "");
+    let hash = apivo_mock::code_hash(code.as_str().unwrap(), "");
     save(&bench, &mock, |doc| {
         doc["from"] = json!({ "kind": "rows", "ref": "../rieng.csv", "mode": "stateful",
             "hash": hash, "sync": true });

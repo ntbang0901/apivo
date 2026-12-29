@@ -6,7 +6,7 @@ mod settle;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use s1post_wire::{Answer, At, Epoch, News, Page, Pull, Push, Question, Remote};
+use apivo_wire::{Answer, At, Epoch, News, Page, Pull, Push, Question, Remote};
 
 use crate::{
     Notes, Snapshot,
@@ -136,8 +136,8 @@ impl Engine {
             report: Report::default(),
             allowed: BTreeSet::new(),
             now: 0,
-            page: s1post_wire::MAX_OPS as u32,
-            pack: s1post_wire::MAX_OPS,
+            page: apivo_wire::MAX_OPS as u32,
+            pack: apivo_wire::MAX_OPS,
         };
         engine.recover(disk)?;
         Ok(engine)

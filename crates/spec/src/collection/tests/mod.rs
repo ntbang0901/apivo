@@ -3,8 +3,8 @@ mod bodies;
 mod params;
 mod places;
 
-use s1post_exchange::{Bundle, Chosen, Source};
-use s1post_store::{BodyKind, CollectionDoc, Doc, Field, FolderDoc, RequestDoc, Tree};
+use apivo_exchange::{Bundle, Chosen, Source};
+use apivo_store::{BodyKind, CollectionDoc, Doc, Field, FolderDoc, RequestDoc, Tree};
 use serde_json::{Map, Value, json};
 
 use crate::testing::Folder;
@@ -80,7 +80,7 @@ pub fn rows(fields: &[Field]) -> Vec<String> {
 }
 
 pub fn notes(bundle: &Bundle) -> Vec<String> {
-    let one = |note: &s1post_exchange::Note| format!("{}: {}", note.place, note.text);
+    let one = |note: &apivo_exchange::Note| format!("{}: {}", note.place, note.text);
     bundle.notes.iter().map(one).collect()
 }
 

@@ -1,6 +1,6 @@
 //! Fills in the addresses from the provider's `.well-known/openid-configuration`.
 
-use s1post_core::{Headers, Request, Response};
+use apivo_core::{Headers, Request, Response};
 use serde_json::Value;
 
 use crate::{OAuthError, request::wire};

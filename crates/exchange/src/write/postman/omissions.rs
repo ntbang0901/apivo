@@ -1,10 +1,8 @@
 //! What s1post has that Postman files cannot hold.
 
-use s1post_core::Auth;
-use s1post_oauth::missing_in_postman;
-use s1post_store::{
-    AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, UrlRules, VariableDoc,
-};
+use apivo_core::Auth;
+use apivo_oauth::missing_in_postman;
+use apivo_store::{AuthDoc, Doc, EnvironmentDoc, GLOBALS, RequestDoc, Tree, UrlRules, VariableDoc};
 use serde_json::{Map, Value};
 
 use super::adapt::vault_names;

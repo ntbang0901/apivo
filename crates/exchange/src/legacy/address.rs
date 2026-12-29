@@ -1,7 +1,7 @@
 //! Service addresses written in a file: the server becomes a variable, so switching environments only changes it.
 
+use apivo_store::{AuthDoc, Field, VariableDoc};
 use percent_encoding::percent_decode_str;
-use s1post_store::{AuthDoc, Field, VariableDoc};
 use url::Url;
 
 use super::{secrets::hide_params, variables::Variables};

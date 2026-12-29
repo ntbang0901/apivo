@@ -4,7 +4,7 @@ mod operation;
 
 use std::collections::HashMap;
 
-use s1post_exchange::xml::Element;
+use apivo_exchange::xml::Element;
 
 use super::{
     model::{Api, Operation, Port, Soap},

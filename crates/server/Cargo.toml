@@ -1,5 +1,5 @@
 [package]
-name = "s1post-server"
+name = "apivo-server"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 description = "Self-hosted server: one executable, one data folder"
 
 [[bin]]
-name = "s1post-server"
+name = "apivo-server"
 path = "src/main.rs"
 
 [features]
@@ -27,9 +27,9 @@ hyper-util = { workspace = true, features = ["service"] }
 icu_normalizer.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
-s1post-access.workspace = true
-s1post-local.workspace = true
-s1post-wire.workspace = true
+apivo-access.workspace = true
+apivo-local.workspace = true
+apivo-wire.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
@@ -41,7 +41,7 @@ tokio-openssl.workspace = true
 tower.workspace = true
 
 [dev-dependencies]
-s1post-server = { path = ".", features = ["testing"] }
+apivo-server = { path = ".", features = ["testing"] }
 tempfile.workspace = true
 
 [lints]

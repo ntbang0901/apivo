@@ -1,5 +1,5 @@
-use s1post_core::value_to_text;
-use s1post_model::{BodyDef, BodyMode, FileSource, FormContent, FormPart, GraphQl};
+use apivo_core::value_to_text;
+use apivo_model::{BodyDef, BodyMode, FileSource, FormContent, FormPart, GraphQl};
 use serde_json::Value;
 
 use super::fields::{describe, description, field, param};

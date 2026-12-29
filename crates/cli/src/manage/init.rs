@@ -10,10 +10,10 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_core::plural;
-use s1post_git::Git;
-use s1post_shared::workspace::real;
-use s1post_store::Workspace;
+use apivo_core::plural;
+use apivo_git::Git;
+use apivo_shared::workspace::real;
+use apivo_store::Workspace;
 use serde_json::{Value, json};
 
 use super::{

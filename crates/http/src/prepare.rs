@@ -1,6 +1,6 @@
 //! From the user's `Request` to the list of headers that goes on the wire.
 
-use s1post_core::{Header, Headers, Request};
+use apivo_core::{Header, Headers, Request};
 
 use crate::SendOptions;
 
@@ -188,7 +188,7 @@ fn is_bodyless(method: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use s1post_core::{Body, WireUrl};
+    use apivo_core::{Body, WireUrl};
 
     use super::*;
 

@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_exchange::{Alone, Beside, Chosen, Source};
+use apivo_exchange::{Alone, Beside, Chosen, Source};
 use serde_json::{Map, json};
 
 const SAMPLES: &[(&str, &str)] = &[

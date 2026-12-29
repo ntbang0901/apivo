@@ -3,12 +3,12 @@
 use std::{io::Read, path::Path};
 
 use anyhow::{Context, Result, bail};
-use base64::{Engine, engine::general_purpose::STANDARD};
-use s1post_core::Auth;
-use s1post_model::{
+use apivo_core::Auth;
+use apivo_model::{
     BodyDef, BodyMode, Collection, Event, FileSource, FormContent, FormPart, Item, Listen, Node,
     Param, RequestDef, Settings, UrlDef,
 };
+use base64::{Engine, engine::general_purpose::STANDARD};
 
 use super::auth::auth;
 use crate::{args::SendArgs, load, problem::typed as typed_wrong};
@@ -326,8 +326,8 @@ fn events(args: &SendArgs) -> Result<Vec<Event>> {
 
 #[cfg(test)]
 mod tests {
+    use apivo_model::{Item, Node};
     use clap::Parser;
-    use s1post_model::{Item, Node};
     use serde_json::{Value, json};
 
     use super::*;
@@ -591,8 +591,8 @@ mod tests {
         assert_eq!(
             events,
             [
-                (s1post_model::Listen::PreRequest, source),
-                (s1post_model::Listen::Test, source)
+                (apivo_model::Listen::PreRequest, source),
+                (apivo_model::Listen::Test, source)
             ]
         );
         let missing = refusal(&["a.vn", "--script-after", "không.js"]);

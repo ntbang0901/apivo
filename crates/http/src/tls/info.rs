@@ -1,10 +1,10 @@
+use apivo_core::{CertInfo, ClientAuth, TlsInfo};
 use openssl::{
     asn1::{Asn1Time, Asn1TimeRef},
     hash::MessageDigest,
     ssl::SslRef,
     x509::{X509NameRef, X509Ref},
 };
-use s1post_core::{CertInfo, ClientAuth, TlsInfo};
 
 use super::asked::asked;
 

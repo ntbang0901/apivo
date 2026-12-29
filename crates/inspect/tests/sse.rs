@@ -1,4 +1,4 @@
-use s1post_inspect::sse::{Event, parse};
+use apivo_inspect::sse::{Event, parse};
 
 fn event(kind: &str, id: &str, data: &str) -> Event {
     Event {

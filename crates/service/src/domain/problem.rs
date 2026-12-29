@@ -1,6 +1,6 @@
 //! The Problems section: checks the whole workspace directory and applies fixes the app can make.
 
-use s1post_store::{Finding, Fix, StoreError, apply_fix, lint};
+use apivo_store::{Finding, Fix, StoreError, apply_fix, lint};
 use serde::Deserialize;
 use ts_rs::TS;
 

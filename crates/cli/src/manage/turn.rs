@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_shared::workspace::real;
+use apivo_shared::workspace::real;
 
 const STEP: Duration = Duration::from_millis(20);
 /// Waiting longer than this tells the user what is being waited for.

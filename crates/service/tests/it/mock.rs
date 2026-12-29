@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use s1post_service::AppEvent;
-use s1post_testkit::Server;
+use apivo_service::AppEvent;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},

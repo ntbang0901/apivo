@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use s1post_model::{Collection, Node, RequestDef};
+use apivo_model::{Collection, Node, RequestDef};
 use serde_json::Value;
 
 use super::{Items, past_entry, text};

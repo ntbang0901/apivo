@@ -1,14 +1,14 @@
 //! Reads collections and environments straight from the app's workspace folder.
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{collections::HashSet, env, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
-use s1post_core::Scope;
-use s1post_model::Collection;
-use s1post_runner::{Selection, items, places};
-use s1post_shared::values::Layer;
-use s1post_store::{
+use apivo_core::Scope;
+use apivo_model::Collection;
+use apivo_runner::{Selection, items, places};
+use apivo_shared::values::Layer;
+use apivo_store::{
     Doc, Entry, GLOBALS, Kind, RunBeyond, RunConfig, RunStop, Tree, Workspace, collection_to_model,
     passed_over, picks, scope_from_environment,
 };

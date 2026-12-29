@@ -1,8 +1,8 @@
 //! Profiles that sign in through AWS IAM Identity Center.
 
-use s1post_auth::AwsSso;
-use s1post_core::{Request, Response};
-use s1post_oauth::{AwsPortal, DeviceCode, OAuthError, Poll, Registration, Token};
+use apivo_auth::AwsSso;
+use apivo_core::{Request, Response};
+use apivo_oauth::{AwsPortal, DeviceCode, OAuthError, Poll, Registration, Token};
 use serde_json::json;
 
 use super::{Aws, Keys};
@@ -132,7 +132,7 @@ impl Aws<'_> {
             .map_err(failed)?;
         let what = format!("sso get keys for role {}", sso.role);
         let answer = self.ask(&what, request, &[&token]).await?;
-        let keys = s1post_oauth::AwsKeys::read(&answer).map_err(|error| {
+        let keys = apivo_oauth::AwsKeys::read(&answer).map_err(|error| {
             if error == OAuthError::NeedsLogin {
                 self.keeper.keep_session(self.store, None, self.sessions);
             }
@@ -188,9 +188,9 @@ impl Aws<'_> {
             .aws
             .as_ref()
             .ok_or_else(|| Trouble::other("the ~/.aws folder was not found"))?;
-        let login = s1post_auth::load_aws_profile(directory, profile)
+        let login = apivo_auth::load_aws_profile(directory, profile)
             .map_err(|error| Trouble::other(error.to_string()))?;
-        let s1post_auth::AwsLogin::Sso(sso) = login else {
+        let apivo_auth::AwsLogin::Sso(sso) = login else {
             return Err(Trouble::other("this profile does not sign in with SSO"));
         };
         let portal = portal(&sso);

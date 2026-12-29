@@ -1,11 +1,11 @@
 //! `--name`: the name for what is imported, when the source gives exactly one item.
 
 use anyhow::Result;
-use s1post_shared::import::{
+use apivo_shared::import::{
     plan::Plan,
     writer::{ImportDone, Take},
 };
-use s1post_store::{Kind, Workspace};
+use apivo_store::{Kind, Workspace};
 
 use super::choose;
 use crate::{

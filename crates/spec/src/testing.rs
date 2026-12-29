@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, io};
 
-use s1post_exchange::Beside;
+use apivo_exchange::Beside;
 
 /// Files sitting next to each other in memory.
 #[derive(Default)]

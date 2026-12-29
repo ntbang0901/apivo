@@ -10,6 +10,8 @@ use std::{
     time::Duration,
 };
 
+use apivo_core::HttpVersion;
+use apivo_http::{Client, ClientConfig, ConnectionUse, HttpError, SendOptions, VersionChoice};
 use bytes::Bytes;
 use common::{pki::*, *};
 use h2::{
@@ -17,8 +19,6 @@ use h2::{
     server::{Connection, SendResponse},
 };
 use openssl::ssl::{AlpnError, SslAcceptorBuilder, SslVerifyMode, select_next_proto};
-use s1post_core::HttpVersion;
-use s1post_http::{Client, ClientConfig, ConnectionUse, HttpError, SendOptions, VersionChoice};
 use tokio::sync::{Barrier, Notify};
 
 type H2Server = Connection<Box<dyn Io>, Bytes>;
@@ -296,7 +296,7 @@ async fn cleartext_http2_needs_no_upgrade() {
     };
     let exchange = send_with(&client, get(&old.url("/")), &secure_only).await;
     let version = exchange.unwrap().last().request.version;
-    assert_eq!(version, s1post_core::HttpVersion::Http11);
+    assert_eq!(version, apivo_core::HttpVersion::Http11);
     let error = fail(&client, get(&old.url("/")), &http2()).await;
     assert!(error.to_string().contains("HTTP/1.1"), "{error}");
 }

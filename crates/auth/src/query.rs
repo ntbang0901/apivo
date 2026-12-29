@@ -1,4 +1,4 @@
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 const HEX: &[u8; 16] = b"0123456789ABCDEF";
 

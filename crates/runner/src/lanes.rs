@@ -8,7 +8,7 @@ use std::{
     },
 };
 
-use s1post_core::{Scope, Scopes, Variable};
+use apivo_core::{Scope, Scopes, Variable};
 use tokio::task::JoinSet;
 
 use crate::{

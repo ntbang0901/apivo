@@ -3,8 +3,8 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_model::UrlDef;
-use s1post_store::{BodyKind, Doc, ExampleDoc, ExampleRequest, RequestDoc, Workspace};
+use apivo_model::UrlDef;
+use apivo_store::{BodyKind, Doc, ExampleDoc, ExampleRequest, RequestDoc, Workspace};
 use serde_json::Value;
 
 use crate::{

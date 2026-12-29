@@ -3,7 +3,7 @@
 
 use std::{collections::HashSet, sync::Arc};
 
-use s1post_store::{Doc, EnvironmentDoc, Tree, VariableDoc};
+use apivo_store::{Doc, EnvironmentDoc, Tree, VariableDoc};
 use serde_json::Value;
 
 use super::{report::listed, rewrite::rewrite, variables::Variables};
@@ -127,7 +127,7 @@ fn rename_variables(variables: &mut [VariableDoc], renames: &[Rename]) {
 mod tests {
     use std::{io, sync::Arc};
 
-    use s1post_store::{AuthDoc, CollectionDoc, ExampleDoc, Field, RequestDoc};
+    use apivo_store::{AuthDoc, CollectionDoc, ExampleDoc, Field, RequestDoc};
     use serde_json::json;
 
     use super::*;
@@ -168,9 +168,9 @@ mod tests {
             "pm.collectionVariables.set('token', 'token');\npm.variables.replaceIn(\"{{token}}\");"
                 .into();
         request.examples = vec![ExampleDoc {
-            request: Some(s1post_store::ExampleRequest {
+            request: Some(apivo_store::ExampleRequest {
                 url: "{{host}}/b?k={{token}}".into(),
-                ..s1post_store::ExampleRequest::default()
+                ..apivo_store::ExampleRequest::default()
             }),
             ..ExampleDoc::default()
         }];

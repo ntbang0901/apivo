@@ -1,4 +1,4 @@
-use s1post_core::Variable;
+use apivo_core::Variable;
 use serde_json::Value;
 
 use super::{UrlDef, path_variable};

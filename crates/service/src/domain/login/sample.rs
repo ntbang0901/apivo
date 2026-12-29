@@ -1,7 +1,7 @@
 //! A sample response of a login request, so the user clicks where the token is instead of typing a
 //! path.
 
-use s1post_runner::{ItemOutcome, MASK, Redactor};
+use apivo_runner::{ItemOutcome, MASK, Redactor};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

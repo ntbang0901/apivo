@@ -6,8 +6,8 @@ use std::{
     path::PathBuf,
 };
 
-use s1post_core::{Scope, Scopes};
-use s1post_store::{MockDoc, Workspace, mock_files_at_run};
+use apivo_core::{Scope, Scopes};
+use apivo_store::{MockDoc, Workspace, mock_files_at_run};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -152,7 +152,7 @@ impl CodePlan {
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::{MockDoc, MockScenario};
+    use apivo_store::{MockDoc, MockScenario};
 
     use super::{HARD_BODY_LIMIT, endpoints, parse_size};
 

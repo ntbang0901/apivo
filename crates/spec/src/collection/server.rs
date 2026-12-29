@@ -1,5 +1,5 @@
-use s1post_exchange::ENVIRONMENT_ID;
-use s1post_store::{EnvironmentDoc, VariableDoc, id_from};
+use apivo_exchange::ENVIRONMENT_ID;
+use apivo_store::{EnvironmentDoc, VariableDoc, id_from};
 
 use super::{Builder, text::one_line, variables};
 use crate::model::{Operation, Server};

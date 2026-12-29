@@ -1,5 +1,5 @@
-use s1post_runner::ItemOutcome;
-use s1post_store::Doc;
+use apivo_runner::ItemOutcome;
+use apivo_store::Doc;
 
 use super::{
     Place,

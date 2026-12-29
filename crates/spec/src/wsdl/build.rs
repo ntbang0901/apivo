@@ -8,11 +8,11 @@ use super::{
     policy::Policy,
 };
 use crate::xsd::Schemas;
-use s1post_exchange::{
+use apivo_exchange::{
     Addresses, Beside, Bundle, Endpoint, Variables, add_review_notes, avoid_environments,
     soap::script_variables,
 };
-use s1post_store::{
+use apivo_store::{
     BodyDoc, BodyKind, CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, FolderDoc,
     RequestDoc, Tree, VariableDoc, id_from,
 };

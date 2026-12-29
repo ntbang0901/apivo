@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use s1post_core::Response;
+use apivo_core::Response;
 use serde_json::{Value, json};
 
 use super::{Vault, body_of};

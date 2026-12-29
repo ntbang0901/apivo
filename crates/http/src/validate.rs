@@ -1,6 +1,6 @@
 //! Stops requests the server would misread before they are sent.
 
-use s1post_core::{Header, Request};
+use apivo_core::{Header, Request};
 
 use crate::{HttpError, error::tagged};
 

@@ -1,8 +1,8 @@
 //! Network errors handed to scripts, written like Node's: scripts compare `code` or `syscall`, or search the text.
 
-use s1post_http::{HttpError, SendError};
-use s1post_model::RequestDef;
-use s1post_script::HostError;
+use apivo_http::{HttpError, SendError};
+use apivo_model::RequestDef;
+use apivo_script::HostError;
 use serde_json::{Map, Value, json};
 
 /// libuv's number for a failed name lookup; the operating system has none.

@@ -2,7 +2,7 @@
 
 use std::{path::Path, time::Duration};
 
-use s1post_git::{Git, SHORT};
+use apivo_git::{Git, SHORT};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -57,7 +57,7 @@ pub(super) fn read(path: &Path) -> GitFacts {
     }
 }
 
-fn commit(found: &s1post_git::Commit) -> Commit {
+fn commit(found: &apivo_git::Commit) -> Commit {
     Commit {
         id: found.id.chars().take(SHORT).collect(),
         at: found.at,

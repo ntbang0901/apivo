@@ -1,12 +1,12 @@
 //! Asks the server for its service list and definition files.
 
-use s1post_core::{Body, Headers, Request, WireUrl};
-use s1post_grpc::{
+use apivo_core::{Body, Headers, Request, WireUrl};
+use apivo_grpc::{
     frame::{self, Frames},
     reflection::{ReflectError, Reflection, Version},
     status,
 };
-use s1post_http::{Client, Download, HttpError, SendOptions};
+use apivo_http::{Client, Download, HttpError, SendOptions};
 
 use crate::wire::{self, ConnectError};
 

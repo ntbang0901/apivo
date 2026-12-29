@@ -234,7 +234,7 @@ pub fn find(id: &str) -> Language {
             ..PLAIN
         },
     };
-    let ids = s1post_exchange::snippet::targets()
+    let ids = apivo_exchange::snippet::targets()
         .iter()
         .map(|target| target.id);
     let id = ids.into_iter().find(|own| *own == id).unwrap();

@@ -12,7 +12,7 @@ mod native;
 /// Name of the global holding the modules `require()` looks up.
 ///
 /// Its value is an object from module name to a `(module, exports, require) => void` function. The
-/// function only runs when a script first calls `require`. The `s1post-script` crate creates the
+/// function only runs when a script first calls `require`. The `apivo-script` crate creates the
 /// object; if it is missing, `install` creates it.
 pub const MODULE_REGISTRY: &str = "__s1postModules";
 

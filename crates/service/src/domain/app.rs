@@ -4,7 +4,7 @@ mod machine;
 
 use std::collections::BTreeMap;
 
-use s1post_local::SecretInfo;
+use apivo_local::SecretInfo;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

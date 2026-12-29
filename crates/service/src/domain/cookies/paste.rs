@@ -1,6 +1,6 @@
 //! Cookies pasted from browser tools or documentation: a `Cookie` or `Set-Cookie` header.
 
-use s1post_cookies::Jar;
+use apivo_cookies::Jar;
 
 use super::{
     everything,

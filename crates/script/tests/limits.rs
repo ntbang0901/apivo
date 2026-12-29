@@ -10,12 +10,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use async_trait::async_trait;
-use bytes::Bytes;
-use s1post_script::{
+use apivo_script::{
     CookieCall, CookieView, Engine, EngineConfig, Host, HostError, LogLevel, Outcome, Phase,
     RunCall, RunReply, Script, SendReply, TestStatus, VaultCall,
 };
+use async_trait::async_trait;
+use bytes::Bytes;
 use serde_json::{Value, json};
 use support::{BASE, FakeHost, engine, error_of, response, run, run_with, script};
 use tokio::sync::oneshot;

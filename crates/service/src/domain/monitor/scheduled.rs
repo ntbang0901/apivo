@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use s1post_local::now;
-use s1post_monitor::keep_awake;
-use s1post_store::Workspace;
+use apivo_local::now;
+use apivo_monitor::keep_awake;
+use apivo_store::Workspace;
 
 use super::{
     after::after,

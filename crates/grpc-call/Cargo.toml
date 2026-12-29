@@ -1,5 +1,5 @@
 [package]
-name = "s1post-grpc-call"
+name = "apivo-grpc-call"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,12 +8,12 @@ license.workspace = true
 description = "Real gRPC calls: address, metadata, signing, reflection and one call through the engine"
 
 [dependencies]
-s1post-auth.workspace = true
-s1post-core.workspace = true
-s1post-grpc.workspace = true
-s1post-http.workspace = true
-s1post-runner.workspace = true
-s1post-store.workspace = true
+apivo-auth.workspace = true
+apivo-core.workspace = true
+apivo-grpc.workspace = true
+apivo-http.workspace = true
+apivo-runner.workspace = true
+apivo-store.workspace = true
 async-trait.workspace = true
 bytes.workspace = true
 getrandom = "0.3"
@@ -26,8 +26,8 @@ ts-rs.workspace = true
 url.workspace = true
 
 [dev-dependencies]
-s1post-model.workspace = true
-s1post-testkit.workspace = true
+apivo-model.workspace = true
+apivo-testkit.workspace = true
 
 [lints]
 workspace = true

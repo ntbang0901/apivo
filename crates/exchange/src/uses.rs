@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use s1post_dynamic::expression::uses_of;
+use apivo_dynamic::expression::uses_of;
 
 /// Scripts can only reach variables of each kind of holder through these objects.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -52,7 +52,7 @@ impl Use {
 /// Every `{{name}}`, including names inside an expression such as `{{name | base64}}`.
 pub fn in_template(text: &str, name: &str) -> Vec<Use> {
     let mut found = vec![];
-    for token in s1post_model::variable_names(text) {
+    for token in apivo_model::variable_names(text) {
         let start = token.as_ptr() as usize - text.as_ptr() as usize;
         found.extend(uses_of(token, name).into_iter().map(|range| Use {
             range: start + range.start..start + range.end,

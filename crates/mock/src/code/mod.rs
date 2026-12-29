@@ -12,8 +12,8 @@ use std::{
     sync::{Arc, Mutex, PoisonError, RwLock},
 };
 
-use s1post_runner::Datasets;
-use s1post_script::{Engine, EngineConfig, ScriptError};
+use apivo_runner::Datasets;
+use apivo_script::{Engine, EngineConfig, ScriptError};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -93,8 +93,8 @@ impl Code {
         datasets: Option<Arc<dyn Datasets>>,
     ) -> Result<Self, ScriptError> {
         let engine = Engine::new(EngineConfig {
-            dynamic: Arc::new(s1post_dynamic::generate),
-            extensions: vec![|ctx| s1post_webapi::install(ctx)],
+            dynamic: Arc::new(apivo_dynamic::generate),
+            extensions: vec![|ctx| apivo_webapi::install(ctx)],
             ..EngineConfig::default()
         })?;
         Ok(Self(Arc::new(Inner {

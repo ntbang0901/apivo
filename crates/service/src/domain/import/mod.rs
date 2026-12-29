@@ -14,8 +14,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use s1post_exchange::{Format, OptionSpec};
-use s1post_shared::import::{
+use apivo_exchange::{Format, OptionSpec};
+use apivo_shared::import::{
     Stop, environment_variables, formats,
     gather::{self, ImportSource},
     git,
@@ -236,7 +236,7 @@ async fn list_formats(_: Ctx, _: Nothing) -> Result<Vec<FormatInfo>, ApiError> {
 /// The order for people: Postman, then other apps, then specification documents. Detection follows
 /// the order of `formats`, most specific first, so leave that one alone.
 fn reading_rank(id: &str) -> u8 {
-    let is_spec = s1post_spec::formats().iter().any(|one| one.id() == id);
+    let is_spec = apivo_spec::formats().iter().any(|one| one.id() == id);
     match id {
         "postman" => 0,
         _ if id.starts_with("postman") => 1,
@@ -315,10 +315,10 @@ async fn close(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
 /// Downloads use the user's network settings.
 pub(crate) fn downloader(
     ctx: &Ctx,
-) -> Result<Result<web::Downloader, String>, s1post_shared::Error> {
+) -> Result<Result<web::Downloader, String>, apivo_shared::Error> {
     let settings = ctx.app.settings();
     let client = network::client(&ctx.app, &settings)
-        .map_err(|error| s1post_shared::Error::refused(error.message))?;
+        .map_err(|error| apivo_shared::Error::refused(error.message))?;
     let verify = settings.send.verify_tls.unwrap_or(true);
     Ok(web::Downloader::new(client, verify))
 }

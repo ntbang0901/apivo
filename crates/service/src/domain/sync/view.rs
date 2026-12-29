@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use s1post_sync::{Reason, Refusal};
+use apivo_sync::{Reason, Refusal};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -149,7 +149,7 @@ struct HeldItem {
     reason: HeldReason,
 }
 
-fn name_in(content: &s1post_wire::Content) -> String {
+fn name_in(content: &apivo_wire::Content) -> String {
     let name = content.get("name").and_then(serde_json::Value::as_str);
     name.unwrap_or_default().to_owned()
 }

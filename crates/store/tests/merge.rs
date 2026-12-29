@@ -1,4 +1,4 @@
-use s1post_store::{Doc, merge};
+use apivo_store::{Doc, merge};
 use serde_json::{Value, json};
 
 fn doc(change: Value) -> Doc {

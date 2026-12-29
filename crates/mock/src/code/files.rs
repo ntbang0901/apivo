@@ -5,7 +5,7 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use s1post_model::parse_csv_text;
+use apivo_model::parse_csv_text;
 use serde_json::{Map, Value, json};
 
 /// Each `require`d file is at most this large.

@@ -1,5 +1,5 @@
 [package]
-name = "s1post-spec"
+name = "apivo-spec"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,8 @@ description = "Read API description documents: OpenAPI, Swagger, WSDL, WADL, RAM
 [dependencies]
 percent-encoding.workspace = true
 quick-xml.workspace = true
-s1post-exchange.workspace = true
-s1post-store.workspace = true
+apivo-exchange.workspace = true
+apivo-store.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true

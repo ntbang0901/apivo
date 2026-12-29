@@ -1,7 +1,7 @@
 //! The string to sign and signing key of AWS Signature Version 4.
 
+use apivo_core::Request;
 use openssl::hash::MessageDigest;
-use s1post_core::Request;
 
 use crate::{
     AuthError,
@@ -111,7 +111,7 @@ impl Scope {
 
 #[cfg(test)]
 mod tests {
-    use s1post_core::{Body, Headers, WireUrl};
+    use apivo_core::{Body, Headers, WireUrl};
 
     use super::*;
 

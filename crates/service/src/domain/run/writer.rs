@@ -9,8 +9,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_local::NewRunItem;
-use s1post_store::RunBodies;
+use apivo_local::NewRunItem;
+use apivo_store::RunBodies;
 
 use super::{
     live::{Done, IDLE, Message},

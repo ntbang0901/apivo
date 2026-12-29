@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, fs, io, path::Path};
 
-use s1post_exchange::{Beside, Chosen, Source, formats};
+use apivo_exchange::{Beside, Chosen, Source, formats};
 use serde_json::Map;
 
 /// Each entry is a sample folder whose files can read each other.

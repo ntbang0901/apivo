@@ -1,4 +1,4 @@
-use s1post_inspect::find::{Finder, Query};
+use apivo_inspect::find::{Finder, Query};
 
 fn query(text: &str) -> Query {
     Query {

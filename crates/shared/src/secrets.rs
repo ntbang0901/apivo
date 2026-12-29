@@ -1,7 +1,7 @@
 //! Which places in an item are passwords or tokens the user typed directly.
 
-use s1post_runner::{MASK, Redactor};
-use s1post_store::CheckDoc;
+use apivo_runner::{MASK, Redactor};
+use apivo_store::CheckDoc;
 use serde_json::{Map, Value};
 
 pub fn is_secret_param(kind: &str, name: &str) -> bool {

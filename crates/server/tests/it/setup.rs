@@ -2,7 +2,7 @@
 
 use std::{fs, path::Path};
 
-use s1post_server::{
+use apivo_server::{
     command,
     config::{Config, TlsMode},
     testing::fingerprint_of,
@@ -121,10 +121,10 @@ fn blank_names_fall_back_to_the_usual_ones() {
 fn the_next_command_names_the_folder_unless_it_is_the_usual_one() {
     let dir = tempfile::tempdir().unwrap();
     let (done, said) = setup(&dir.path().join("a"), &[]);
-    assert!(done && said.ends_with("s1post-server serve\n"), "{said}");
+    assert!(done && said.ends_with("apivo-server serve\n"), "{said}");
     let data = dir.path().join("b c");
     let (done, said) = setup(&dir.path().join("a"), &["--data", data.to_str().unwrap()]);
-    let next = format!("s1post-server serve --data \"{}\"\n", data.display());
+    let next = format!("apivo-server serve --data \"{}\"\n", data.display());
     assert!(done && said.ends_with(&next), "{said}");
 }
 

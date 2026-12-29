@@ -75,8 +75,8 @@ fn many_servers_become_environments() {
     });
     let bundle = import_json(document, json!({}));
     let doc = collection(&bundle);
-    let variables = |list: &[s1post_store::VariableDoc]| -> Vec<String> {
-        let one = |one: &s1post_store::VariableDoc| {
+    let variables = |list: &[apivo_store::VariableDoc]| -> Vec<String> {
+        let one = |one: &apivo_store::VariableDoc| {
             format!(
                 "{}={}",
                 one.name,
@@ -292,7 +292,7 @@ fn versions_that_cannot_be_read_say_so() {
         let values = Map::new();
         let chosen = Chosen::new(format.options(), &values);
         let error = format
-            .read(&source, &chosen, &s1post_exchange::Alone)
+            .read(&source, &chosen, &apivo_exchange::Alone)
             .unwrap_err();
         assert_eq!(error.message, expected);
     }

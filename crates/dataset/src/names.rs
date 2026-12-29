@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use s1post_store::DatasetDoc;
+use apivo_store::DatasetDoc;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -72,7 +72,7 @@ pub fn ids(names: Vec<Named>) -> HashMap<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::{SourceDoc, ViewDoc};
+    use apivo_store::{SourceDoc, ViewDoc};
 
     use super::*;
 

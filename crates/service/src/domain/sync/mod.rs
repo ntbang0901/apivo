@@ -52,7 +52,7 @@ pub(crate) struct Hub {
 }
 
 impl Hub {
-    pub fn client(&self, app: &App) -> Result<s1post_http::Client, ApiError> {
+    pub fn client(&self, app: &App) -> Result<apivo_http::Client, ApiError> {
         self.clients.get(app)
     }
 
@@ -136,7 +136,7 @@ impl Hub {
             if link.is_none_or(|link| link.remote != remote) {
                 continue;
             }
-            session.with_open(s1post_sync::Engine::resume);
+            session.with_open(apivo_sync::Engine::resume);
             session.set_status(|status| {
                 status.signed_out = false;
                 status.stopped = None;

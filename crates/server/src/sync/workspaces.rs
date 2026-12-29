@@ -1,8 +1,8 @@
 //! Creating, updating, deleting and describing workspaces.
 
+use apivo_access::{Access, Act, Caller, Pass, allowed, need};
+use apivo_wire::WorkspaceInfo;
 use rusqlite::{Connection, OptionalExtension, params};
-use s1post_access::{Access, Act, Caller, Pass, allowed, need};
-use s1post_wire::WorkspaceInfo;
 use serde_json::json;
 
 use super::{Readable, space};
@@ -247,7 +247,7 @@ pub fn list(db: &Connection, now: i64, who: &Caller) -> Result<Vec<WorkspaceInfo
     for id in ids {
         match access.enter(who, &id) {
             Ok(pass) => found.push(info(db, now, who, &pass)?),
-            Err(s1post_access::Denied::Broken(error)) => return Err(Trouble::Internal(error)),
+            Err(apivo_access::Denied::Broken(error)) => return Err(Trouble::Internal(error)),
             Err(_) => {}
         }
     }

@@ -1,7 +1,7 @@
-use s1post_core::Request;
-use s1post_exchange::snippet::{Login, SnippetBody, SnippetRequest};
-use s1post_model::RequestDef;
-use s1post_runner::ItemOutcome;
+use apivo_core::Request;
+use apivo_exchange::snippet::{Login, SnippetBody, SnippetRequest};
+use apivo_model::RequestDef;
+use apivo_runner::ItemOutcome;
 use serde_json::Value;
 
 use super::{body, marks::Marks, stage::Stage};
@@ -125,7 +125,7 @@ async fn draw(
             body::stand_in_files(body);
         }
         if !has_url {
-            def.url = s1post_model::UrlDef::parse(STAND_IN_URL);
+            def.url = apivo_model::UrlDef::parse(STAND_IN_URL);
         }
         let item = stage.run(ctx, def).await?;
         match &item.outcome {

@@ -2,8 +2,8 @@
 
 mod common;
 
+use apivo_cookies::{CookieError, Jar};
 use common::{NOW, url};
-use s1post_cookies::{CookieError, Jar};
 use serde_json::{Value, json};
 
 const SAMPLE: &str = include_str!("fixtures/tough-cookie.json");

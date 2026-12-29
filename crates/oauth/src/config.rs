@@ -1,6 +1,6 @@
 use std::fmt;
 
-use s1post_core::{Auth, value_to_text};
+use apivo_core::{Auth, value_to_text};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 

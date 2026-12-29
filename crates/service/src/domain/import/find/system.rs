@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_shared::import::files::read_up_to;
+use apivo_shared::import::files::read_up_to;
 
 use super::{LARGEST, OtherApp};
 

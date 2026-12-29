@@ -2,11 +2,11 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use s1post_core::value_to_text;
-use s1post_local::{Key, NewVaultItem, check_vault_name, vault_name};
-use s1post_runner::{HostRule, VAULT_PREFIX};
-use s1post_scan::{SHORT, Scanner};
-use s1post_store::{Doc, Field, GLOBALS, HeaderPreset, MANIFEST, Save, VariableDoc, Workspace};
+use apivo_core::value_to_text;
+use apivo_local::{Key, NewVaultItem, check_vault_name, vault_name};
+use apivo_runner::{HostRule, VAULT_PREFIX};
+use apivo_scan::{SHORT, Scanner};
+use apivo_store::{Doc, Field, GLOBALS, HeaderPreset, MANIFEST, Save, VariableDoc, Workspace};
 use serde_json::Value;
 
 use super::{

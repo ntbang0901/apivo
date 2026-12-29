@@ -1,7 +1,7 @@
 //! Parts of a document that must follow a text replace, as when the user types in the editor.
 
-use s1post_model::UrlDef;
-use s1post_store::{CommonMut, Doc, Field};
+use apivo_model::UrlDef;
+use apivo_store::{CommonMut, Doc, Field};
 
 /// Drops empty and duplicate tags.
 pub(super) fn tags(doc: &mut Doc) {

@@ -1,7 +1,7 @@
 //! Parts of the SOAP envelope the old tools add when sending: WS-Security and WS-Addressing.
 
+use apivo_store::VariableDoc;
 use quick_xml::escape::escape;
-use s1post_store::VariableDoc;
 
 use crate::xml::{self, Element};
 

@@ -5,13 +5,13 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
-use s1post_core::{Scope, Scopes, Variable};
-use s1post_mock::{
+use apivo_core::{Scope, Scopes, Variable};
+use apivo_mock::{
     Answer, Ask, CallRecord, Examples, Incoming, Live, Mask, Options, Plan, PortChoice, Reply,
     ReplyBody, Watcher,
 };
-use s1post_runner::Datasets;
-use s1post_store::{
+use apivo_runner::Datasets;
+use apivo_store::{
     CollectionDoc, Doc, ExampleDoc, ExampleResponse, Field, MockDoc, Place, RequestDoc, Workspace,
 };
 use tempfile::TempDir;

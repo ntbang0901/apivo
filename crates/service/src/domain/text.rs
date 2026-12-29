@@ -1,6 +1,6 @@
 //! Reformats text content for reading.
 
-use s1post_inspect::{
+use apivo_inspect::{
     Problem, json,
     payload::{self, PayloadKind},
     xml,

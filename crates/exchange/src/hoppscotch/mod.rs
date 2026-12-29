@@ -5,7 +5,7 @@ mod request;
 
 use std::collections::{BTreeSet, HashSet};
 
-use s1post_store::{
+use apivo_store::{
     CollectionDoc, EnvironmentDoc, FolderDoc, RequestDoc, Scripts, Tree, VariableDoc,
 };
 use serde_json::Value;

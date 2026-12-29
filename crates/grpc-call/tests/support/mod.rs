@@ -10,14 +10,14 @@ use std::{
     time::Duration,
 };
 
-use s1post_grpc::Schema;
-use s1post_grpc_call::{GrpcCaller, Schemas};
-use s1post_model::{CallDef, Collection, Node};
-use s1post_runner::{
+use apivo_grpc::Schema;
+use apivo_grpc_call::{GrpcCaller, Schemas};
+use apivo_model::{CallDef, Collection, Node};
+use apivo_runner::{
     Event, FileAccess, ItemOutcome, Listener, RunOptions, Runner, RunnerConfig,
     call::{Answer, Live, Say, Signal, Viewer},
 };
-use s1post_testkit::grpc::shop_schema;
+use apivo_testkit::grpc::shop_schema;
 use serde_json::{Value, json};
 use tokio::{sync::Notify, sync::mpsc::UnboundedSender, task::JoinHandle};
 
@@ -234,7 +234,7 @@ pub struct Gone(pub PathBuf);
 
 impl Gone {
     pub fn new(name: &str) -> Self {
-        let path = std::env::temp_dir().join(format!("s1post-grpc-{}-{name}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("apivo-grpc-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&path).unwrap();
         Self(path)
     }

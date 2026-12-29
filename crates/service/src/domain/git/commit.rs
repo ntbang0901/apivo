@@ -1,6 +1,6 @@
 //! Commits exactly what the user selected.
 
-use s1post_git::Limit;
+use apivo_git::Limit;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -64,7 +64,7 @@ async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> 
         Ok(Committed {
             id: String::from_utf8_lossy(&id)
                 .chars()
-                .take(s1post_git::SHORT)
+                .take(apivo_git::SHORT)
                 .collect(),
             items: u32::try_from(found.len()).unwrap_or(u32::MAX),
         })

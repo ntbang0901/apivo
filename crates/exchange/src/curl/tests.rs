@@ -10,7 +10,7 @@ fn one(text: &str) -> Value {
     brief(&found.requests[0])
 }
 
-fn brief(doc: &s1post_store::RequestDoc) -> Value {
+fn brief(doc: &apivo_store::RequestDoc) -> Value {
     let mut doc = serde_json::to_value(doc).unwrap();
     let doc = doc.as_object_mut().unwrap();
     let blank = |value: &Value| {

@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use s1post_store::{BodyKind, Doc, Kind, RequestDoc, Tree};
+use apivo_store::{BodyKind, Doc, Kind, RequestDoc, Tree};
 use serde_json::{Value, json};
 
 use super::{find, out::Out, space::Space};

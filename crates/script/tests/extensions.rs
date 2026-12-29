@@ -4,8 +4,8 @@ mod support;
 
 use std::sync::Arc;
 
+use apivo_script::{Engine, EngineConfig, Extension, MODULE_REGISTRY, Outcome};
 use rquickjs::Ctx;
-use s1post_script::{Engine, EngineConfig, Extension, MODULE_REGISTRY, Outcome};
 use support::{FakeHost, error_of, script};
 
 async fn run_with(extensions: Vec<Extension>, source: &str) -> (Outcome, Arc<FakeHost>) {

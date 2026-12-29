@@ -5,7 +5,7 @@ use std::{
     sync::Arc,
 };
 
-use s1post_store::{
+use apivo_store::{
     CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc, id_from,
 };
 use serde_json::{Map, Value};

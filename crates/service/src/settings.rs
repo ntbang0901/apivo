@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
-use s1post_local::Db;
-use s1post_store::{HttpChoice, SendSettings, UrlRules};
+use apivo_local::Db;
+use apivo_store::{HttpChoice, SendSettings, UrlRules};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;

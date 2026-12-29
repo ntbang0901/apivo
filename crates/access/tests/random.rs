@@ -2,8 +2,8 @@
 
 mod common;
 
+use apivo_access::{Access, Act, Gift, On, allowed, need};
 use common::{account, empty, grant, item, key, team, workspace};
-use s1post_access::{Access, Act, Gift, On, allowed, need};
 
 /// Repeatable pseudo-random numbers, so a failure found once shows up again on a rerun.
 struct Dice(u64);

@@ -1,7 +1,7 @@
 mod event;
 mod node;
 
-use s1post_core::{Auth, Variable};
+use apivo_core::{Auth, Variable};
 use serde_json::{Map, Value};
 
 use crate::{

@@ -5,8 +5,8 @@ mod support;
 
 use std::{fs, process, sync::Arc};
 
-use s1post_local::{ChangeKind, DATABASE, Db, FileKey, ItemVersion};
-use s1post_store::Workspace;
+use apivo_local::{ChangeKind, DATABASE, Db, FileKey, ItemVersion};
+use apivo_store::Workspace;
 use serde_json::{Value, json};
 use support::{Place, Ran};
 

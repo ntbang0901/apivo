@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use s1post_inspect::payload::{PayloadKind, encode};
-use s1post_runner::FilledDoc;
-use s1post_store::{Doc, SocketMessage};
+use apivo_inspect::payload::{PayloadKind, encode};
+use apivo_runner::FilledDoc;
+use apivo_store::{Doc, SocketMessage};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use ts_rs::TS;

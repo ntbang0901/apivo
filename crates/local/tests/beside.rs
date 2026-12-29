@@ -2,7 +2,7 @@
 
 use std::{sync::Barrier, thread};
 
-use s1post_local::{DATABASE, Db, FileKey};
+use apivo_local::{DATABASE, Db, FileKey};
 
 #[test]
 fn everyone_who_opens_new_data_at_once_gets_in() {

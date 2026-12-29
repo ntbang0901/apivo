@@ -6,9 +6,9 @@ use std::{
     time::Duration,
 };
 
-use s1post_keystore::{Browser, Keeper};
-use s1post_local::now;
-use s1post_oauth::Redirect;
+use apivo_keystore::{Browser, Keeper};
+use apivo_local::now;
+use apivo_oauth::Redirect;
 use tokio::{
     sync::{Notify, mpsc},
     time::sleep,
@@ -66,7 +66,7 @@ impl SignInFlows {
 
 impl Attempt {
     pub async fn browser(self) -> Result<KeystoreSignInView, ApiError> {
-        let invalid = |error: s1post_oauth::OAuthError| ApiError::refused(error.to_string());
+        let invalid = |error: apivo_oauth::OAuthError| ApiError::refused(error.to_string());
         let typed = Keeper::redirect(&self.store);
         let redirect = Redirect::read(typed.as_deref()).map_err(invalid)?;
         let Redirect::Local {

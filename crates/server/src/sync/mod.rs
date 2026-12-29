@@ -12,9 +12,9 @@ pub mod workspaces;
 
 use std::collections::HashMap;
 
+use apivo_access::{Access, Caller, On, Pass, need};
+use apivo_wire::{Content, Place, Remote, Row};
 use rusqlite::{Connection, OptionalExtension, params};
-use s1post_access::{Access, Caller, On, Pass, need};
-use s1post_wire::{Content, Place, Remote, Row};
 
 use crate::{data::Blobs, door::error::Trouble};
 
@@ -26,7 +26,7 @@ pub fn endpoints() -> Vec<crate::door::Endpoint> {
 }
 
 /// Workspace ID and team of a call that got through the door.
-pub fn space<N: s1post_access::Need>(pass: &Pass<N>) -> Result<(&str, &str), Trouble> {
+pub fn space<N: apivo_access::Need>(pass: &Pass<N>) -> Result<(&str, &str), Trouble> {
     match (&pass.path.workspace, &pass.path.team) {
         (Some(workspace), Some(team)) => Ok((&workspace.id, team)),
         _ => Err(Trouble::not_found()),
@@ -95,7 +95,7 @@ impl<'a> Readable<'a> {
         let on = On::Item(self.workspace, root);
         let can = match self.access.check::<need::Read>(self.who, on) {
             Ok(_) => true,
-            Err(s1post_access::Denied::Broken(error)) => return Err(Trouble::Internal(error)),
+            Err(apivo_access::Denied::Broken(error)) => return Err(Trouble::Internal(error)),
             Err(_) => false,
         };
         self.known.insert(root.into(), can);

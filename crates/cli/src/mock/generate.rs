@@ -6,12 +6,12 @@ use std::{
 };
 
 use anyhow::{Context, Result, anyhow, bail};
-use s1post_mock::{
+use apivo_mock::{
     DATASET_GONE, Fetched, Freshness, Made, add_code_mock, apply_made, dataset_of, dataset_tables,
     freshness, from_source, is_link, running, source_path, stored_path,
 };
-use s1post_model::Collection;
-use s1post_store::{
+use apivo_model::Collection;
+use apivo_store::{
     Doc, MockAnswers, MockDoc, MockFrom, MockMode, MockSourceKind, Workspace, dataset_file,
 };
 use serde_json::{Value, json};
@@ -45,7 +45,7 @@ impl Drop for Desk {
 }
 
 fn scratch() -> Result<Desk> {
-    let root = env::temp_dir().join(format!("s1post-mock-{}", running::new_token()));
+    let root = env::temp_dir().join(format!("apivo-mock-{}", running::new_token()));
     let space = Workspace::create(&root, "Sinh mock")?;
     Ok(Desk {
         space,

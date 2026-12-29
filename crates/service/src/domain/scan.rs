@@ -20,8 +20,8 @@ mod sources;
 mod spots;
 mod undo;
 
-use s1post_shared::scan::ScanMode;
-use s1post_store::Doc;
+use apivo_shared::scan::ScanMode;
+use apivo_store::Doc;
 use serde::Deserialize;
 use ts_rs::TS;
 

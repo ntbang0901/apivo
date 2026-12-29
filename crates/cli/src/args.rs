@@ -420,7 +420,7 @@ pub struct RunArgs {
     pub use_mock: Vec<String>,
     /// Mocks of the saved run configuration.
     #[arg(skip)]
-    pub mocks: Vec<s1post_store::RunMock>,
+    pub mocks: Vec<apivo_store::RunMock>,
     /// Run only requests with this tag, or in a folder with it. Repeatable
     #[arg(long, value_name = "TAG", help_heading = "What to run")]
     pub tag: Vec<String>,

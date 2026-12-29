@@ -1,4 +1,4 @@
-use s1post_wire::{Asked, Outcome, Push, Question};
+use apivo_wire::{Asked, Outcome, Push, Question};
 
 use super::*;
 

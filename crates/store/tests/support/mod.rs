@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use s1post_store::{CollectionDoc, Doc, FolderDoc, Place, RequestDoc, Workspace};
+use apivo_store::{CollectionDoc, Doc, FolderDoc, Place, RequestDoc, Workspace};
 use tempfile::TempDir;
 
 /// A workspace holding one collection, "Cửa hàng". Names have accents on purpose: users name things

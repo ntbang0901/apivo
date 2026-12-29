@@ -1,6 +1,6 @@
 //! Records how each value was handled.
 
-use s1post_scan::IGNORE_FILE;
+use apivo_scan::IGNORE_FILE;
 use serde::Deserialize;
 use ts_rs::TS;
 

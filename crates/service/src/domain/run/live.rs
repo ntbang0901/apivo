@@ -10,13 +10,13 @@ use std::{
     },
 };
 
-use s1post_core::{Scope, Scopes};
-use s1post_model::Collection;
-use s1post_runner::{
+use apivo_core::{Scope, Scopes};
+use apivo_model::Collection;
+use apivo_runner::{
     Beyond, Delivery, Event, ItemOutcome, ItemReport, Lane, Listener, Redactor, Reveal, Rows,
     Source,
 };
-use s1post_script::LogLevel;
+use apivo_script::LogLevel;
 use serde_json::Value;
 
 use crate::{
@@ -133,7 +133,7 @@ impl Live {
     }
 
     fn heard(&self, lane: Lane, source: Source, result: &Delivery) {
-        for hop in s1post_runner::hops(result) {
+        for hop in apivo_runner::hops(result) {
             self.learn(|redactor| {
                 redactor.learn_hop(hop);
             });

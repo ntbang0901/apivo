@@ -4,10 +4,10 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
+use apivo_core::{HttpVersion, Response};
+use apivo_http::{HttpError, Observer, Progress, SendOptions};
 use bytes::Bytes;
 use common::*;
-use s1post_core::{HttpVersion, Response};
-use s1post_http::{HttpError, Observer, Progress, SendOptions};
 
 const H: &str = "HTTP/1.1 200 OK\r\n";
 

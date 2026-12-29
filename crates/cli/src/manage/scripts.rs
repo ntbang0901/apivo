@@ -1,7 +1,7 @@
 //! Whether a script can run here: valid syntax, only existing `pm.*` calls, and no expressions of
 //! another tool left over.
 
-use s1post_exchange::syntax_error;
+use apivo_exchange::syntax_error;
 
 const PM: [&str; 17] = [
     "info",

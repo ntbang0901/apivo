@@ -1,8 +1,8 @@
 //! Sweeps every route: no route with a key lets through a caller without one, an unrelated person,
 //! a revoked key or a read-only key. Adding a route puts it into this test.
 
-use s1post_access::Act;
-use s1post_server::{
+use apivo_access::Act;
+use apivo_server::{
     door::{Door, Endpoint, Target},
     endpoints,
     testing::{Person, TestServer},

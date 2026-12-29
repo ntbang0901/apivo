@@ -1,4 +1,4 @@
-//! A real server over HTTPS, and the real `s1post-server` executable.
+//! A real server over HTTPS, and the real `apivo-server` executable.
 
 mod accounts;
 mod binary;

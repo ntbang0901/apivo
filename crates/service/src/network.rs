@@ -2,8 +2,8 @@
 
 use std::{path::Path, time::Duration};
 
-use s1post_http::{CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule};
-use s1post_runner::Limits;
+use apivo_http::{CertSource, ClientCert, ClientConfig, ProxyConfig, ProxyKind, ProxyRule};
+use apivo_runner::Limits;
 
 use crate::{
     ApiError, App,

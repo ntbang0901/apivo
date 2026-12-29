@@ -2,9 +2,9 @@
 
 use std::fs;
 
-use s1post_store::Workspace;
-use s1post_sync::{MANIFEST, Node, Tracked, file_id};
-use s1post_wire::Place;
+use apivo_store::Workspace;
+use apivo_sync::{MANIFEST, Node, Tracked, file_id};
+use apivo_wire::Place;
 use serde_json::json;
 
 use crate::{

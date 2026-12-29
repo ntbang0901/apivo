@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::{
+use apivo_store::{
     CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, GLOBALS, Place, RequestDoc, StoreError, Tree,
     VariableDoc, Workspace,
 };
@@ -534,13 +534,13 @@ fn many_items_added_at_once_stand_together_or_not_at_all() {
     shop.add(request("last"));
     let root = shop.collection().to_owned();
     let place = shop.at(&root, 1);
-    let trees = ["A", "A", "B"].map(|name| s1post_store::Tree::leaf(request(name)));
+    let trees = ["A", "A", "B"].map(|name| apivo_store::Tree::leaf(request(name)));
     let ids = shop.workspace.insert_all(&trees, &place).unwrap();
     assert_eq!(ids.len(), 3);
     assert_eq!(shop.top(), ["first", "A", "A", "B", "last"]);
     assert!(shop.dir().join("a-2.yaml").is_file());
 
-    let mixed = [request("C"), collection("misplaced")].map(s1post_store::Tree::leaf);
+    let mixed = [request("C"), collection("misplaced")].map(apivo_store::Tree::leaf);
     let refused = shop.workspace.insert_all(&mixed, &shop.root());
     assert!(matches!(refused, Err(StoreError::Refused(_))));
     assert_eq!(shop.top().len(), 5);

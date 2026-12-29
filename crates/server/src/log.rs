@@ -67,7 +67,7 @@ pub struct Call<'a> {
 
 /// An error outside a call, where there is no `Log` at hand.
 pub fn problem(text: &str) {
-    Log::stdout().error(s1post_local::now(), None, text);
+    Log::stdout().error(apivo_local::now(), None, text);
 }
 
 /// Error messages often quote the value that caused them, and that value may be user data. Same as

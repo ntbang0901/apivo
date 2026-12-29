@@ -11,10 +11,10 @@ use std::{
     time::Duration,
 };
 
+use apivo_http::{Halt, HttpError};
+use apivo_runner::{Event, Follower, Head, ItemOutcome, Listener, Runner, RunnerConfig};
+use apivo_testkit::Server;
 use bytes::Bytes;
-use s1post_http::{Halt, HttpError};
-use s1post_runner::{Event, Follower, Head, ItemOutcome, Listener, Runner, RunnerConfig};
-use s1post_testkit::Server;
 use serde_json::{Value, json};
 use support::{after, collection, config, options, scripted};
 
@@ -114,7 +114,7 @@ async fn watch(
         follower: Arc::new(follower),
         events: Mutex::default(),
     });
-    let collection = s1post_model::Collection::from_value(&collection(&items)).unwrap();
+    let collection = apivo_model::Collection::from_value(&collection(&items)).unwrap();
     Runner::new(config)
         .unwrap()
         .run(&collection, options, listener.clone())
@@ -145,7 +145,7 @@ fn outcome(events: &[Event]) -> (String, Vec<Value>) {
         .map(|test| {
             json!(matches!(
                 test.result.status,
-                s1post_script::TestStatus::Passed
+                apivo_script::TestStatus::Passed
             ))
         })
         .collect();

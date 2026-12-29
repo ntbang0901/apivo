@@ -1,8 +1,8 @@
 //! `s1post example`: saved request and response examples.
 
 use anyhow::{Result, bail};
-use s1post_runner::reason_phrase;
-use s1post_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, RequestDoc, new_id};
+use apivo_runner::reason_phrase;
+use apivo_store::{Doc, ExampleDoc, ExampleRequest, ExampleResponse, Kind, RequestDoc, new_id};
 use serde_json::{Value, json};
 
 use super::{

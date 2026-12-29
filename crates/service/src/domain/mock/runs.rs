@@ -1,7 +1,7 @@
 //! Past mock runs.
 
-use s1post_local::MockRunRecord;
-use s1post_mock::{MockCounts, running};
+use apivo_local::MockRunRecord;
+use apivo_mock::{MockCounts, running};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

@@ -26,7 +26,7 @@ const require = createRequire(process.env.ORACLE + '/package.json');
 const runtime = require('postman-runtime');
 const sdk = require('postman-collection');
 let current = null;
-const work = mkdtempSync(join(tmpdir(), 's1post-auth-'));
+const work = mkdtempSync(join(tmpdir(), 'apivo-auth-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(work, 'key.pem'), '-out', join(work, 'cert.pem'), '-days', '2', '-subj', '/CN=test'], { stdio: 'ignore' });
 const selfSigned = { key: readFileSync(join(work, 'key.pem')), cert: readFileSync(join(work, 'cert.pem')) };
 rmSync(work, { recursive: true });

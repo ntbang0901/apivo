@@ -1,8 +1,8 @@
 //! A collection seen as a specification: each request is an operation, its saved examples the responses.
 
-use s1post_model::UrlDef;
-use s1post_spec::{ApiOperation, ApiReply};
-use s1post_store::{AuthDoc, BodyKind, Doc, ExampleDoc, RequestDoc, Tree, Workspace};
+use apivo_model::UrlDef;
+use apivo_spec::{ApiOperation, ApiReply};
+use apivo_store::{AuthDoc, BodyKind, Doc, ExampleDoc, RequestDoc, Tree, Workspace};
 use serde_json::{Map, Value, json};
 
 /// A path segment: variables and literal numbers all become `:name`.

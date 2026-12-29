@@ -2,15 +2,15 @@
 
 use std::sync::Arc;
 
-use s1post_auth::{AwsLogin, AwsSso};
-use s1post_core::{Auth, value_to_text};
-use s1post_http::ProxyOverride;
-use s1post_model::substitute;
-use s1post_oauth::{Config, KIND};
-use s1post_runner::{
+use apivo_auth::{AwsLogin, AwsSso};
+use apivo_core::{Auth, value_to_text};
+use apivo_http::ProxyOverride;
+use apivo_model::substitute;
+use apivo_oauth::{Config, KIND};
+use apivo_runner::{
     Desk, ItemOutcome, Listener, LoginSecrets, Reveal, TokenInfo, Vault, aws_profile_of,
 };
-use s1post_store::RequestDoc;
+use apivo_store::RequestDoc;
 use serde_json::Value;
 
 use crate::{

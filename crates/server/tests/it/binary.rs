@@ -1,4 +1,4 @@
-//! Runs the real `s1post-server` executable in a temporary folder.
+//! Runs the real `apivo-server` executable in a temporary folder.
 
 use std::{
     io::Write as _,
@@ -8,11 +8,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_server::testing::{Client, Person, fingerprint_of};
+use apivo_server::testing::{Client, Person, fingerprint_of};
 use serde_json::{Value, json};
 
 pub fn command(data: &Path, args: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_s1post-server"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_apivo-server"));
     command.args(args).env("S1POST_SERVER_DATA", data);
     command
 }
@@ -171,7 +171,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
 
     let doors = text(&run(&data, &["doors"], "").stdout);
     assert!(doors.contains(&listen), "{doors}");
-    for endpoint in s1post_server::endpoints() {
+    for endpoint in apivo_server::endpoints() {
         assert!(doors.contains(endpoint.path), "{}", endpoint.path);
     }
     assert!(
@@ -182,7 +182,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
         serde_json::from_slice(&run(&data, &["doors", "--json"], "").stdout).unwrap();
     assert_eq!(
         listed["doors"].as_array().unwrap().len(),
-        s1post_server::endpoints().len()
+        apivo_server::endpoints().len()
     );
 
     let log = dir.path().join("log");

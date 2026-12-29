@@ -3,7 +3,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use s1post_core::{Connection, CookieStore, Hop, RefusedCookie, Response, SentRequest, Timings};
+use apivo_core::{Connection, CookieStore, Hop, RefusedCookie, Response, SentRequest, Timings};
 
 use crate::{Observer, Progress, sink::BodySink};
 

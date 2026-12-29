@@ -9,7 +9,7 @@ use std::{
     thread,
 };
 
-use s1post_testkit::Reply;
+use apivo_testkit::Reply;
 use serde_json::json;
 use support::Place;
 

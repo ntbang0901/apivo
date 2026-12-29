@@ -2,7 +2,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 use serde::Serialize;
 use ts_rs::TS;
 

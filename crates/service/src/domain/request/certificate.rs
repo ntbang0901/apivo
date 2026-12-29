@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use s1post_core::CertInfo;
+use apivo_core::CertInfo;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

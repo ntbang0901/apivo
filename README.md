@@ -75,18 +75,18 @@ Builds are written to `target/release`.
 The command line and the sync server build on their own:
 
 ```sh
-cargo build --release -p s1post-cli       # target/release/s1post
-cargo build --release -p s1post-server    # target/release/s1post-server
+cargo build --release -p apivo-cli       # target/release/s1post
+cargo build --release -p apivo-server    # target/release/apivo-server
 ```
 
 To start a server, set up an empty data folder once, then run it. `setup` reads the owner's password, at least 12 characters, from standard input and prints the link the app connects with.
 
 ```sh
-printf %s "$PASSWORD" | target/release/s1post-server setup --login admin --password-stdin --data ~/s1post-server
-target/release/s1post-server serve --data ~/s1post-server
+printf %s "$PASSWORD" | target/release/apivo-server setup --login admin --password-stdin --data ~/apivo-server
+target/release/apivo-server serve --data ~/apivo-server
 ```
 
-It listens on `127.0.0.1:8443`. To reach it from other machines, give `setup` both `--listen` and `--address`; `target/release/s1post-server setup --help` also lists the certificate options.
+It listens on `127.0.0.1:8443`. To reach it from other machines, give `setup` both `--listen` and `--address`; `target/release/apivo-server setup --help` also lists the certificate options.
 
 ## Testing
 

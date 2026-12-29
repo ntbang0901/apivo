@@ -1,17 +1,17 @@
-//! The real store of `s1post-server` in memory, called as functions, with rights answered by
-//! `s1post-access`. Only the HTTP layer is skipped, so very many sequences can run.
+//! The real store of `apivo-server` in memory, called as functions, with rights answered by
+//! `apivo-access`. Only the HTTP layer is skipped, so very many sequences can run.
 
 use std::collections::HashMap;
 
-use rusqlite::{Connection, OptionalExtension, params};
-use s1post_access::{Access, Caller, On, Pass, need};
-use s1post_server::{
+use apivo_access::{Access, Caller, On, Pass, need};
+use apivo_server::{
     account::{self, NewAccount, NewCredential, token_hash},
     data::{Blobs, Tx, clean, epoch, open},
     door::error::Trouble,
     sync::{pull::Reading, push, workspaces},
 };
-use s1post_wire::{Answer, At, Epoch, ErrorCode, News, Page, Pull, Push, Question, Remote};
+use apivo_wire::{Answer, At, Epoch, ErrorCode, News, Page, Pull, Push, Question, Remote};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::Value;
 
 const WORKSPACE: &str = "w-1";
@@ -321,7 +321,7 @@ impl Server {
         self.write(|tx| clean::forget_before(tx, before)).unwrap();
     }
 
-    fn content(&self, blob: &str) -> s1post_wire::Content {
+    fn content(&self, blob: &str) -> apivo_wire::Content {
         let bytes = self.blobs.get(&self.db, blob).unwrap().unwrap();
         serde_json::from_slice(&bytes).unwrap()
     }
@@ -336,7 +336,7 @@ impl Server {
                 id: r.get(0)?,
                 kind: r.get(1)?,
                 root: r.get(2)?,
-                place: s1post_wire::Place {
+                place: apivo_wire::Place {
                     parent: r.get(3)?,
                     order: r.get(4)?,
                 },

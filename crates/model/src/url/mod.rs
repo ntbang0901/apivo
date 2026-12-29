@@ -4,7 +4,7 @@ mod wire;
 
 pub use wire::Encoding;
 
-use s1post_core::{Variable, value_to_text};
+use apivo_core::{Variable, value_to_text};
 
 use crate::{
     Extra, Lookup, Param, substitute,

@@ -2,13 +2,13 @@
 
 mod support;
 
-use s1post_exchange::Alone;
-use s1post_mock::{
+use apivo_exchange::Alone;
+use apivo_mock::{
     Fetched, Freshness, Live, Made, Origin, PortChoice, apply_made, collection_operations,
     freshness, from_source, make, source_path, stored_path, table,
 };
-use s1post_spec::{ApiOperation, operations};
-use s1post_store::{
+use apivo_spec::{ApiOperation, operations};
+use apivo_store::{
     AuthDoc, BodyDoc, BodyKind, MockAnswers, MockDoc, MockFrom, MockHelper, MockMode,
     MockSourceKind, RequestDoc,
 };

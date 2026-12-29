@@ -5,8 +5,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_git::Git;
-use s1post_local::SyncLink;
+use apivo_git::Git;
+use apivo_local::SyncLink;
 use serde::{Deserialize, Serialize};
 use tokio::{runtime::Handle, time::sleep};
 use ts_rs::TS;

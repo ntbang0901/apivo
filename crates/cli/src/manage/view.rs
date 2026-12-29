@@ -1,8 +1,8 @@
 //! An item as JSON with every key present, so programs reading it need not guess.
 
-use s1post_runner::Redactor;
-use s1post_shared::search::auth;
-use s1post_store::{AuthDoc, BodyDoc, BodyKind, Field, PartKind, RequestDoc};
+use apivo_runner::Redactor;
+use apivo_shared::search::auth;
+use apivo_store::{AuthDoc, BodyDoc, BodyKind, Field, PartKind, RequestDoc};
 use serde_json::{Map, Value, json};
 
 /// Masks values that look like secrets, unless the user asks to see them.
@@ -45,7 +45,7 @@ pub fn auth(mask: &Redactor, auth_doc: Option<&AuthDoc>) -> Value {
         .map(|(name, value)| {
             let value = match value.as_str() {
                 Some(text) if !mask.is_off() && auth::is_secret(name) && !text.contains("{{") => {
-                    Value::from(s1post_runner::MASK)
+                    Value::from(apivo_runner::MASK)
                 }
                 _ => mask.value(value.clone()),
             };

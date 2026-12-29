@@ -1,4 +1,4 @@
-use s1post_store::{BodyKind, PartKind};
+use apivo_store::{BodyKind, PartKind};
 use serde_json::json;
 
 use super::*;

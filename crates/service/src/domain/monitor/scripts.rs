@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use s1post_model::{Collection, Event, Node};
+use apivo_model::{Collection, Event, Node};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

@@ -7,9 +7,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+use apivo_core::{CookieStore, RefusedCookie, WireUrl};
+use apivo_http::{Client, ClientConfig, HttpError, Observer, Progress, SendOptions};
 use common::{pki::*, *};
-use s1post_core::{CookieStore, RefusedCookie, WireUrl};
-use s1post_http::{Client, ClientConfig, HttpError, Observer, Progress, SendOptions};
 use serde::Deserialize;
 
 /// One cell of the status × method × origin × option matrix. `second` is the second request the server
@@ -72,7 +72,7 @@ async fn matrix_matches_postman() {
             request.headers.push(name, value);
         }
         if matches!(case.method.as_str(), "POST" | "PUT") {
-            request.body = s1post_core::Body::from("hello");
+            request.body = apivo_core::Body::from("hello");
         }
         let options = SendOptions {
             keep_method_on_redirect: case.option == "keepMethod",

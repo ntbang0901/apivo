@@ -3,10 +3,10 @@
 mod auth;
 mod typed;
 
-use s1post_core::Auth;
-use s1post_model::Collection;
-use s1post_runner::{MASK, Redactor};
-use s1post_store::{Field, RequestDoc, Scripts};
+use apivo_core::Auth;
+use apivo_model::Collection;
+use apivo_runner::{MASK, Redactor};
+use apivo_store::{Field, RequestDoc, Scripts};
 use serde_json::Value;
 
 use crate::{
@@ -16,8 +16,8 @@ use crate::{
         report::{HopView, Pair, SendReport, VisualizerView},
     },
 };
+use apivo_shared::secrets::{each_secret, hidden_expectation, is_template};
 use auth::{auths, every_auth, hide_param};
-use s1post_shared::secrets::{each_secret, hidden_expectation, is_template};
 use typed::{Writing, hide_typed, typed_secrets};
 
 #[derive(Clone)]

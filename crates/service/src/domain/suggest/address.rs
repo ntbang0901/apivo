@@ -1,8 +1,8 @@
 //! Reads and rewrites addresses for searching and showing.
 
+use apivo_runner::MASK;
+use apivo_store::Common;
 use percent_encoding::percent_decode;
-use s1post_runner::MASK;
-use s1post_store::Common;
 
 pub(super) fn full_url(doc: &Common) -> String {
     let on = doc.params.iter().filter(|param| param.enabled);

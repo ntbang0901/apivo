@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use s1post_store::{MonitorDoc, RunConfig, RunCookies, Workspace};
+use apivo_store::{MonitorDoc, RunConfig, RunCookies, Workspace};
 
 use crate::{ApiError, ctx::Ctx};
 
@@ -51,7 +51,7 @@ pub(super) fn scope_of(files: &Workspace, targets: &[String]) -> Vec<String> {
     let widened = targets.iter().map(|id| {
         let is_request = files
             .get(id)
-            .is_ok_and(|entry| matches!(entry.doc.as_ref(), s1post_store::Doc::Request(_)));
+            .is_ok_and(|entry| matches!(entry.doc.as_ref(), apivo_store::Doc::Request(_)));
         let top = is_request.then(|| files.lineage(id).last().map(|top| top.id.clone()));
         top.flatten().unwrap_or_else(|| id.clone())
     });
@@ -76,7 +76,7 @@ pub(super) fn requests_of(files: &Workspace, targets: &[String]) -> Vec<Found> {
         if !seen.insert(id) {
             continue;
         }
-        if let s1post_store::Doc::Request(request) = entry.doc.as_ref() {
+        if let apivo_store::Doc::Request(request) = entry.doc.as_ref() {
             let mut path: Vec<String> = files
                 .lineage(id)
                 .into_iter()

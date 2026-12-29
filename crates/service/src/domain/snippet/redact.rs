@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
-use s1post_core::value_to_text;
-use s1post_exchange::snippet::{PartContent, SnippetBody, SnippetPart, SnippetRequest};
-use s1post_model::{FormContent, Param, RequestDef, substitute};
-use s1post_runner::{MASK, Redactor};
+use apivo_core::value_to_text;
+use apivo_exchange::snippet::{PartContent, SnippetBody, SnippetPart, SnippetRequest};
+use apivo_model::{FormContent, Param, RequestDef, substitute};
+use apivo_runner::{MASK, Redactor};
 
 use super::marks::Marks;
 

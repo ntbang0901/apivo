@@ -47,7 +47,7 @@ fn one_broken_report_does_not_lose_the_others() {
 
     place.server.reply(
         "/a",
-        s1post_testkit::Reply::text("x").delay(std::time::Duration::from_secs(1)),
+        apivo_testkit::Reply::text("x").delay(std::time::Duration::from_secs(1)),
     );
     let child = place
         .command(&args)

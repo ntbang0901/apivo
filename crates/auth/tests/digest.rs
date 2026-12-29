@@ -1,9 +1,9 @@
 #[allow(dead_code)]
 mod common;
 
+use apivo_auth::{DigestMemory, SignContext, Signer, Verdict};
+use apivo_core::{Body, Request, Response};
 use common::*;
-use s1post_auth::{DigestMemory, SignContext, Signer, Verdict};
-use s1post_core::{Body, Request, Response};
 use serde_json::{Value, json};
 
 const CNONCE: &str = "f2/wE4q74E6zIJEtWaHKaf5wv/H5QzzpXusqGemxURZJ";

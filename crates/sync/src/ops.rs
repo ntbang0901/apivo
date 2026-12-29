@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use s1post_wire::Op;
+use apivo_wire::Op;
 
 use crate::{
     Node, Snapshot,
@@ -68,7 +68,7 @@ pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {
             let node = Node {
                 kind: base.kind.clone(),
                 place: base.place.clone(),
-                content: s1post_store::Content::new(),
+                content: apivo_store::Content::new(),
                 broken: false,
             };
             (id.clone(), node)

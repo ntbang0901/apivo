@@ -1,4 +1,4 @@
-use s1post_inspect::msgpack::to_json;
+use apivo_inspect::msgpack::to_json;
 
 fn read(bytes: &[u8]) -> String {
     to_json(bytes).unwrap()

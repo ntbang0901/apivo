@@ -2,8 +2,8 @@
 
 use std::{path::PathBuf, time::Duration};
 
-use s1post_core::plural;
-use s1post_runner::RunEnd;
+use apivo_core::plural;
+use apivo_runner::RunEnd;
 
 use super::{Terminal, indented};
 use crate::{

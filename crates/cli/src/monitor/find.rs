@@ -1,7 +1,7 @@
 //! Turns what the user types for `--collection`, `-e` and `-i` into IDs in the workspace.
 
 use anyhow::{Result, bail};
-use s1post_store::{Doc, Entry, Workspace};
+use apivo_store::{Doc, Entry, Workspace};
 
 use crate::text::clean;
 

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use s1post_http::{ProxyOverride, SendOptions, TlsVersion, VersionChoice};
-use s1post_model::{Encoding, PROXY_KEY, Param, Settings};
+use apivo_http::{ProxyOverride, SendOptions, TlsVersion, VersionChoice};
+use apivo_model::{Encoding, PROXY_KEY, Param, Settings};
 use serde_json::Value;
 
 /// Send settings of one request, from the `protocolProfileBehavior` merged over all levels.

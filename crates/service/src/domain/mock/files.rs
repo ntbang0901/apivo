@@ -3,7 +3,7 @@
 
 use std::{fs, path::Path};
 
-use s1post_store::Doc;
+use apivo_store::Doc;
 use serde::Serialize;
 use ts_rs::TS;
 

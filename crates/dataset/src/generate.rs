@@ -5,7 +5,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use s1post_dynamic::{Dice, generate_with};
+use apivo_dynamic::{Dice, generate_with};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

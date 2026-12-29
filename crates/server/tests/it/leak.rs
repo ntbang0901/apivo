@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use s1post_server::testing::TestServer;
+use apivo_server::testing::TestServer;
 use serde_json::{Value, json};
 
 use crate::support::{confirmed, key, push, request_op};
@@ -93,7 +93,7 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
                     .query_row("SELECT id FROM account WHERE login = 'linh'", [], |r| {
                         r.get(0)
                     })?;
-            s1post_server::account::login::issue_reset(tx.db, tx.now, &account)
+            apivo_server::account::login::issue_reset(tx.db, tx.now, &account)
         })
         .await;
     let app = server.app();

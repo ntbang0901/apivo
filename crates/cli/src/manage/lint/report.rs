@@ -3,8 +3,8 @@
 use std::{env, path::Path};
 
 use anyhow::Result;
-use s1post_shared::workspace::real;
-use s1post_store::id_from;
+use apivo_shared::workspace::real;
+use apivo_store::id_from;
 use serde_json::{Value, json};
 
 use super::{Problem, count};

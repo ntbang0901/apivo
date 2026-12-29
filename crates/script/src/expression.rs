@@ -1,7 +1,7 @@
 //! `{{name | function}}` for `replaceIn`. Expressions that need to ask the user, read a file or read another response
 //! cannot be computed by scripts, and are left as they are.
 
-use s1post_dynamic::expression::{Context, Expression, Outcome, Question, ResponseRef, Source};
+use apivo_dynamic::expression::{Context, Expression, Outcome, Question, ResponseRef, Source};
 
 /// The names of the variables the expression needs, in the order [`value`] takes their values. `None` when it is not an expression.
 pub(crate) fn names(text: &str) -> Option<Vec<String>> {

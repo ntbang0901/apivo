@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_script::LogLevel;
+use apivo_script::LogLevel;
 use support::{error_of, run};
 
 #[tokio::test]

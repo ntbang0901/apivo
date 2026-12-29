@@ -4,9 +4,9 @@
 #[allow(dead_code)]
 mod common;
 
+use apivo_auth::{SignContext, Signer, Verdict};
+use apivo_core::{Request, Response};
 use common::*;
-use s1post_auth::{SignContext, Signer, Verdict};
-use s1post_core::{Request, Response};
 use serde_json::{Value, json};
 
 const TARGET_INFO: [u8; 20] = *b"\x02\0\x0c\0D\0o\0m\0a\0i\0n\0\0\0\0\0";

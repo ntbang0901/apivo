@@ -1,4 +1,4 @@
-use s1post_store::{PartDoc, PartKind};
+use apivo_store::{PartDoc, PartKind};
 
 use super::shell::Input;
 use crate::Unreadable;

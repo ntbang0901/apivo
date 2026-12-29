@@ -1,12 +1,12 @@
 //! The plan in a form the UI can draw, compared with what the workspace has.
 
-use s1post_exchange::{Bundle, Note, OptionSpec};
-use s1post_store::{Doc, Kind, RequestDoc, Tree, VariableDoc, Workspace};
+use apivo_exchange::{Bundle, Note, OptionSpec};
+use apivo_store::{Doc, Kind, RequestDoc, Tree, VariableDoc, Workspace};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use s1post_shared::import::{
+use apivo_shared::import::{
     globals,
     plan::{Plan, Row},
     same_collection, same_environment,
@@ -220,7 +220,7 @@ fn found(variable: &VariableDoc, is_dotenv: bool) -> FoundVariable {
     let value = variable.value.as_ref().filter(|_| is_dotenv);
     FoundVariable {
         name: variable.name.clone(),
-        value: value.map(s1post_core::value_to_text),
+        value: value.map(apivo_core::value_to_text),
         secret: variable.secret,
     }
 }

@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::{BodyDoc, BodyKind, ExampleRequest, Field};
+use apivo_store::{BodyDoc, BodyKind, ExampleRequest, Field};
 use serde_json::{Value, json};
 use support::{Shop, example, got, header, reply, request, score, text_of};
 
@@ -321,13 +321,13 @@ async fn two_thousand_examples_are_searched_quickly() {
         .collect();
     let shop = Shop::new(requests);
     let plan = std::sync::Arc::new(shop.plan());
-    let examples = s1post_mock::Examples(plan);
+    let examples = apivo_mock::Examples(plan);
     let call = support::call("GET /r150/9/items?a=1", &[], "");
     let started = std::time::Instant::now();
     for _ in 0..20 {
-        let ask = s1post_mock::Ask::default();
+        let ask = apivo_mock::Ask::default();
         assert_eq!(
-            s1post_mock::Answer::answer(&examples, &call, &ask)
+            apivo_mock::Answer::answer(&examples, &call, &ask)
                 .await
                 .status,
             200

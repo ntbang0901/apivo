@@ -2,11 +2,11 @@
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
-use s1post_exchange::{
+use apivo_exchange::{
     Addresses, Beside, Bundle, Endpoint, Unreadable, Variables, add_review_notes,
     avoid_environments, xml::Element,
 };
-use s1post_store::{AuthDoc, CollectionDoc, Doc, Field, FolderDoc, Tree, VariableDoc, id_from};
+use apivo_store::{AuthDoc, CollectionDoc, Doc, Field, FolderDoc, Tree, VariableDoc, id_from};
 
 use super::request::{Call, request};
 use crate::xsd::{Schemas, Sources};

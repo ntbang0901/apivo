@@ -7,9 +7,9 @@ mod variables;
 
 use std::{collections::HashMap, sync::Arc};
 
-use s1post_exchange::write::{Export, Omission};
-use s1post_runner::Redactor;
-use s1post_store::{Doc, GLOBALS, Workspace};
+use apivo_exchange::write::{Export, Omission};
+use apivo_runner::Redactor;
+use apivo_store::{Doc, GLOBALS, Workspace};
 use serde::Serialize;
 use ts_rs::TS;
 

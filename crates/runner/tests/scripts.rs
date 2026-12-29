@@ -2,9 +2,9 @@
 
 mod support;
 
-use s1post_model::parse_scope;
-use s1post_runner::{Event, ItemOutcome, Source};
-use s1post_testkit::{Reply, Server};
+use apivo_model::parse_scope;
+use apivo_runner::{Event, ItemOutcome, Source};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{after, before, collection, get, item, run, scripted, text};
 
@@ -396,7 +396,7 @@ async fn a_request_run_by_a_script_counts_for_the_caller() {
         console.log(r.code, pm.environment.get('token'), pm.variables.has('user'));";
     let main = scripted("Chính", "/main/{{token}}", &[before(source)]);
     let mut options = support::options(&server);
-    options.selection = s1post_runner::Selection::Only(vec!["Chính".into()]);
+    options.selection = apivo_runner::Selection::Only(vec!["Chính".into()]);
     let ran = support::run_with(support::config(), collection(&[login, main]), options).await;
     assert_eq!(ran.script_errors(), [""; 0]);
     assert_eq!(server.trail(), "/login?u=an /main/t");

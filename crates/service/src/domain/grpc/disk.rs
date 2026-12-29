@@ -7,8 +7,8 @@ use std::{
     time::SystemTime,
 };
 
-use s1post_grpc::{Problem, Schema, Sources};
-use s1post_store::GrpcDefinition;
+use apivo_grpc::{Problem, Schema, Sources};
+use apivo_store::GrpcDefinition;
 
 use super::source::{Loaded, MOST_FILES, is_link, is_set};
 use crate::space::lock;

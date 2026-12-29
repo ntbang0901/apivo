@@ -9,13 +9,13 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_local::{ChangeKind, Db, WorkspaceRow, now};
-use s1post_shared::{
+use apivo_local::{ChangeKind, Db, WorkspaceRow, now};
+use apivo_shared::{
     changes::Shadow,
     values::Values,
     workspace::{is_scratch, local_id, real},
 };
-use s1post_store::Workspace;
+use apivo_store::Workspace;
 
 use super::{
     find,

@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use s1post_inspect::diff::{self, Answer, Answers, Body, ChangeKind, Form};
-use s1post_runner::{MASK, Redactor};
-use s1post_store::{CompareRules, ExampleDoc};
+use apivo_inspect::diff::{self, Answer, Answers, Body, ChangeKind, Form};
+use apivo_runner::{MASK, Redactor};
+use apivo_store::{CompareRules, ExampleDoc};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

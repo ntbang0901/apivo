@@ -7,8 +7,8 @@ mod rights;
 
 use std::{path::Path, sync::Arc};
 
-use s1post_access::Access;
-use s1post_wire::{Answer, Content, Op, Outcome, Page, Place, Pull, Push, Question};
+use apivo_access::Access;
+use apivo_wire::{Answer, Content, Op, Outcome, Page, Place, Pull, Push, Question};
 use serde_json::{Value, json};
 
 use super::{pull::Reading, workspaces};

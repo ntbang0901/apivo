@@ -29,7 +29,7 @@ const asked = new URLSearchParams(location.hash.slice(1));
 // open workspace, not the initial folder.
 if (location.hash) history.replaceState(null, '', location.pathname);
 
-/** The `s1post-bridge` access token is only in the address on first opening. */
+/** The `apivo-bridge` access token is only in the address on first opening. */
 function takeToken(): string {
   const given = asked.get(TOKEN);
   if (given) sessionStorage.setItem(TOKEN, given);

@@ -1,8 +1,8 @@
 //! Authentication turned into call metadata.
 
-use s1post_core::Auth;
-use s1post_grpc_call::{Head, build_head};
-use s1post_model::{Encoding, UrlDef};
+use apivo_core::Auth;
+use apivo_grpc_call::{Head, build_head};
+use apivo_model::{Encoding, UrlDef};
 use serde_json::{Value, json};
 
 fn head(kind: &str, params: Value) -> Result<Head, String> {

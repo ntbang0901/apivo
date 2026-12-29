@@ -6,8 +6,8 @@ use std::{
     collections::{BTreeSet, HashMap},
 };
 
-use s1post_model::{substitute, variable_names};
-use s1post_oauth::Config;
+use apivo_model::{substitute, variable_names};
+use apivo_oauth::Config;
 use serde_json::Value;
 
 use super::{Known, Released, VAULT_PREFIX, Vault};

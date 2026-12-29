@@ -1,5 +1,5 @@
-use s1post_exchange::{Alone, Bundle};
-use s1post_store::{Doc, RequestDoc, Tree};
+use apivo_exchange::{Alone, Bundle};
+use apivo_store::{Doc, RequestDoc, Tree};
 use serde_json::{Value, json};
 
 use crate::{collection::tests::import_with, testing::Folder};
@@ -128,7 +128,7 @@ fn security_and_addressing_asked_by_policy_are_put_in_the_envelope() {
     ] {
         assert!(body.contains(expected), "{expected}: {body}");
     }
-    s1post_exchange::xml::parse(body.as_bytes()).unwrap();
+    apivo_exchange::xml::parse(body.as_bytes()).unwrap();
     assert!(request.scripts.before_request.contains("CryptoJS"));
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
         panic!("expected a collection");
@@ -281,7 +281,7 @@ fn rpc_wraps_its_parameters_and_encoded_also_names_their_types() {
     assert!(sum.contains("xsi:type=\"soapenc:Array\""), "{sum}");
     assert!(sum.contains("soapenc:arrayType=\"xsd:int[1]\""), "{sum}");
     assert!(sum.contains("<item xsi:type=\"xsd:int\">1</item>"), "{sum}");
-    s1post_exchange::xml::parse(sum.as_bytes()).unwrap();
+    apivo_exchange::xml::parse(sum.as_bytes()).unwrap();
     let ping = all.iter().find(|one| one.name == "ping").unwrap();
     assert_eq!(header(ping, "SOAPAction"), Some("\"ping\""));
     assert!(ping.examples.is_empty());
@@ -382,7 +382,7 @@ fn pasted_text_that_mentions_web_files_says_how_to_get_them() {
 
 #[test]
 fn a_broken_file_names_the_line() {
-    let source = s1post_exchange::Source {
+    let source = apivo_exchange::Source {
         name: "a.wsdl",
         bytes: b"<definitions xmlns='http://schemas.xmlsoap.org/wsdl/'>\n  <types>\n",
     };
@@ -392,7 +392,7 @@ fn a_broken_file_names_the_line() {
         .unwrap();
     assert_eq!(format.id(), "wsdl");
     let options = serde_json::Map::new();
-    let chosen = s1post_exchange::Chosen::new(format.options(), &options);
+    let chosen = apivo_exchange::Chosen::new(format.options(), &options);
     let error = format.read(&source, &chosen, &Alone).unwrap_err();
     assert_eq!(error.at, Some((2, 3)));
 }

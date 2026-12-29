@@ -7,9 +7,9 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use s1post_exchange::{PostmanMock, postman_mocks};
-use s1post_mock::{add_postman, new_code_mock, running, write_made};
-use s1post_store::{Doc, Place, Workspace};
+use apivo_exchange::{PostmanMock, postman_mocks};
+use apivo_mock::{add_postman, new_code_mock, running, write_made};
+use apivo_store::{Doc, Place, Workspace};
 
 use crate::workspace;
 
@@ -74,7 +74,7 @@ pub fn detect(path: &Path) -> Option<Loose> {
     } else {
         return None;
     };
-    let root = env::temp_dir().join(format!("s1post-mock-{}", running::new_token()));
+    let root = env::temp_dir().join(format!("apivo-mock-{}", running::new_token()));
     Some(Loose {
         kind,
         from,

@@ -1,8 +1,8 @@
 //! `s1post collection`, `folder` and `request`.
 
 use anyhow::{Result, anyhow, bail};
-use s1post_core::plural;
-use s1post_store::{CollectionDoc, Doc, FolderDoc, Kind, Place};
+use apivo_core::plural;
+use apivo_store::{CollectionDoc, Doc, FolderDoc, Kind, Place};
 use serde_json::json;
 
 use super::{

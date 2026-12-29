@@ -39,6 +39,9 @@ mod variables;
 mod vault;
 mod view;
 
+pub use apivo_dynamic::expression::Resend;
+pub use apivo_http::Detour;
+pub use apivo_script::{DatasetAsked, DatasetQuery};
 /// So [`SavedRequests`] can be implemented without another dependency.
 pub use async_trait::async_trait;
 pub use content_type::content_type;
@@ -60,9 +63,6 @@ pub use redact::{MASK, Redactor};
 pub use responses::{Answer, plain_name, split_key};
 pub use rows::{Beyond, DataRows, Rows};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
-pub use s1post_dynamic::expression::Resend;
-pub use s1post_http::Detour;
-pub use s1post_script::{DatasetAsked, DatasetQuery};
 pub use saved::{Errand, SavedRequests};
 pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,

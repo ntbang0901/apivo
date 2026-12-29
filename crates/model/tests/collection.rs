@@ -1,4 +1,4 @@
-use s1post_model::{
+use apivo_model::{
     BodyMode, Collection, FileSource, FormContent, Listen, Node, RequestDef, Settings,
 };
 use serde_json::{Value, json};
@@ -35,7 +35,7 @@ fn round_trip(value: &Value) -> Collection {
     read
 }
 
-fn item(collection: &Collection, at: usize) -> &s1post_model::Item {
+fn item(collection: &Collection, at: usize) -> &apivo_model::Item {
     match &collection.nodes[at] {
         Node::Item(item) => item,
         Node::Folder(folder) => panic!("{} is a folder", folder.name),
@@ -413,7 +413,7 @@ fn a_request_edited_by_a_script_reads_back_the_same() {
 
 #[test]
 fn hand_built_values_survive_a_round_trip() {
-    use s1post_model::*;
+    use apivo_model::*;
     let request = RequestDef {
         method: "get".into(),
         url: UrlDef {
@@ -426,7 +426,7 @@ fn hand_built_values_survive_a_round_trip() {
             graphql: Some(GraphQl::default()),
             ..Default::default()
         }),
-        auth: Some(s1post_core::Auth::new("bearer")),
+        auth: Some(apivo_core::Auth::new("bearer")),
         ..Default::default()
     };
     assert_eq!(

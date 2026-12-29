@@ -1,6 +1,6 @@
 //! Joins the `Location` header with the current URL (RFC 3986 section 5.2), with compatible encoding.
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 use crate::{HttpError, pattern::split_port};
 

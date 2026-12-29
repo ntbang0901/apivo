@@ -7,8 +7,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_mock::{CallKind, Live, PortChoice};
-use s1post_store::{BodyDoc, BodyKind, Field, MockAnswers, MockFaults, MockScenario, RequestDoc};
+use apivo_mock::{CallKind, Live, PortChoice};
+use apivo_store::{BodyDoc, BodyKind, Field, MockAnswers, MockFaults, MockScenario, RequestDoc};
 use support::{Shop, example, request, send, start};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},

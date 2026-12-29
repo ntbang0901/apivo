@@ -1,4 +1,4 @@
-use s1post_store::{
+use apivo_store::{
     BodyDoc, BodyKind, ExampleDoc, ExampleRequest, ExampleResponse, Field, PartDoc, PartKind,
     RequestDoc, SavedBody, Scripts, Tree, new_id,
 };
@@ -357,7 +357,7 @@ pub(super) fn check_dynamic(tree: &mut Tree, bundle: &mut Bundle) {
                 foreign::rewrite(text, "{{", "}}", &mut |inside| {
                     let name = inside.split('|').next().unwrap_or_default().trim();
                     let is_call = name.contains('(');
-                    if name.starts_with('$') && !is_call && s1post_dynamic::generate(name).is_none()
+                    if name.starts_with('$') && !is_call && apivo_dynamic::generate(name).is_none()
                     {
                         bundle.note(
                             at,

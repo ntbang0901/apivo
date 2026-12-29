@@ -1,4 +1,4 @@
-use s1post_core::Response;
+use apivo_core::Response;
 
 /// One authentication challenge in `WWW-Authenticate`.
 #[derive(Debug, Default, PartialEq, Eq)]

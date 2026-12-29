@@ -14,16 +14,16 @@ mod source;
 mod state;
 mod sync;
 
-use s1post_mock::{CodeEndpoint, CodeProblem, EndpointView, code_endpoints};
-use s1post_store::{Doc, MockFaults};
+use apivo_mock::{CodeEndpoint, CodeProblem, EndpointView, code_endpoints};
+use apivo_store::{Doc, MockFaults};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+pub use apivo_mock::MockCounts;
 pub(crate) use live::{Mocks, Opened, open, stop_here};
 pub(crate) use make::detach_copy;
 pub(crate) use point::forget_stale;
 pub(crate) use record::settled;
-pub use s1post_mock::MockCounts;
 
 use crate::{
     ApiError, AppEvent,

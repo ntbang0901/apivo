@@ -8,6 +8,7 @@ use std::{
     time::Instant,
 };
 
+use apivo_wire::ErrorCode;
 use axum::{
     Router,
     extract::{Query, RawPathParams, Request, rejection::RawPathParamsRejection},
@@ -16,7 +17,6 @@ use axum::{
     routing::{MethodFilter, on},
 };
 use futures_util::FutureExt;
-use s1post_wire::ErrorCode;
 
 use super::{
     Call, Door, Endpoint, Spot, Target,

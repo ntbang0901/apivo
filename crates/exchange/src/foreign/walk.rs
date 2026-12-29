@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use s1post_store::{AuthDoc, BodyDoc, Doc, Field, Scripts, Tree};
+use apivo_store::{AuthDoc, BodyDoc, Doc, Field, Scripts, Tree};
 use serde_json::Value;
 
 use super::place;

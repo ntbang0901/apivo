@@ -21,7 +21,7 @@ fn with_security(schemes: Value, general: Value, own: &[Value]) -> Bundle {
     import_json(document, json!({}))
 }
 
-fn auth(auth: &Option<s1post_store::AuthDoc>) -> Value {
+fn auth(auth: &Option<apivo_store::AuthDoc>) -> Value {
     serde_json::to_value(auth).unwrap()
 }
 

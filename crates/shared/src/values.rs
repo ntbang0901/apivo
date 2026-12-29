@@ -5,9 +5,9 @@
 
 use std::collections::BTreeSet;
 
-use s1post_core::{Scope, Scopes, Variable, value_to_text};
-use s1post_local::{Db, DbError, SecretInfo};
-use s1post_store::{Doc, GLOBALS, VariableDoc, Workspace};
+use apivo_core::{Scope, Scopes, Variable, value_to_text};
+use apivo_local::{Db, DbError, SecretInfo};
+use apivo_store::{Doc, GLOBALS, VariableDoc, Workspace};
 use serde_json::Value;
 
 /// Variables declared in one place: an environment, a collection or the globals.

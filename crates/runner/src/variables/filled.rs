@@ -1,8 +1,8 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use s1post_core::Variable;
-use s1post_dynamic::expression::{Question, ResponseRef};
-use s1post_model::{RequestDef, variable_names};
+use apivo_core::Variable;
+use apivo_dynamic::expression::{Question, ResponseRef};
+use apivo_model::{RequestDef, variable_names};
 use serde_json::Value;
 
 use super::{Variables, escape::unescape_all};

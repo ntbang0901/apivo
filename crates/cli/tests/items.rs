@@ -286,7 +286,7 @@ fn deleting_needs_yes_and_the_trash_keeps_it() {
     support::feed(secret, b"giatri123").exits(0);
     let gone: Ran = command.output().unwrap().into();
     assert_eq!(gone.exits(0).json()["inside"], 1);
-    let db = s1post_local::Db::open(&place.path("data/s1post.db")).unwrap();
+    let db = apivo_local::Db::open(&place.path("data/s1post.db")).unwrap();
     let trash = db.trash().unwrap();
     assert_eq!((trash.len(), trash[0].name.as_str()), (1, "Đơn hàng"));
     assert_eq!(ok(&place, &["request", "list"]), json!([]));

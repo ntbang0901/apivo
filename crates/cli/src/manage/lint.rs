@@ -1,12 +1,12 @@
 //! `s1post lint`: checks workspace files and fixes what it can.
 
-use s1post_core::plural;
+use apivo_core::plural;
 use std::{collections::HashSet, path::Path};
 
 use anyhow::Result;
-use s1post_exchange::syntax_error;
-use s1post_shared::workspace::real;
-use s1post_store::{
+use apivo_exchange::syntax_error;
+use apivo_shared::workspace::real;
+use apivo_store::{
     Doc, Finding, FindingCode, Fix, GLOBALS, Kind, MockDoc, Scripts, Workspace, apply_fix, lint,
 };
 use serde_json::{Value, json};

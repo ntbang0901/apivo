@@ -7,8 +7,8 @@ use std::{
     time::Duration,
 };
 
-use s1post_local::now;
-use s1post_monitor::{Awake, keep_responsive};
+use apivo_local::now;
+use apivo_monitor::{Awake, keep_responsive};
 use serde_json::json;
 use tokio::{sync::Semaphore, task::JoinSet};
 

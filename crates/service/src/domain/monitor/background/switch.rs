@@ -2,8 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use s1post_core::{APP_NAME, COMMAND};
-use s1post_local::now;
+use apivo_core::{APP_NAME, COMMAND};
+use apivo_local::now;
 use serde_json::Value;
 
 use super::{

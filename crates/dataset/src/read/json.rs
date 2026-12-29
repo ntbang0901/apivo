@@ -8,8 +8,8 @@ use std::{
     path::Path,
 };
 
+use apivo_store::{JsonOptions, ReadOptions};
 use jsonpath_rust::JsonPath;
-use s1post_store::{JsonOptions, ReadOptions};
 use serde::de::{DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 

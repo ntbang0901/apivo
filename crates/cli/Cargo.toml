@@ -1,5 +1,5 @@
 [package]
-name = "s1post-cli"
+name = "apivo-cli"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,27 +11,27 @@ name = "s1post"
 path = "src/main.rs"
 
 [dependencies]
-s1post-cookies.workspace = true
-s1post-core.workspace = true
-s1post-dataset.workspace = true
-s1post-dynamic.workspace = true
-s1post-exchange.workspace = true
-s1post-git.workspace = true
-s1post-inspect.workspace = true
-s1post-shared.workspace = true
-s1post-spec.workspace = true
+apivo-cookies.workspace = true
+apivo-core.workspace = true
+apivo-dataset.workspace = true
+apivo-dynamic.workspace = true
+apivo-exchange.workspace = true
+apivo-git.workspace = true
+apivo-inspect.workspace = true
+apivo-shared.workspace = true
+apivo-spec.workspace = true
 icu_normalizer.workspace = true
-s1post-http.workspace = true
-s1post-keystore.workspace = true
-s1post-local.workspace = true
-s1post-mock.workspace = true
-s1post-model.workspace = true
-s1post-report.workspace = true
-s1post-runner.workspace = true
-s1post-scan.workspace = true
-s1post-script.workspace = true
-s1post-service = { workspace = true, optional = true }
-s1post-store.workspace = true
+apivo-http.workspace = true
+apivo-keystore.workspace = true
+apivo-local.workspace = true
+apivo-mock.workspace = true
+apivo-model.workspace = true
+apivo-report.workspace = true
+apivo-runner.workspace = true
+apivo-scan.workspace = true
+apivo-script.workspace = true
+apivo-service = { workspace = true, optional = true }
+apivo-store.workspace = true
 anyhow = "1"
 async-trait.workspace = true
 base64.workspace = true
@@ -48,13 +48,13 @@ url.workspace = true
 [features]
 default = ["monitor"]
 # The whole app core, for `s1post monitor`.
-monitor = ["dep:s1post-service"]
+monitor = ["dep:apivo-service"]
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
 
 [dev-dependencies]
-s1post-testkit.workspace = true
+apivo-testkit.workspace = true
 tempfile = "3"
 
 [lints]

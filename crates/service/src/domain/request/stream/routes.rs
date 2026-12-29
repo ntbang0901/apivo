@@ -1,6 +1,6 @@
 //! Routes for the UI to read the arriving part and to stop receiving.
 
-use s1post_runner::{Step, reason_phrase};
+use apivo_runner::{Step, reason_phrase};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

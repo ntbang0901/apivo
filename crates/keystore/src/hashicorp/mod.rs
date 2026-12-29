@@ -7,8 +7,8 @@ mod check;
 
 use std::time::Duration;
 
+use apivo_core::{Response, WireUrl};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
-use s1post_core::{Response, WireUrl};
 use serde_json::{Value, json};
 
 use crate::{

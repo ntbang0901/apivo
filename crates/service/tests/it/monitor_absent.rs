@@ -2,8 +2,8 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_local::now;
-use s1post_testkit::Server;
+use apivo_local::now;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};

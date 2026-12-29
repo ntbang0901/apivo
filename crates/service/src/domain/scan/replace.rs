@@ -1,7 +1,7 @@
 //! Replaces a value with a variable name in a document.
 
-use s1post_scan::{SHORT, walk};
-use s1post_store::{Doc, VariableDoc};
+use apivo_scan::{SHORT, walk};
+use apivo_store::{Doc, VariableDoc};
 
 use super::spots::Spot;
 use crate::{ApiError, domain::search::change::rewrite};

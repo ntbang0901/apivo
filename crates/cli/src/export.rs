@@ -2,8 +2,8 @@
 
 use std::{path::PathBuf, time::SystemTime};
 
-use s1post_core::{Scope, Variable, value_to_text};
-use s1post_model::{ScopeFile, scope_to_value};
+use apivo_core::{Scope, Variable, value_to_text};
+use apivo_model::{ScopeFile, scope_to_value};
 
 use crate::{
     args::RunArgs,

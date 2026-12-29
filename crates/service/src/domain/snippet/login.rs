@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
-use s1post_core::{Auth, value_to_text};
-use s1post_exchange::snippet::{Login, Target};
-use s1post_model::{Param, RequestDef, substitute};
-use s1post_oauth::KIND as OAUTH2;
-use s1post_runner::{LOGIN_REQUEST, MASK, aws_profile_of};
+use apivo_core::{Auth, value_to_text};
+use apivo_exchange::snippet::{Login, Target};
+use apivo_model::{Param, RequestDef, substitute};
+use apivo_oauth::KIND as OAUTH2;
+use apivo_runner::{LOGIN_REQUEST, MASK, aws_profile_of};
 
 use super::{SnippetNote, marks::Marks};
 

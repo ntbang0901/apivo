@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
+use apivo_core::{Headers, Scopes};
 use bytes::Bytes;
-use s1post_core::{Headers, Scopes};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

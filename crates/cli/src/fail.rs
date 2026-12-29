@@ -1,6 +1,6 @@
 //! Command errors, with a code programs can read when running with `--json`.
 
-use s1post_store::StoreError;
+use apivo_store::StoreError;
 use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -10,7 +10,7 @@ mod values;
 
 use std::collections::HashMap;
 
-use s1post_exchange::xml::Element;
+use apivo_exchange::xml::Element;
 
 pub use load::{Sources, WADL, WSDL_11, WSDL_20, load};
 pub use sample::{Sampler, Shape};

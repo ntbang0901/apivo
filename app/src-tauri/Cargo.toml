@@ -1,5 +1,5 @@
 [package]
-name = "s1post-app"
+name = "apivo-app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,9 +16,9 @@ tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 percent-encoding.workspace = true
-s1post-cli.workspace = true
-s1post-local.workspace = true
-s1post-service.workspace = true
+apivo-cli.workspace = true
+apivo-local.workspace = true
+apivo-service.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2.13", features = ["devtools"] }

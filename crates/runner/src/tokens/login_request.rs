@@ -1,9 +1,9 @@
 //! The "from a login request" auth type: sends a saved request, takes a value from its response and
 //! attaches it to the request being sent.
 
+use apivo_core::{Auth, Exchange, Scope, value_to_text};
+use apivo_oauth::{Token, fingerprint};
 use jsonpath_rust::JsonPath;
-use s1post_core::{Auth, Exchange, Scope, value_to_text};
-use s1post_oauth::{Token, fingerprint};
 use serde_json::{Value, json};
 
 use super::{TokenInfo, TokenOrigin, moment};

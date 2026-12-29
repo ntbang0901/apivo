@@ -12,7 +12,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use s1post_store::{ColumnKind, ReadOptions};
+use apivo_store::{ColumnKind, ReadOptions};
 use serde::Serialize;
 use ts_rs::TS;
 

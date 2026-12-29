@@ -2,9 +2,9 @@
 
 use std::{collections::HashMap, path::Path};
 
-use s1post_local::{MonitorRow, PointFilter, RunRecord, now};
-use s1post_monitor::Schedule as Cron;
-use s1post_store::{MonitorDoc, MonitorEntry, Schedule, parse_monitor};
+use apivo_local::{MonitorRow, PointFilter, RunRecord, now};
+use apivo_monitor::Schedule as Cron;
+use apivo_store::{MonitorDoc, MonitorEntry, Schedule, parse_monitor};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

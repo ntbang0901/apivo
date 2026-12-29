@@ -1,8 +1,8 @@
 //! Thunder Client's Tests tab is a table with no code: each row becomes a `pm.test` or a variable-setting
 //! statement.
 
-use s1post_core::APP_NAME;
-use s1post_store::Scripts;
+use apivo_core::APP_NAME;
+use apivo_store::Scripts;
 use serde_json::Value;
 
 use crate::{

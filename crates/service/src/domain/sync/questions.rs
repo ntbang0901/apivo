@@ -2,9 +2,9 @@
 
 use std::collections::VecDeque;
 
-use s1post_store::{Kind, content_from_yaml, merge_content, new_id};
-use s1post_sync::{Asking, Disk, Node, Snapshot, Trouble};
-use s1post_wire::Content;
+use apivo_store::{Kind, content_from_yaml, merge_content, new_id};
+use apivo_sync::{Asking, Disk, Node, Snapshot, Trouble};
+use apivo_wire::Content;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

@@ -5,9 +5,9 @@ mod show;
 use std::collections::HashMap;
 
 use anyhow::Result;
-use s1post_git::Git;
-use s1post_local::ChangeKind;
-use s1post_store::{Kind, Workspace, kind_of};
+use apivo_git::Git;
+use apivo_local::ChangeKind;
+use apivo_store::{Kind, Workspace, kind_of};
 
 pub use show::run;
 

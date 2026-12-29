@@ -2,7 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
-use s1post_core::APP_NAME;
+use apivo_core::APP_NAME;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ts_rs::TS;

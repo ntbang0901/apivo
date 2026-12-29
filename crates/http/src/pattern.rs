@@ -1,7 +1,7 @@
 //! URL patterns for client certificates and proxies, in the usual syntax (`https://*.example.com:443/*`)
 //! but more lenient: the scheme, port and path are all optional.
 
-use s1post_core::WireUrl;
+use apivo_core::WireUrl;
 
 use crate::net::normalize;
 

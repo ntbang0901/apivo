@@ -6,11 +6,11 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Scopes, value_to_text};
-use s1post_runner::{
+use apivo_core::{Scopes, value_to_text};
+use apivo_runner::{
     Delivery, Event, ItemInfo, ItemOutcome, ItemReport, Listener, Reveal, Source, hops,
 };
-use s1post_script::{LogLevel, Phase, TestStatus};
+use apivo_script::{LogLevel, Phase, TestStatus};
 use serde_json::Value;
 
 use crate::broken::{Broken, broken, how_it_failed};

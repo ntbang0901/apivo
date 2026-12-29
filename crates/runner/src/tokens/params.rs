@@ -1,8 +1,8 @@
 //! Which auth fields are used. Imported files often carry fields of other methods, and asking for their
 //! values only bothers the user.
 
-use s1post_core::Auth;
-use s1post_oauth::{Grant, Jwt, KIND as OAUTH2};
+use apivo_core::Auth;
+use apivo_oauth::{Grant, Jwt, KIND as OAUTH2};
 
 use super::{aws::aws_profile_of, moment::now};
 

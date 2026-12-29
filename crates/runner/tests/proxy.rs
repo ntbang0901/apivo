@@ -2,9 +2,9 @@
 
 mod support;
 
-use s1post_core::Scope;
-use s1post_runner::{ItemOutcome, RunOptions};
-use s1post_testkit::Server;
+use apivo_core::Scope;
+use apivo_runner::{ItemOutcome, RunOptions};
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 use support::{Ran, after, collection, config, get, run_with, scripted};
 

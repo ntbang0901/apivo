@@ -7,11 +7,11 @@ mod spots;
 
 use std::{fs, io, path::Path};
 
-use s1post_core::value_to_text;
-use s1post_git::Git;
-use s1post_local::{Db, DbError, Key, ScanValueRow, VaultItem};
-use s1post_runner::Redactor;
-use s1post_scan::{CustomPattern, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner, new_salt};
+use apivo_core::value_to_text;
+use apivo_git::Git;
+use apivo_local::{Db, DbError, Key, ScanValueRow, VaultItem};
+use apivo_runner::Redactor;
+use apivo_scan::{CustomPattern, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner, new_salt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;

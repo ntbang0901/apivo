@@ -5,15 +5,15 @@ use std::{
     time::Instant,
 };
 
-use bytes::Bytes;
-use prost_reflect::MessageDescriptor;
-use s1post_core::WireUrl;
-use s1post_grpc::{
+use apivo_core::WireUrl;
+use apivo_grpc::{
     frame::{self, FrameError, Frames},
     json, status,
 };
-use s1post_http::{Barred, Download, HttpError, Upload};
-use s1post_runner::call::{Fill, Say, Signal, Viewer};
+use apivo_http::{Barred, Download, HttpError, Upload};
+use apivo_runner::call::{Fill, Say, Signal, Viewer};
+use bytes::Bytes;
+use prost_reflect::MessageDescriptor;
 use tokio::sync::mpsc;
 
 use crate::{

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use s1post_exchange::xml::Element;
+use apivo_exchange::xml::Element;
 
 use super::{
     model::{Api, Fault, Message, Operation, Part, PartContent, Port, Soap},

@@ -1,8 +1,8 @@
 //! The finder prepared for the open workspace.
 
-use s1post_scan::{CustomPattern, Scanner};
-use s1post_shared::scan::{self, has_vault_values, secret_values, vault_values};
-pub(super) use s1post_shared::scan::{Spot, spots, spots_in_comments, spots_in_text, units};
+use apivo_scan::{CustomPattern, Scanner};
+use apivo_shared::scan::{self, has_vault_values, secret_values, vault_values};
+pub(super) use apivo_shared::scan::{Spot, spots, spots_in_comments, spots_in_text, units};
 
 use crate::{ApiError, ctx::Ctx, values::Layer};
 

@@ -1,6 +1,6 @@
-use s1post_core::Scope;
-use s1post_store::{Doc, RequestDoc, Tree};
-use s1post_testkit::{Reply, Server};
+use apivo_core::Scope;
+use apivo_store::{Doc, RequestDoc, Tree};
+use apivo_testkit::{Reply, Server};
 
 use super::{LoadPlan, ThreadGroupKind, load_plans};
 use crate::{Bundle, legacy::run_tests::run, testing};

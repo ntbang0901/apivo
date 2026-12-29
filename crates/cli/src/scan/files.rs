@@ -7,8 +7,8 @@ use std::{
 };
 
 use anyhow::{Context as _, Result};
-use s1post_git::Git;
-use s1post_scan::{Context, IGNORE_FILE};
+use apivo_git::Git;
+use apivo_scan::{Context, IGNORE_FILE};
 
 /// A larger file is data, not configuration or code.
 const LIMIT: u64 = 10 * 1024 * 1024;
@@ -54,7 +54,7 @@ pub fn under(dir: &Path) -> Result<Vec<PathBuf>> {
 }
 
 fn tracked(dir: &Path) -> Option<Vec<PathBuf>> {
-    let mut command = s1post_git::command();
+    let mut command = apivo_git::command();
     command.arg("-C").arg(dir).args([
         "ls-files",
         "-z",

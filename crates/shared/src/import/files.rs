@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_exchange::Beside;
+use apivo_exchange::Beside;
 use tempfile::TempDir;
 
 use super::{Stop, page::Page};

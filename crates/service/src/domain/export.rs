@@ -6,7 +6,7 @@ mod save;
 
 use std::path::PathBuf;
 
-use s1post_exchange::{
+use apivo_exchange::{
     Chosen, OptionSpec,
     write::{OmissionNote, Output, Writer, archive, file_stem, writers},
 };
@@ -20,8 +20,8 @@ use crate::{
     domain::scan,
     route::{Nothing, Route},
 };
+use apivo_shared::export::{PlainSecret, SecretsOf};
 use gather::{Selected, gather};
-use s1post_shared::export::{PlainSecret, SecretsOf};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![

@@ -6,13 +6,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use s1post_core::Scopes;
-use s1post_dataset::{
+use apivo_core::Scopes;
+use apivo_dataset::{
     Arranged, Cache, Cell, Column, Files, Known, Order, Query, ResultStore, Sink, Trouble,
     cell_of_json,
     sql::{self, Bound, Dialect},
 };
-use s1post_store::{DatasetDoc, new_id};
+use apivo_store::{DatasetDoc, new_id};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::oneshot;
@@ -60,7 +60,7 @@ impl Statement {
     ) -> Result<(), Trouble> {
         let outside = |file: &Path| self.trusted.allows(file);
         let query = self.query(&outside);
-        s1post_dataset::ask(cache, &query, stop, sink, progress)
+        apivo_dataset::ask(cache, &query, stop, sink, progress)
     }
 
     fn query<'a>(&'a self, outside: &'a dyn Fn(&Path) -> bool) -> Query<'a> {
@@ -141,7 +141,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     let started = Instant::now();
     let doc = ctx.dataset(&params.id, params.doc).await?;
     let typed = match params.what {
-        DatasetWhat::View { view } => s1post_dataset::view_sql(&doc, &view)?,
+        DatasetWhat::View { view } => apivo_dataset::view_sql(&doc, &view)?,
         DatasetWhat::Sql { sql, source: None } => sql,
         DatasetWhat::Sql { .. } => {
             return Err(ApiError::refused(
@@ -198,7 +198,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     let store = ctx.app.datasets().results();
     let db = store.path(&result);
     let page = tokio::task::spawn_blocking(move || {
-        s1post_dataset::page(&db, 0, FIRST_PAGE, &Order::default(), &Arranged::default())
+        apivo_dataset::page(&db, 0, FIRST_PAGE, &Order::default(), &Arranged::default())
     })
     .await??;
     Ok(DatasetAnswer {
@@ -274,7 +274,7 @@ impl Background {
             }
             (None, Ok((rows, _))) => self.tell(rows, true, None),
             (None, Err(trouble)) => {
-                let rows = s1post_dataset::shape(&self.store.path(&self.result))
+                let rows = apivo_dataset::shape(&self.store.path(&self.result))
                     .map_or(0, |(_, rows)| rows);
                 self.tell(rows, true, Some(trouble.into()));
             }
@@ -339,7 +339,7 @@ async fn check(ctx: Ctx, params: CheckDatasetSql) -> Result<Option<DatasetTroubl
         if !loaded {
             return None;
         }
-        s1post_dataset::check(&cache, &query, &Arc::default()).err()
+        apivo_dataset::check(&cache, &query, &Arc::default()).err()
     })
     .await?;
     Ok(checked.map(DatasetTrouble::from))

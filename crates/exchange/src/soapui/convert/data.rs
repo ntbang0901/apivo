@@ -2,7 +2,7 @@
 
 use std::{cell::Cell, collections::BTreeSet};
 
-use s1post_store::RunConfig;
+use apivo_store::RunConfig;
 
 use super::Converter;
 use crate::{

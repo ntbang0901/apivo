@@ -1,7 +1,7 @@
 //! The operations of a spec in self-contained form, to generate mocks: every `$ref` is inlined and every
 //! response comes with a sample value.
 
-use s1post_exchange::{Beside, Unreadable};
+use apivo_exchange::{Beside, Unreadable};
 use serde_json::{Map, Value as Json, json};
 
 use crate::{
@@ -331,7 +331,7 @@ fn older(node: &Node, out: &mut Map<String, Json>) {
 
 #[cfg(test)]
 mod tests {
-    use s1post_exchange::Alone;
+    use apivo_exchange::Alone;
     use serde_json::json;
 
     use super::operations;

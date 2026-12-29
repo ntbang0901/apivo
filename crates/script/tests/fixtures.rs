@@ -4,12 +4,12 @@ mod support;
 
 use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
 
-use base64::{Engine as _, prelude::BASE64_STANDARD};
-use s1post_core::{Headers, Scope, Scopes};
-use s1post_script::{
+use apivo_core::{Headers, Scope, Scopes};
+use apivo_script::{
     Context, CookieView, Engine, EngineConfig, Extension, Host, NextRequest, Outcome, Phase,
     ResponseView, Script, ScriptError, TestStatus,
 };
+use base64::{Engine as _, prelude::BASE64_STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use support::FakeHost;
@@ -142,7 +142,7 @@ fn actual(outcome: &Outcome, host: &FakeHost) -> Value {
         })
         .collect();
     let values = |scope: &Scope| -> Vec<Value> {
-        let show = |variable: &s1post_core::Variable| {
+        let show = |variable: &apivo_core::Variable| {
             let mut item = json!({ "key": variable.key, "value": variable.value });
             if variable.disabled {
                 item["disabled"] = json!(true);
@@ -308,7 +308,7 @@ async fn check(group: &str) {
     if group != NEEDS_WEBAPI {
         check_with(group, vec![]).await;
     }
-    check_with(group, vec![s1post_webapi::install]).await;
+    check_with(group, vec![apivo_webapi::install]).await;
 }
 
 async fn check_with(group: &str, extensions: Vec<Extension>) {

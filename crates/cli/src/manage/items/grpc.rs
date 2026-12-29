@@ -2,8 +2,8 @@
 //! share; composing messages and calling happen in the app.
 
 use anyhow::Result;
-use s1post_runner::Redactor;
-use s1post_store::{Entry, GrpcDoc, RequestDoc};
+use apivo_runner::Redactor;
+use apivo_store::{Entry, GrpcDoc, RequestDoc};
 use serde_json::{Value, json};
 
 use crate::{

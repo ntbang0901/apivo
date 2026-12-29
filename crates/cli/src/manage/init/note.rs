@@ -7,7 +7,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use s1post_shared::workspace::real;
+use apivo_shared::workspace::real;
 
 use crate::output::{self, Access};
 

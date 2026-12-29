@@ -2,8 +2,8 @@
 
 mod body;
 
-use s1post_exchange::{path, xml::Element};
-use s1post_store::{Field, RequestDoc, VariableDoc};
+use apivo_exchange::{path, xml::Element};
+use apivo_store::{Field, RequestDoc, VariableDoc};
 
 use super::build::{Builder, Path, documentation};
 use crate::xsd::owned;

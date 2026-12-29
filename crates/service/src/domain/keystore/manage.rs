@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use s1post_keystore::{Config, Credentials, Settings, check_line};
-use s1post_local::{NewVaultStore, StoreSecret, VaultStore};
+use apivo_keystore::{Config, Credentials, Settings, check_line};
+use apivo_local::{NewVaultStore, StoreSecret, VaultStore};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

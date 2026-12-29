@@ -6,10 +6,10 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 
+use apivo_inspect::payload::{PayloadKind, Shown, show_as};
+use apivo_runner::{MASK, Redactor};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use bytes::Bytes;
-use s1post_inspect::payload::{PayloadKind, Shown, show_as};
-use s1post_runner::{MASK, Redactor};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
@@ -287,7 +287,7 @@ fn line(vaulted: &Redactor, message: &Message) -> String {
     let mut line = Map::new();
     let mut put = |key: &str, value: Value| line.insert(key.to_owned(), value);
     put("seq", message.seq.into());
-    put("time", s1post_report::iso(UNIX_EPOCH + since).into());
+    put("time", apivo_report::iso(UNIX_EPOCH + since).into());
     put("side", json!(message.side));
     if !message.label.is_empty() {
         put("label", masked(vaulted, &message.label).into());

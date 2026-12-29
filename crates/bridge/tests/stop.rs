@@ -10,7 +10,7 @@ use std::{
 #[test]
 fn ctrl_c_stops_it_while_something_is_still_waiting() {
     let dir = tempfile::tempdir().unwrap();
-    let mut bridge = Command::new(env!("CARGO_BIN_EXE_s1post-bridge"))
+    let mut bridge = Command::new(env!("CARGO_BIN_EXE_apivo-bridge"))
         .arg("--data")
         .arg(dir.path().join("data"))
         .args(["--port", "0", "--stop-with-stdin"])

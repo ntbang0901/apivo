@@ -64,7 +64,7 @@ The desktop program in `app/src-tauri` is also the `s1post` command when it is s
 | `sync` | The client side of syncing, as a state machine that opens no file and no connection itself |
 | `remote` | Talks to a server: sign in, push, pull, wait for news, pin its certificate |
 | `access` | The only place that decides who may do what |
-| `server` | The `s1post-server` program |
+| `server` | The `apivo-server` program |
 
 ## One door into the core
 
@@ -135,9 +135,9 @@ One round (`crates/sync`, driven by `crates/service/src/domain/sync`):
 - Values of secret variables are not sent, and the server refuses them.
 - When many items have vanished and the app did not delete them, sync stops and asks before removing them from the server.
 
-`s1post-server` is one executable with one data folder: `server.yaml`, the SQLite databases, large content in `blobs/` named by SHA-256, its key and its certificate. It serves HTTPS with a self-signed certificate that the app pins from the invite link, with your own certificate, or plain HTTP behind a proxy that handles TLS. It keeps items as JSON and does not depend on `store`, so an older server keeps kinds of item that a newer app adds. Content is not encrypted on the server's disk. Each start opens a new epoch, which lets a client notice that the server was restored from an older copy.
+`apivo-server` is one executable with one data folder: `server.yaml`, the SQLite databases, large content in `blobs/` named by SHA-256, its key and its certificate. It serves HTTPS with a self-signed certificate that the app pins from the invite link, with your own certificate, or plain HTTP behind a proxy that handles TLS. It keeps items as JSON and does not depend on `store`, so an older server keeps kinds of item that a newer app adds. Content is not encrypted on the server's disk. Each start opens a new epoch, which lets a client notice that the server was restored from an older copy.
 
-Every route states which key it needs when it is built; `s1post-server doors` lists them and `/api/v1/openapi.json` describes them.
+Every route states which key it needs when it is built; `apivo-server doors` lists them and `/api/v1/openapi.json` describes them.
 
 Today `setup` creates the owner account, and there is no way yet to add more people.
 

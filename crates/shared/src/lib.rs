@@ -13,8 +13,8 @@ pub mod trash;
 pub mod values;
 pub mod workspace;
 
-use s1post_local::DbError;
-use s1post_store::StoreError;
+use apivo_local::DbError;
+use apivo_store::StoreError;
 
 /// Errors of the shared work. The messages are written for the user.
 #[derive(Debug, thiserror::Error)]

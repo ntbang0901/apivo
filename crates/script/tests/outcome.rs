@@ -4,8 +4,8 @@ mod support;
 
 use std::sync::Arc;
 
-use s1post_core::{Scope, Variable};
-use s1post_script::{Engine, EngineConfig, NextRequest, Outcome, Script};
+use apivo_core::{Scope, Variable};
+use apivo_script::{Engine, EngineConfig, NextRequest, Outcome, Script};
 use serde_json::{Map, Value, json};
 use support::{FakeHost, before_request, error_of, run, run_with, scope};
 
@@ -249,7 +249,7 @@ async fn a_wrong_response_size_names_the_two_numbers_the_right_way_round() {
     script.context.response = Some(support::response("abcde"));
     let host = run_with(script, FakeHost::default()).await.1;
     let message = match &host.tests.lock().unwrap()[0].status {
-        s1post_script::TestStatus::Failed(error) => error.message.clone(),
+        apivo_script::TestStatus::Failed(error) => error.message.clone(),
         other => panic!("{other:?}"),
     };
     assert!(

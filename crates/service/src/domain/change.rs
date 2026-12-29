@@ -5,8 +5,8 @@ pub(crate) mod record;
 mod restore;
 mod sources;
 
-use s1post_local::ChangeKind;
-use s1post_store::{Kind, PartChange, diff};
+use apivo_local::ChangeKind;
+use apivo_store::{Kind, PartChange, diff};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -148,7 +148,7 @@ async fn show(ctx: Ctx, params: ShowVersion) -> Result<ShownVersion, ApiError> {
             _ => vec![],
         };
         let mut hidden = false;
-        let mut text = |doc: Option<&s1post_store::Doc>| -> Result<Option<String>, ApiError> {
+        let mut text = |doc: Option<&apivo_store::Doc>| -> Result<Option<String>, ApiError> {
             let Some(doc) = doc else { return Ok(None) };
             let (text, covered) = compare::shown(doc, params.reveal)?;
             hidden |= covered;

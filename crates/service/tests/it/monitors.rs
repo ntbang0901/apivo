@@ -2,9 +2,9 @@
 
 use std::{fs, path::Path, time::Duration};
 
-use s1post_local::now;
-use s1post_service::{AppEvent, PointOutcome};
-use s1post_testkit::{Reply, Server};
+use apivo_local::now;
+use apivo_service::{AppEvent, PointOutcome};
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};

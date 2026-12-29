@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import type { Api, Language } from '../../src/engine/api';
 
 const root = join(import.meta.dirname, '../..');
-const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/s1post-bridge');
+const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/apivo-bridge');
 
 /** The command line built in the same round as the engine. */
 export const commandLine = join(dirname(program), 's1post');

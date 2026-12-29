@@ -7,7 +7,7 @@ use std::{
     thread,
 };
 
-use s1post_service::{AppEvent, Events};
+use apivo_service::{AppEvent, Events};
 use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};

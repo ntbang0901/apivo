@@ -1,6 +1,6 @@
 //! A `complexType` after merging inheritance: attributes, child elements, or text.
 
-use s1post_exchange::xml::Element;
+use apivo_exchange::xml::Element;
 
 use super::{Def, Name, SOAP_ENCODING, Schemas, XSD, owned};
 

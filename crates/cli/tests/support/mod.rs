@@ -10,7 +10,7 @@ use std::{
     process::{Command, Output, Stdio},
 };
 
-use s1post_testkit::Server;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 

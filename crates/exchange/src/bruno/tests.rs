@@ -1,5 +1,5 @@
-use s1post_store::{BodyKind, Doc, PartKind};
-use s1post_testkit::{Reply, Server};
+use apivo_store::{BodyKind, Doc, PartKind};
+use apivo_testkit::{Reply, Server};
 use serde_json::json;
 
 use crate::testing::*;

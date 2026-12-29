@@ -1,6 +1,6 @@
 //! Logs of mock runs.
 
-use s1post_local::{Db, KEPT_CALLS, MockCallFilter, MockCallRow, NewMockRun};
+use apivo_local::{Db, KEPT_CALLS, MockCallFilter, MockCallRow, NewMockRun};
 use serde_json::json;
 
 fn run(db: &Db, owner: &str, source: &str) -> i64 {

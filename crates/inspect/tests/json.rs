@@ -1,4 +1,4 @@
-use s1post_inspect::{Problem, json::pretty};
+use apivo_inspect::{Problem, json::pretty};
 
 fn nice(text: &str) -> String {
     pretty(text, "  ").unwrap()

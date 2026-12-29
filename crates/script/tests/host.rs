@@ -4,7 +4,7 @@ mod support;
 
 use std::{collections::HashMap, sync::Mutex};
 
-use s1post_script::{TestStatus, VaultCall};
+use apivo_script::{TestStatus, VaultCall};
 use serde_json::json;
 use support::{BASE, FakeHost, before_request, error_of, response, run, run_with, scope, script};
 

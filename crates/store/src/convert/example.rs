@@ -1,4 +1,4 @@
-use s1post_model::{Param, RequestDef};
+use apivo_model::{Param, RequestDef};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -112,7 +112,7 @@ pub(super) fn from_model(value: &Value) -> ExampleDoc {
     let text = |key: &str| {
         map.get(key)
             .filter(|value| value.is_string() || value.is_number())
-            .map(s1post_core::value_to_text)
+            .map(apivo_core::value_to_text)
     };
     let own: Own = map
         .get(OWN)

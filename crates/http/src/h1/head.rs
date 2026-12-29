@@ -2,9 +2,9 @@
 
 use std::borrow::Cow;
 
+use apivo_core::{Headers, HttpVersion};
 use bytes::{Buf, BytesMut};
 use httparse::{EMPTY_HEADER, Error as Bad, ParserConfig, Status};
-use s1post_core::{Headers, HttpVersion};
 
 use crate::HttpError;
 

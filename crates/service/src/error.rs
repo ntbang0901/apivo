@@ -1,7 +1,7 @@
-use s1post_git::Error as GitError;
-use s1post_local::DbError;
-use s1post_runner::{PlanError, RunnerError};
-use s1post_store::StoreError;
+use apivo_git::Error as GitError;
+use apivo_local::DbError;
+use apivo_runner::{PlanError, RunnerError};
+use apivo_store::StoreError;
 use serde::Serialize;
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -68,16 +68,16 @@ impl ApiError {
     }
 }
 
-impl From<s1post_shared::Error> for ApiError {
-    fn from(error: s1post_shared::Error) -> Self {
+impl From<apivo_shared::Error> for ApiError {
+    fn from(error: apivo_shared::Error) -> Self {
         match error {
-            s1post_shared::Error::Store(error) => error.into(),
-            s1post_shared::Error::Db(error) => error.into(),
-            s1post_shared::Error::Json(error) => error.into(),
-            s1post_shared::Error::Invalid(message) => Self::invalid(message),
-            s1post_shared::Error::Refused(message) => Self::refused(message),
-            s1post_shared::Error::NotFound(message) => Self::not_found(message),
-            s1post_shared::Error::Internal(message) => Self::internal(message),
+            apivo_shared::Error::Store(error) => error.into(),
+            apivo_shared::Error::Db(error) => error.into(),
+            apivo_shared::Error::Json(error) => error.into(),
+            apivo_shared::Error::Invalid(message) => Self::invalid(message),
+            apivo_shared::Error::Refused(message) => Self::refused(message),
+            apivo_shared::Error::NotFound(message) => Self::not_found(message),
+            apivo_shared::Error::Internal(message) => Self::internal(message),
         }
     }
 }

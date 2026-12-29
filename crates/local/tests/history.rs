@@ -1,7 +1,7 @@
 use std::path::Path;
 
+use apivo_local::{Db, HistoryFilter, HistoryOutcome, Key, NewHistory, SentAddress};
 use rusqlite::Connection;
-use s1post_local::{Db, HistoryFilter, HistoryOutcome, Key, NewHistory, SentAddress};
 use serde_json::json;
 
 fn sent(url: &str) -> NewHistory {

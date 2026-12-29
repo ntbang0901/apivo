@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use s1post_store::{AuthDoc, Field};
+use apivo_store::{AuthDoc, Field};
 
 use super::{Builder, scheme::kind};
 use crate::model::{Need, Operation, Param, Place, Scheme, Security};

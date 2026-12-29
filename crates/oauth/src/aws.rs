@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use s1post_core::{APP_NAME, Body, Headers, Request, Response};
+use apivo_core::{APP_NAME, Body, Headers, Request, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 

@@ -1,6 +1,6 @@
 //! The ZIP Postman produces when exporting all data: one file per collection and environment, plus an index.
 
-use s1post_store::Doc;
+use apivo_store::Doc;
 use serde_json::{Map, Value, json};
 
 use super::{Converted, Part, pretty};
@@ -65,7 +65,7 @@ impl Writer for DataDump {
 
 #[cfg(test)]
 mod tests {
-    use s1post_store::{CollectionDoc, EnvironmentDoc, VariableDoc};
+    use apivo_store::{CollectionDoc, EnvironmentDoc, VariableDoc};
 
     use super::*;
     use crate::write::{

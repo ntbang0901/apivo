@@ -1,9 +1,9 @@
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
-use s1post_cookies::Jar;
-use s1post_core::Scope;
-use s1post_http::{ClientConfig, Detour, Upgrade};
-use s1post_model::Settings;
+use apivo_cookies::Jar;
+use apivo_core::Scope;
+use apivo_http::{ClientConfig, Detour, Upgrade};
+use apivo_model::Settings;
 
 use crate::{
     CookieGate,

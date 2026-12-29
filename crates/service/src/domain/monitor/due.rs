@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use s1post_local::{MonitorRow, PointFilter};
-use s1post_monitor::Schedule;
-use s1post_store::{MonitorEntry, Workspace, read_monitors};
+use apivo_local::{MonitorRow, PointFilter};
+use apivo_monitor::Schedule;
+use apivo_store::{MonitorEntry, Workspace, read_monitors};
 use tokio::task::JoinHandle;
 
 use super::{

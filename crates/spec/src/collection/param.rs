@@ -1,6 +1,6 @@
 //! Write parameter values according to `style` and `explode`.
 
-use s1post_store::Field;
+use apivo_store::Field;
 use serde_json::Value as Json;
 
 use super::Builder;

@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
-use s1post_local::{Db, NewHistory, now};
-use s1post_service::ErrorCode;
-use s1post_testkit::Server;
+use apivo_local::{Db, NewHistory, now};
+use apivo_service::ErrorCode;
+use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::support::{Bench, request};

@@ -1,9 +1,9 @@
 //! Variables: which value is in use, where it comes from, and editing local values.
 
-use s1post_core::Variable;
-use s1post_dynamic::expression::FUNCTIONS;
-use s1post_runner::VAULT_PREFIX;
-use s1post_store::{CollectionDoc, Doc, EnvironmentDoc, Kind, StoreError, VariableDoc, Workspace};
+use apivo_core::Variable;
+use apivo_dynamic::expression::FUNCTIONS;
+use apivo_runner::VAULT_PREFIX;
+use apivo_store::{CollectionDoc, Doc, EnvironmentDoc, Kind, StoreError, VariableDoc, Workspace};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -39,7 +39,7 @@ struct DynamicVariable {
 }
 
 async fn dynamic(_: Ctx, _: Nothing) -> Result<Vec<DynamicVariable>, ApiError> {
-    let known = s1post_dynamic::all().iter();
+    let known = apivo_dynamic::all().iter();
     Ok(known
         .map(|one| DynamicVariable {
             name: one.name,

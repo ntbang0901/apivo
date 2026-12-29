@@ -6,7 +6,7 @@ mod deflate;
 mod gzip;
 mod zstd;
 
-use s1post_core::Headers;
+use apivo_core::Headers;
 
 use crate::HttpError;
 

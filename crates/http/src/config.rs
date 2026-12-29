@@ -1,6 +1,6 @@
 use std::{fmt, net::IpAddr, path::PathBuf, sync::Arc};
 
-use s1post_core::CookieStore;
+use apivo_core::CookieStore;
 
 /// Settings shared by every request of one client.
 #[derive(Clone, Default)]

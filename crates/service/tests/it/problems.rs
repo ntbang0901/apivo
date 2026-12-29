@@ -76,7 +76,7 @@ async fn a_broken_file_is_listed_edited_raw_and_becomes_usable_again() {
             json!({ "path": path, "text": "x", "revision": read["revision"] }),
         )
         .await;
-    assert_eq!(stale.code, s1post_service::ErrorCode::Conflict);
+    assert_eq!(stale.code, apivo_service::ErrorCode::Conflict);
     assert_eq!(fs::read_to_string(&full).unwrap(), good);
 }
 

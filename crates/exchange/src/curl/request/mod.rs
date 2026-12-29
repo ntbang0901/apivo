@@ -3,7 +3,7 @@
 mod content;
 mod finish;
 
-use s1post_store::{Field, HttpChoice, PartDoc, RequestDoc, SendSettings};
+use apivo_store::{Field, HttpChoice, PartDoc, RequestDoc, SendSettings};
 
 use super::{
     auth::Login,

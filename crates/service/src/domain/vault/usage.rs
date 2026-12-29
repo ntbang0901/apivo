@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use s1post_local::vault_name;
-use s1post_store::{Entry, Kind, StoreError};
+use apivo_local::vault_name;
+use apivo_store::{Entry, Kind, StoreError};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
@@ -36,7 +36,7 @@ async fn uses(ctx: Ctx, _: Nothing) -> Result<Vec<VaultUse>, ApiError> {
         let mut found = vec![];
         let mut waiting: Vec<String> = files.collections().to_vec();
         waiting.extend(files.environments().iter().cloned());
-        waiting.push(s1post_store::GLOBALS.to_owned());
+        waiting.push(apivo_store::GLOBALS.to_owned());
         while let Some(id) = waiting.pop() {
             let Ok(entry) = files.get(&id) else { continue };
             waiting.extend(entry.children.iter().cloned());

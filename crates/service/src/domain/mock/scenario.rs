@@ -1,6 +1,6 @@
 //! Renaming a scenario, along with every place that calls it by the old name.
 
-use s1post_store::{Doc, MonitorDoc, RunConfig, Save, StoreError, Workspace, is_mock_scenario};
+use apivo_store::{Doc, MonitorDoc, RunConfig, Save, StoreError, Workspace, is_mock_scenario};
 use serde::Deserialize;
 use ts_rs::TS;
 

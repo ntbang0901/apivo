@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-use s1post_mock::port::{bind, holder};
+use apivo_mock::port::{bind, holder};
 use tokio::{net::TcpListener, sync::Notify, time::sleep};
 
 use crate::{ApiError, space::lock};

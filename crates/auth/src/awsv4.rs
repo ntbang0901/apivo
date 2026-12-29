@@ -1,5 +1,5 @@
+use apivo_core::{Auth, Body, Request, WireUrl};
 use openssl::hash::MessageDigest;
-use s1post_core::{Auth, Body, Request, WireUrl};
 
 use crate::{
     AuthError, SignContext,

@@ -8,12 +8,12 @@ use std::{
     time::SystemTime,
 };
 
-use s1post_auth::{SignContext, Signer, Verdict};
-use s1post_cookies::Jar;
-use s1post_core::{Auth, Exchange, Header, Request};
-use s1post_http::{Client, ConnectionUse, Detour, Guard, SendOptions, Upgrade};
-use s1post_model::Settings;
-use s1post_script::{Engine, Environment};
+use apivo_auth::{SignContext, Signer, Verdict};
+use apivo_cookies::Jar;
+use apivo_core::{Auth, Exchange, Header, Request};
+use apivo_http::{Client, ConnectionUse, Detour, Guard, SendOptions, Upgrade};
+use apivo_model::Settings;
+use apivo_script::{Engine, Environment};
 
 use crate::{
     CookieGate,

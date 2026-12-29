@@ -4,8 +4,8 @@ mod address;
 mod body;
 
 use anyhow::Result;
-use s1post_shared::search::auth;
-use s1post_store::{AuthDoc, Field, RequestDoc, Scripts};
+use apivo_shared::search::auth;
+use apivo_store::{AuthDoc, Field, RequestDoc, Scripts};
 use serde_json::{Map, Value};
 
 use super::{input::Input, safe};

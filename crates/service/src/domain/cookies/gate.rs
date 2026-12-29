@@ -7,10 +7,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use apivo_model::Collection;
+use apivo_runner::{CookieGate, ScriptAsker};
+use apivo_store::Scripts;
 use async_trait::async_trait;
-use s1post_model::Collection;
-use s1post_runner::{CookieGate, ScriptAsker};
-use s1post_store::Scripts;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

@@ -4,8 +4,8 @@ mod support;
 
 use std::{fs, sync::Arc, thread, time::Duration};
 
-use s1post_local::{DATABASE, Db, FileKey};
-use s1post_testkit::Reply;
+use apivo_local::{DATABASE, Db, FileKey};
+use apivo_testkit::Reply;
 use serde_json::Value;
 
 use support::{
@@ -243,7 +243,7 @@ fn the_clock_runs_due_monitors_and_background_runs_are_recorded_not_installed() 
     let commands = place.read("nen/lenh.txt");
     assert!(!commands.is_empty(), "{commands}");
 
-    let next = (s1post_local::now() / 60_000 + 1) * 60_000 + 1000;
+    let next = (apivo_local::now() / 60_000 + 1) * 60_000 + 1000;
     command(&place, &["tick", "--at", &next.to_string()]).exits(0);
     let runs = command(&place, &["runs", "Đơn hàng", "--json"])
         .exits(0)

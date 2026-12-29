@@ -2,7 +2,7 @@
 
 mod support;
 
-use s1post_store::{
+use apivo_store::{
     AuthDoc, BodyDoc, BodyKind, Doc, EnvironmentDoc, Field, Place, RequestDoc, Scripts, StoreError,
     VariableDoc, Workspace,
 };
