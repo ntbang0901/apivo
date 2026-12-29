@@ -134,6 +134,7 @@ export const vietnamese: Dictionary = {
   Create: 'Tạo',
   'For example: Payments project': 'Ví dụ: Dự án thanh toán',
   Folder: 'Folder',
+  Example: 'Example',
   'Choose…': 'Chọn…',
   'This folder is already a workspace. Select Open to keep using it.':
     'Folder này đã là một workspace, bấm Mở để dùng tiếp.',

@@ -10,5 +10,5 @@ export function exampleName({ id }: TabData): string {
     Object.values(useTree.getState().nodes)
       .flatMap(({ examples }) => examples)
       .find((one) => one.id === id);
-  return known?.name ?? t('Examples');
+  return known?.name ?? t('Example');
 }

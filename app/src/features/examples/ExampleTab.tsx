@@ -86,7 +86,7 @@ export function ExampleLabel({ tab: { id } }: { tab: TabData }) {
   return (
     <>
       {status > 0 && <StatusBadge status={status} />}
-      <span className={styles.label}>{open?.name ?? node?.name ?? t('Examples')}</span>
+      <span className={styles.label}>{open?.name ?? node?.name ?? t('Example')}</span>
     </>
   );
 }

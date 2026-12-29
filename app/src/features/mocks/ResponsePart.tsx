@@ -52,7 +52,7 @@ function Logged({ run, seq }: { run: number; seq: number }) {
         <dl className={styles.facts}>
           <dt>Mock</dt>
           <dd>{node ? nameOf(node) : t('Mock was deleted')}</dd>
-          <dt>{t('Examples')}</dt>
+          <dt>{t('Example')}</dt>
           <dd>
             {record.example ? <ItemName name={record.example.name} /> : t('No example matched')}
           </dd>

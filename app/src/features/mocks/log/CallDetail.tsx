@@ -125,7 +125,7 @@ function Why({ candidates }: { candidates: Candidate[] }) {
       <table className={styles.why}>
         <thead>
           <tr>
-            <th>{t('Examples')}</th>
+            <th>{t('Example')}</th>
             <th>{t('Score')}</th>
             <th>{t('How it differs from the call')}</th>
           </tr>

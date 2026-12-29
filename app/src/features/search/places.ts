@@ -34,7 +34,7 @@ function body(hit: Hit): string[] {
 
 function example(hit: Hit): string[] {
   const [, , , side, part, , inner] = hit.pointer.split('/');
-  const head = [t('Examples'), ...hit.names];
+  const head = [t('Example'), ...hit.names];
   if (!part) return [...head, ...cell(hit.pointer)];
   const parts: Record<string, string> = {
     url: t('URL'),

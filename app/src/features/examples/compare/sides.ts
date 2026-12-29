@@ -106,7 +106,7 @@ export function useSide(tab: TabData, choice: Choice | null, other: Choice | nul
   if (!choice) return nothing;
   if (choice.type === 'example') {
     if (!example)
-      return { ...nothing, isGone, title: isGone ? t('Deleted example') : t('Examples') };
+      return { ...nothing, isGone, title: isGone ? t('Deleted example') : t('Example') };
     return {
       side: { type: 'example', example },
       title: t('Example “{name}”', { name: namedOr(example.name) }),
