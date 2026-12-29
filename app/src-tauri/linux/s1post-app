@@ -1,0 +1,8 @@
+#!/bin/bash
+# Installed as /usr/bin/s1post-app, the name of the program before the app was renamed. The version
+# being updated relaunches it, and commands and schedules it installed run it until the app opens.
+# Remove once nobody updates from 0.2.3 or older.
+if [ "${0##*/}" = s1post ] || [ "$1" = monitor ]; then
+  exec -a apivo /usr/bin/apivo-app "$@"
+fi
+exec /usr/bin/apivo-app "$@"
