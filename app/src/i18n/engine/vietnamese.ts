@@ -252,6 +252,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     '{path} has no requests because its content is not a mapping',
     '{path} không có request nào vì nội dung không phải object',
   ],
+  [
+    '{path} is used too many times to copy it each time',
+    '{path} được dùng quá nhiều lần nên không chép lại mỗi lần được',
+  ],
   ['{path} is larger than 16 MB', '{path} lớn hơn 16 MB'],
   [
     '{path} is larger than 2 MB; open it in another editor',

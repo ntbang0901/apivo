@@ -1,8 +1,8 @@
 //! A group of files picked together, and how a format reads the files next to its source.
 
 use std::{
-    cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, BTreeSet, HashMap},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -199,17 +199,60 @@ pub fn read_up_to(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
     fs::read(path)
 }
 
+/// What one import may take from files it has already read. Each request that names the same large
+/// file gets its own copy, so a few kilobytes of text could otherwise fill the memory.
+pub struct Copies {
+    /// Size of each file read so far.
+    sizes: RefCell<HashMap<String, u64>>,
+    left: Cell<u64>,
+}
+
+impl Default for Copies {
+    fn default() -> Self {
+        Self::up_to(128 * 1024 * 1024)
+    }
+}
+
+impl Copies {
+    fn up_to(left: u64) -> Self {
+        Self {
+            sizes: RefCell::default(),
+            left: Cell::new(left),
+        }
+    }
+
+    fn read(&self, path: &str, read: impl FnOnce() -> io::Result<Vec<u8>>) -> io::Result<Vec<u8>> {
+        if let Some(size) = self.sizes.borrow().get(path) {
+            let left = self.left.get().checked_sub(*size).ok_or_else(|| {
+                let message = format!("{path} is used too many times to copy it each time");
+                io::Error::new(io::ErrorKind::QuotaExceeded, message)
+            })?;
+            self.left.set(left);
+        }
+        let bytes = read()?;
+        let size = bytes.len() as u64;
+        self.sizes.borrow_mut().insert(path.to_owned(), size);
+        Ok(bytes)
+    }
+}
+
 /// The files next to a source, remembering which of them were read.
 pub struct Near<'a> {
     set: &'a FileSet,
     base: String,
     address: Option<String>,
     environment_variables: &'a BTreeSet<String>,
+    copies: &'a Copies,
     used: RefCell<BTreeSet<String>>,
 }
 
 impl<'a> Near<'a> {
-    pub fn new(set: &'a FileSet, path: &str, environment_variables: &'a BTreeSet<String>) -> Self {
+    pub fn new(
+        set: &'a FileSet,
+        path: &str,
+        environment_variables: &'a BTreeSet<String>,
+        copies: &'a Copies,
+    ) -> Self {
         Self {
             set,
             base: base_of(path).to_owned(),
@@ -218,6 +261,7 @@ impl<'a> Near<'a> {
                 _ => None,
             },
             environment_variables,
+            copies,
             used: RefCell::default(),
         }
     }
@@ -239,10 +283,10 @@ pub fn base_of(path: &str) -> &str {
 impl Beside for Near<'_> {
     fn read(&self, reference: &str) -> io::Result<Vec<u8>> {
         if let Place::Web(page) = &self.set.place {
-            return page.open(reference);
+            return self.copies.read(reference, || page.open(reference));
         }
         let path = resolve(&self.base, reference)?;
-        let bytes = self.set.read(&path)?;
+        let bytes = self.copies.read(&path, || self.set.read(&path))?;
         self.used.borrow_mut().insert(path);
         Ok(bytes)
     }
@@ -397,6 +441,24 @@ mod tests {
             "b/.ssh/id",
         ] {
             assert!(resolve("a", bad).is_err(), "{bad}");
+        }
+    }
+
+    /// One request file, or many of them, can name the same large file over and over.
+    #[test]
+    fn a_large_file_is_not_copied_without_end() {
+        let files = Files::from([("big.txt".into(), vec![b'x'; 100])]);
+        let set = FileSet::memory(String::new(), files, false);
+        let names = BTreeSet::new();
+        let copies = Copies::up_to(250);
+        let near = |path: &str| Near::new(&set, path, &names, &copies);
+        let (one, other) = (near("a.http"), near("b.http"));
+        assert!(one.read("big.txt").is_ok());
+        assert!(one.read("./big.txt").is_ok());
+        assert!(other.read("big.txt").is_ok());
+        for near in [&one, &other] {
+            let error = near.read("big.txt").unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::QuotaExceeded);
         }
     }
 

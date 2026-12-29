@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 
 use super::{
     Stop, diagnose, doc_mut,
-    files::{FileSet, Near, base_of},
+    files::{Copies, FileSet, Near, base_of},
     formats,
     gather::{Found, Gathered, explain},
 };
@@ -137,6 +137,7 @@ impl Plan {
                 *holders.entry(name.to_owned()).or_default() += 1;
             }
         }
+        let copies = Copies::default();
         for index in 0..self.rows.len() {
             if stop.is_stopped() {
                 return Err(Error::refused("cancelled"));
@@ -156,7 +157,7 @@ impl Plan {
             };
             let chosen = Some((format, row.options.clone()));
             let names = self.names_around(&row.id);
-            let again = read_file(row.id.clone(), origin, chosen, &names);
+            let again = read_file(row.id.clone(), origin, chosen, &names, &copies);
             if let Some((again, _)) = again {
                 self.rows[index] = Arc::new(again);
             }
@@ -194,6 +195,7 @@ impl Plan {
         let mut found: Vec<(String, Row)> = vec![];
         let mut used: BTreeSet<String> = BTreeSet::new();
         let mut ignored = set.skipped.clone();
+        let copies = Copies::default();
         for path in paths {
             if stop.is_stopped() {
                 return Err(Error::refused("cancelled"));
@@ -207,14 +209,14 @@ impl Plan {
                 path: path.clone(),
             };
             let names = &self.environment_variables;
-            let Some(first) = read_file(id, origin.clone(), None, names) else {
+            let Some(first) = read_file(id, origin.clone(), None, names, &copies) else {
                 ignored.push(path);
                 continue;
             };
             let (row, taken) = match before.and_then(|before| before.chosen_for(&first.0)) {
                 Some(chosen) => {
                     let id = first.0.id.clone();
-                    read_file(id, origin, Some(chosen), names).unwrap_or(first)
+                    read_file(id, origin, Some(chosen), names, &copies).unwrap_or(first)
                 }
                 None => first,
             };
@@ -292,7 +294,8 @@ impl Plan {
         let old = old.ok_or_else(gone)?;
         let origin = old.origin.clone().ok_or_else(gone)?;
         let chosen = Some((format, options));
-        let row = read_file(old.id.clone(), origin, chosen, &self.names_around(file));
+        let names = self.names_around(file);
+        let row = read_file(old.id.clone(), origin, chosen, &names, &Copies::default());
         row.map(|(row, _)| row).ok_or_else(gone)
     }
 
@@ -362,6 +365,7 @@ fn read_file(
     origin: Origin,
     chosen: Option<ReadAs>,
     environment_variables: &BTreeSet<String>,
+    copies: &Copies,
 ) -> Option<(Row, BTreeSet<String>)> {
     let Origin { set, path } = &origin;
     let file = path.rsplit('/').next().unwrap_or(path);
@@ -408,7 +412,7 @@ fn read_file(
             )
         });
     };
-    let near = Near::new(set, path, environment_variables);
+    let near = Near::new(set, path, environment_variables, copies);
     let mut outcome = format.read(&source, &Chosen::new(format.options(), &options), &near);
     if let Ok(bundle) = &mut outcome
         && format.id() == DOTENV
