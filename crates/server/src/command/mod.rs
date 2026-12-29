@@ -110,6 +110,15 @@ fn typed_here(data: &Path, rest: &str) -> String {
     format!("apivo-server {rest} --data \"{}\"", data.display())
 }
 
+/// A name as one word of such a command.
+fn quoted(name: &str) -> String {
+    let is_plain = |c: char| c.is_alphanumeric() || "._@+-".contains(c);
+    match name.chars().all(is_plain) {
+        true => name.to_owned(),
+        false => format!("'{}'", name.replace('\'', r"'\''")),
+    }
+}
+
 fn say(text: &str) {
     let _ = writeln!(io::stdout(), "{text}");
 }

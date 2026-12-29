@@ -22,7 +22,7 @@ pub async fn reset_password(
         }
         None => None,
     };
-    let (found, code) = with_store(data, |db, now| {
+    with_store(data, |db, now| {
         let found = member::find(db, name)?;
         if !found.active {
             return Err(Trouble::conflict(&format!(
@@ -30,12 +30,26 @@ pub async fn reset_password(
                 found.login
             )));
         }
-        let code = match &phc {
+        let done = match &phc {
             Some(phc) => {
                 login::set_password(db, now, &found.id, phc, None)?;
-                None
+                format!(
+                    "Set a new password for {} and signed out every device. API keys still work.",
+                    found.login
+                )
             }
-            None => Some(member::code(db, now, &found)?),
+            None => {
+                let (code, life) = member::code(db, now, &found)?;
+                let here = format!(
+                    "reset-password {} --password-stdin",
+                    super::quoted(&found.login)
+                );
+                format!(
+                    "{}\n\nOr set the password here: {}",
+                    message(data, &found.login, &code, life)?,
+                    super::typed(data, &here)
+                )
+            }
         };
         audit::write(
             db,
@@ -47,20 +61,6 @@ pub async fn reset_password(
                 ..audit::Entry::default()
             },
         )?;
-        Ok((found, code))
-    })?;
-    match code {
-        Some((code, life)) => Ok(format!(
-            "{}\n\nOr set the password here: {}",
-            message(data, &found.login, &code, life)?,
-            super::typed(
-                data,
-                &format!("reset-password {} --password-stdin", found.login)
-            )
-        )),
-        None => Ok(format!(
-            "Set a new password for {} and signed out every device. API keys still work.",
-            found.login
-        )),
-    }
+        Ok(done)
+    })
 }

@@ -4,7 +4,7 @@
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::json;
 
-use super::{NewAccount, create, is_name, login, new_login, normal_login, revoke_all};
+use super::{NewAccount, create, is_name, login, new_login, normal_login};
 use crate::{audit, clock::DAY, door::error::Trouble};
 
 /// The team roles of `apivo-access` that make sense to hand out on a single-team server. The other
@@ -58,11 +58,6 @@ pub struct Member {
     /// Milliseconds since 1970 of the latest call with any of their keys.
     pub seen: Option<i64>,
 }
-
-/// Every kind of key: someone turned off keeps none.
-const EVERY_KIND: [&str; 8] = [
-    "session", "short", "key", "reset", "runner", "invite", "scim", "oauth",
-];
 
 const OWNER: &str = "EXISTS (SELECT 1 FROM role_grant g WHERE g.holder = a.id
                              AND g.scope = 'server' AND g.role = 'superAdmin')";
@@ -249,8 +244,16 @@ pub fn turn_off(db: &Connection, now: i64, name: &str) -> Result<(Found, Vec<Str
         "UPDATE account SET state = 'locked' WHERE id = ?1",
         [&found.id],
     )?;
-    let revoked = revoke_all(db, now, &found.id, &EVERY_KIND, None)?;
-    note(db, now, &found.id, "member.off", json!({}))?;
+    let revoked = db
+        .prepare(
+            "UPDATE credential SET revoked_at = ?1 WHERE account = ?2 AND revoked_at IS NULL
+             RETURNING id",
+        )?
+        .query_map(params![now, found.id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    if found.active {
+        note(db, now, &found.id, "member.off", json!({}))?;
+    }
     Ok((found, revoked))
 }
 

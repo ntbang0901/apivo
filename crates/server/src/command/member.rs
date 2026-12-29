@@ -123,18 +123,18 @@ pub(super) fn message(data: &Path, login: &str, code: &str, life: i64) -> Result
 pub fn member(data: &Path, command: MemberCommand) -> Result<String, Trouble> {
     match command {
         MemberCommand::Add { login, name, role } => {
-            let (found, code, life) = with_store(data, |db, now| {
+            // The message is made before anything is kept: without it the code would be lost.
+            with_store(data, |db, now| {
                 member::add(db, now, &login, name.as_deref(), role)?;
                 let found = member::find(db, &login)?;
                 let (code, life) = member::code(db, now, &found)?;
-                Ok((found, code, life))
-            })?;
-            Ok(format!(
-                "Added {} as {}.\n\n{}",
-                found.login,
-                role.typed(),
-                message(data, &found.login, &code, life)?
-            ))
+                Ok(format!(
+                    "Added {} as {}.\n\n{}",
+                    found.login,
+                    role.typed(),
+                    message(data, &found.login, &code, life)?
+                ))
+            })
         }
         MemberCommand::List => with_store(data, |db, now| Ok(table(&member::list(db, now)?))),
         MemberCommand::Role { login, role } => {
@@ -144,18 +144,27 @@ pub fn member(data: &Path, command: MemberCommand) -> Result<String, Trouble> {
         }
         MemberCommand::Off { login } => {
             let (found, _) = with_store(data, |db, now| member::turn_off(db, now, &login))?;
-            Ok(format!(
-                "Turned {} off: every device is signed out and every key is revoked.",
-                found.login
-            ))
+            Ok(match found.active {
+                true => format!(
+                    "Turned {} off: every device is signed out and every key is revoked.",
+                    found.login
+                ),
+                false => format!("{} was already off.", found.login),
+            })
         }
         MemberCommand::On { login } => {
             let found = with_store(data, |db, now| member::turn_on(db, now, &login))?;
+            if found.active {
+                return Ok(format!("{} was not off.", found.login));
+            }
             let next = match found.joined {
                 true => "They sign in with their password as before.".to_owned(),
                 false => format!(
                     "They have not chosen a password yet; get a new one-time code with: {}",
-                    super::typed(data, &format!("reset-password {}", found.login))
+                    super::typed(
+                        data,
+                        &format!("reset-password {}", super::quoted(&found.login))
+                    )
                 ),
             };
             Ok(format!("Turned {} back on. {next}", found.login))

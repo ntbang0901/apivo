@@ -405,3 +405,34 @@ async fn every_name_that_can_be_added_can_sign_in() {
     let done = member(server.data(), &["add", &"ệ".repeat(101)]);
     assert!(!done.status.success(), "{}", said(&done));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_message_that_cannot_be_made_leaves_no_account_behind() {
+    let server = TestServer::start().await;
+    let settings = server.data().join("server.yaml");
+    let before = std::fs::read(&settings).unwrap();
+    std::fs::write(&settings, "adress: https://a.test\n").unwrap();
+    let done = member(server.data(), &["add", "linh"]);
+    assert!(!done.status.success(), "{}", said(&done));
+    assert!(text(&done.stderr).contains("adress"), "{}", said(&done));
+    std::fs::write(&settings, before).unwrap();
+    // Not "already taken": the first try would have kept the account and lost its code.
+    added(&server, "linh", "developer").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn turning_on_and_off_says_what_really_happened() {
+    let server = TestServer::start().await;
+    assert!(
+        member(server.data(), &["add", "Linh Trần"])
+            .status
+            .success()
+    );
+    let says = |act: &str| text(&member(server.data(), &[act, "linh trần"]).stdout);
+    assert!(says("on").contains("was not off"));
+    assert!(says("off").contains("every key is revoked"));
+    assert!(says("off").contains("already off"));
+    let on = says("on");
+    // The suggested command can be pasted as it is.
+    assert!(on.contains("reset-password 'linh trần'"), "{on}");
+}
