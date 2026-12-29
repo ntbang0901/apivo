@@ -44,6 +44,10 @@ pub fn is_shared_path(path: &str) -> bool {
     })
 }
 
+fn refused(path: &str) -> StoreError {
+    StoreError::Refused(format!("could not write the file {path}"))
+}
+
 fn is_link(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink())
 }
@@ -103,7 +107,7 @@ impl Workspace {
         is_shared_path(path)
             .then(|| without_links(&self.root, path))
             .flatten()
-            .ok_or_else(|| StoreError::Refused(format!("could not write the file {path}")))
+            .ok_or_else(|| refused(path))
     }
 
     pub fn write_shared(&mut self, path: &str, bytes: &[u8]) -> Result<PathBuf, StoreError> {
@@ -138,7 +142,12 @@ impl Workspace {
                 same
             });
             if let Some(other) = other {
-                disk::relocate(&at.join(other), &at.join(part))?;
+                let old = at.join(other);
+                // The caller only looked for links under the new name.
+                if is_link(&old) {
+                    return Err(refused(path));
+                }
+                disk::relocate(&old, &at.join(part))?;
             }
             at.push(part);
         }

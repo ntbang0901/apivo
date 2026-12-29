@@ -308,6 +308,13 @@ fn shared_files_never_leave_their_folders() {
             .write_shared("proto/link/new.proto", b"x")
             .is_err()
     );
+    // Written with other letter case it is the same symlink on macOS and Windows, and a name to be
+    // changed on Linux.
+    assert!(
+        shop.workspace
+            .write_shared("proto/LINK/new.proto", b"x")
+            .is_err()
+    );
     assert!(!outside.path().join("new.proto").exists());
 }
 
