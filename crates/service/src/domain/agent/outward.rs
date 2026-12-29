@@ -15,6 +15,8 @@ pub(super) struct Outward {
 struct Sources {
     layers: Vec<Vec<Layer>>,
     collections: Vec<apivo_model::Collection>,
+    /// Sign-in names typed straight into an authorization.
+    logins: Vec<String>,
 }
 
 fn sources(files: &mut Workspace) -> Result<Sources, StoreError> {
@@ -29,9 +31,16 @@ fn sources(files: &mut Workspace) -> Result<Sources, StoreError> {
             collections.push(collection_to_model(&tree));
         }
     }
+    let logins = files
+        .entries()
+        .filter_map(|entry| serde_json::to_value(entry.doc.as_ref()).ok())
+        .filter_map(|doc| doc["auth"]["username"].as_str().map(str::to_owned))
+        .filter(|name| !name.contains("{{"))
+        .collect();
     Ok(Sources {
         layers,
         collections,
+        logins,
     })
 }
 
@@ -43,6 +52,9 @@ impl Outward {
             let mut redactor = Redactor::new();
             for collection in &found.collections {
                 redactor.learn_collection(collection);
+            }
+            for name in &found.logins {
+                redactor.hide_encoded(name);
             }
             for layers in &found.layers {
                 let scope = ctx.stack(layers)?;

@@ -427,6 +427,15 @@ async fn undo_move(ctx: &Ctx, step: &AgentStep, report: &mut UndoReport) -> Resu
     let id = step.item.clone();
     let expected = detail["parent"].as_str().map(str::to_owned);
     let wanted = id.clone();
+    let from = detail["places"][0]["parent"].as_str().map(str::to_owned);
+    let is_back = ctx
+        .files(move |files| Ok(files.get(&wanted)?.parent.clone()))
+        .await
+        .map_err(said)?;
+    if from != expected && is_back == from {
+        return done(ctx, step, report);
+    }
+    let wanted = id.clone();
     let moved = ctx
         .files_as(Some(ChangeKind::Agent), move |files| {
             let entry = files.get(&wanted)?;
@@ -488,6 +497,10 @@ async fn undo_variable(ctx: &Ctx, step: &AgentStep, report: &mut UndoReport) -> 
     let scope = detail["scope"].as_str().unwrap_or_default().to_owned();
     let secret = detail["secret"] == true;
     let now = local_value(ctx, &scope, &step.name, secret)?;
+    // Already back, by an undo cut short.
+    if now == detail["before"] {
+        return done(ctx, step, report);
+    }
     if now != detail["after"] {
         return keep(ctx, step, report);
     }
@@ -526,6 +539,9 @@ async fn undo_setting(ctx: &Ctx, step: &AgentStep, report: &mut UndoReport) -> R
         .pointer(&format!("/{}", name.replace('.', "/")))
         .cloned()
         .unwrap_or_default();
+    if current == detail["before"] {
+        return done(ctx, step, report);
+    }
     if current != detail["after"] {
         return keep(ctx, step, report);
     }

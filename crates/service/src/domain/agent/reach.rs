@@ -366,27 +366,46 @@ fn typed_origin(request: &RequestDef, scopes: &Scopes) -> Option<String> {
     origin_of(&resolve(&request.url.text(), &order))
 }
 
-/// Each chosen request with everything it inherits, as text.
-fn chosen<'a>(
-    collection: &'a Collection,
-    wanted: &dyn Fn(&str) -> bool,
-) -> Vec<(&'a RequestDef, String)> {
+/// A chosen request, with what it inherits.
+struct Chosen<'a> {
+    request: &'a RequestDef,
+    /// The request and the authorization above it, as text to look for variable names in.
+    text: String,
+    /// The scripts that run for it: the collection's, its folders' and its own.
+    scripts: Vec<&'a str>,
+}
+
+fn chosen<'a>(collection: &'a Collection, wanted: &dyn Fn(&str) -> bool) -> Vec<Chosen<'a>> {
+    fn sources(events: &[apivo_model::Event]) -> impl Iterator<Item = &str> {
+        events
+            .iter()
+            .map(|event| event.source.as_str())
+            .filter(|source| !source.trim().is_empty())
+    }
     fn walk<'a>(
         nodes: &'a [Node],
         above: &str,
+        scripts: &[&'a str],
         wanted: &dyn Fn(&str) -> bool,
-        into: &mut Vec<(&'a RequestDef, String)>,
+        into: &mut Vec<Chosen<'a>>,
     ) {
         for node in nodes {
             match node {
                 Node::Folder(folder) => {
                     let above = format!("{above}{:?}", folder.auth);
-                    walk(&folder.nodes, &above, wanted, into);
+                    let mut scripts = scripts.to_vec();
+                    scripts.extend(sources(&folder.events));
+                    walk(&folder.nodes, &above, &scripts, wanted, into);
                 }
                 Node::Item(item) => {
                     if item.id.as_deref().is_some_and(wanted) {
-                        let request = &item.request;
-                        into.push((request, format!("{above}{request:?}")));
+                        let mut scripts = scripts.to_vec();
+                        scripts.extend(sources(&item.events));
+                        into.push(Chosen {
+                            request: &item.request,
+                            text: format!("{above}{:?}", item.request),
+                            scripts,
+                        });
                     }
                 }
             }
@@ -394,8 +413,82 @@ fn chosen<'a>(
     }
     let mut found = vec![];
     let above = format!("{:?}", collection.auth);
-    walk(&collection.nodes, &above, wanted, &mut found);
+    let scripts: Vec<&str> = sources(&collection.events).collect();
+    walk(&collection.nodes, &above, &scripts, wanted, &mut found);
     found
+}
+
+/// The user sent or ran these requests: remember where their secrets went and that their scripts
+/// were theirs to run.
+pub(crate) fn record_user_send(
+    ctx: &Ctx,
+    collection: &Collection,
+    scopes: &Scopes,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Result<(), ApiError> {
+    if ctx.agent.is_some() || ctx.monitor.is_some() {
+        return Ok(());
+    }
+    let workspace = ctx.space()?.id.clone();
+    let order = [&scopes.environment, &scopes.collection, &scopes.globals];
+    let secrets: Vec<String> = order
+        .iter()
+        .flat_map(|scope| &scope.values)
+        .filter(|variable| variable.kind.as_deref() == Some("secret"))
+        .map(|variable| format!("{{{{{}}}}}", variable.key))
+        .collect();
+    let vaulted: Vec<String> = ctx
+        .db()
+        .vault_items()?
+        .into_iter()
+        .map(|item| format!("{{{{vault:{}}}}}", item.name))
+        .collect();
+    // A run may hold hundreds of requests: gather first, then write only what is new.
+    let mut pairs = HashSet::new();
+    let mut scripts = HashSet::new();
+    for one in chosen(collection, wanted) {
+        scripts.extend(one.scripts.iter().copied());
+        let Some(origin) = typed_origin(one.request, scopes) else {
+            continue;
+        };
+        pairs.insert((String::new(), origin.clone()));
+        pairs.insert(("{{typed authorization}}".to_owned(), origin.clone()));
+        for name in secrets.iter().chain(&vaulted) {
+            if one.text.contains(name) {
+                pairs.insert((name.clone(), origin.clone()));
+            }
+        }
+        // A token server the user signs in through is an address they use.
+        for word in one.text.split('"') {
+            let address = resolve(word, &order);
+            let is_address = address.starts_with("http://") || address.starts_with("https://");
+            if let Some(origin) = origin_of(&address).filter(|_| is_address) {
+                pairs.insert((String::new(), origin));
+            }
+        }
+    }
+    let known: HashSet<(String, String)> = ctx
+        .db()
+        .agent_reaches(&workspace)?
+        .into_iter()
+        .map(|one| (one.secret, one.origin))
+        .collect();
+    for (secret, origin) in pairs.difference(&known) {
+        record_pair(ctx, secret, origin)?;
+    }
+    let listed: HashSet<Vec<u8>> = ctx
+        .db()
+        .agent_scripts(&workspace)?
+        .into_iter()
+        .map(|one| one.hash)
+        .collect();
+    for source in scripts {
+        if !listed.contains(&script_hash(source)) {
+            ctx.db()
+                .record_agent_script(&workspace, source, true, "", "", false)?;
+        }
+    }
+    Ok(())
 }
 
 /// Every address the user's own send reached, script requests and redirects included. No secret
@@ -409,56 +502,6 @@ pub(crate) fn record_reached<'a>(
     }
     for origin in urls.filter_map(origin_of) {
         record_pair(ctx, "", &origin)?;
-    }
-    Ok(())
-}
-
-/// The user sent or ran these requests: remember where their secrets went and that their scripts
-/// were the user's to run.
-pub(crate) fn record_user_send(
-    ctx: &Ctx,
-    collection: &Collection,
-    scopes: &Scopes,
-    wanted: &dyn Fn(&str) -> bool,
-) -> Result<(), ApiError> {
-    if ctx.agent.is_some() || ctx.monitor.is_some() {
-        return Ok(());
-    }
-    let workspace = ctx.space()?.id.clone();
-    for (request, text) in chosen(collection, wanted) {
-        let Some(origin) = typed_origin(request, scopes) else {
-            continue;
-        };
-        record_pair(ctx, "", &origin)?;
-        let all = [&scopes.environment, &scopes.collection, &scopes.globals];
-        for variable in all.iter().flat_map(|scope| &scope.values) {
-            let name = format!("{{{{{}}}}}", variable.key);
-            if variable.kind.as_deref() == Some("secret") && text.contains(&name) {
-                record_pair(ctx, &name, &origin)?;
-            }
-        }
-        for item in ctx.db().vault_items()? {
-            let name = format!("{{{{vault:{}}}}}", item.name);
-            if text.contains(&name) {
-                record_pair(ctx, &name, &origin)?;
-            }
-        }
-        record_pair(ctx, "{{typed authorization}}", &origin)?;
-        // A token server the user signs in through is an address they use.
-        let order = [&scopes.environment, &scopes.collection, &scopes.globals];
-        for word in text
-            .split('"')
-            .filter(|word| word.contains("://") || word.starts_with("{{"))
-        {
-            if let Some(origin) = origin_of(&resolve(word, &order)).filter(|one| one.contains('.'))
-            {
-                record_pair(ctx, "", &origin)?;
-            }
-        }
-    }
-    for source in sources_in(collection) {
-        ctx.db()
-            .record_agent_script(&workspace, &source, true, "", "", false)?;
     }
     Ok(())
 }
@@ -523,8 +566,8 @@ fn sealing(
     // The user pressed Send on the address as typed, so that one is theirs.
     if !for_agent {
         let wanted = |id: &str| target.is_none_or(|one| one == id);
-        for (request, _) in chosen(collection, &wanted) {
-            if let Some(origin) = typed_origin(request, scopes) {
+        for one in chosen(collection, &wanted) {
+            if let Some(origin) = typed_origin(one.request, scopes) {
                 pairs.extend(
                     secrets
                         .0

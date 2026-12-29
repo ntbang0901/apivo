@@ -92,6 +92,12 @@ test('an agent connects, edits after a yes, and the open tab follows without los
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Shop/ }).click();
   await page.getByRole('treeitem', { name: /Get orders/ }).dblclick();
+  // The user is typing a description and has not saved it.
+  await page.getByRole('tab', { name: /^Docs/ }).click();
+  await page.getByRole('button', { name: 'Write docs' }).click();
+  const docs = page.getByRole('textbox', { name: 'Docs' });
+  await docs.fill('my own note');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
   const agent = new Agent(bridge.folder, workspace.path);
   await agent.open();
   await connect(page, agent);
@@ -116,8 +122,7 @@ test('an agent connects, edits after a yes, and the open tab follows without los
   });
   expect(header.isError).toBe(false);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Tools', exact: true }).waitFor();
+  await expect(docs).toContainText('my own note');
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('Open agent activity');
   await page.keyboard.press('Enter');

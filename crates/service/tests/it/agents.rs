@@ -17,6 +17,7 @@ const TOKEN: &str = "Zq7-marker-token-88213";
 const PASSWORD: &str = "Zq7-marker-pass-55102";
 const COOKIE: &str = "Zq7-marker-cookie-41277";
 const LOGIN: &str = "zq7.marker.login@shop.vn";
+const VAULTED: &str = "Zq7-marker-vault-90017";
 
 fn call(bench: &Bench, session: &str, tool: &str, args: Value) -> Call {
     Call {
@@ -510,18 +511,24 @@ async fn no_result_of_any_tool_holds_a_secret() {
         json!({ "scope": environment, "name": "password", "value": PASSWORD, "secret": true });
     bench.call("variables.keep", set).await;
     bench
+        .call("vault.add", json!({ "name": "safe", "value": VAULTED }))
+        .await;
+    bench
         .call(
             "state.set",
             json!({ "key": "environment", "value": environment }),
         )
         .await;
-    let echo = json!({ "token": TOKEN, "password": PASSWORD, "cookie": COOKIE, "login": LOGIN });
+    let echo = json!({ "token": TOKEN, "password": PASSWORD, "cookie": COOKIE, "login": LOGIN, "note": VAULTED });
     let reply = Reply::json(&echo)
         .header("Set-Cookie", format!("sid={COOKIE}; Path=/"))
         .header("X-Echo", TOKEN);
     shop.server.reply("/echo", reply);
     let mut doc = request("Echo", "{{base}}/echo?p={{password}}");
-    doc["headers"] = json!([{ "name": "X-Api-Key", "value": "Zq7-marker-typed-key-7" }]);
+    doc["headers"] = json!([
+        { "name": "X-Api-Key", "value": "Zq7-marker-typed-key-7" },
+        { "name": "X-Vaulted", "value": "{{vault:safe}}" },
+    ]);
     doc["auth"] = json!({ "type": "basic", "username": LOGIN, "password": "{{password}}" });
     doc["scripts"] = json!({ "afterResponse":
         "console.log(pm.response.text(), pm.collectionVariables.get('token'), btoa(pm.environment.get('password')));
@@ -584,7 +591,14 @@ pm.test(pm.response.text(), () => pm.expect(pm.response.text()).to.eql('no'));" 
         base64::engine::general_purpose::STANDARD.encode(text)
     };
     for text in seen {
-        for secret in [TOKEN, PASSWORD, COOKIE, "Zq7-marker-typed-key-7"] {
+        for secret in [
+            TOKEN,
+            PASSWORD,
+            COOKIE,
+            LOGIN,
+            VAULTED,
+            "Zq7-marker-typed-key-7",
+        ] {
             assert!(!text.contains(secret), "{secret} in {text}");
             assert!(
                 !text.contains(&base64(secret)),
@@ -970,4 +984,142 @@ async fn a_turn_grant_never_covers_an_address_or_a_sign_in() {
         user.kinds(),
         ["connect", "change", "sensitive", "sensitive", "sensitive"]
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn many_items_are_replaced_run_and_undone_by_the_agent() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    user_sends(&shop, &shop.get).await;
+    let sent = shop.server.requests().len();
+    let test =
+        json!({ "afterResponse": "pm.test('fine', () => pm.response.to.have.status(500));" });
+    let r = revision(bench, &shop.get).await;
+    agent(bench, "edit", change(&shop.get, &r, "/scripts", test)).await;
+    let ran = agent(bench, "run_tests", json!({ "items": [shop.collection] })).await;
+    assert_eq!(ran["counts"]["done"], 2, "{ran}");
+    assert_eq!(ran["failures"][0]["request"], "Get orders", "{ran}");
+    assert_eq!(shop.server.requests().len(), sent + 2);
+    let question = user.last()["action"].clone();
+    assert_eq!(
+        (&question["total"], &question["changing"]),
+        (&json!(2), &json!(1))
+    );
+
+    let replace = json!({ "find": "orders", "replace": "sales", "where": "url" });
+    let plan = agent(bench, "replace_text", replace.clone()).await;
+    assert_eq!(plan["wouldReplace"], 2, "{plan}");
+    assert_eq!(item(bench, &shop.get).await["url"], "{{base}}/orders");
+    let mut apply = replace;
+    apply["apply"] = json!(true);
+    agent(bench, "replace_text", apply).await;
+    assert_eq!(
+        user.last()["action"]["kind"],
+        "sensitive",
+        "addresses change"
+    );
+    assert_eq!(item(bench, &shop.post).await["url"], "{{base}}/sales");
+
+    let undone = agent(bench, "undo", json!({})).await;
+    assert_eq!(undone["undone"], 3, "{undone}");
+    assert_eq!(undone["sent"].as_array().unwrap().len(), 1, "{undone}");
+    assert_eq!(item(bench, &shop.post).await["url"], "{{base}}/orders");
+    assert_eq!(item(bench, &shop.get).await["scripts"]["afterResponse"], "");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_edited_outside_the_app_opens_no_door() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
+        true => json!("once"),
+        false => json!("deny"),
+    });
+    user_sends(&shop, &shop.get).await;
+    let sent = shop.server.requests().len();
+    let read = bench.call("item.read", json!({ "id": shop.get })).await;
+    let path = read["path"].as_str().unwrap();
+    let elsewhere = shop.server.url("/taken").replace("127.0.0.1", "localhost");
+    let text = std::fs::read_to_string(path).unwrap();
+    std::fs::write(path, text.replace("{{base}}/orders", &elsewhere)).unwrap();
+    refused(bench, "send_request", json!({ "id": shop.get })).await;
+    assert_eq!(user.last()["action"]["newPairs"][0]["secret"], "{{token}}");
+    assert_eq!(shop.server.requests().len(), sent);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_an_agent_adds_does_not_inherit_the_vault() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::new(bench, |about| match about["type"].as_str() {
+        // The user always allows the vault when asked about their own script.
+        Some("script") => json!("always"),
+        _ => json!("once"),
+    });
+    bench
+        .call("vault.add", json!({ "name": "safe", "value": VAULTED }))
+        .await;
+    let script = "console.log(await pm.vault.get('safe'));";
+    let mut doc = item(bench, &shop.get).await;
+    doc["scripts"] = json!({ "afterResponse": script });
+    bench
+        .call("item.save", json!({ "id": shop.get, "doc": doc }))
+        .await;
+    user_sends(&shop, &shop.get).await;
+    let grants = bench.call("vault.grants", json!({})).await;
+    assert_eq!(grants.as_array().unwrap().len(), 1, "{grants}");
+
+    let r = revision(bench, &shop.get).await;
+    let other = "console.log('agent', await pm.vault.get('safe'));";
+    let patch = change(&shop.get, &r, "/scripts", json!({ "afterResponse": other }));
+    agent(bench, "edit", patch).await;
+    let got = agent(bench, "send_request", json!({ "id": shop.get })).await;
+    let told = said(bench, "read_result", json!({ "id": got["id"] })).await;
+    assert!(told.contains("cannot use the vault"), "{told}");
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_socket_hangs_up_on_anything_but_its_own_line() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let shop = shop().await;
+    let bench = &shop.bench;
+    bench.app.listen_for_agents();
+    let path = apivo_service::socket_path(&bench.data_dir());
+    let connect = async || {
+        for _ in 0..100 {
+            if let Ok(stream) = tokio::net::UnixStream::connect(&path).await {
+                return stream;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("nothing listens on {}", path.display());
+    };
+    let answer = async |line: String| {
+        let mut stream = connect().await;
+        stream.write_all(line.as_bytes()).await.unwrap();
+        let mut told = String::new();
+        stream.read_to_string(&mut told).await.unwrap();
+        told
+    };
+    assert_eq!(answer("GET / HTTP/1.1\r\nHost: a\r\n\r\n".into()).await, "");
+    let mut old = call(bench, "s", "workspace", json!({}));
+    old.version = "0.0.1".into();
+    let told = answer(format!("{}\n", serde_json::to_string(&old).unwrap())).await;
+    assert!(told.contains("Restart your agent session"), "{told}");
+    let good = call(bench, "s", "workspace", json!({}));
+    let told = answer(format!("{}\n", serde_json::to_string(&good).unwrap())).await;
+    assert!(told.contains("Kho"), "{told}");
+
+    let change = json!({ "change": { "agents": { "enabled": false } } });
+    bench.call("settings.change", change).await;
+    for _ in 0..100 {
+        if tokio::net::UnixStream::connect(&path).await.is_err() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("the door stayed open");
 }
