@@ -54,6 +54,7 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
         bin_dirs: args.bin,
     })?;
     app.diary().watch_panics();
+    app.listen_for_agents();
     match args.no_clock {
         // The UI still has to hear when another process has just run a monitor.
         true => app.hear_others(),

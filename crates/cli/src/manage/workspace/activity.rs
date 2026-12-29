@@ -65,6 +65,7 @@ fn local(space: &Space, limit: usize) -> Result<Vec<Change>> {
             ChangeKind::Restored => "restored",
             ChangeKind::Imported => "imported",
             ChangeKind::Synced => "synced",
+            ChangeKind::Agent => "changed by an agent",
         };
         Some(Change {
             at: row.at,

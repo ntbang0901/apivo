@@ -18,6 +18,8 @@ mod local;
 mod machine;
 mod manage;
 mod masks;
+#[cfg(feature = "monitor")]
+mod mcp;
 mod mock;
 #[cfg(feature = "monitor")]
 mod monitor;
@@ -137,6 +139,8 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
     let result = runtime.block_on(async {
         match cli.command {
             Command::Manage(command) => manage::run(command, offset).await,
+            #[cfg(feature = "monitor")]
+            Command::Mcp(args) => mcp::run(args).await,
             Command::Run(args) => run::run(*args, offset).await,
             Command::Completion { shell } => {
                 output::print(completion::script(shell).as_bytes()).map(|()| 0)

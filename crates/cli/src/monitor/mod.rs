@@ -14,7 +14,7 @@ mod one;
 mod read;
 mod run;
 mod scripts;
-mod session;
+pub(crate) mod session;
 mod show;
 
 use anyhow::Result;

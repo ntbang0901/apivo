@@ -176,6 +176,10 @@ pub enum Command {
         #[command(subcommand)]
         command: SecretCommand,
     },
+    /// Let an AI agent work on a workspace over MCP (stdio)
+    #[cfg(feature = "monitor")]
+    #[command(help_template = HELP, override_usage = "apivo mcp [--workspace <FOLDER>]")]
+    Mcp(crate::mcp::McpArgs),
     /// Run collections on a schedule and view the results
     #[cfg(feature = "monitor")]
     #[command(help_template = HELP, override_usage = "apivo monitor <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
