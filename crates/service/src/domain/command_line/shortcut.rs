@@ -80,7 +80,7 @@ impl Shortcuts {
         if is_temporary(&self.program) {
             return Ok(());
         }
-        for old in self.earlier() {
+        let follow = |old: PathBuf| {
             if fs::read_link(&old)? != self.program {
                 link(&self.program, &old)?;
             }
@@ -88,8 +88,11 @@ impl Shortcuts {
             if fs::symlink_metadata(&current).is_err() {
                 link(&self.program, &current)?;
             }
-        }
-        Ok(())
+            Ok(())
+        };
+        // One folder the app may no longer write to must not leave the others broken.
+        let done: Vec<io::Result<()>> = self.earlier().into_iter().map(follow).collect();
+        done.into_iter().collect()
     }
 
     /// Where to install: preferably a place already searched that needs no password.
@@ -229,6 +232,33 @@ mod tests {
         assert!(shortcuts.remove().is_ok());
         assert!(fs::symlink_metadata(bin.join("s1post")).is_err());
         assert!(fs::symlink_metadata(bin.join("apivo")).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_cannot_be_written_does_not_leave_the_others_broken() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = tempfile::tempdir().unwrap();
+        let (locked, open) = (home.path().join("locked"), home.path().join("open"));
+        let program = home.path().join("apivo-app");
+        fs::write(&program, "").unwrap();
+        for dir in [&locked, &open] {
+            fs::create_dir_all(dir).unwrap();
+            std::os::unix::fs::symlink(home.path().join("s1post-app"), dir.join("s1post")).unwrap();
+        }
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o500)).unwrap();
+        let shortcuts = Shortcuts {
+            program: program.clone(),
+            places: vec![locked.clone(), open.clone()],
+            searched: vec![],
+        };
+
+        let done = shortcuts.follow_rename();
+
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(done.is_err());
+        assert_eq!(fs::read_link(open.join("apivo")).unwrap(), program);
+        assert_eq!(fs::read_link(open.join("s1post")).unwrap(), program);
     }
 
     /// Someone's own script, or a link to another copy that is still there, is not the app's.
