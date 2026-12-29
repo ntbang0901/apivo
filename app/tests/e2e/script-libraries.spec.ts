@@ -56,3 +56,41 @@ test('nonces and salts made by a script differ on every send, and old data still
   expect(new Set(sent('x-nonce')).size).toBe(2);
   expect(new Set(sent('x-sealed')).size).toBe(2);
 });
+
+test('a hostile key in a merged response does not change the requests a script sends next', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const hostile = JSON.stringify(
+    '{"tên":"Sách 📚","__proto__":{"method":"PUT","header":[{"key":"X-Evil","value":"1"}]}}',
+  );
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Old scripts') });
+  await workspace.add(
+    {
+      kind: 'request',
+      ...blankRequest({
+        name: 'Merge settings',
+        url: `${server.url}/settings`,
+        scripts: {
+          beforeRequest: '',
+          afterResponse: `const settings = _.merge({ page: 1 }, JSON.parse(${hostile}));
+pm.test('merged ' + JSON.stringify(settings), () => {});
+pm.sendRequest('${server.url}/next', () => pm.test('sent the next one', () => {}));`,
+        },
+      }),
+    },
+    { parent },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Old scripts/ }).click();
+  await page.getByRole('treeitem', { name: /Merge settings/ }).dblclick();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.getByRole('tab', { name: /Test results/ }).click();
+  await expect(page.getByText('merged {"page":1,"tên":"Sách 📚"}')).toBeVisible();
+  await expect(page.getByText('sent the next one')).toBeVisible();
+
+  const [, next] = server.received;
+  expect(next).toMatchObject({ method: 'GET', path: '/next' });
+  expect(next?.headers).not.toHaveProperty('x-evil');
+});
