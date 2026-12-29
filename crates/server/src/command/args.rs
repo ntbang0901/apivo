@@ -44,7 +44,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     /// Set up an empty folder: configuration, certificate and the owner account
-    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server setup --login <NAME> --password-stdin [OPTIONS]")]
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server setup [OPTIONS]", after_help = "In a terminal, setup asks for what the options leave out.")]
     Setup(Box<SetupArgs>),
     /// Run the server until Ctrl-C
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server serve [OPTIONS]")]
@@ -62,6 +62,9 @@ pub enum Command {
         #[command(subcommand)]
         command: MemberCommand,
     },
+    /// Check that the server on this machine answers; exits 0 or 1
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server health")]
+    Health,
     /// Print the address, certificate fingerprint and invite link again
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server invite")]
     Invite,
@@ -81,9 +84,9 @@ pub enum Command {
 pub struct SetupArgs {
     /// Login name of the server owner
     #[arg(long, value_name = "NAME")]
-    pub login: String,
-    /// Read the password from stdin, so it stays out of the shell history
-    #[arg(long, required = true)]
+    pub login: Option<String>,
+    /// Read the password from stdin instead of asking for it
+    #[arg(long)]
     pub password_stdin: bool,
     /// Display name of the server owner
     #[arg(long, value_name = "NAME")]
@@ -91,7 +94,7 @@ pub struct SetupArgs {
     /// Name of the first team
     #[arg(long, value_name = "NAME")]
     pub team: Option<String>,
-    /// Address the server listens on, 127.0.0.1:8443 by default
+    /// Address the server listens on. Defaults to APIVO_SERVER_LISTEN, then 127.0.0.1:8443
     #[arg(long, value_name = "IP:PORT")]
     pub listen: Option<SocketAddr>,
     /// Address others use to reach it, for example https://192.168.1.10:8443

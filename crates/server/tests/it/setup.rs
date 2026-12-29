@@ -166,6 +166,7 @@ fn help_speaks_one_language() {
         &["doors", "--help"],
         &["reset-password", "--help"],
         &["invite", "--help"],
+        &["health", "--help"],
         &["member", "--help"],
         &["member", "add", "--help"],
         &["member", "list", "--help"],

@@ -4,9 +4,14 @@ use crate::{Surroundings, config::Config, door::error::Trouble, invite::Invite, 
 
 pub async fn serve(data: &Path) -> Result<(), Trouble> {
     if !super::is_set_up(data)? {
+        let then = match super::compose_service() {
+            Some(_) => ", then: docker compose up -d",
+            None => "",
+        };
         return Err(Trouble::conflict(&format!(
-            "{} has not been set up yet; run apivo-server setup first",
-            data.display()
+            "{} has not been set up yet. No port was opened. Run: {}{then}",
+            data.display(),
+            super::typed_once(data, "setup")
         )));
     }
     let config = Config::load(data)?;

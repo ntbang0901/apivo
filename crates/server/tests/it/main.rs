@@ -13,3 +13,4 @@ mod net;
 mod setup;
 mod support;
 mod sync;
+mod terminal;

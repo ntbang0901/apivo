@@ -1,8 +1,11 @@
 //! The `apivo-server` command line.
 
 mod args;
+mod ask;
 mod doors;
 mod folder;
+mod health;
+mod interview;
 mod invite;
 mod member;
 mod reset_password;
@@ -64,6 +67,7 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
         args::Command::Doors { json } => doors::doors(&data, json),
         args::Command::Member { command } => member::member(&data, command),
         args::Command::Invite => invite::invite(&data),
+        args::Command::Health => health::health(&data).await,
         args::Command::ResetPassword {
             login,
             password_stdin,
