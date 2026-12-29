@@ -8,6 +8,8 @@
 /* The dialog body is a flex column: without this the editor is squeezed to nothing. */
 .script {
   flex: none;
-  max-height: calc(var(--vh) * 40);
+  max-height: calc(var(--vh) * 50);
   overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }

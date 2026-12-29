@@ -3,6 +3,7 @@ import { CodeEditor } from '@/editor/CodeEditor';
 import type { AgentScriptView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { focusEditor } from '@/shell/regions';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
@@ -22,6 +23,10 @@ export function review(script: AgentScriptView): void {
         toastError(t("Couldn't approve the script"), error);
       }
       await readAgents();
+      // Approved, the notice that opened this is gone.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) focusEditor();
+      });
     },
   );
 }
