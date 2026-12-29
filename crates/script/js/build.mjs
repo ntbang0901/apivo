@@ -33,6 +33,7 @@ const alias = {
   events: 'events/',
   // The Node build takes the function from `util`, which here takes it from this very package and gets an empty object.
   inherits: 'inherits/inherits_browser.js',
+  'nth-check': join(root, 'shims/nth-check.cjs'),
   stream: 'stream-browserify',
   string_decoder: 'string_decoder/',
   timers: join(root, 'shims/timers.js'),
@@ -48,18 +49,27 @@ const sugarPatches = [
   ['    match = str.match(/^(', '    var match = str.match(/^('],
   ['var arr = map ? this.map(map) : this;', 'var arr = map ? this.map(function(el, i, all) { return transformArgument(el, map, all, [el, i, all]); }) : this;'],
 ];
-const patchSugar = {
-  name: 'patch-sugar',
+
+// The number pattern of `auto_parse` backtracks quadratically on a long run of digits. This one matches the same text.
+// The release that fixes it also changes what scripts get back.
+const csvPatches = [['/^(\\-|\\+)?([1-9]+[0-9]*)$/', '/^(\\-|\\+)?([1-9][0-9]*)$/']];
+
+const patch = (library, filter, replacements) => ({
+  name: `patch-${library}`,
   setup: ({ onLoad }) =>
-    onLoad({ filter: /sugar-full\.development\.js$/ }, ({ path }) => {
+    onLoad({ filter }, ({ path }) => {
       let contents = readFileSync(path, 'utf8');
-      for (const [from, to] of sugarPatches) {
-        if (!contents.includes(from)) throw new Error(`SugarJS no longer has the line: ${from}`);
+      for (const [from, to] of replacements) {
+        if (!contents.includes(from)) throw new Error(`${library} no longer has the line: ${from}`);
         contents = contents.replaceAll(from, () => to);
       }
       return { contents };
     }),
-};
+});
+const patches = [
+  patch('SugarJS', /sugar-full\.development\.js$/, sugarPatches),
+  patch('csv-parse', /csv-parse[\\/]lib[\\/]index\.js$/, csvPatches),
+];
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -83,7 +93,7 @@ for (const [file, name] of Object.entries(libraries)) {
     define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' },
     legalComments: 'none',
     metafile: true,
-    plugins: [patchSugar],
+    plugins: patches,
     logLevel: 'error',
   });
   const [output] = Object.values(result.metafile.outputs);

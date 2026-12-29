@@ -8,7 +8,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "ajv": "6.12.5",
+    "ajv": "6.14.0",
     "backbone": "1.6.0",
     "buffer": "6.0.3",
     "chai": "4.4.1",
@@ -29,6 +29,7 @@
     "xml2js": "0.6.2"
   },
   "overrides": {
+    "nth-check": "2.1.1",
     "sax": "1.4.1"
   }
 }
