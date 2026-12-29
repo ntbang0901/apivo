@@ -1,21 +1,14 @@
-//! Where secrets may go, and which scripts run sealed. Both are recorded only from what the user did
-//! or agreed to, so editing a workspace file cannot widen them.
+//! Where secrets may go and which scripts the user ran. Both are recorded only from what the user
+//! did or agreed to, so editing a workspace file cannot widen them.
 
-use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
-};
+use std::collections::HashSet;
 
-use apivo_agent::policy::{Ceiling, is_safe};
-use apivo_core::{Part, Request, Scope, Scopes, WireUrl};
+use apivo_core::{Part, Request, Scopes};
 use apivo_local::{HistoryFilter, script_hash};
-use apivo_model::{Collection, Encoding, Node, RequestDef, UrlDef};
-use apivo_runner::{Barred, Guard, Redactor, Seal, Source};
+use apivo_model::{Collection, Encoding, Node, RequestDef, UrlDef, substitute};
+use apivo_runner::Redactor;
+use serde_json::Value;
 
-use super::{
-    Seat,
-    scripts::{sources_in, unreviewed},
-};
 use crate::{ApiError, ctx::Ctx};
 
 /// The pair recorded once history has been read into the table.
@@ -112,6 +105,10 @@ impl Secrets {
         Ok(Self(found))
     }
 
+    pub fn names(&self) -> impl Iterator<Item = &String> {
+        self.0.iter().map(|(name, _)| name)
+    }
+
     /// The names of the secrets somewhere in this request.
     pub fn carried(&self, request: &Request) -> Vec<String> {
         let mut url = request.url.clone();
@@ -141,178 +138,36 @@ impl Secrets {
     }
 }
 
-/// Keeps each secret on the addresses it was sent to before; for an agent, keeps every request on
-/// known addresses within the workspace's limits.
-struct Doorkeeper {
-    secrets: Arc<Secrets>,
-    pairs: HashSet<(String, String)>,
-    origins: HashSet<String>,
-    /// Set for an agent.
-    strict: Option<Ceiling>,
-}
-
-impl Guard for Doorkeeper {
-    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
-        let origin = request.url.origin();
-        let barred = |secret: &str| Barred {
-            secret: secret.to_owned(),
-            host: request.url.host_header(),
-            redirected,
-        };
-        if let Some(ceiling) = &self.strict {
-            let inside =
-                ceiling.lets_host(&request.url.host) && ceiling.lets_method(&request.method);
-            if !inside || !self.origins.contains(&origin) {
-                return Err(barred(""));
-            }
-        }
-        let strange = |request: &Request| {
-            let carried = self.secrets.carried(request);
-            carried
-                .into_iter()
-                .find(|name| !self.pairs.contains(&(name.clone(), origin.clone())))
-        };
-        let Some(name) = strange(request) else {
-            return Ok(None);
-        };
-        if redirected {
-            // A redirect may only need to lose the header holding it.
-            let names: Vec<String> = request
-                .headers
-                .iter()
-                .filter(|header| {
-                    ["authorization", "cookie", "proxy-authorization"]
-                        .contains(&header.name.to_ascii_lowercase().as_str())
-                })
-                .map(|header| header.name.clone())
-                .collect();
-            for header in &names {
-                request.headers.remove(header);
-            }
-            if strange(request).is_none() {
-                return Ok(Some(format!(
-                    "you have never sent \"{name}\" to {}, so {} was not sent along",
-                    request.url.host_header(),
-                    names.join(", ")
-                )));
-            }
-        }
-        Err(barred(&name))
-    }
-}
-
-#[derive(Debug)]
-struct Sealing {
-    /// For an agent, the reviewed scripts; for the user, those still to review.
-    listed: HashSet<Vec<u8>>,
-    for_agent: bool,
-    origins: HashSet<String>,
-    ceiling: Ceiling,
-    guard: Doorkeeping,
-    /// Who sends, when it is an agent.
-    seat: Asking,
-}
-
-struct Doorkeeping(Arc<Doorkeeper>);
-
-impl std::fmt::Debug for Doorkeeping {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Doorkeeper")
-    }
-}
-
-#[derive(Clone)]
-struct Asking(Option<Arc<Seat>>);
-
-impl std::fmt::Debug for Asking {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Asking")
-    }
-}
-
-/// Keeps an agent's own request to what the user was asked about, whatever a script made of it or
-/// whoever edited it since.
-struct AsAsked {
-    keeper: Arc<Doorkeeper>,
-    seat: Arc<Seat>,
-}
-
-impl Guard for AsAsked {
-    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
-        if !self.seat.approves(&request.method, &request.url.origin()) {
-            return Err(Barred {
-                secret: String::new(),
-                host: format!("{} {}", request.method, request.url.host_header()),
-                redirected,
-            });
-        }
-        self.keeper.check(request, redirected)
-    }
-}
-
-impl Seal for Sealing {
-    fn covers(&self, source: &str) -> bool {
-        self.listed.contains(&script_hash(source)) != self.for_agent
-    }
-
-    fn lets(&self, method: &str, url: &WireUrl) -> bool {
-        let origin = url.origin();
-        let agreed = self
-            .seat
-            .0
-            .as_ref()
-            .is_some_and(|seat| seat.approves(method, &origin));
-        self.origins.contains(&origin)
-            && self.ceiling.lets_host(&url.host)
-            && (agreed || is_safe(method))
-    }
-
-    fn guard(&self, source: Source) -> Option<Arc<dyn Guard>> {
-        let keeper = self.guard.0.clone();
-        Some(match (&self.seat.0, source) {
-            (Some(seat), Source::Request) => Arc::new(AsAsked {
-                keeper,
-                seat: seat.clone(),
-            }),
-            _ => keeper,
-        })
-    }
-}
-
-/// Replaces `{{name}}` in an address the way the variables would.
-fn resolve(text: &str, scopes: &[&Scope]) -> String {
-    let mut values = HashMap::new();
-    for scope in scopes.iter().rev() {
-        for variable in scope.values.iter().filter(|one| !one.disabled) {
-            if let Some(value) = variable.value.as_str() {
-                values.insert(variable.key.as_str(), value);
-            }
-        }
-    }
-    let mut text = text.to_owned();
-    for _ in 0..5 {
-        for (name, value) in &values {
-            text = text.replace(&format!("{{{{{name}}}}}"), value);
-        }
-    }
-    text
-}
-
-fn typed_origin(request: &RequestDef, scopes: &Scopes) -> Option<String> {
+/// An address with its variables filled in, as sending does.
+fn resolve(text: &str, scopes: &Scopes) -> String {
     let order = [&scopes.environment, &scopes.collection, &scopes.globals];
-    origin_of(&resolve(&request.url.text(), &order))
+    let lookup = |name: &str| {
+        let value = order.iter().find_map(|scope| scope.get(name))?;
+        Some(match value {
+            Value::String(text) => text.clone(),
+            other => other.to_string(),
+        })
+    };
+    substitute(text, &lookup, &mut vec![])
+}
+
+pub(super) fn typed_origin(request: &RequestDef, scopes: &Scopes) -> Option<String> {
+    origin_of(&resolve(&request.url.text(), scopes))
 }
 
 /// A chosen request, with what it inherits.
-struct Chosen<'a> {
-    request: &'a RequestDef,
+pub(super) struct Chosen<'a> {
+    pub request: &'a RequestDef,
     /// The request and the authorization above it, as text to look for variable names in.
     text: String,
     /// The scripts that run for it: the collection's, its folders' and its own.
     scripts: Vec<&'a str>,
 }
 
-fn chosen<'a>(collection: &'a Collection, wanted: &dyn Fn(&str) -> bool) -> Vec<Chosen<'a>> {
+pub(super) fn chosen<'a>(
+    collection: &'a Collection,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Vec<Chosen<'a>> {
     fn sources(events: &[apivo_model::Event]) -> impl Iterator<Item = &str> {
         events
             .iter()
@@ -406,7 +261,7 @@ fn sent_by_user(
         }
         // A token server the user signs in through is an address they use.
         for word in one.text.split('"') {
-            let address = resolve(word, &order);
+            let address = resolve(word, scopes);
             let is_address = address.starts_with("http://") || address.starts_with("https://");
             if let Some(origin) = origin_of(&address).filter(|_| is_address) {
                 pairs.insert((String::new(), origin));
@@ -463,96 +318,37 @@ fn reached<'a>(ctx: &Ctx, urls: impl Iterator<Item = &'a str>) -> Result<(), Api
     Ok(())
 }
 
-/// How this send or run treats secrets and scripts. `None` runs everything as usual.
-pub(crate) fn seal_for(
-    ctx: &Ctx,
-    collection: &Collection,
-    scopes: &Scopes,
-    target: Option<&str>,
-) -> Option<Arc<dyn Seal>> {
-    let built = sealing(ctx, collection, scopes, target);
-    match built {
-        Ok(seal) => seal.map(|seal| Arc::new(seal) as Arc<dyn Seal>),
-        // Not knowing what may be shown, show and send nothing.
-        Err(_) => Some(Arc::new(Sealing {
-            listed: HashSet::new(),
-            for_agent: true,
-            origins: HashSet::new(),
-            ceiling: Ceiling::default(),
-            guard: Doorkeeping(Arc::new(Doorkeeper {
-                secrets: Arc::default(),
-                pairs: HashSet::new(),
-                origins: HashSet::new(),
-                strict: Some(Ceiling::default()),
-            })),
-            seat: Asking(ctx.agent.clone()),
-        })),
-    }
-}
+#[cfg(test)]
+mod tests {
+    use apivo_core::{Scope, Variable};
 
-/// A run reads its variables collection by collection, so the scopes come along.
-pub(crate) fn seal_for_run(
-    ctx: &Ctx,
-    collection: &Collection,
-    scopes: &Scopes,
-) -> Option<Arc<dyn Seal>> {
-    seal_for(ctx, collection, scopes, None)
-}
+    use super::*;
 
-fn sealing(
-    ctx: &Ctx,
-    collection: &Collection,
-    scopes: &Scopes,
-    target: Option<&str>,
-) -> Result<Option<Sealing>, ApiError> {
-    let for_agent = ctx.agent.is_some();
-    let listed: HashSet<Vec<u8>> = if for_agent {
-        let all = ctx.db().agent_scripts(&ctx.space()?.id)?;
-        let reviewed = all.into_iter().filter(|one| one.reviewed);
-        reviewed.map(|one| one.hash).collect()
-    } else {
-        let waiting = unreviewed(ctx.db(), &ctx.space()?.id)?;
-        let used = sources_in(collection);
-        if !used.iter().any(|one| waiting.contains(&script_hash(one))) {
-            return Ok(None);
-        }
-        waiting
-    };
-    let secrets = Arc::new(Secrets::new(ctx, scopes, collection)?);
-    let mut origins = known_origins(ctx)?;
-    let mut pairs = known_pairs(ctx)?;
-    // The user pressed Send on the address as typed, so that one is theirs.
-    if !for_agent {
-        let wanted = |id: &str| target.is_none_or(|one| one == id);
-        for one in chosen(collection, &wanted) {
-            if let Some(origin) = typed_origin(one.request, scopes) {
-                pairs.extend(
-                    secrets
-                        .0
-                        .iter()
-                        .map(|(name, _)| (name.clone(), origin.clone())),
-                );
-                origins.insert(origin);
-            }
+    fn scope(values: Vec<Variable>) -> Scope {
+        Scope {
+            values,
+            ..Scope::default()
         }
     }
-    let ceiling = ctx
-        .agent
-        .as_ref()
-        .map(|seat| seat.ceiling.clone())
-        .unwrap_or_default();
-    let guard = Doorkeeper {
-        secrets,
-        pairs,
-        origins: origins.clone(),
-        strict: for_agent.then(|| ceiling.clone()),
-    };
-    Ok(Some(Sealing {
-        listed,
-        for_agent,
-        origins,
-        ceiling,
-        guard: Doorkeeping(Arc::new(guard)),
-        seat: Asking(ctx.agent.clone()),
-    }))
+
+    #[test]
+    fn an_address_is_filled_in_as_sending_does() {
+        let mut off = Variable::new("host", "off.example");
+        off.disabled = true;
+        let mut values = vec![Variable::new("port", 8080), off];
+        // Each name stands for the next one ten times over.
+        for n in 0..12 {
+            let next = format!("{{{{x{}}}}}", n + 1).repeat(10);
+            values.push(Variable::new(format!("x{n}"), next));
+        }
+        let scopes = Scopes {
+            environment: scope(values),
+            collection: scope(vec![Variable::new("host", "{{name}}.example")]),
+            globals: scope(vec![Variable::new("name", "shop")]),
+            ..Scopes::default()
+        };
+        let address = resolve("http://{{host}}:{{port}}/", &scopes);
+        assert_eq!(address, "http://shop.example:8080/");
+        assert!(resolve("{{x0}}", &scopes).len() < 200 << 20);
+    }
 }

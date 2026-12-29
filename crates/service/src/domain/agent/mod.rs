@@ -2,6 +2,7 @@
 //! back. Both doors, the socket of the running app and `apivo mcp` on its own, come through
 //! [`App::call_tool`].
 
+mod access;
 mod addresses;
 mod connect;
 mod edit;
@@ -9,6 +10,7 @@ pub(crate) mod gate;
 mod look;
 mod moves;
 mod outward;
+mod pages;
 mod panel;
 mod permit;
 mod reach;
@@ -16,6 +18,7 @@ mod replace;
 mod results;
 mod run;
 mod scripts;
+mod seal;
 mod send;
 mod settings_tool;
 mod tests_tool;
@@ -41,8 +44,9 @@ pub use apivo_agent::wire::{Call, Caller, Outcome};
 pub use gate::socket_path;
 pub(crate) use permit::{AgentAction, describe_unanswered};
 pub use permit::{AgentClient, Consent};
-pub(crate) use reach::{record_reached, record_user_send, seal_for, seal_for_run};
+pub(crate) use reach::{record_reached, record_user_send};
 pub(crate) use scripts::{Changed, follow_draft, follow_scripts};
+pub(crate) use seal::{seal_for, seal_for_run};
 
 use crate::{route::Route, space::lock};
 
@@ -136,5 +140,7 @@ pub(crate) struct Hub {
 }
 
 pub(crate) fn routes() -> Vec<Route> {
-    panel::routes()
+    let mut all = panel::routes();
+    all.extend(access::routes());
+    all
 }

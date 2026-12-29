@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use apivo_model::variable_names;
 use apivo_store::{Doc, GLOBALS, StoreError};
 use serde_json::Value;
 
@@ -62,11 +63,7 @@ impl Values {
 }
 
 fn names_in(text: &str, into: &mut Vec<String>) {
-    for part in text.split("{{").skip(1) {
-        if let Some((name, _)) = part.split_once("}}") {
-            into.push(name.trim().to_owned());
-        }
-    }
+    into.extend(variable_names(text).map(|name| name.trim().to_owned()));
 }
 
 pub(super) async fn address_variables(ctx: &Ctx) -> Result<HashSet<String>, ApiError> {
