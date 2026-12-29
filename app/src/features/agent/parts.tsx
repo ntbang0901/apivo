@@ -46,7 +46,7 @@ export function SealedNotice({ id }: { id: string }) {
   if (!isOn) return null;
   const above = new Set<string>();
   for (let node = nodeOf(id); node; node = nodeOf(node.parent)) above.add(node.id);
-  const script = scripts.find((one) => above.has(one.item));
+  const script = scripts.find((one) => !one.approved && above.has(one.item));
   if (!script) return null;
   return (
     <Banner

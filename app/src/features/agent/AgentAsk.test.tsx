@@ -39,7 +39,9 @@ async function ask(action: AgentAction, forTurn = false) {
       action,
     },
   };
-  await act(async () => dispatch({ workspace: null, event: { type: 'asked', ask: question } }, 'w'));
+  await act(async () =>
+    dispatch({ workspace: null, event: { type: 'asked', ask: question } }, 'w'),
+  );
 }
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

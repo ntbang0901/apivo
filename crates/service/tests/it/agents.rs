@@ -485,7 +485,10 @@ pm.sendRequest('{other}?t=' + t);"
     assert_eq!(waiting[0]["item"], shop.get.as_str());
 
     let hash = waiting[0]["hash"].clone();
-    bench.call("agent.review", json!({ "hash": hash })).await;
+    let approve = json!({ "hash": hash, "approved": true });
+    bench.call("agent.review", approve).await;
+    let listed = bench.call("agent.scripts", json!({})).await;
+    assert_eq!(listed[0]["approved"], true, "{listed}");
     user_sends(&shop, &shop.get).await;
     assert!(
         stolen(&shop.server),

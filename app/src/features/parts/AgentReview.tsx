@@ -17,7 +17,7 @@ export function review(script: AgentScriptView): void {
     async (approved) => {
       if (!approved) return;
       try {
-        await call('agent.review', { hash: script.hash });
+        await call('agent.review', { hash: script.hash, approved: true });
       } catch (error) {
         toastError(t("Couldn't approve the script"), error);
       }

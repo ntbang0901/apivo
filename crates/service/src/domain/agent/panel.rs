@@ -392,7 +392,7 @@ async fn remove_reach(ctx: Ctx, params: ReachId) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// A script an agent wrote, sealed until reviewed.
+/// A script an agent wrote: sealed until reviewed, or approved since.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct AgentScriptView {
@@ -402,6 +402,7 @@ struct AgentScriptView {
     item: String,
     name: String,
     source: String,
+    approved: bool,
     /// The folders and collection above, so a request can tell which scripts run with it.
     above: Vec<String>,
 }
@@ -410,7 +411,11 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn waiting(files: &Workspace, unreviewed: &[Vec<u8>]) -> Result<Vec<AgentScriptView>, StoreError> {
+/// Where each of these scripts is written; `true` marks the approved ones.
+fn written(
+    files: &Workspace,
+    listed: &BTreeMap<Vec<u8>, bool>,
+) -> Result<Vec<AgentScriptView>, StoreError> {
     let mut found = BTreeMap::new();
     for entry in files.entries() {
         let tree = apivo_store::Tree {
@@ -420,7 +425,7 @@ fn waiting(files: &Workspace, unreviewed: &[Vec<u8>]) -> Result<Vec<AgentScriptV
         };
         for source in sources_in(&apivo_store::collection_to_model(&tree)) {
             let hash = script_hash(&source);
-            if unreviewed.contains(&hash) {
+            if let Some(&approved) = listed.get(&hash) {
                 let line = files.lineage(&entry.id);
                 found.insert(
                     (entry.id.clone(), hex(&hash)),
@@ -429,6 +434,7 @@ fn waiting(files: &Workspace, unreviewed: &[Vec<u8>]) -> Result<Vec<AgentScriptV
                         item: entry.id.clone(),
                         name: entry.doc.name().to_owned(),
                         source,
+                        approved,
                         above: line.iter().skip(1).map(|one| one.id.clone()).collect(),
                     },
                 );
@@ -439,22 +445,25 @@ fn waiting(files: &Workspace, unreviewed: &[Vec<u8>]) -> Result<Vec<AgentScriptV
 }
 
 async fn scripts(ctx: Ctx, _: Nothing) -> Result<Vec<AgentScriptView>, ApiError> {
-    let unreviewed: Vec<Vec<u8>> = ctx
+    // Scripts recorded when the user sent them carry no item: those were never an agent's.
+    let listed: BTreeMap<Vec<u8>, bool> = ctx
         .db()
         .agent_scripts(&ctx.space()?.id)?
         .into_iter()
-        .filter(|one| !one.reviewed)
-        .map(|one| one.hash)
+        .filter(|one| !one.item.is_empty())
+        .map(|one| (one.hash, one.reviewed))
         .collect();
-    if unreviewed.is_empty() {
+    if listed.is_empty() {
         return Ok(vec![]);
     }
-    ctx.files(move |files| waiting(files, &unreviewed)).await
+    ctx.files(move |files| written(files, &listed)).await
 }
 
 #[derive(Deserialize, TS)]
 struct ScriptId {
     hash: String,
+    /// `false` seals an approved script again.
+    approved: bool,
 }
 
 async fn review(ctx: Ctx, params: ScriptId) -> Result<(), ApiError> {
@@ -464,7 +473,8 @@ async fn review(ctx: Ctx, params: ScriptId) -> Result<(), ApiError> {
         .iter()
         .find(|one| hex(&one.hash) == params.hash)
         .ok_or_else(|| ApiError::not_found("this script changed; open it again"))?;
-    ctx.db().review_agent_script(workspace, &found.hash)?;
+    ctx.db()
+        .review_agent_script(workspace, &found.hash, params.approved)?;
     ctx.emit(AppEvent::AgentChanged);
     Ok(())
 }

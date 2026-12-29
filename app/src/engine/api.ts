@@ -121,7 +121,7 @@ secret: string, origin: string, at: number, };
 export type AgentRunLine = { name: string, method: string, url: string, };
 
 /**
- * A script an agent wrote, sealed until reviewed.
+ * A script an agent wrote: sealed until reviewed, or approved since.
  */
 export type AgentScriptView = { 
 /**
@@ -131,7 +131,7 @@ hash: string,
 /**
  * The request, folder or collection holding it.
  */
-item: string, name: string, source: string, 
+item: string, name: string, source: string, approved: boolean, 
 /**
  * The folders and collection above, so a request can tell which scripts run with it.
  */
@@ -5461,7 +5461,11 @@ drafts: number,
  */
 something: boolean, };
 
-export type ScriptId = { hash: string, };
+export type ScriptId = { hash: string, 
+/**
+ * `false` seals an approved script again.
+ */
+approved: boolean, };
 
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 

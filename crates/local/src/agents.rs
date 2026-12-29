@@ -217,10 +217,15 @@ impl Db {
         Ok(())
     }
 
-    pub fn review_agent_script(&self, workspace: &str, hash: &[u8]) -> Result<(), DbError> {
+    pub fn review_agent_script(
+        &self,
+        workspace: &str,
+        hash: &[u8],
+        reviewed: bool,
+    ) -> Result<(), DbError> {
         self.lock().execute(
-            "UPDATE agent_script SET reviewed = 1, at = ?3 WHERE workspace = ?1 AND hash = ?2",
-            params![workspace, hash, now()],
+            "UPDATE agent_script SET reviewed = ?3, at = ?4 WHERE workspace = ?1 AND hash = ?2",
+            params![workspace, hash, reviewed, now()],
         )?;
         Ok(())
     }
@@ -418,7 +423,8 @@ mod tests {
         db.record_agent_script("w", "a()\n", true, "i", "Đơn", false)
             .unwrap();
         assert!(!db.agent_scripts("w").unwrap()[0].reviewed);
-        db.review_agent_script("w", &script_hash("a()")).unwrap();
+        db.review_agent_script("w", &script_hash("a()"), true)
+            .unwrap();
         assert!(db.agent_scripts("w").unwrap()[0].reviewed);
     }
 }

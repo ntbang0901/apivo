@@ -1,4 +1,4 @@
-import { Copy, Download, ScrollText, Trash2 } from 'lucide-react';
+import { Copy, Download, Lock, ScrollText, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { COMMAND } from '@/brand/name';
 import type { AgentConnectionView, AgentReachView, AgentStatus } from '@/engine/api';
@@ -104,19 +104,30 @@ export function AgentsPage() {
               </Line>
             ))}
           </Group>
-          <Group title={t('Scripts to review')}>
+          <Group title={t('Scripts written by agents')}>
             {scripts.length === 0 && (
-              <p className={styles.note}>{t('No script written by an agent is waiting.')}</p>
+              <p className={styles.note}>{t('No agent has written a script.')}</p>
             )}
             {scripts.map((script) => (
               <Line
                 key={`${script.item} ${script.hash}`}
                 title={namedOr(script.name)}
-                hint={t('Runs sealed until you approve it.')}
+                hint={script.approved ? t('Approved.') : t('Runs sealed until you approve it.')}
               >
-                <Button icon={ScrollText} onClick={() => review(script)}>
-                  {t('Review script')}
-                </Button>
+                {script.approved ? (
+                  <Button
+                    icon={Lock}
+                    onClick={() =>
+                      attempt(call('agent.review', { hash: script.hash, approved: false }), read)
+                    }
+                  >
+                    {t('Seal again')}
+                  </Button>
+                ) : (
+                  <Button icon={ScrollText} onClick={() => review(script)}>
+                    {t('Review script')}
+                  </Button>
+                )}
               </Line>
             ))}
           </Group>
