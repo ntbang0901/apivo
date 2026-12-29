@@ -20,4 +20,5 @@
 - `url` holds no query string: every `?key=value` goes into `params`.
 - Body `type`: `none`, `json`, `xml`, `html`, `javascript`, `text` (use `text`), `form` (use `form`: rows of name and value), `multipart` (use `parts`), `graphql` (use `query` and `variables`), `file`.
 - Folders and collections: `{ "kind": "folder", "name": "Orders", "children": [ ...items ] }`. A collection also takes `variables`, `headers`, `auth`, `scripts`.
+- You create and edit requests, folders, collections and environments. Of anything else, such as a mock or a dataset, only the name and description.
 - Environments: `{ "kind": "environment", "name": "Staging", "variables": [{ "name": "base", "value": "https://..." }] }`.
