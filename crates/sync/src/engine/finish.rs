@@ -122,7 +122,14 @@ impl Engine {
         (self.state.refused)
             .retain(|id, refused| !got.contains_key(id) && !touched(&refused.parent));
         self.state.undo.extend(stranded(&self.state, &now));
-        let plan = reconcile(&self.state, &now, &got);
+        let blocked = (got.iter())
+            .filter(|(_, news)| {
+                let remote = news.item.as_ref().filter(|remote| !remote.deleted);
+                remote.is_some_and(|remote| disk.is_blocked(&remote.content))
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        let plan = reconcile(&self.state, &now, &got, &blocked);
         for asking in self.state.questions.values_mut() {
             let item = &asking.question.item;
             if !(asking.question.settled && asking.unsent && got.contains_key(item)) {

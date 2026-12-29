@@ -1,7 +1,10 @@
 //! What a machine cannot place yet waits there. Nothing else may be lost or stopped by it. One
 //! machine is a real folder, because only there does removing a folder take what is inside along.
 
+use std::{fs, path::PathBuf};
+
 use s1post_store::Content;
+use s1post_sync::file_id;
 use serde_json::{Value, json};
 
 use crate::{
@@ -19,6 +22,7 @@ struct Team {
     server: Server,
     an: Client<Mem>,
     binh: Client<Files>,
+    root: PathBuf,
     _dir: tempfile::TempDir,
 }
 
@@ -48,6 +52,7 @@ impl Team {
             server: Server::new(),
             an: Client::new("an", Mem::new(), 500, 500),
             binh: Client::new("binh", Files::new(dir.path()), 500, 500),
+            root: dir.path().join("ws"),
             _dir: dir,
         };
         let book = canonical(json!({ "kind": "request", "name": "B", "url": "https://a.test" }));
@@ -61,6 +66,11 @@ impl Team {
     fn both(&mut self) {
         sync(&mut self.an, &mut self.server);
         sync(&mut self.binh, &mut self.server);
+    }
+
+    fn add_file(&mut self, path: &str) {
+        let content = raw(json!({ "kind": "file", "name": path, "text": "x" }));
+        self.an.disk.create(&file_id(path), None, 0, &content);
     }
 
     fn has(&self, id: &str) -> bool {
@@ -122,5 +132,45 @@ fn a_folder_waiting_while_its_collection_is_deleted_keeps_all_inside() {
     assert_eq!(tree[SHELF].place.parent.as_deref(), Some("c-2"));
     assert!(tree.contains_key(BOOK) && team.has(BOOK));
     assert!(!tree.contains_key(SHOP) && !team.has(SHOP));
+    assert_eq!(team.held(), 1);
+}
+
+#[test]
+fn a_file_that_becomes_a_folder_and_back_arrives() {
+    let mut team = Team::new();
+    let (file, inside) = ("proto/a.proto", "proto/a.proto/b.proto");
+    team.add_file(file);
+    team.both();
+    for (old, new) in [(file, inside), (inside, file)] {
+        team.an.disk.remove(&file_id(old));
+        team.add_file(new);
+        team.both();
+        assert_eq!(fs::read_to_string(team.root.join(new)).unwrap(), "x");
+        assert_eq!(team.held(), 0);
+        assert!(team.has(&file_id(new)) && !team.has(&file_id(old)));
+    }
+}
+
+/// Both files wait until the user clears the way, and nothing is written behind the link.
+#[cfg(unix)]
+#[test]
+fn a_file_behind_something_of_the_users_own_waits_and_the_rest_arrives() {
+    let mut team = Team::new();
+    let outside = tempfile::tempdir().unwrap();
+    fs::create_dir_all(team.root.join("proto/own.proto")).unwrap();
+    fs::write(team.root.join("proto/own.proto/note.txt"), "mine").unwrap();
+    std::os::unix::fs::symlink(outside.path(), team.root.join("proto/link")).unwrap();
+    team.add_file("proto/link/a.proto");
+    team.add_file("proto/own.proto");
+    team.add_file("proto/good.proto");
+    team.both();
+    assert!(team.root.join("proto/good.proto").exists());
+    assert_eq!(team.held(), 2);
+    assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+    assert!(team.root.join("proto/own.proto/note.txt").exists());
+
+    fs::remove_file(team.root.join("proto/link")).unwrap();
+    team.both();
+    assert!(team.root.join("proto/link/a.proto").exists());
     assert_eq!(team.held(), 1);
 }

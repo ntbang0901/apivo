@@ -263,6 +263,11 @@ pub trait Disk {
     /// Removes it from the workspace to somewhere it can be recovered from. `aside` means because
     /// it may no longer be seen, not because anyone deleted it. `by` is who deleted it, when known.
     fn trash(&mut self, id: &str, aside: bool, by: &str) -> Result<(), Trouble>;
+    /// Something on this machine is in the way of this item, such as a symlink of the user's own:
+    /// `put` would fail every time.
+    fn is_blocked(&self, _: &Content) -> bool {
+        false
+    }
     /// Every file just written is on disk.
     fn settle(&mut self) -> Result<(), Trouble>;
     fn load(&mut self) -> Result<State, Trouble>;

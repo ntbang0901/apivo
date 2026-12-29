@@ -64,6 +64,31 @@ pub(super) fn without_links(root: &Path, path: &str) -> Option<PathBuf> {
     Some(at)
 }
 
+/// The name in `dir` that differs from `part` only in letter case, when `part` itself is not there.
+fn other_case(dir: &Path, part: &str) -> Option<String> {
+    let wanted = part.to_lowercase();
+    let mut same = None;
+    for entry in fs::read_dir(dir).ok()? {
+        let Some(name) = entry
+            .ok()
+            .and_then(|one| one.file_name().into_string().ok())
+        else {
+            continue;
+        };
+        if name == part {
+            return None;
+        }
+        if name.to_lowercase() == wanted {
+            same = Some(name);
+        }
+    }
+    same
+}
+
+fn is_empty_dir(path: &Path) -> bool {
+    fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
+}
+
 fn walk(dir: &Path, name: &str, found: &mut Vec<String>) -> Result<(), StoreError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -110,11 +135,37 @@ impl Workspace {
             .ok_or_else(|| refused(path))
     }
 
+    /// Whether what is on disk now leaves room for this shared file: no symlink on the way, no file
+    /// where a folder is needed, nothing inside a folder of the same name.
+    pub fn has_room_for_shared(&self, path: &str) -> bool {
+        let mut at = self.root.clone();
+        let mut parts = path.split('/').peekable();
+        while let Some(part) = parts.next() {
+            let name = other_case(&at, part);
+            at.push(name.as_deref().unwrap_or(part));
+            let Ok(meta) = fs::symlink_metadata(&at) else {
+                return true;
+            };
+            let fits = match parts.peek() {
+                Some(_) => meta.is_dir(),
+                None => meta.is_file() || is_empty_dir(&at),
+            };
+            if meta.is_symlink() || !fits {
+                return false;
+            }
+        }
+        true
+    }
+
     pub fn write_shared(&mut self, path: &str, bytes: &[u8]) -> Result<PathBuf, StoreError> {
         let target = self.shared_file(path)?;
         self.match_case(path)?;
         if let Some(dir) = target.parent() {
             disk::make_dir(dir)?;
+        }
+        // Left behind when the last file inside was removed.
+        if is_empty_dir(&target) {
+            fs::remove_dir(&target).map_err(disk::at(&target))?;
         }
         put_bytes(&target, bytes)?;
         Ok(target)
@@ -126,22 +177,7 @@ impl Workspace {
     fn match_case(&self, path: &str) -> Result<(), StoreError> {
         let mut at = self.root.clone();
         for part in path.split('/') {
-            let wanted = part.to_lowercase();
-            let other = fs::read_dir(&at).ok().and_then(|entries| {
-                let mut names =
-                    entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok());
-                let mut same = None;
-                for name in &mut names {
-                    if name == part {
-                        return None;
-                    }
-                    if name.to_lowercase() == wanted {
-                        same = Some(name);
-                    }
-                }
-                same
-            });
-            if let Some(other) = other {
+            if let Some(other) = other_case(&at, part) {
                 let old = at.join(other);
                 // The caller only looked for links under the new name.
                 if is_link(&old) {

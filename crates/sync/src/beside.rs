@@ -139,6 +139,12 @@ pub(crate) fn misfit_file(id: &str, node: &Node) -> Option<Reason> {
     (!fits || file_bytes(&node.content).is_none()).then_some(Reason::NotTaken)
 }
 
+/// What is on disk now leaves no room for this shared file.
+pub(crate) fn is_blocked(ws: &Workspace, content: &Content) -> bool {
+    let is_file = content.get("kind").and_then(Value::as_str) == Some(FILE);
+    is_file && file_path(content).is_some_and(|path| !ws.has_room_for_shared(path))
+}
+
 fn folders_of(path: &str) -> impl Iterator<Item = &str> {
     path.match_indices('/').map(|(at, _)| &path[..at])
 }

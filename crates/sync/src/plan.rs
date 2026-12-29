@@ -39,7 +39,13 @@ fn kind_in(content: &Content) -> String {
 }
 
 /// Running again with the same news after part of it was written still gives the same result.
-pub fn reconcile(state: &State, local: &Snapshot, news: &BTreeMap<String, News>) -> Plan {
+/// `blocked` are the items this machine has no room for right now.
+pub fn reconcile(
+    state: &State,
+    local: &Snapshot,
+    news: &BTreeMap<String, News>,
+    blocked: &HashSet<String>,
+) -> Plan {
     let mut plan = Plan {
         target: local.clone(),
         base: state.base.clone(),
@@ -87,7 +93,7 @@ pub fn reconcile(state: &State, local: &Snapshot, news: &BTreeMap<String, News>)
     let gone = std::mem::take(&mut plan.aside);
     set_aside(&mut plan, gone);
     mend(&mut plan, local);
-    refuse_misfits(&mut plan, state, local, news);
+    refuse_misfits(&mut plan, state, local, news, blocked);
     plan
 }
 
@@ -388,7 +394,13 @@ fn misfit(id: &str, node: &Node, here: Option<&Node>, target: &Snapshot) -> Opti
     (!fits || !is_kind_allowed(id, &node.kind, here)).then_some(Reason::NotTaken)
 }
 
-fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTreeMap<String, News>) {
+fn refuse_misfits(
+    plan: &mut Plan,
+    state: &State,
+    local: &Snapshot,
+    news: &BTreeMap<String, News>,
+    blocked: &HashSet<String>,
+) {
     // Each item is given back only once: the local copy may not fit either, and checking it again
     // would loop forever.
     let mut kept: HashSet<String> = HashSet::new();
@@ -401,8 +413,9 @@ fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTree
                     return None;
                 }
                 let node = plan.target.get(&news.id)?;
-                let clash =
-                    node.kind == FILE && is_file_and_folder(&news.id, node, &plan.target, &folders);
+                let clash = node.kind == FILE
+                    && (blocked.contains(&news.id)
+                        || is_file_and_folder(&news.id, node, &plan.target, &folders));
                 let reason = misfit(&news.id, node, local.get(&news.id), &plan.target)
                     .or(clash.then_some(Reason::NotTaken))?;
                 Some((news.id.clone(), reason, remote.clone()))

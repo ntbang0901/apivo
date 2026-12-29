@@ -173,6 +173,11 @@ impl Tracked {
         Ok(snapshot)
     }
 
+    /// Something on disk is in the way of this item.
+    pub fn is_blocked(ws: &Workspace, content: &Content) -> bool {
+        beside::is_blocked(ws, content)
+    }
+
     fn content(
         &mut self,
         ws: &Workspace,
@@ -320,7 +325,7 @@ impl Tracked {
             .ok_or_else(|| StoreError::Refused(format!("could not read the contents of {path}")))?;
         // A file that exists now but was not seen at snapshot time: take a new snapshot before
         // merging.
-        if !self.seen.contains_key(id) && ws.shared_file(path)?.exists() {
+        if !self.seen.contains_key(id) && ws.shared_file(path)?.is_file() {
             return Err(StoreError::Conflict { id: id.to_owned() });
         }
         ws.write_shared(path, &bytes)

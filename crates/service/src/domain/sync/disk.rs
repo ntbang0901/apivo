@@ -8,7 +8,7 @@ use std::{
 };
 
 use s1post_local::{SyncRow, now};
-use s1post_store::{GLOBALS, StoreError, Workspace, settle_files};
+use s1post_store::{Content, GLOBALS, StoreError, Workspace, settle_files};
 use s1post_sync::{Beside, Delta, Disk, Node, Snapshot, State, Tracked, Trouble};
 
 use super::{removed, rows};
@@ -171,6 +171,10 @@ impl Disk for AppDisk<'_> {
     fn trash(&mut self, id: &str, aside: bool, by: &str) -> Result<(), Trouble> {
         self.leaving.push((id.to_owned(), aside, by.to_owned()));
         Ok(())
+    }
+
+    fn is_blocked(&self, content: &Content) -> bool {
+        Tracked::is_blocked(self.files, content)
     }
 
     fn settle(&mut self) -> Result<(), Trouble> {
