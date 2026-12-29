@@ -117,6 +117,27 @@ fn a_broken_file_keeps_the_kind_it_says() {
 }
 
 #[test]
+fn a_broken_file_is_still_the_same_item_after_being_away_for_a_moment() {
+    let mut shop = Shop::new();
+    let id = shop.add(request("Order"));
+    let path = shop.workspace.get(&id).unwrap().path.clone();
+    let text = text_of(&path);
+    // Git deletes a file before writing it again, and the folder may be read in between.
+    fs::remove_file(&path).unwrap();
+    shop.workspace.reload().unwrap();
+    let conflict = "<<<<<<< HEAD\nmethod: PUT\n=======\nmethod: PATCH\n>>>>>>> x\n";
+    fs::write(&path, format!("{text}{conflict}")).unwrap();
+    shop.workspace.reload().unwrap();
+    assert!(shop.workspace.get(&id).unwrap().problem.is_some());
+
+    // When both sides changed the ID nothing says which one is right.
+    let twice = "<<<<<<< HEAD\nid: a\n=======\nid: b\n>>>>>>> x\n";
+    let (shop, id) = with_file("twice.yaml", twice);
+    assert!(shop.workspace.get(&id).unwrap().problem.is_some());
+    assert!(id != "a" && id != "b", "{id}");
+}
+
+#[test]
 fn the_kind_follows_the_file_when_it_changes_outside() {
     let mut shop = Shop::new();
     let id = shop.add(request("Change kind"));
