@@ -4213,4 +4213,34 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   ['You finished sending', 'Bạn đã gửi xong'],
   ['your home directory is unknown', 'không biết folder riêng của bạn nằm ở đâu'],
+  [
+    '{host} has not been approved, so the request was not sent there',
+    '{host} chưa được duyệt, nên request không được gửi tới đó',
+  ],
+  [
+    'you have never sent "{secret}" to {host}, so the request was not sent there',
+    'bạn chưa từng gửi "{secret}" tới {host}, nên request không được gửi tới đó',
+  ],
+  [
+    'you have never sent "{name}" to {}, so {} was not sent along',
+    'bạn chưa từng gửi "{name}" tới {}, nên {} không được gửi kèm',
+  ],
+  [
+    'this script has not been reviewed, so it cannot use the vault',
+    'script này chưa được duyệt nên không dùng được Vault',
+  ],
+  [
+    'this script has not been reviewed, so it may only send to addresses you already use, not to {}',
+    'script này chưa được duyệt nên chỉ gửi tới địa chỉ bạn đã dùng, không gửi tới {}',
+  ],
+  [
+    'a script cannot call this kind of request while a script here is unreviewed',
+    'khi ở đây còn script chưa duyệt thì script không gọi được loại request này',
+  ],
+  ['there is no such turn', 'không có lượt này'],
+  ['this turn is no longer in the journal', 'lượt này không còn trong nhật ký'],
+  ['this change is no longer in the journal', 'thay đổi này không còn trong nhật ký'],
+  ['this connection was already removed', 'kết nối này đã được gỡ'],
+  ['this script changed; open it again', 'script này đã đổi, hãy mở lại'],
+  ['the journal of this deletion is damaged', 'nhật ký của lần xóa này bị hỏng'],
 ];
