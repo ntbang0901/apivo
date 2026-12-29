@@ -304,7 +304,7 @@ test('ignoring a header keeps the comparison on the viewed section, and keys kee
   await button(page, 'Set as baseline').click();
   await expect(button(page, 'Matches baseline')).toBeVisible();
   const { doc, revision } = await workspace.call('item.read', { id: request });
-  if (doc.kind !== 'request') throw new Error('không phải requests');
+  if (doc.kind !== 'request') throw new Error('not a request');
   for (const name of ['X-Mot', 'X-Hai']) {
     doc.examples[0]?.response.headers.push(blankField({ name, value: '1' }));
   }
@@ -333,7 +333,7 @@ test("copying a request's file by hand, editing the copy's example leaves the or
 }) => {
   const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
   const { doc, revision } = await workspace.call('item.read', { id: request });
-  if (doc.kind !== 'request') throw new Error('không phải requests');
+  if (doc.kind !== 'request') throw new Error('not a request');
   doc.examples.push(exampleOf('vi-du-1', { name: 'Còn hàng' }));
   await workspace.call('item.save', { id: request, doc, revision });
   const page = await openApp();

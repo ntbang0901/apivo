@@ -65,7 +65,7 @@ test('a 5,000 request tree still filters, scrolls and expands in a blink', async
     () => (window as unknown as { filterTimes: number[] }).filterTimes,
   );
   const shown = times.map((ms) => ms.toFixed(1)).join(' ');
-  test.info().annotations.push({ type: 'ms mỗi phím', description: shown });
+  test.info().annotations.push({ type: 'ms per key', description: shown });
   expect(times).toHaveLength(14);
   expect(Math.max(...times), shown).toBeLessThan(50);
 

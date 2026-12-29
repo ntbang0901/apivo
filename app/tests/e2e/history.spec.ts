@@ -244,7 +244,7 @@ test('dragging across an icon and on does not open that section', async ({
   await page.mouse.down();
   const rail = page.getByRole('navigation', { name: 'Main sections' });
   const icon = await rail.getByRole('button', { name: 'Items', exact: true }).boundingBox();
-  if (!icon) throw new Error('không thấy biểu tượng Mục');
+  if (!icon) throw new Error('no Items icon');
   const middle = icon.y + icon.height / 2;
   await page.mouse.move(icon.x + 2, middle);
   await page.mouse.move(icon.x + icon.width / 2, middle, { steps: 3 });

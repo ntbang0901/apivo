@@ -417,7 +417,7 @@ test('large text in a narrow window: saved messages and the editor do not overla
   await expect(button).toBeInViewport();
   // Wide enough the two parts stand side by side, otherwise stacked; either way they must not overlap.
   const [kept, editor] = [await button.boundingBox(), await composer(page).boundingBox()];
-  if (!kept || !editor) throw new Error('chưa thấy tin đã lưu hay khung soạn');
+  if (!kept || !editor) throw new Error('no saved message or editor yet');
   const isAbove = kept.y + kept.height <= editor.y;
   const isBeside = kept.x + kept.width <= editor.x;
   expect(isAbove || isBeside).toBe(true);
@@ -590,7 +590,7 @@ test('flooded with 120,000 messages the window still responds, keeps the newest 
   const searched = Date.now();
   await page.getByRole('searchbox', { name: 'Search messages' }).fill('đà lạt');
   await expect(page.getByText('1 matching')).toBeVisible({ timeout: 20_000 });
-  process.stdout.write(`tìm in 100.000 tin mất ${Date.now() - searched} ms\\n`);
+  process.stdout.write(`search in 100,000 messages took ${Date.now() - searched} ms\n`);
   await expect(list.getByRole('option')).toContainText('tin 115000 Đà Lạt mùa thu');
 });
 
@@ -687,7 +687,7 @@ test('compose, save a message, rename, send and connect all by keyboard, in a na
   await expect(rows).toContainText([/^Chào hỏi/, /^Đứng đầu/]);
   const from = await rows.last().locator('span[aria-hidden]').first().boundingBox();
   const to = await rows.first().boundingBox();
-  if (!from || !to) throw new Error('không thấy dòng tin đã lưu');
+  if (!from || !to) throw new Error('no saved message row');
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, to.y + 2, { steps: 5 });

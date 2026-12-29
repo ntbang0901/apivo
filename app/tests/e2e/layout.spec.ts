@@ -5,7 +5,7 @@ import { fillSample } from './sample';
 
 const box = async (page: Page, selector: string) => {
   const found = await page.locator(selector).first().boundingBox();
-  if (!found) throw new Error(`không thấy ${selector}`);
+  if (!found) throw new Error(`no ${selector}`);
   return found;
 };
 const response = (page: Page) => page.getByRole('button', { name: 'Send + Save as example' });
@@ -152,7 +152,7 @@ test('shrinking then widening the window returns panels to the sizes the user dr
   await page.keyboard.press('Meta+j');
   const drag = async (name: string, x: number, y: number) => {
     const edge = await page.getByRole('separator', { name }).boundingBox();
-    if (!edge) throw new Error(`không thấy ${name}`);
+    if (!edge) throw new Error(`no ${name}`);
     const from = { x: edge.x + edge.width / 2, y: edge.y + edge.height / 2 };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();

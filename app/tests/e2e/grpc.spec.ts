@@ -128,7 +128,7 @@ test('a server without reflection: choose the .proto file, point only at the mis
 async function findFile(folder: string, name: string): Promise<string> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const found = entries.find((entry) => entry.isFile() && entry.name === name);
-  if (!found) throw new Error(`không thấy ${name}`);
+  if (!found) throw new Error(`no ${name}`);
   return join(found.parentPath, found.name);
 }
 
@@ -446,8 +446,8 @@ test('twenty thousand messages still scroll, search and type smoothly', async ({
   await count(page, '1 matching');
   const found = Date.now() - searching;
   test.info().annotations.push({
-    type: 'số đo',
-    description: `nhận ${received} ms, khung dài nhất khi cuộn ${scrolled} ms, khi gõ ${typed} ms, tìm ${found} ms`,
+    type: 'measurement',
+    description: `receive ${received} ms, longest frame scrolling ${scrolled} ms, typing ${typed} ms, search ${found} ms`,
   });
   expect(scrolled).toBeLessThan(250);
   expect(typed).toBeLessThan(250);

@@ -101,7 +101,7 @@ async function tabbed(page: Page, target: Locator): Promise<Look> {
 function distinct(name: string, states: Record<string, Look>) {
   const all = Object.entries(states);
   for (const [at, [first, a]] of all.entries()) {
-    expect.soft(a.box, `${name} ${first}: đổi cỡ hay xê dịch`).toBe(all[0]?.[1].box);
+    expect.soft(a.box, `${name} ${first}: resized or moved`).toBe(all[0]?.[1].box);
     for (const [second, b] of all.slice(at + 1)) {
       const { box: _a, ...one } = a;
       const { box: _b, ...other } = b;
@@ -121,7 +121,7 @@ async function grounds(page: Page, name: string, seen: [Look, string][]) {
 
 async function ringed(page: Page, name: string, state: Look) {
   const focus = await colorOf(page, token('focus'));
-  expect.soft(state.ring, `${name}: vòng bàn phím`).toBe(`2px 1px ${focus}`);
+  expect.soft(state.ring, `${name}: keyboard ring`).toBe(`2px 1px ${focus}`);
 }
 
 async function fill({ add, call }: TestWorkspace, theme: string) {
@@ -289,9 +289,9 @@ for (const theme of THEMES) {
       await page.keyboard.press('ArrowDown');
       const keyed = await look(row('Hai'));
       const focus = await colorOf(page, token('focus'));
-      expect.soft(keyed.ring, 'line có phím: vòng quanh dòng').toContain(focus);
+      expect.soft(keyed.ring, 'row with keys: ring around the row').toContain(focus);
       expect
-        .soft(keyed.ground, 'line có phím: không đổi nền')
+        .soft(keyed.ground, 'row with keys: same background')
         .toBe(await colorOf(page, token('selected')));
 
       // A button inside a row appears on hover without the name jumping.
@@ -360,9 +360,9 @@ for (const theme of THEMES) {
       const rest = await look(boxed);
       await field.click();
       const typing = await look(boxed);
-      expect.soft(typing.line, 'ô đang gõ').toBe(await colorOf(page, token('highlight')));
-      expect.soft(typing.box, 'ô đang gõ không đổi cỡ').toBe(rest.box);
-      expect.soft((await look(field)).ring, 'ô đang gõ không có vòng ngoài').toBe('không');
+      expect.soft(typing.line, 'field being typed').toBe(await colorOf(page, token('highlight')));
+      expect.soft(typing.box, 'field being typed keeps its size').toBe(rest.box);
+      expect.soft((await look(field)).ring, 'field being typed has no outer ring').toBe('không');
 
       await page.keyboard.press('Meta+w');
       await page.getByRole('button', { name: 'Home', exact: true }).click();

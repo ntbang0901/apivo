@@ -122,7 +122,7 @@ test('an expiring token refreshes itself, and twenty requests at once refresh on
 
   provider.expiresIn = 3600;
   const { doc } = await workspace.call('item.read', { id: me });
-  if (doc.kind !== 'request') throw new Error('đọc nhầm phần tử');
+  if (doc.kind !== 'request') throw new Error('read the wrong item');
   const { kind: _, ...request } = doc;
   const sent = await Promise.all(
     Array.from({ length: 20 }, (_, at) =>
@@ -203,7 +203,7 @@ test('callback elsewhere: paste the address; a wrong state is rejected and it ke
   await expect(dialog.getByText(/This callback URL isn't on your machine/)).toBeVisible();
   await expect.poll(() => provider.received.some(({ path }) => path === '/authorize')).toBe(true);
   const asked = provider.received.find(({ path }) => path === '/authorize')?.query;
-  if (!asked) throw new Error('trang đăng nhập chưa được mở');
+  if (!asked) throw new Error('the sign-in page was not opened');
   const back = (state: string | null) =>
     `${callback}?code=${provider.codeFor(asked)}&state=${encodeURIComponent(state ?? '')}`;
   const address = dialog.getByRole('textbox', { name: 'Paste the URL after signing in' });

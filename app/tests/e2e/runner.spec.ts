@@ -144,7 +144,7 @@ test("picking a tag runs only tagged requests, and four iterations at once keep 
   const names = Array.from({ length: 24 }, (_, index) => `sách-${index}`);
   await writeFile(join(workspace.path, 'nhieu.csv'), `ten\n${names.join('\n')}\n`);
   const { doc, revision } = await workspace.call('item.read', { id: find });
-  if (doc.kind !== 'request') throw new Error('phải là requests');
+  if (doc.kind !== 'request') throw new Error('not a request');
   const check =
     "pm.test('Đúng tên của vòng này', () => pm.expect(pm.response.json().url).to.include(encodeURIComponent(ten)));";
   await workspace.call('item.save', {

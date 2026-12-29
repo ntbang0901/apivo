@@ -10,7 +10,7 @@ const tree = (page: Page) => page.getByRole('region', { name: 'Collections' });
 async function rings(page: Page, place: Locator) {
   await expect(async () => {
     const [outer, inner] = [await ring(page).boundingBox(), await place.boundingBox()];
-    if (!outer || !inner) throw new Error('chưa thấy viền hoặc chỗ được chỉ');
+    if (!outer || !inner) throw new Error('no highlight or target yet');
     expect(outer.x).toBeLessThanOrEqual(inner.x + 1);
     expect(outer.y).toBeLessThanOrEqual(inner.y + 1);
     expect(outer.x + outer.width).toBeGreaterThanOrEqual(inner.x + inner.width - 1);

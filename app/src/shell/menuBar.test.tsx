@@ -37,7 +37,7 @@ const labels = (title: string) =>
   entriesOf(title)?.map((entry) => (entry === '-' ? '-' : entry.label));
 const find = (title: string, label: string) => {
   const entry = entriesOf(title)?.find((one) => one !== '-' && one.label === label);
-  if (!entry || entry === '-' || !('run' in entry)) throw new Error(`không có mục ${label}`);
+  if (!entry || entry === '-' || !('run' in entry)) throw new Error(`no entry ${label}`);
   return entry;
 };
 

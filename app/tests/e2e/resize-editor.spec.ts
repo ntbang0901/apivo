@@ -189,7 +189,7 @@ test('dragging the divider fully both ways leaves both halves enough to use', as
       [window, 'response', 120],
     ] as const) {
       const box = await divider.boundingBox();
-      if (!box) throw new Error('không thấy vạch chia');
+      if (!box) throw new Error('no divider');
       await page.mouse.move(box.x + 200, box.y);
       await page.mouse.down();
       await page.mouse.move(box.x + 200, to, { steps: 10 });
@@ -198,7 +198,7 @@ test('dragging the divider fully both ways leaves both halves enough to use', as
       // The response shrinks to exactly the minimum. The request half may leave the response a maximum
       // keeping it more room, so only check the floor.
       if (half === 'response') {
-        expect(await height(half), `${half} ở cửa sổ cao ${window}`).toBeLessThan(least + 8);
+        expect(await height(half), `${half} in a window ${window} tall`).toBeLessThan(least + 8);
       }
     }
   }

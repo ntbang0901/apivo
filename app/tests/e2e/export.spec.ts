@@ -324,7 +324,7 @@ test('export global variables from the menu then drag the file into another work
   bridge,
 }) => {
   const { doc } = await workspace.call('item.read', { id: 'globals' });
-  if (doc.kind !== 'environment') throw new Error('biến toàn cục phải có dạng environments');
+  if (doc.kind !== 'environment') throw new Error('global variables must be an environment');
   const variables = [
     { name: 'vung', value: 'miền bắc 😀', description: '', secret: false, enabled: true },
     { name: 'khoa', value: null, description: '', secret: true, enabled: true },

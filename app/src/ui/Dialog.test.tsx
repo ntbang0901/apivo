@@ -12,7 +12,7 @@ const nothing = () => {};
 /** One click on the backdrop. `count` is which click of a rapid series. */
 function pressOutside(count: number) {
   const backdrop = document.querySelector('[class*="backdrop"]');
-  if (!backdrop) throw new Error('không thấy nền của hộp thoại');
+  if (!backdrop) throw new Error('no dialog backdrop');
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const) {
     fireEvent(backdrop, new MouseEvent(type, { bubbles: true, detail: count }));
   }

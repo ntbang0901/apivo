@@ -423,7 +423,7 @@ test('a multiline secret is shown and edited in the Variables panel without losi
   const { local } = await fillSample(workspace, server.url);
   const pem = 'first line\nsecond line\nthird line';
   const { doc } = await workspace.call('item.read', { id: local });
-  if (doc.kind !== 'environment') throw new Error('không phải environments');
+  if (doc.kind !== 'environment') throw new Error('not an environment');
   const key = { name: 'key', value: null, secret: true, enabled: true, description: '' };
   const variables = [...doc.variables, key];
   await workspace.call('item.save', { id: local, doc: { ...doc, variables } });
@@ -454,7 +454,7 @@ test('pasting a multiline key into an empty secret box keeps it open and stores 
 }) => {
   const { local } = await fillSample(workspace, server.url);
   const { doc } = await workspace.call('item.read', { id: local });
-  if (doc.kind !== 'environment') throw new Error('không phải environments');
+  if (doc.kind !== 'environment') throw new Error('not an environment');
   const key = { name: 'key', value: null, secret: true, enabled: true, description: '' };
   const variables = [...doc.variables, key];
   await workspace.call('item.save', { id: local, doc: { ...doc, variables } });

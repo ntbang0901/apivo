@@ -95,7 +95,7 @@ async function sweep(page: Page, label: string, halves: () => Locator) {
 async function dragTo(page: Page, half: Locator, x: number, y: number) {
   const bar = page.getByRole('separator', { name: /request.*response/i });
   const box = await bar.filter({ visible: true }).boundingBox();
-  if (!box) throw new Error('không thấy vạch chia');
+  if (!box) throw new Error('no divider');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(x, y, { steps: 8 });
@@ -219,7 +219,7 @@ test('toggling panels, focus mode and swapping sides overflows no row', async ({
     }
   }
   expect(failures).toEqual([]);
-  expect(Math.min(...measured), 'có đo tới khung hẹp nhất').toBeLessThan(230);
+  expect(Math.min(...measured), 'the narrowest pane was measured').toBeLessThan(230);
 
   // Buttons hidden for width are still in the ellipsis menu.
   await page.keyboard.press('Meta+Shift+Backslash');

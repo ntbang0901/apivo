@@ -52,7 +52,7 @@ function setUp(folder: string, port: number, password: string): string {
     { input: password, encoding: 'utf8' },
   );
   const invite = /s1post:\/\/server\S+/.exec(made)?.[0];
-  if (!invite) throw new Error(`setup không in link mời: ${made}`);
+  if (!invite) throw new Error(`setup printed no invite link: ${made}`);
   return invite;
 }
 

@@ -5,7 +5,7 @@ import { fillSample } from './sample';
 
 const boxOf = async (target: Locator) => {
   const box = await target.boundingBox();
-  if (!box) throw new Error(`không thấy ${target}`);
+  if (!box) throw new Error(`no ${target}`);
   return box;
 };
 const middle = async (target: Locator) => {
@@ -32,7 +32,7 @@ test('the search box is centered in the window, with or without the macOS window
         .locator('header[data-tauri-drag-region]')
         .evaluate((bar, on) => bar.toggleAttribute('data-traffic-lights', on), lights);
       const away = Math.abs((await middle(palette)) - width / 2);
-      expect(away, `rộng ${width}, nút đèn ${lights}`).toBeLessThanOrEqual(5);
+      expect(away, `width ${width}, window buttons ${lights}`).toBeLessThanOrEqual(5);
     }
   }
 });

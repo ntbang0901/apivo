@@ -93,7 +93,8 @@ export async function gaugeOf(page: Page): Promise<Gauge & { first: number }> {
     grew = grew.length ? grew.filter((pid) => again.includes(pid)) : again;
   }
   const [pid] = grew;
-  if (pid === undefined || grew.length > 1) throw new Error('Không tìm ra tiến trình vẽ trang');
+  if (pid === undefined || grew.length > 1)
+    throw new Error('could not find the process rendering the page');
   return {
     first: first.get(pid)?.all ?? 0,
     now: async () => (await measure(pid)).all,

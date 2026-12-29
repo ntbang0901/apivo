@@ -99,10 +99,10 @@ test('the app holds little memory: empty, many tabs, sending a large body again 
   const measured = { first: gauge.first, empty, one, ten, large, resent, closed };
   const report = Object.entries(measured).map(([name, value]) => `${name} ${value.toFixed(0)}`);
   process.stdout.write(`memory (MB): ${report.join(', ')}\n`);
-  expect(empty, 'app trống').toBeLessThan(EMPTY);
-  expect(ten, 'mười tab nhỏ').toBeLessThan(320);
-  expect(resent - large, 'gửi lại năm lần body 5 MB chỉ được thêm cỡ một body').toBeLessThan(
+  expect(empty, 'empty app').toBeLessThan(EMPTY);
+  expect(ten, 'ten small tabs').toBeLessThan(320);
+  expect(resent - large, 'resending a 5 MB body five times adds at most one body').toBeLessThan(
     RESENT,
   );
-  expect(closed - one, 'đóng hết tab so với lúc mới có một tab').toBeLessThan(CLOSED);
+  expect(closed - one, 'all tabs closed compared with one tab').toBeLessThan(CLOSED);
 });

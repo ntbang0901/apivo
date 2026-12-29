@@ -121,7 +121,7 @@ const height = (page: Page, id: string) =>
 
 async function drag(page: Page, label: string, dx: number, dy: number) {
   const line = await page.getByRole('separator', { name: label }).boundingBox();
-  if (!line) throw new Error(`không thấy vạch ${label}`);
+  if (!line) throw new Error(`no divider ${label}`);
   const [x, y] = [line.x + line.width / 2, line.y + Math.min(line.height / 2, 200)];
   await page.mouse.move(x, y);
   await page.mouse.down();

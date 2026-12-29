@@ -332,7 +332,7 @@ test('across several round trips with long addresses every card fits and test na
     const card = page.getByRole('dialog');
     await expect(card).toBeVisible();
     const over = await card.evaluate((one) => one.scrollWidth - one.clientWidth);
-    expect(over, `thẻ ${name} tràn ngang`).toBe(0);
+    expect(over, `card ${name} overflows sideways`).toBe(0);
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
   }

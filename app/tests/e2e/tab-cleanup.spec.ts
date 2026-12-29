@@ -163,7 +163,7 @@ async function folderWith(root: string, line: string): Promise<string> {
     const text = await readFile(join(entry.parentPath, entry.name), 'utf8');
     if (text.includes(line)) return entry.parentPath;
   }
-  throw new Error(`không thấy folder có ${line}`);
+  throw new Error(`no folder holding ${line}`);
 }
 
 test('Delete on a tab closes it, keys staying on the tab row', async ({ openApp, workspace }) => {

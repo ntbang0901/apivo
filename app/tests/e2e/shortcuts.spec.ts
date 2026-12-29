@@ -145,7 +145,7 @@ test('create and close tabs by key wherever the cursor is', async ({
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
   const add = await page.getByRole('button', { name: 'Create a new request' }).boundingBox();
-  if (!add) throw new Error('không thấy nút tạo request mới');
+  if (!add) throw new Error('no new request button');
   const editors = page.locator('.cm-content').filter({ visible: true });
   const places: Record<string, () => Promise<unknown>> = {
     'cây bên trái': () => row.click(),
@@ -167,14 +167,14 @@ test('create and close tabs by key wherever the cursor is', async ({
   for (const [place, go] of Object.entries(places)) {
     await go();
     await page.keyboard.press('Meta+t');
-    await expect(tabs, `tạo khi ở ${place}`).toHaveCount(2);
+    await expect(tabs, `create while on ${place}`).toHaveCount(2);
     await page.keyboard.press('Meta+w');
-    await expect(tabs, `đóng khi ở ${place}`).toHaveCount(1);
+    await expect(tabs, `close while on ${place}`).toHaveCount(1);
     await expect(mine).toHaveAttribute('aria-selected', 'true');
     await go();
     await page.keyboard.press('Meta+Alt+w');
-    await expect(tabs, `đóng không hỏi khi ở ${place}`).toHaveCount(0);
+    await expect(tabs, `close without asking while on ${place}`).toHaveCount(0);
     await page.keyboard.press('Meta+Shift+t');
-    await expect(mine, `mở lại sau khi đóng từ ${place}`).toHaveCount(1);
+    await expect(mine, `reopen after closing from ${place}`).toHaveCount(1);
   }
 });

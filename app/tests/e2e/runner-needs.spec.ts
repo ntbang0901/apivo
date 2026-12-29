@@ -126,7 +126,7 @@ test('three iterations two threads: the question and the vault are each asked on
   await detail(page).getByRole('tab', { name: 'Network' }).click();
 
   const [latest] = await workspace.call('run.list');
-  if (!latest) throw new Error('chưa có lần chạy nào');
+  if (!latest) throw new Error('no run yet');
   for (const format of ['json', 'junit', 'html'] as const) {
     const path = join(workspace.path, `ket-qua.${format}`);
     await workspace.call('run.export', { run: latest.id, format, path });

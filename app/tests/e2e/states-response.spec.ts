@@ -111,13 +111,13 @@ async function check(page: Page, name: string, target: Locator, grounds: Grounds
     expect
       .soft(states[state].ground, `${name} ${state}: nền phải là ${wanted || 'trong'}`)
       .toBe(want);
-    expect.soft(states[state].ring, `${name} ${state}: dùng chuột không có vòng`).toBe('không');
+    expect.soft(states[state].ring, `${name} ${state}: no ring with the mouse`).toBe('không');
   }
   const focus = await colorOf(page, 'var(--focus)');
-  expect.soft(states.key.ring, `${name}: vòng bàn phím`).toBe(`2px ${focus}`);
+  expect.soft(states.key.ring, `${name}: keyboard ring`).toBe(`2px ${focus}`);
   const all = Object.entries(states);
   for (const [at, [first, a]] of all.entries()) {
-    expect.soft(a.box, `${name} ${first}: đổi cỡ hay xê dịch`).toBe(states.rest.box);
+    expect.soft(a.box, `${name} ${first}: resized or moved`).toBe(states.rest.box);
     for (const [second, b] of all.slice(at + 1)) {
       if (twins === `${first} ${second}`) continue;
       const { box: _a, ...one } = a;
@@ -169,7 +169,7 @@ for (const theme of THEMES) {
     const status = button(/^200/);
     const rest = await look(status);
     const hover = await hovered(page, status);
-    expect.soft(hover.shadow, 'mã trạng thái rê phải có viền').not.toBe(rest.shadow);
+    expect.soft(hover.shadow, 'a hovered status code needs a border').not.toBe(rest.shadow);
     expect.soft(hover.box).toBe(rest.box);
     const key = await tabbed(page, status);
     expect.soft(key.ring).toBe(`2px ${await colorOf(page, 'var(--focus)')}`);
@@ -187,7 +187,7 @@ for (const theme of THEMES) {
     await table.click();
     await away(page);
     const on = await look(table);
-    expect.soft(on.ground, 'bảng đang bật').toBe(await colorOf(page, SELECTED));
+    expect.soft(on.ground, 'table on').toBe(await colorOf(page, SELECTED));
     const onHover = await hovered(page, table);
     expect.soft(onHover.ground).toBe(await colorOf(page, 'var(--selected-hover)'));
     expect.soft(onHover.box).toBe(on.box);
@@ -200,14 +200,14 @@ for (const theme of THEMES) {
     const text = pane.getByRole('region', { name: 'Response body' });
     const ring = () => text.evaluate((element) => getComputedStyle(element).boxShadow);
     await text.locator('.cm-line').first().click();
-    expect.soft(await ring(), 'bấm chuột vào chữ').toBe('none');
+    expect.soft(await ring(), 'clicked text').toBe('none');
     await text.locator('.cm-content').blur();
     await text.locator('.cm-content').focus();
-    expect.soft(await ring(), 'phím tới chữ').not.toBe('none');
+    expect.soft(await ring(), 'text reached by key').not.toBe('none');
 
     await status.click();
     const value = page.getByRole('dialog', { name: 'Status code' }).getByRole('button').first();
     await value.hover();
-    expect.soft((await look(value)).ground, 'giá trị in thẻ').toBe(await colorOf(page, HOVER));
+    expect.soft((await look(value)).ground, 'value in a card').toBe(await colorOf(page, HOVER));
   });
 }
