@@ -1,7 +1,7 @@
 import { splitTemplate } from '@/editor/template';
 import type { Doc } from '@/engine/api';
 
-/** Những phần không được gửi đi, hoặc chữ trong đó không phải là giá trị. */
+/** Parts that are not sent, or whose text is not a value. */
 const SKIPPED = new Set([
   'kind',
   'name',
@@ -19,7 +19,7 @@ const SKIPPED = new Set([
 ]);
 
 function change(value: unknown, work: (text: string) => string, key = ''): unknown {
-  // Tên header, tên tham số cũng nằm ở `name`, và cũng không phải là giá trị.
+  // Header and parameter names are also in `name`, and are not values either.
   if (SKIPPED.has(key)) return value;
   if (typeof value === 'string') return work(value);
   if (Array.isArray(value)) return value.map((one) => change(one, work));
@@ -32,8 +32,8 @@ function change(value: unknown, work: (text: string) => string, key = ''): unkno
 const isWordy = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}_]/u.test(char);
 
 /**
- * Cắt chữ ở từng chỗ giống hệt. Số `1` nằm trong `8181` hay chữ `an` nằm trong `giang` là một phần
- * của giá trị khác, thay vào đó thì hỏng cả giá trị ấy.
+ * Cuts text at each identical place. A `1` inside `8181` or `an` inside `banana` is part of another value,
+ * and replacing it would break that value.
  */
 function around(value: string, text: string): string[] {
   const parts: string[] = [];
@@ -49,7 +49,7 @@ function around(value: string, text: string): string[] {
   return [...parts, value.slice(from)];
 }
 
-/** Số chỗ trong request có đúng đoạn chữ này, không tính bên trong `{{…}}`. */
+/** The number of places in the request with exactly this text, not counting inside `{{…}}`. */
 export function countSame(doc: Doc, text: string): number {
   let count = 0;
   change(doc, (value) => {

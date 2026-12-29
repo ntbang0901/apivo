@@ -9,9 +9,9 @@ import { PlaceExplorer } from './PlaceExplorer';
 interface Props {
   title: string;
   description?: ReactNode;
-  /** Nơi mở sẵn. Đã bị xóa thì bắt đầu từ danh sách collection. */
+  /** The place preselected. If deleted, start from the collection list. */
   initial: string | null;
-  /** Còn thiếu gì khác thì chưa cho lưu, dù đã chọn chỗ. */
+  /** While something else is missing, saving is not allowed even with a place chosen. */
   disabled?: boolean;
   submitLabel?: string;
   /** The words in front of the path, "Save to" by default. */
@@ -21,13 +21,13 @@ interface Props {
   children?: ReactNode;
 }
 
-/** Hộp hỏi lưu vào collection hay folder nào. */
+/** The dialog asking which collection or folder to save into. */
 export function PlaceDialog(props: Props) {
   const { title, description, initial, disabled, onClose, onSubmit, children } = props;
   const { submitLabel = t('Save'), label } = props;
   const [chosen, setChosen] = useState(initial);
   const [creating, setCreating] = useState(false);
-  // Nơi đang mở có thể bị xóa trong lúc hộp còn đó, nên phải theo dõi cây.
+  // The open place may be deleted while the dialog is up, so the tree has to be watched.
   const at = useTree(({ nodes }) => (chosen && nodes[chosen] ? chosen : null));
   const go = (id: string | null) => {
     setCreating(false);

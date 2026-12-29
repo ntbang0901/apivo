@@ -49,8 +49,8 @@ const names = () => file.examples.map(({ name }) => name);
 
 beforeEach(() => start({ examples: [exampleOf('a'), exampleOf('b', { baseline: true })] }));
 
-describe('việc với danh sách ví dụ', () => {
-  it('đặt tên theo mã trạng thái, trùng thì thêm số', () => {
+describe('working with the example list', () => {
+  it('names by status code, adding a number on clashes', () => {
     expect(suggestExampleName(200, 'OK', [])).toBe('200 OK');
     expect(suggestExampleName(200, 'OK', [{ name: '200 OK' }, { name: '200 OK 2' }])).toBe(
       '200 OK 3',
@@ -58,7 +58,7 @@ describe('việc với danh sách ví dụ', () => {
     expect(suggestExampleName(0, '', [])).toBe('New example');
   });
 
-  it('thêm ví dụ ghi thẳng vào file, còn chữ đang sửa dở ở request vẫn là chưa lưu', async () => {
+  it('adding an example writes straight to the file, while half edits in the request stay unsaved', async () => {
     editDoc<'request'>('r', { url: 'https://dang-go.test' });
     expect(await addExample('r', exampleOf('c'))).toBe(true);
     expect(names()).toEqual(['a', 'b', 'c']);
@@ -67,7 +67,7 @@ describe('việc với danh sách ví dụ', () => {
     expect(docOf('r')?.dirty).toBe(true);
   });
 
-  it('chỉ có một mốc, và hoàn tác thì mốc cũ trở lại', async () => {
+  it('there is only one baseline, and undo brings the old one back', async () => {
     const marks = () => file.examples.map(({ baseline }) => baseline);
     await setBaseline('r', 'a', true);
     expect(marks()).toEqual([true, false]);
@@ -75,20 +75,20 @@ describe('việc với danh sách ví dụ', () => {
     expect(marks()).toEqual([false, true]);
   });
 
-  it('bản sao đứng ngay sau và không giành làm mốc', async () => {
+  it('a copy sits right after and does not take over as baseline', async () => {
     await duplicateExamples('r', ['b']);
     expect(names()).toEqual(['a', 'b', 'b (copy)']);
     expect(file.examples[2]?.baseline).toBe(false);
   });
 
-  it('xóa rồi hoàn tác thì ví dụ về đúng chỗ cũ, kể cả khi đã có thêm cái mới', async () => {
+  it('delete then undo puts an example back where it was, even with new ones added', async () => {
     await removeExamples('r', ['a']);
     await addExample('r', exampleOf('c'));
     await undoLast();
     expect(names()).toEqual(['a', 'b', 'c']);
   });
 
-  it('xóa ví dụ đang sửa dở rồi hoàn tác thì chữ chưa lưu cũng về, và vẫn là chưa lưu', async () => {
+  it('deleting a half-edited example then undoing brings back the unsaved text, still unsaved', async () => {
     editExample('a', { name: 'đang gõ' });
     await removeExamples('r', ['a']);
     await undoLast();
@@ -98,7 +98,7 @@ describe('việc với danh sách ví dụ', () => {
     expect(open?.dirty).toBe(true);
   });
 
-  it('bấm liền nhiều việc thì việc nào cũng vào file', async () => {
+  it('several actions pressed in a row all reach the file', async () => {
     const ignore = (place: string) =>
       amendExample('r', 'a', ({ rules }) => ({
         rules: { ...rules, ignored: [...rules.ignored, place] },
@@ -117,7 +117,7 @@ describe('việc với danh sách ví dụ', () => {
     });
   });
 
-  it('mất liên lạc thì chỉ báo một lần, và không nói là đã làm', async () => {
+  it('a lost connection reports once, without claiming it was done', async () => {
     const told = vi.spyOn(toasts, 'toastError');
     fakeEngine({
       'item.read': () => {
@@ -128,7 +128,7 @@ describe('việc với danh sách ví dụ', () => {
     expect(told).toHaveBeenCalledTimes(1);
   });
 
-  it('request theo bản gốc bắt đầu có ví dụ riêng thì chúng mang ID mới', async () => {
+  it('when a linked request starts having its own examples they get new IDs', async () => {
     start({ examples: [exampleOf('a')], link: { to: 'g', own: [] } });
     await addExample('r', exampleOf('c'));
     expect(names()).toEqual(['a', 'c']);
@@ -137,7 +137,7 @@ describe('việc với danh sách ví dụ', () => {
     expect(engine.paramsOf('item.save')).toHaveLength(1);
   });
 
-  it('sửa một ví dụ mượn của bản gốc thì đúng ví dụ đó đổi, và hoàn tác được', async () => {
+  it('editing an example borrowed from the original changes that one, and can be undone', async () => {
     start({ examples: [exampleOf('a'), exampleOf('b')], link: { to: 'g', own: [] } });
     await setBaseline('r', 'b', true);
     expect(file.examples.map(({ baseline }) => baseline)).toEqual([false, true]);

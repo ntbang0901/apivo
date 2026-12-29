@@ -28,10 +28,10 @@ const OPERATIONS = {
   revert: () => t('Revert in progress'),
 };
 
-/** Việc làm tiếp được ngay khi git báo lỗi. */
+/** The next step offered right away when git reports an error. */
 function nextStep({ trouble, step }: Problem) {
   if (trouble === 'Auth' || trouble === 'HostKey') {
-    // Repo công khai thì lấy về không hỏi gì, nên phải chạy đúng việc vừa hỏng mới được hỏi.
+    // A public repository pulls without asking, so only running the very action that failed makes it ask.
     const command = step === 'push' ? 'git push' : 'git fetch';
     return { label: t('Sign in from the terminal'), run: () => typeInTerminal(command) };
   }
@@ -119,7 +119,7 @@ function Ready({ status }: { status: GitStatus }) {
   );
 }
 
-/** Mục Git trong thanh bên. */
+/** The Git section in the sidebar. */
 export function GitView() {
   const isScratch = useSession((state) => state.workspace?.scratch);
   if (!isScratch) return <Repository />;

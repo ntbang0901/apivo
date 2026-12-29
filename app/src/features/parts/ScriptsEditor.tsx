@@ -19,7 +19,7 @@ interface Props {
   id: string;
   scripts: Scripts;
   onChange: (scripts: Scripts) => void;
-  /** Folder và collection chạy script của mình quanh từng request bên trong. */
+  /** Folders and collections run their scripts around each request inside. */
   forGroup?: boolean;
 }
 
@@ -83,7 +83,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
           value=""
           groups={snippetsFor(phase).map(({ title, snippets }) => ({
             label: title,
-            // Tìm được cả bằng tên hàm trong đoạn mã, như `setNextRequest`.
+            // Also findable by function names in the code, like `setNextRequest`.
             options: snippets.map(({ title, code }) => ({
               value: code,
               label: title,

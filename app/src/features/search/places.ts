@@ -4,7 +4,7 @@ import type { SearchPlaceInfo } from '@/shell/registry';
 
 type Hit = Parameters<SearchPlaceInfo['describe']>[0];
 
-/** Ô nào của một dòng trong bảng. Giá trị là chỗ hay gặp nhất nên không cần nói. */
+/** Which cell of a table row. The value is the most common place so it is not said. */
 function cell(pointer: string): string[] {
   const last = pointer.split('/').at(-1);
   const names: Record<string, string> = {

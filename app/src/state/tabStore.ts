@@ -8,13 +8,13 @@ import { create } from 'zustand';
 import { isAlive } from './closedTabs';
 import { recall, remember } from './memory';
 
-/** Nội dung của một tab. `type` chọn thành phần vẽ nó, `id` là thứ được mở. */
+/** A tab's content. `type` picks the component drawing it, `id` is what is opened. */
 export interface TabData {
   type: string;
   id: string;
-  /** Mở tạm: tab này bị thay khi mở thứ khác mà chưa sửa gì. */
+  /** Temporary: this tab is replaced when something else opens before any edit. */
   preview?: boolean;
-  /** Đứng đầu hàng, thu gọn, và không bị đóng cùng cả loạt. */
+  /** Sits first in the row, collapsed, and is not closed in bulk. */
   pinned?: boolean;
 }
 
@@ -25,13 +25,13 @@ export const EMPTY: TabsModel = { version: 1, root: { type: 'tabset', id: 'main'
 
 export const useTabs = create<{
   model: TabsModel;
-  /** Tab đang được làm việc. */
+  /** The tab being worked in. */
   active: TabData | null;
-  /** Mọi tab, cái vừa xem đứng đầu. */
+  /** Every tab, the last viewed first. */
   recent: string[];
 }>(() => ({ model: EMPTY, active: null, recent: [] }));
 
-/** Khung tab đang vẽ trên trang. `null` khi chưa vẽ ra. */
+/** The tab frame as drawn on the page. `null` before it is drawn. */
 export let handle: Handle | null = null;
 
 export const tabKey = ({ type, id }: TabData): string => `${type}:${id}`;
@@ -46,7 +46,7 @@ export function attachTabs(next: Handle | null): void {
   waiting = [];
 }
 
-/** Vừa mở workspace xong thì khung tab còn phải đợi trang vẽ ra. */
+/** Right after opening a workspace the tab frame still has to wait for the page to draw. */
 export const whenTabsReady = (): Promise<void> =>
   handle ? Promise.resolve() : new Promise((done) => waiting.push(done));
 
@@ -75,7 +75,7 @@ export function followModel(model: TabsModel): void {
   remember('layout', model);
 }
 
-/** Người dùng vừa chạm vào một khung khác, dù chưa đổi tab nào. */
+/** The user just touched another group, without switching tabs. */
 export function followFocus(): void {
   if (handle && handle.getActiveTabsetId() !== undefined) {
     const active = activeOf(handle.getModel());
@@ -83,7 +83,10 @@ export function followFocus(): void {
   }
 }
 
-/** Kéo thả đặt được tab thường lên trước tab ghim. Sửa lại rồi báo `true`, vì sẽ có lượt sau. */
+/**
+ * Drag and drop can put an ordinary tab before a pinned one. Fix it and return `true`, since another round
+ * follows.
+ */
 function keepPinnedFirst(model: TabsModel): boolean {
   for (const { id, tabs } of tabsets(model.root)) {
     const index = tabs.findIndex((tab) => !tab.data.pinned);
@@ -108,7 +111,7 @@ export function tabsets(node: WorkspaceNode<TabData>): Tabset[] {
   return node.type === 'tabset' ? [node] : node.children.flatMap(tabsets);
 }
 
-/** Khung tab nằm ở góc trên bên `side`, nơi đặt những nút của cả cửa sổ. */
+/** The group at the top `side` corner, where window-wide buttons go. */
 export function cornerSet(model: TabsModel, side: 'left' | 'right'): string {
   if (model.maximizedTabsetId) return model.maximizedTabsetId;
   let node: WorkspaceNode<TabData> | undefined = model.root;
@@ -120,7 +123,7 @@ export function cornerSet(model: TabsModel, side: 'left' | 'right'): string {
   return node.id;
 }
 
-/** Số khung tab đứng cạnh nhau theo chiều ngang, để biết phần soạn cần rộng chừng nào. */
+/** The number of groups side by side, to know how wide the editor needs to be. */
 export function columnsOf(model: TabsModel): number {
   if (model.maximizedTabsetId) return 1;
   const across = (node: WorkspaceNode<TabData>): number => {
@@ -137,7 +140,7 @@ export function allTabs(model = useTabs.getState().model): TabData[] {
   return tabsets(model.root).flatMap((set) => set.tabs.map((tab) => tab.data));
 }
 
-/** Tab nằm ở khung đang bị che thì phải mở khung đó ra. */
+/** A tab in a covered group has to uncover it. */
 export function selectTab(key: string): void {
   if (!handle) return;
   const { root, maximizedTabsetId } = handle.getModel();
@@ -158,7 +161,7 @@ export const tabsetOf = (tab: TabData): Tabset | undefined =>
     tabs.some(({ id }) => id === tabKey(tab)),
   );
 
-/** Tới một tab ở bất cứ khung nào, và làm việc tiếp ở khung đó. */
+/** Goes to a tab in any group and keeps working there. */
 export function goToTab(key: string): void {
   selectTab(key);
   requestAnimationFrame(() => {

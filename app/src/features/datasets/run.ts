@@ -20,7 +20,7 @@ function change(key: string, job: string, next: Partial<Run>): boolean {
   return true;
 }
 
-/** Bản đang sửa của dataset, để chạy được câu chưa lưu. */
+/** The edited version of the dataset, so unsaved queries can run. */
 const draftOfDataset = (id: string): DatasetDoc | undefined => {
   const doc = docOf(id)?.doc;
   return doc?.kind === 'dataset' ? doc : undefined;
@@ -32,10 +32,10 @@ const close = async (result: string | undefined) => {
 
 const closeAll = (run: Run) => Promise.all([close(run.result), close(run.before?.result)]);
 
-// Kết quả là file tạm trên đĩa, nên tắt app hay tải lại cửa sổ thì bỏ luôn.
+// Results are temporary files on disk, so closing the app or reloading the window drops them.
 beforeLeaving(() => Promise.all(Object.values(useDatasets.getState().runs).map(closeAll)));
 
-/** Ghi nhận một lần chạy mới ở `key`. Bảng của lần trước ở lại tới khi lần này có gì để hiện. */
+/** Records a new run at `key`. The previous table stays until this run has something to show. */
 function begin(key: string, next: Pick<Run, 'what' | 'params' | 'read'>): string {
   const last = useDatasets.getState().runs[key];
   if (last?.running) void call('dataset.cancel', { job: last.job }).catch(() => {});
@@ -46,7 +46,7 @@ function begin(key: string, next: Pick<Run, 'what' | 'params' | 'read'>): string
   return job;
 }
 
-/** Xong, bằng kết quả mới hoặc bằng lời báo. `false` khi chỗ này đã thuộc về lần chạy khác. */
+/** Done, with a new result or a message. `false` when this slot belongs to another run now. */
 function finish(key: string, job: string, next: Partial<Run>): boolean {
   const before = useDatasets.getState().runs[key]?.before;
   if (!change(key, job, { ...next, loading: undefined, before: undefined })) return false;
@@ -77,7 +77,7 @@ export async function runQuery(
       ...(doc ? { doc } : {}),
       ...(environment ? { environment } : {}),
     });
-    // Phần còn lại có thể đã đếm xong trước khi câu trả lời đầu tiên về tới.
+    // The rest may finish counting before the first answer arrives.
     const now = useDatasets.getState().runs[key];
     const kept =
       isHere() &&
@@ -95,7 +95,7 @@ export async function runQuery(
   }
 }
 
-/** Đọc lại file của một nguồn dù nó trông như chưa đổi, rồi hiện dữ liệu mới. */
+/** Reads a source's file again even if it looks unchanged, then shows the new data. */
 export async function reloadSource(id: string, source: SourceDoc, read: string): Promise<void> {
   const key = runKey(id, { kind: 'source', id: source.id });
   const what = { view: source.id };
@@ -123,7 +123,7 @@ export function cancelRun(key: string): void {
   if (run?.running) void call('dataset.cancel', { job: run.job }).catch(() => {});
 }
 
-/** Bỏ kết quả của những dataset không còn tab nào mở. */
+/** Drops results of datasets no tab has open. */
 export function dropRuns(open: Set<string>): void {
   const { runs } = useDatasets.getState();
   const kept = Object.entries(runs).filter(([key, run]) => {

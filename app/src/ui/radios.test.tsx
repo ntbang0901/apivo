@@ -10,7 +10,7 @@ function Sample() {
   return <Segmented label="Chọn" value={value} options={options} onChange={setValue} />;
 }
 
-test('mũi tên sang ô kế bên và chọn luôn, tới cuối thì vòng lại; Tab chỉ dừng một lần', async () => {
+test('arrows move to the next radio and select it, wrapping at the end; Tab stops once', async () => {
   render(<Sample />);
   const chosen = () => screen.getByRole('radio', { checked: true });
   await userEvent.tab();

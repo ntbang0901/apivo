@@ -11,12 +11,12 @@ import { EnvRows } from './EnvRows';
 
 interface Props {
   choice: DotenvChoice;
-  /** Thiếu khi kéo thả hay dán, vì lúc đó app không biết file nằm ở đâu. */
+  /** Missing for drag and drop or paste, because then the app does not know where the file is. */
   path: string | null;
   onChange: (choice: DotenvChoice) => void;
 }
 
-/** Giá trị trong file `.env`, sửa được trước khi nhập. */
+/** The values of the `.env` file, editable before importing. */
 export function DotenvFields({ choice, path, onChange }: Props) {
   const { environments, nodes } = useTree();
   const { name, into, variables, watch } = choice;
@@ -24,7 +24,7 @@ export function DotenvFields({ choice, path, onChange }: Props) {
     const { into: _, ...rest } = choice;
     onChange(id ? { ...rest, into: id } : rest);
   };
-  // Enter trong bảng là sửa xong một ô, không phải bấm nút Nhập.
+  // Enter in the table finishes one cell; it does not press Import.
   const holdEnter = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
   };
@@ -56,7 +56,7 @@ export function DotenvFields({ choice, path, onChange }: Props) {
           'Values are kept on this machine only. Workspace files hold the variable names, not the values.',
         )}
       </p>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ chặn Enter của các ô bên trong */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops Enter of the inner inputs */}
       <div onKeyDown={holdEnter}>
         <Table label={t('Variables in the file')} columns={[t('Name'), t('Value'), t('Secret')]}>
           <EnvRows

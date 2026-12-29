@@ -16,7 +16,7 @@ const list = [known('hôm-qua'), known('cửa-hàng')];
 let waiting: string[];
 let signal: () => void;
 
-/** Máy nhớ rằng lần trước đang làm ở workspace `hôm-qua`. */
+/** The machine remembers last working in workspace `hôm-qua`. */
 function computer(answers: Parameters<typeof fakeEngine>[0] = {}) {
   const node = { kind: 'collection', ...blankCollection('Đơn') };
   return fakeEngine({
@@ -63,14 +63,14 @@ beforeEach(() => {
 });
 afterEach(() => adoptPlatform(original));
 
-test('không có gì đưa tới thì mở lại chỗ làm lần trước', async () => {
+test('with nothing handed in it reopens the last place', async () => {
   const engine = computer();
   begin(null);
   await vi.waitFor(() => expect(workspace()).toBe('hôm-qua'));
   expect(paths(engine)).toEqual(['/du-an/hôm-qua']);
 });
 
-test('app được mở cùng một thư mục thì vào thẳng đó, không ghé workspace lần trước', async () => {
+test('opened with a folder it goes straight there, skipping the last workspace', async () => {
   const engine = computer();
   waiting = ['/du-an/cửa-hàng'];
   begin(null);
@@ -78,7 +78,7 @@ test('app được mở cùng một thư mục thì vào thẳng đó, không gh
   expect(paths(engine)).toEqual(['/du-an/cửa-hàng']);
 });
 
-test('app được mở bằng một link thì vào thẳng workspace của link rồi tới đúng chỗ', async () => {
+test("opened by a link it goes straight to the link's workspace and then the right place", async () => {
   const engine = computer();
   const link = new URLSearchParams({ workspace: 'cửa-hàng', item: 'đơn' });
   waiting = [`s1post://open?${link}`];
@@ -88,7 +88,7 @@ test('app được mở bằng một link thì vào thẳng workspace của link
   expect(paths(engine)).toEqual(['/du-an/cửa-hàng']);
 });
 
-test('link tới workspace lạ thì vẫn mở app như thường', async () => {
+test('a link to an unknown workspace still opens the app as usual', async () => {
   computer();
   waiting = ['s1post://open?workspace=la&item=b'];
   begin(null);
@@ -96,7 +96,7 @@ test('link tới workspace lạ thì vẫn mở app như thường', async () =>
   expect(useOpenedLink.getState().link).toBeNull();
 });
 
-test('thư mục tới lúc app còn đang mở thì đợi mở xong mới vào', async () => {
+test('a folder arriving while the app is opening waits until it finishes', async () => {
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
@@ -116,7 +116,7 @@ test('thư mục tới lúc app còn đang mở thì đợi mở xong mới vào
   expect(paths(engine)).toEqual(['/du-an/hôm-qua', '/du-an/cửa-hàng']);
 });
 
-test('một thứ mở không được thì thứ tới sau vẫn mở', async () => {
+test('one that fails to open does not stop the next', async () => {
   computer();
   begin(null);
   await vi.waitFor(() => expect(workspace()).toBe('hôm-qua'));

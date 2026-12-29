@@ -5,16 +5,16 @@ import { receivedBytes } from '../received';
 import { CopyValue } from './CopyValue';
 import styles from './cards.module.css';
 
-/** Làm tròn xuống, vì "bớt được 100%" nghĩa là không còn gì. */
+/** Rounded down, since "saved 100%" would mean nothing left. */
 const savedPercent = (sent: number, full: number) => Math.floor((1 - sent / full) * 1000) / 10;
 
-/** Dung lượng của lượt cuối, cả hai chiều. */
+/** The sizes of the last round trip, both ways. */
 export function SizeCard({ report }: { report: SendReport }) {
   const { hops, response } = report;
   if (!response) return null;
   const last = hops.at(-1);
   const { headerBytes, bodyBytes, size, headers } = response;
-  // Ví dụ chưa đi qua mạng thì chỉ có cỡ của chính body.
+  // An example never sent only has the size of the body itself.
   const rows = last
     ? [
         { name: 'Headers', received: headerBytes, sent: last.headerBytes },

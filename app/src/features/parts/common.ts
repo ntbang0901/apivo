@@ -1,7 +1,7 @@
 import type { RequestDoc } from '@/engine/api';
 import { editDoc, useDocs } from '@/state/docs';
 
-/** Phần mà mọi mục có địa chỉ đều có, bất kể loại. */
+/** The part every item with an address has, whatever its kind. */
 export type CommonDoc = Pick<
   RequestDoc,
   'url' | 'params' | 'pathParams' | 'auth' | 'headers' | 'settings' | 'tags' | 'description'

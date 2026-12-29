@@ -33,12 +33,12 @@ export function VaultLabel() {
   );
 }
 
-/** Két dùng chung cho mọi workspace trên máy này. */
+/** The vault is shared by every workspace on this machine. */
 export function VaultTab() {
   const { state, items, problem } = useVault();
   const view = useVaultView(({ view }) => view);
   const isShown = useTabs(({ active }) => active?.type === 'vault');
-  // Dùng một mục không làm két đổi, nên lần dùng cuối phải tự đọc lại khi quay về đây.
+  // Using an item does not change the vault, so last use is read again on returning here.
   useEffect(() => {
     if (isShown) void readVault();
   }, [isShown]);
@@ -81,7 +81,7 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
 
   const shown = shownItems(items, { query, show, order, store });
   const storeName = items.find((item) => item.store === store)?.storeName;
-  // Mục đã bị lọc ra khỏi màn hình thì không được xóa hay xuất theo.
+  // Items filtered off screen must not be deleted or exported along.
   const chosen = shown.filter(({ id }) => picked.has(id));
   const remove = async () => {
     if (await removeItems(chosen)) setPicked(new Set());

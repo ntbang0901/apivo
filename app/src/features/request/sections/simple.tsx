@@ -50,7 +50,7 @@ export function ParamsSection({ id }: Props) {
   );
 }
 
-/** Đoạn chưa có giá trị thì engine gửi nguyên `:tên`, nên phải nhắc trước khi người dùng gửi. */
+/** A segment without a value is sent literally as `:name`, so warn before sending. */
 const unfilled = ({ name, value }: Field): RowFlaws => ({
   name: null,
   value: null,

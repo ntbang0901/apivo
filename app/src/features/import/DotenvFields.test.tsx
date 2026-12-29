@@ -11,7 +11,7 @@ const variables = Array.from({ length: 2000 }, (_, at) => ({
   secret: false,
 }));
 
-test('file .env hàng nghìn biến thì chỉ vẽ những dòng gần chỗ đang xem', () => {
+test('a .env file with thousands of variables draws only rows near the view', () => {
   render(
     <div data-scroll>
       <DotenvFields
@@ -26,7 +26,7 @@ test('file .env hàng nghìn biến thì chỉ vẽ những dòng gần chỗ đ
   expect(screen.getAllByRole('textbox', { name: /^Name, row/ }).length).toBeLessThan(100);
 });
 
-test('bỏ một dòng thì giá trị đang xem vẫn là của đúng biến đó, không lộ sang biến khác', async () => {
+test('removing a row keeps the shown value with its own variable, not leaking to another', async () => {
   function Env() {
     const [choice, setChoice] = useState<DotenvChoice>({
       name: 'env',

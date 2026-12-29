@@ -9,7 +9,9 @@ export const slotOf = (kind: ThemeKind) => (kind === 'light' ? 'dayTheme' : 'nig
 export const chooseFixed = (theme: Theme): void =>
   changeSettings({ theme: theme.kind, fixedTheme: theme.id });
 
-/** Luôn sáng hay luôn tối, bằng theme người dùng đã chọn cho phía đó. Đang ở phía đó rồi thì giữ nguyên. */
+/**
+ * Always light or always dark, with the theme the user chose for that side. Already on that side, keep it.
+ */
 export function chooseKind(kind: ThemeKind): void {
   const settings = useSettings.getState();
   const shown = themeFor(settings, systemKind());
@@ -21,8 +23,8 @@ export function followSystem(): void {
   if (settings.theme === 'system') return;
   const shown = themeFor(settings, settings.theme);
   const change: Partial<AppSettings> = { theme: 'system' };
-  // Chưa chọn phía nào thì lấy theo theme đang dùng, để bật lên không nhảy sang màu lạ. Đã chọn một
-  // phía thì để yên cả hai, vì phía kia có thể cũng là ý người dùng.
+  // With neither side chosen take the current theme, so turning it on does not jump to odd colors. Once a
+  // side is chosen leave both, since the other may be the user's intent too.
   const isUntouched = (['light', 'dark'] as const).every(
     (kind) => settings[slotOf(kind)] === DEFAULT_THEMES[kind],
   );

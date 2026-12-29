@@ -4,29 +4,29 @@ import { below, type Shape } from './shape';
 export type FilterLanguage = 'jsonpath' | 'jq' | 'xpath';
 
 /**
- * Tên đứng đầu rồi tới `[*]` hay `[?`, ngoài chuỗi và ngoài hàm, hoặc mở đầu bằng một bước trong
- * ngoặc: jq không có cách viết này, riêng `[0]` thì có nhưng chỉ ra đúng số đó.
+ * A name followed by `[*]` or `[?`, outside strings and functions, or starting with a bracket step: jq has no
+ * such form, only `[0]`, which gives just that index.
  */
 const BARE_PATH = /^\s*([\p{L}_][^("|]*\[[*?]|\[([*?']|-?\d+\]))/u;
 
-/** JSONPath bắt đầu bằng `$`, còn lại là jq trừ khi bỏ `$` mà vẫn nhận ra được. */
+/** JSONPath starts with `$`, the rest is jq unless it is still recognizable without `$`. */
 export const guessLanguage = (text: string): FilterLanguage =>
   /^\s*($|\$)/.test(text) || BARE_PATH.test(text) ? 'jsonpath' : 'jq';
 
 const MOST = 60;
 const NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 
-/** Chỗ đang gõ: các nơi có thể đứng, và phần tên đã gõ. */
+/** The place being typed: where it could be, and the part of the name typed. */
 interface Typing {
-  /** `null` khi không biết đang đứng ở đâu, lúc đó gợi ý mọi khóa. */
+  /** `null` when the position is unknown, then suggest every key. */
   bases: string[] | null;
   partial: string;
-  /** Thay từ đây tới con trỏ. */
+  /** Replaces from here to the cursor. */
   from: number;
   write: (name: string) => string;
 }
 
-/** Khóa có thật trong body, hợp với chỗ con trỏ đang đứng. */
+/** Keys that really exist in the body, fitting the cursor position. */
 export function suggestionsFor(
   text: string,
   caret: number,
@@ -71,7 +71,7 @@ function readJsonPath(before: string): Typing | null {
   return { bases, partial, from: start, write };
 }
 
-/** Bỏ `$.` ở đầu thì phần ruột vẫn hiểu, nên gợi ý cũng phải hiểu. */
+/** The engine still understands it without the leading `$.`, so suggestions must too. */
 const rooted = (text: string) => (/^\s*[\p{L}_]/u.test(text) ? `$.${text.trimStart()}` : text);
 
 const dotted = (start: string, name: string) =>
@@ -80,8 +80,8 @@ const dotted = (start: string, name: string) =>
 const PIECE = /(['"])(?:\\.|(?!\1).)*\1|\[\??|./gsu;
 
 /**
- * Nơi mà một đoạn JSONPath trỏ tới. Trong `[?…]` chưa đóng thì `@` là một phần tử của danh sách; đã
- * đóng rồi thì cả cặp ngoặc chỉ là một bước đi qua danh sách.
+ * Where a JSONPath fragment points. Inside an unclosed `[?…]`, `@` is one element of the list; once closed
+ * the whole bracket is just a step through the list.
  */
 function jsonPathBase(text: string): string {
   let read = '';
@@ -120,7 +120,7 @@ function readJq(before: string): Typing | null {
   return { bases: base === null ? null : [base], partial: typed[1] ?? '', from, write };
 }
 
-/** Các hàm chạy phần bên trong cho từng phần tử. */
+/** Functions running their inside for each element. */
 const PER_ITEM = [
   'map',
   'map_values',
@@ -136,14 +136,14 @@ const TOKEN =
   /\s+|"(?:[^"\\]|\\.)*"|\.\s*"([^"]*)"|\.([\p{L}_][\p{L}\p{N}_]*)|\[\s*"([^"]*)"\s*\]|\[[-\d:\s]*\]|([\p{L}_]\w*)\s*(\()?|./gsu;
 
 /**
- * Đoán chương trình jq đang nói về đâu ở cuối đoạn này. Chỉ hiểu những cách viết hay gặp; gặp thứ khác
- * thì trả về `null`.
+ * Guesses where the jq program points at the end of this fragment. Only understands common forms; anything
+ * else returns `null`.
  */
 function jqPath(text: string): string | null {
   type Place = string | null;
   let input: Place = '';
   let output: Place = '';
-  // Một vế mới vừa bắt đầu, nên `.ten` tính từ đầu vào chứ không nối tiếp vế trước.
+  // A new clause just began, so `.name` starts from the input rather than continuing the previous clause.
   let fresh = true;
   const outer: { name: string; input: Place }[] = [];
   const step = (place: Place, name: string) => (place === null ? null : below(place, name));
@@ -192,11 +192,11 @@ function readXPath(before: string, shape: Shape): Typing | null {
   if (!before) return { bases: [''], partial: '', from: 0, write: (name) => `/${name}` };
   const bases = xpathBases(before.slice(0, from), shape);
   if (separator !== '@') return { bases, partial, from, write: (name) => name };
-  // Dấu @ đã gõ rồi, và ở đây chỉ còn thuộc tính là hợp.
+  // The @ is already typed, and only attributes fit here.
   return { bases, partial: `@${partial}`, from: from - 1, write: (name) => name };
 }
 
-/** Những nơi mà phần XPath trước tên đang gõ có thể trỏ tới. */
+/** Places the XPath before the name being typed can point at. */
 function xpathBases(text: string, shape: Shape): string[] {
   const closed = text.replace(/\[[^[\]]*\]/g, '');
   const steps = (/[^\s(|,[]*$/.exec(closed)?.[0] ?? '').replace(/@$/, '');

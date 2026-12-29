@@ -13,7 +13,7 @@ import { collectionOf, type Order, type Verdict, type Wanted } from './table';
 interface Props {
   wanted: Wanted;
   onChange: (wanted: Wanted) => void;
-  /** Mọi lần chạy, để chỉ mời những lựa chọn có thật. */
+  /** All runs, to offer only choices that exist. */
   list: RunEntry[];
   withCollection: boolean;
 }

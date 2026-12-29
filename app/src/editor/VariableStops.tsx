@@ -6,7 +6,7 @@ import styles from './VariableField.module.css';
 
 interface Props {
   text: string;
-  /** Lớp chữ tô màu, nơi mỗi biến và đoạn đường dẫn mang `data-from`. */
+  /** The colored text layer, where each variable and path segment carries `data-from`. */
   layer: RefObject<HTMLDivElement | null>;
   input: RefObject<HTMLTextAreaElement | null>;
   spots: readonly Spot[];
@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * Chỗ dừng cho phím Tab ở từng `{{biến}}` và đoạn đường dẫn, vì lớp chữ nằm dưới ô gõ không nhận
- * được con trỏ. Nút trong suốt, không nhận chuột, chỉ đặt đè lên chữ khi được đứng vào.
+ * A Tab stop on every `{{variable}}` and path segment, since the text layer under the input gets no focus.
+ * Transparent buttons that ignore the mouse, laid over the text only when focused.
  */
 export function VariableStops({ text, layer, input, spots, onVariable, onSpot }: Props) {
   const chipAt = (from: number) =>
@@ -26,7 +26,7 @@ export function VariableStops({ text, layer, input, spots, onVariable, onSpot }:
     const box = input.current;
     if (!chip || !box || !layer.current) return;
     const end = chip.offsetLeft + chip.offsetWidth;
-    // Địa chỉ dài thì chữ này có thể đang nằm ngoài khung: cuộn cả hai lớp cho nó lộ ra.
+    // With a long URL this text may be outside the frame: scroll both layers to reveal it.
     if (chip.offsetLeft < box.scrollLeft || end > box.scrollLeft + box.clientWidth) {
       box.scrollLeft = chip.offsetLeft - 8;
       layer.current.scrollLeft = box.scrollLeft;

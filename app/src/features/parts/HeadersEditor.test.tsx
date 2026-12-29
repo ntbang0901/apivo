@@ -7,7 +7,7 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { HeadersEditor } from './HeadersEditor';
 
-it('gõ tên header thì gợi ý tên thông dụng, chọn là điền đủ', async () => {
+it('typing a header name suggests common ones, and choosing fills it', async () => {
   fakeEngine({ 'variables.dynamic': () => [] });
   fillWorld();
   let rows: Field[] = [];
@@ -24,7 +24,7 @@ it('gõ tên header thì gợi ý tên thông dụng, chọn là điền đủ',
   expect(rows.map((row) => row.name)).toEqual(['Content-Type']);
 });
 
-it('tên gõ nhầm thì hỏi và sửa một chạm, dòng thiếu tên thì nói ra', async () => {
+it('a mistyped name is questioned and fixed in one click, a row without a name is pointed out', async () => {
   fakeEngine({ 'variables.dynamic': () => [] });
   fillWorld();
   let rows: Field[] = [];
@@ -40,7 +40,7 @@ it('tên gõ nhầm thì hỏi và sửa một chạm, dòng thiếu tên thì n
   render(<Form />);
   expect(screen.getByText(/very close to Content-Type/)).toBeVisible();
   expect(screen.getByText('Row 2: This row has a value but no header name.')).toBeVisible();
-  // Dòng đang tắt không được gửi nên chưa cần nhắc.
+  // A disabled row is not sent, so it needs no warning yet.
   expect(screen.queryByText(/Authorization/)).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));
   expect(rows[0]).toMatchObject({ name: 'Content-Type', value: 'text/csv' });

@@ -6,7 +6,7 @@
   font-size: var(--text-sm);
 }
 
-/* Mọi dòng dùng chung các cột của bảng, để tiêu đề thẳng hàng dù dòng có mấy nút ở cuối. */
+/* All rows share the table's columns, so headings line up however many buttons a row ends with. */
 .group,
 .row {
   display: grid;
@@ -42,7 +42,7 @@
   min-width: 0;
 }
 
-/* Không kẻ giữa ô đánh dấu và cột tên. */
+/* No rule between the checkbox and the name column. */
 .cell + .cell,
 .column + .column {
   border-left: 1px solid var(--border);
@@ -104,7 +104,7 @@
   touch-action: none;
 }
 
-/* Ô tích trong bảng dịu hơn chỗ khác, để không tranh chỗ với chữ. */
+/* Checkboxes in tables are softer than elsewhere, so they do not compete with the text. */
 .table .lead [role='checkbox']:is([data-checked], [data-indeterminate]) {
   border-color: transparent;
   background: var(--selected);
@@ -127,7 +127,10 @@
   opacity: 0;
 }
 
-/* Nằm đè lên đầu cột cuối, để cột nút ở các dòng chỉ rộng bằng nút và các bảng thẳng cột nhau. */
+/*
+ * Laid over the last column heading, so the button column is only as wide as the buttons and tables line up
+ * with each other.
+ */
 .tool {
   position: absolute;
   inset: 0 0 0 auto;
@@ -163,7 +166,7 @@
   inset: auto 0 -1px;
 }
 
-/* Nút cuối dòng tiêu đề nằm đè lên cột cuối, nên tên cột đó phải nhường chỗ. */
+/* The button at the end of the heading row overlaps the last column, so that column name has to make room. */
 .row.head:has(.tool:not(:empty)) .column:last-child {
   display: block;
   overflow: hidden;

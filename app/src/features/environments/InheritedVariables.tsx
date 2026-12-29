@@ -5,13 +5,13 @@ import { t } from '@/i18n';
 import { originOf, useVariables } from '@/state/variables';
 
 interface Props {
-  /** Môi trường được lấy biến từ đó. */
+  /** The environment variables are taken from. */
   from: string;
   rows: VariableDoc[];
   onChange: (rows: VariableDoc[]) => void;
 }
 
-/** Biến nhận từ môi trường khác. Đặt riêng ở đây thì giá trị ở đây được dùng. */
+/** A variable inherited from another environment. Setting it here makes this value win. */
 export function InheritedVariables({ from, rows, onChange }: Props) {
   const inherited = useVariables(null, from).filter(({ origin }) => origin === 'environment');
   if (!inherited.length) return null;

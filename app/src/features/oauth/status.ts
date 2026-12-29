@@ -4,7 +4,7 @@ import type { Compose, TokenStatus } from '@/engine/api';
 import { call, currentWorkspace, errorMessage } from '@/engine/client';
 import { onEngine } from '@/state/events';
 
-/** Tăng lên thì mọi nơi đang hỏi có token nào phải hỏi lại. */
+/** Bumping it makes every place asking which token there is ask again. */
 export const useTokenVersion = create<{ version: number }>(() => ({ version: 0 }));
 const refresh = () => useTokenVersion.setState(({ version }) => ({ version: version + 1 }));
 onEngine('tokensChanged', refresh);
@@ -12,21 +12,21 @@ onEngine('valuesChanged', refresh);
 onEngine('itemsChanged', refresh);
 onEngine('resync', refresh);
 
-/** Chờ người dùng ngừng gõ. */
+/** Waits for the user to stop typing. */
 const PAUSE = 250;
 
 interface Known {
-  /** `null` khi chưa hỏi xong lần đầu. */
+  /** `null` until the first answer. */
   status: TokenStatus | null;
   problem: string | null;
 }
 
-/** Nơi này đang có token nào. Trong lúc hỏi lại thì vẫn trả về câu trả lời trước. */
+/** Which token this place has. While asking again it still returns the previous answer. */
 export function useTokenStatus(request: Compose): Known {
   const version = useTokenVersion((state) => state.version);
   const asked = JSON.stringify(request);
   const [known, setKnown] = useState<Known>({ status: null, problem: null });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải hỏi lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means ask again
   useEffect(() => {
     let isStale = false;
     const workspace = currentWorkspace();

@@ -7,7 +7,7 @@ import { useSettings } from './settings';
 
 const doc = { kind: 'environment' as const, ...blankEnvironment('Dev') };
 
-describe('tự lưu', () => {
+describe('autosave', () => {
   let engine: FakeEngine;
   let stop: () => void;
 
@@ -30,7 +30,7 @@ describe('tự lưu', () => {
 
   const saved = () => engine.paramsOf('item.save').map((params) => params.doc.name);
 
-  it('đợi người dùng ngừng gõ rồi mới lưu một lần', async () => {
+  it('waits for typing to pause, then saves once', async () => {
     editDoc<'environment'>('e', { name: 'De' });
     await vi.advanceTimersByTimeAsync(600);
     editDoc<'environment'>('e', { name: 'Dev 2' });
@@ -41,7 +41,7 @@ describe('tự lưu', () => {
     expect(useDocs.getState().docs.e?.dirty).toBe(false);
   });
 
-  it('tắt thì không lưu, bật lên thì lưu cả những gì đang chờ', async () => {
+  it('off it does not save; turned on it saves what was waiting', async () => {
     useSettings.setState({ autoSave: false });
     editDoc<'environment'>('e', { name: 'Test' });
     await vi.advanceTimersByTimeAsync(5000);
@@ -51,7 +51,7 @@ describe('tự lưu', () => {
     expect(saved()).toEqual(['Test']);
   });
 
-  it('không tự quyết khi file vừa bị sửa từ ngoài, và không đụng tới request chưa có chỗ lưu', async () => {
+  it('does not decide for you when the file was changed outside, and leaves unplaced requests alone', async () => {
     editDoc<'environment'>('e', { name: 'Test' });
     useDocs.setState(({ docs }) => ({
       docs: { ...docs, e: { ...(docs.e as NonNullable<typeof docs.e>), outside: 'changed' } },

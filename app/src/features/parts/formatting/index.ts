@@ -21,10 +21,10 @@ interface Composer {
   kind: FormatKind;
 }
 
-/** Những khung soạn đang nằm trên màn hình. */
+/** The editors currently on screen. */
 const composers = new Set<Composer>();
 
-/** Cho phép làm đẹp khung soạn này. `null` là loại nội dung chưa biết cách làm. */
+/** Allows formatting this editor. `null` is a content type it does not know how to format. */
 export function useFormatting(
   item: string,
   view: RefObject<EditorView | null>,
@@ -38,7 +38,7 @@ export function useFormatting(
   }, [item, view, kind]);
 }
 
-/** Khung được chỉ tới, không thì khung đang có con trỏ, không thì khung đầu tiên có chữ. */
+/** The editor pointed at, else the one with the cursor, else the first with text. */
 function composerOf(
   item: string | null,
   wanted?: RefObject<EditorView | null>,
@@ -57,7 +57,7 @@ function composerOf(
 export const canFormat = (): boolean =>
   Boolean(composerOf(activeItem())?.view.state.doc.toString().trim());
 
-/** Làm đẹp phần đang chọn, không chọn gì thì cả khung. Sai cú pháp thì đưa con trỏ tới chỗ sai. */
+/** Formats the selection, or everything without one. On a syntax error it moves the cursor there. */
 export async function format(
   item = activeItem(),
   wanted?: RefObject<EditorView | null>,
@@ -86,7 +86,7 @@ export async function format(
     if (part.isWhole) showProblem(view, error);
     return;
   }
-  // Người dùng đã gõ tiếp trong lúc đợi.
+  // The user typed more while waiting.
   if (view.state.doc !== state.doc) return;
   if (next === text) {
     toast(t('Already formatted'));
@@ -103,15 +103,15 @@ function chosenPart(state: EditorState): { from: number; to: number; isWhole: bo
   return { from: start, to: start + text.trim().length, isWhole: false };
 }
 
-/** Khoảng trắng bên trong những thứ này là nội dung chứ không phải cách trình bày. */
+/** Whitespace inside these is content rather than layout. */
 const LITERAL = /String(Value)?$|Comment$|^(RegExp|PropertyName|AttributeValue|Cdata)$/;
 
-/** Đầu hay cuối vùng chọn cắt ngang một chuỗi thì phần còn lại đọc ra nghĩa khác hẳn. */
+/** A selection end cutting through a string makes the rest read very differently. */
 function cutsLiteral(state: EditorState, { from, to }: { from: number; to: number }): boolean {
   const tree = ensureSyntaxTree(state, to, 500) ?? syntaxTree(state);
   return [from, to].some((at) => {
     for (let node: SyntaxNode | null = tree.resolveInner(at); node; node = node.parent) {
-      // Bên trong `${…}` của chuỗi mẫu lại là code.
+      // Inside `${…}` of a template literal is code again.
       if (node.name === 'Interpolation') return false;
       const isCut = node.from < at && at < node.to;
       if (isCut && LITERAL.test(node.name)) return /\s/.test(state.sliceDoc(node.from, node.to));
@@ -120,7 +120,7 @@ function cutsLiteral(state: EditorState, { from, to }: { from: number; to: numbe
   });
 }
 
-/** Các dòng sau thụt vào theo dòng chứa đầu phần được chọn. */
+/** Later lines indent like the line holding the start of the selection. */
 function indented(text: string, state: EditorState, from: number): string {
   const [base] = /^\s*/.exec(state.doc.lineAt(from).text) ?? [''];
   return text.replace(/\n(?!\n|$)/g, `\n${base}`);
@@ -150,7 +150,7 @@ function showProblem(view: EditorView, error: unknown): void {
   const { line, column } = (error.detail ?? {}) as { line?: number; column?: number };
   if (!line || !column || line > view.state.doc.lines) return;
   const { from, text } = view.state.doc.line(line);
-  // Phần ruột đếm theo ký tự, còn khung soạn đếm theo đơn vị UTF-16.
+  // The engine counts characters, while the editor counts UTF-16 units.
   const anchor = from + [...text].slice(0, column - 1).join('').length;
   view.dispatch({
     selection: { anchor },

@@ -50,11 +50,11 @@ const CALLING: Record<keyof GrpcOptions, () => string> = {
   maxMessageMb: () => t('Largest received message'),
 };
 
-/** Khóa app không biết thì giữ nguyên. */
+/** Keys the app does not know are kept as they are. */
 const own = (names: Partial<Record<string, () => string>>, name: string): string =>
   names[name]?.() ?? name;
 
-/** Tên của một mục con như người dùng thấy, hoặc `null` khi nói ra cũng không thêm được gì. */
+/** A child's name as the user sees it, or `null` when saying it adds nothing. */
 export function nameIn(part: string, name: string): string | null {
   switch (part) {
     case 'settings':
@@ -80,12 +80,12 @@ export function nameIn(part: string, name: string): string | null {
   }
 }
 
-/** "Headers: thêm X-Trace", "Body: đổi 3 dòng". */
+/** "Headers: added X-Trace", "Body: changed 3 lines". */
 export function describePart(change: PartChange): string {
   const { kind, lines } = change;
   const values = { part: partName(change.part) };
   if (lines) return t('{part}: {count} {count:line|lines} changed', { ...values, count: lines });
-  // `text` là chữ của body hay của tin, tên đó không nói thêm được gì.
+  // `text` is body or message text, a name that adds nothing.
   if (change.name === 'text') return t('{part}: content changed', values);
   const name = change.name && nameIn(change.part, change.name);
   if (name) {

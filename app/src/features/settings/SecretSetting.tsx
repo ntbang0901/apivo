@@ -6,7 +6,7 @@ import { onEngine } from '@/state/events';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
 
-/** Tên các mật khẩu đã cất. Giá trị thì không bao giờ được đọc ngược ra giao diện. */
+/** Names of stored passwords. Values are never read back into the interface. */
 function useSavedSecrets(): string[] {
   const [names, setNames] = useState<string[]>([]);
   useEffect(() => {
@@ -26,12 +26,12 @@ function useSavedSecrets(): string[] {
 }
 
 interface Props {
-  /** `proxy`, hoặc ID của một chứng chỉ. */
+  /** `proxy`, or a certificate ID. */
   name: string;
   label: string;
 }
 
-/** Mật khẩu được mã hóa và cất trên máy này ngay khi rời ô. */
+/** The password is encrypted and stored on this machine as soon as you leave the field. */
 export function SecretSetting({ name, label }: Props) {
   const has = useSavedSecrets().includes(name);
   const [text, setText] = useState('');

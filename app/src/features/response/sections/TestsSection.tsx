@@ -21,11 +21,11 @@ import styles from './TestsSection.module.css';
 
 type Filter = TestState | 'all';
 const STATES: TestState[] = ['failed', 'skipped', 'passed'];
-/** Chiều cao một dòng không có lời nhắn. */
+/** Height of a row without a message. */
 const ROW = 29;
 const UNMEASURED: VirtualItem[] = [];
 
-/** `3/4` là ba phép kiểm tra đạt trong bốn. Có thêm chữ khi script bị lỗi. */
+/** `3/4` is three assertions passed of four. With extra words when the script failed. */
 export function useTestMark(id: string): string | boolean {
   return useSends((state) => {
     const report = state.reports[id];
@@ -34,14 +34,14 @@ export function useTestMark(id: string): string | boolean {
     const passed = tests.filter((test) => test.state === 'passed').length;
     const marks = [
       tests.length > 0 && `${passed}/${tests.length}`,
-      // Mọi phép đều đạt mà script gãy giữa chừng thì những phép sau đó chưa hề chạy.
+      // All assertions passing while the script broke midway means the later ones never ran.
       scriptErrors.length > 0 && t('script error'),
     ];
     return marks.filter(Boolean).join(', ') || false;
   });
 }
 
-/** Có phép kiểm tra hỏng, hay script gãy giữa chừng. */
+/** An assertion failed, or the script broke midway. */
 export const useTestFailing = (id: string): boolean =>
   useSends((state) => {
     const report = state.reports[id];
@@ -123,7 +123,7 @@ interface RowsProps {
   scroll: HTMLDivElement;
 }
 
-/** Script chạy vòng lặp có thể sinh ra hàng nghìn phép, nên chỉ vẽ những dòng gần chỗ đang xem. */
+/** A script looping can produce thousands of assertions, so only rows near the view are drawn. */
 function Rows({ id, tests, names, scroll }: RowsProps) {
   const list = useRef<HTMLUListElement>(null);
   // Rows with a message are much taller. Their height has to be known beforehand to come back to the right
@@ -179,7 +179,7 @@ function Retest({ id, size = 'sm' }: { id: string; size?: 'sm' | 'md' }) {
   );
 }
 
-/** Thêm dòng "mã trạng thái" theo response đang xem, rồi mở bảng để sửa tiếp. */
+/** Adds a "status code" row from the response shown, then opens the table to continue. */
 async function addRow(id: string): Promise<void> {
   const status = useSends.getState().reports[id]?.response?.status ?? 200;
   await addChecks(id, [blankCheck({ value: String(status) })]);

@@ -1,19 +1,19 @@
 export interface Assertion {
-  /** Lời người viết test đặt thêm, hoặc thứ đang được kiểm tra. */
+  /** The test writer's extra message, or the thing being asserted. */
   lead: string | null;
   expected: string;
   actual: string;
 }
 
-/** Những chữ có thể đứng ngay sau "to" trong câu báo của các phép so sánh. */
+/** Words that can follow "to" in the message of an assertion. */
 const CLAIM =
   /^ (to (?:not )?(?:be|have|equal|deeply|loosely|strictly|include|contain|match|exist|throw|satisfy|respond|increase|decrease|change|start|end)\b)/;
 const RESULT = /^,? but (?:got|found) /;
 
-/** Câu này liệt kê các lỗi chứ không so hai vế. */
+/** This sentence lists errors rather than comparing two sides. */
 const UNCLEAR = /^data to satisfy schema/;
 
-/** Tách câu báo của một phép so sánh thành hai vế. `null` khi không chắc đọc đúng. */
+/** Splits an assertion message into two sides. `null` when unsure of reading it right. */
 export function readAssertion(message: string): Assertion | null {
   const [head, comment] = /^(?:([\s\S]*?): )?expected /.exec(message) ?? [];
   if (head === undefined || comment === 'Error') return null;
@@ -35,7 +35,7 @@ export function readAssertion(message: string): Assertion | null {
   };
 }
 
-/** Bỏ những chữ nối ở đầu, để hai vế đứng cạnh nhau thì so được ngay. */
+/** Drops leading connecting words, so two sides stand next to each other for direct comparison. */
 const tidy = (claim: string) =>
   claim.replace(/^to (?:(?:be|have) |(?:deeply |loosely |strictly )?equal )/, '');
 

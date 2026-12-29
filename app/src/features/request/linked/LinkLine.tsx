@@ -12,19 +12,19 @@ import { partName } from './parts';
 interface Props {
   id: string;
   section: string;
-  /** Các trường của request mà mục này sửa. */
+  /** The request fields this section edits. */
   holds?: string[] | undefined;
 }
 
 /**
- * Dòng trên đầu mỗi mục của request theo bản gốc: mục này theo ai, và sửa ở đâu. Cao bằng nhau ở mọi
- * trạng thái, để ô đang gõ không nhảy đi khi câu hỏi hiện ra.
+ * The line on top of each section of a linked request: who this section follows, and where to edit. Same
+ * height in every state, so the field being typed does not jump when the question appears.
  */
 export function LinkLine({ id, section, holds }: Props) {
   const linked = useLinked(id);
   if (!linked?.origin) return null;
   if (linked.undecided.length) return <Question id={id} section={section} linked={linked} />;
-  // Mục của tính năng khác nói nó sửa trường nào, còn mục không nói thì mang tên của trường.
+  // Sections of other features say which fields they edit; one that does not carries the field name.
   const part = partHolding(holds?.[0] ?? section);
   if (!part) return null;
   const { name } = linked.origin;

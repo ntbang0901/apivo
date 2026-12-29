@@ -21,14 +21,14 @@ const ICONS = {
   cancelled: Ban,
 };
 
-/** Vì sao lời gọi không có kết quả, và cách sửa ngay tại chỗ. */
+/** Why the call has no result, and how to fix it right here. */
 export function Failed({ id, report }: { id: string; report: SendReport }) {
   const { error, state } = report;
-  // Lời mời đăng nhập của HTTP không chạy được cho gRPC, nên mở mục Xác thực thay vào.
+  // The HTTP sign-in prompt does not work for gRPC, so open the Authorization section instead.
   const offers = contributions('sendFixes').filter((fix) => fix.id !== 'token');
   const variable = useDefinitions((all) => all[id]?.view?.address.variable);
   const hint = report.grpc?.hint;
-  // Scheme lấy từ biến thì viết thêm một cái nữa vào đây là hỏng địa chỉ.
+  // With the scheme from a variable, writing another one here would break the address.
   const breaksAddress = variable && (hint?.kind === 'useTls' || hint?.kind === 'usePlain');
   const steps = [
     ...(hint && !breaksAddress ? [hintStep(id, hint)] : []),
@@ -71,13 +71,13 @@ interface Step {
   run: () => void;
 }
 
-/** Sửa tài liệu rồi gọi lại ngay. */
+/** Edits the document and calls again at once. */
 const retryWith = (id: string, change: Parameters<typeof editDoc<'grpc'>>[1]) => () => {
   editDoc<'grpc'>(id, change);
   void startCall(id);
 };
 
-/** Lỗi chứng chỉ và proxy sửa giống như với request HTTP. */
+/** Certificate and proxy errors are fixed as for HTTP requests. */
 function networkSteps(id: string, { kind }: Failure): Step[] {
   const certificates = { label: t('Open Certificates'), run: () => openSettings('certificates') };
   if (kind === 'proxy') {

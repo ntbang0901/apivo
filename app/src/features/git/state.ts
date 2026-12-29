@@ -9,9 +9,9 @@ import { useSession } from '@/state/session';
 export type Step =
   'init' | 'commit' | 'pull' | 'push' | 'fetch' | 'switch' | 'discard' | 'merge' | 'branch';
 
-/** Một việc git vừa hỏng. `trouble` cho biết nên đưa nút làm tiếp nào. */
+/** A git action just failed. `trouble` says which next-step button to offer. */
 export interface Problem {
-  /** `null` khi hỏng lúc đọc trạng thái. */
+  /** `null` when reading the status failed. */
   step: Step | null;
   title: string;
   message: string;
@@ -19,19 +19,19 @@ export interface Problem {
 }
 
 interface GitState {
-  /** `null` khi chưa đọc xong lần đầu. */
+  /** `null` until the first read finishes. */
   status: GitStatus | null;
   problem: Problem | null;
-  /** Việc đang chạy, mỗi lúc một việc. */
+  /** The running action, one at a time. */
   busy: Step | null;
   /** An open dialog already shows what went wrong, so a notice would say it twice. */
   isTold: boolean;
-  /** Tên để dừng việc đang chạy, với những việc phải gọi ra ngoài. */
+  /** The name for stopping the running action, for actions that call out. */
   job: string | null;
-  /** Những mục người dùng đã đổi so với lựa chọn sẵn. */
+  /** Items where the user changed the default selection. */
   toggled: string[];
   message: string;
-  /** Tăng sau mỗi lần đọc trạng thái, để các tab đang mở đọc lại nội dung. */
+  /** Increments after each status read, so open tabs read their content again. */
   reads: number;
 }
 
@@ -62,12 +62,12 @@ export const problemOf = (title: string, error: unknown, step: Step | null = nul
 
 const PASSING = ['Network', 'Slow', 'Locked', 'Stopped'];
 
-/** Để lần sau làm lại là được: mất mạng, có lệnh git khác đang chạy, hoặc người dùng tự dừng. */
+/** Simply trying again works: offline, another git command running, or the user stopped it. */
 export const isPassing = ({ trouble }: Problem): boolean => PASSING.includes(trouble ?? '');
 
 /**
- * File do app ghi được chọn sẵn. File khác trong thư mục thì không, và file đang hỏng cũng không: gửi
- * nó đi là làm hỏng luôn máy của đồng nghiệp.
+ * Files the app wrote are preselected. Other files in the folder are not, and neither are broken files:
+ * sending one would break a colleague's machine too.
  */
 export const isPicked = (
   { key, action, own, unreadable }: FileChange,
@@ -83,8 +83,8 @@ let reading: Promise<void> | null = null;
 let next: Promise<void> | null = null;
 
 /**
- * Đọc lại trạng thái. Lần đang chạy có thể đã bắt đầu trước việc vừa xong nên không tính: phải đợi
- * lần sau nó, và gọi dồn dập thì mọi nơi chung một lần sau đó.
+ * Reads the status again. A read already in flight may have started before the work that just finished, so it
+ * does not count: wait for the one after it, and rapid calls all share that next one.
  */
 export function refresh(): Promise<void> {
   if (useSession.getState().phase !== 'open') return Promise.resolve();
@@ -111,7 +111,7 @@ async function read(): Promise<void> {
       status,
       reads: reads + 1,
       toggled: toggled.filter((key) => keys.has(key)),
-      // Lỗi đọc trạng thái hết thì thôi báo, lỗi của một việc người dùng làm thì giữ.
+      // A status read error that clears stops being shown; an error from a user action stays.
       problem: problem?.step === null ? null : problem,
     }));
   } catch (error) {
@@ -122,7 +122,7 @@ async function read(): Promise<void> {
 const SETTLE = 400;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** File đổi liền mấy cái thì đợi yên rồi mới hỏi git. */
+/** When several files change in a row, wait for things to settle before asking git. */
 export function refreshSoon(): void {
   clearTimeout(timer);
   timer = setTimeout(() => void refresh(), SETTLE);
@@ -130,7 +130,9 @@ export function refreshSoon(): void {
 
 let started = false;
 
-/** Theo dõi những gì làm trạng thái cũ đi: file đổi, đổi workspace, người dùng vừa quay lại cửa sổ. */
+/**
+ * Watches what makes the status stale: file changes, workspace switches, the user returning to the window.
+ */
 export function watchGit(): void {
   if (started) return;
   started = true;

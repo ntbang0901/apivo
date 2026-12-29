@@ -10,13 +10,13 @@ import { TableView } from './TableView';
 
 const view = { id: 'a', contentType: '', jsonFirst: false };
 
-test('chỉ số dài nằm ngoài chuỗi mới bị coi là dễ làm tròn', () => {
+test('only long numbers outside strings count as prone to rounding', () => {
   expect(hasLongNumber('{"id":12345678901234567890}')).toBe(true);
   expect(hasLongNumber('{"tổng":0.12345678901234567}')).toBe(true);
   expect(hasLongNumber('{"ts":"1700000000.123456","a\\"":"12345678901234567890"}')).toBe(false);
 });
 
-test('object có số dài được thụt vào mà số còn nguyên, số trong chuỗi vẫn xem bằng cây', async () => {
+test('an object with long numbers is indented with the numbers intact, numbers in strings still view as a tree', async () => {
   const engine = fakeEngine({ 'text.format': () => '{\n  "id": 12345678901234567890\n}' });
   const { rerender } = render(<OpenedValue text='{"id":12345678901234567890}' />);
   await waitFor(() =>
@@ -27,7 +27,7 @@ test('object có số dài được thụt vào mà số còn nguyên, số tron
   expect(engine.paramsOf('text.format')).toHaveLength(1);
 });
 
-test('bảng và danh sách sự kiện đọc hỏng thì có nút thử lại', async () => {
+test('a failed table or event list read has a retry button', async () => {
   let isLost = true;
   const answer = <T,>(value: T) => {
     if (isLost) throw new Error('mất liên lạc');
@@ -52,7 +52,7 @@ test('bảng và danh sách sự kiện đọc hỏng thì có nút thử lại'
   }
 });
 
-test('tiếng và phim không phát được thì nói rõ thay vì để trình phát trống', () => {
+test('audio and video that cannot play say so instead of leaving an empty player', () => {
   fakeEngine();
   for (const kind of ['audio', 'video'] satisfies ContentKind[]) {
     const info = { kind, charset: '', svg: false } as ViewInfo;
@@ -63,7 +63,7 @@ test('tiếng và phim không phát được thì nói rõ thay vì để trình
   }
 });
 
-test('chỉ nhận được một đoạn của phim thì nói vậy thay vì để khung đen', () => {
+test('only receiving part of a video says so instead of leaving a black box', () => {
   fakeEngine();
   for (const [piece, words] of [
     ['opening', 'This response is only the start of the file'],

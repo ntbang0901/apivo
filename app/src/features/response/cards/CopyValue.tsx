@@ -5,13 +5,13 @@ import { copyText } from '@/ui/copy';
 import styles from './cards.module.css';
 
 interface Props {
-  /** Chữ được chép, khi khác chữ đang hiện. */
+  /** The text copied, when it differs from the text shown. */
   text?: string;
   children: ReactNode;
   className?: string | undefined;
 }
 
-/** Một giá trị trong thẻ, bấm là chép. */
+/** A value in a card, click to copy. */
 export function CopyValue({ text, children, className }: Props) {
   const plain = text ?? (typeof children === 'string' ? children : '');
   return (

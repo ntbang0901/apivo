@@ -12,7 +12,7 @@ function Pane() {
       <button type="button">ngoài khung</button>
       <div data-half="response">
         <input aria-label="ô lọc" />
-        {/* biome-ignore lint/a11y/useSemanticElements: giống vùng chữ chỉ đọc của khung response */}
+        {/* biome-ignore lint/a11y/useSemanticElements: like the read-only text area of the response pane */}
         <div
           role="textbox"
           tabIndex={0}
@@ -28,7 +28,7 @@ function Pane() {
 const pressUndo = () => userEvent.keyboard('{Control>}z{/Control}{Meta>}z{/Meta}');
 const stand = (role: string, name: string) => userEvent.click(screen.getByRole(role, { name }));
 
-test('phím hoàn tác làm ngược được ở khung response, không giành phím của ô đang gõ', async () => {
+test('the undo key reverses in the response pane without taking keys from a field being typed', async () => {
   const undo = vi.fn();
   render(<Pane />);
   act(() => undoable('Đã xóa', undo, { quiet: true }));

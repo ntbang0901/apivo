@@ -17,14 +17,14 @@ import { vietnamese } from './vietnamese';
 import { revealItem, setOpen } from './view';
 
 const activeNode = () => nodeOf(activeItem());
-// Chuyển dataset thì chỉ file YAML đi, file dữ liệu ở lại, nên sang nơi mới nó hỏng.
+// Moving a dataset takes only the YAML file; the data files stay behind, so it breaks in the new place.
 const canMove = (node: TreeNode | undefined) =>
   node !== undefined && node.id !== GLOBALS && node.kind !== 'dataset';
 
-/** Có cho mọi loại phần tử, nên cả môi trường cũng dùng. */
+/** Offered for every item kind, so environments use it too. */
 function moveMenu(nodes: TreeNode[]): MenuEntry[] {
   const ids = nodes.map(({ id }) => id);
-  // Collection đứng ngoài cùng còn folder thì không, nên không chuyển chung một chỗ được.
+  // Collections are top level and folders are not, so they cannot be moved to one place together.
   const isMixed = new Set(nodes.map(({ kind }) => kind === 'collection')).size > 1;
   return [
     nodes.every(canMove) &&
@@ -36,7 +36,7 @@ function moveMenu(nodes: TreeNode[]): MenuEntry[] {
   ];
 }
 
-/** Đứng riêng vì nút Chia sẻ ở đầu request cũng dùng. */
+/** Stands on its own because the Share button at the top of a request uses it too. */
 function shareMenu([first, ...others]: TreeNode[]): MenuEntry[] {
   if (!first || others.length) return [];
   return [{ label: t('Copy link'), icon: Link, onSelect: () => void copyLink(first.id) }];
@@ -94,7 +94,7 @@ export const collections: Feature = {
         if (!id) return;
         showArea('sidebar', 'collections');
         revealItem(id);
-        // Collection hay folder thì mở ra luôn, vì người dùng tìm tới nó để xem bên trong.
+        // Collections and folders expand, because the user went to them to see inside.
         setOpen([id], true);
       },
     },

@@ -32,28 +32,28 @@ export interface Finished {
 }
 
 interface ImportState {
-  /** Lần nhập đang mở. `null` là hộp thoại đang đóng. */
+  /** The open import. `null` means the dialog is closed. */
   id: string | null;
   page: Page;
   formats: FormatInfo[];
-  /** Mọi thứ đã đưa vào từ lúc mở hộp, vì thả thêm file là thêm vào chứ không phải làm lại. */
+  /** Everything put in since the box opened, because dropping more files adds rather than restarts. */
   sources: ImportSource[];
-  /** Nguồn của lần đọc đang chạy, để thả thêm lúc này không làm mất chúng. */
+  /** Sources of the running read, so dropping more now does not lose them. */
   pending: ImportSource[] | null;
   text: string;
-  /** Nhánh và thư mục người dùng tự chọn cho địa chỉ repo đang gõ. */
+  /** Branch and folder the user chose for the repository address being typed. */
   picked: RepoPick;
   /** An address that does not read as a repository, although git says it is one. */
   probed: string | null;
   reading: boolean;
-  /** File đang được đọc lại theo cách khác. */
+  /** The file being reread another way. */
   rereading: string | null;
   applying: boolean;
   problem: ImportError | null;
   plan: ImportPlan | null;
   choices: Record<string, Choice>;
   current: string | null;
-  /** Collection hay folder mà người dùng bấm "Nhập vào đây". */
+  /** The collection or folder where the user pressed "Import here". */
   place: string | null;
   finished: Finished | null;
 }
@@ -81,10 +81,10 @@ export const useImport = create<ImportState>(() => ({ ...CLOSED, formats: [], fi
 const set = useImport.setState;
 const get = useImport.getState;
 
-/** Lần đọc mới nhất. Kết quả của lần cũ về sau thì bỏ. */
+/** The latest read. Results of older ones arriving later are dropped. */
 let latest = 0;
 
-/** Bộ đếm số lần thôi đọc, để file còn đang mở dở thì không vào lần nhập sau. */
+/** Counts abandoned reads, so files still opening do not join the next import. */
 let stops = 0;
 
 useSession.subscribe(({ workspace }, before) => {
@@ -118,21 +118,21 @@ function forget(): void {
   asking = null;
 }
 
-/** Phần ruột không trả lời thì nó cũng không còn giữ bản kế hoạch nào. */
+/** If the engine does not answer it no longer holds any plan either. */
 function discard(id: string | null): void {
   if (id) call('import.close', { id }).catch(() => {});
 }
 
-/** Thôi đọc. Đang xem trước thì những gì đã đọc vẫn còn. */
+/** Stops reading. On the preview step, what was read stays. */
 export function stopReading(): void {
   const { id, plan } = get();
   forget();
   set({ reading: false, pending: null });
-  // Đóng là bỏ luôn bản kế hoạch, nên chỉ đóng khi chưa có bản nào.
+  // Closing throws the plan away, so only close while there is none.
   if (!plan) discard(id);
 }
 
-/** Bỏ những gì đã đưa vào và quay lại bước đầu, giữ chữ đã gõ. */
+/** Discards what was put in and returns to the first step, keeping the typed text. */
 export function startOver(): void {
   const { id, text, picked, place } = get();
   forget();
@@ -172,7 +172,7 @@ export async function takeText(text: string): Promise<void> {
   await addSources([{ type: 'text', text }]);
 }
 
-/** Đọc địa chỉ repo với nhánh và thư mục đã chọn. */
+/** Reads the repository address with the chosen branch and folder. */
 export function readRepo(): Promise<void> {
   const { text, picked, probed } = get();
   // Send the empty branch too: that tells the engine this address is a repository and not a file.
@@ -193,17 +193,17 @@ export async function addSources(added: ImportSource[]): Promise<void> {
   } catch (error) {
     if (turn !== latest) return;
     set({ reading: false, pending: null });
-    // Đang xem trước thì những gì đã đọc vẫn còn đó, chỉ phần vừa thêm là hỏng.
+    // On the preview step what was read is still there; only the added part failed.
     if (get().page === 'preview') toastError(t('Could not read it'), error);
     else set({ problem: { message: errorMessage(error), line: null, column: null } });
   }
 }
 
-/** Những gì đã đưa vào mà phần mới sẽ đứng cạnh. */
+/** What was put in that the new part will stand beside. */
 function before(added: ImportSource[]): ImportSource[] {
   const { page, sources, pending } = get();
   if (page === 'preview') return pending ?? sources;
-  // Chữ trong ô nhập thay cho chữ cũ, còn file thì cộng thêm.
+  // Text in the input replaces the old text, while files accumulate.
   const isText = [...(pending ?? []), ...added].some(({ type }) => type === 'text');
   return isText ? [] : (pending ?? []);
 }
@@ -215,7 +215,7 @@ export async function addFiles(data: DataTransfer): Promise<void> {
   const opening = sourcesFrom(data, foldersOf(known));
   const since = stops;
   asking = null;
-  // Mở vài nghìn file mất vài giây, không báo gì thì tưởng là thả trượt.
+  // Opening a few thousand files takes seconds; with no sign the drop seems to have missed.
   set({ reading: true, problem: null });
   const added = await attempt(t('Could not read it'), () => opening);
   if (since !== stops) return;
@@ -239,11 +239,12 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
     set({ reading: false, pending: null, problem: first.error });
     return;
   }
-  // File trên đĩa có thể vừa đổi, lúc đó lựa chọn cũ không còn khớp với những gì bên trong.
+  // A file on disk may just have changed, and then old choices no longer match its contents.
   const seen = new Map(old?.files.map((file) => [file.id, JSON.stringify(file)]));
   const kept = (file: ImportFile) =>
     seen.get(file.id) === JSON.stringify(file) ? choices[file.id] : undefined;
-  // Vừa thêm file thì người dùng muốn thấy chính nó. File .env đi kèm chỉ là phần phụ của collection.
+  // Having just added a file, the user wants to see it. An accompanying .env file is only a side part of a
+  // collection.
   const added = files.filter(({ id, error }) => !seen.has(id) && !error);
   const main = added.find(({ collections, requests }) => collections.length || requests.length);
   set({
@@ -277,15 +278,15 @@ export function chooseAll(change: (file: ImportFile, choice: Choice) => Choice):
   }));
 }
 
-/** Các lần đọc lại chạy lần lượt, để phần ruột giữ đúng lựa chọn cuối cùng. */
+/** Rereads run one at a time, so the engine keeps exactly the last choice. */
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Đọc lại một file theo cách khác, ví dụ cách gom request thành folder. */
+/** Rereads a file another way, for example how requests are grouped into folders. */
 export async function setOption(file: ImportFile, option: string, value: JsonValue): Promise<void> {
   const { id } = get();
   if (!id) return;
   const options = { ...file.chosen, [option]: value };
-  // Hiện ngay, để bật hai lựa chọn liền nhau thì cái sau không bỏ mất cái trước.
+  // Shown at once, so toggling two options in a row does not drop the first.
   replaceFile({ ...file, chosen: options });
   const isLatest = () => fileOf(file.id)?.chosen === options;
   set({ rereading: file.id });
@@ -314,7 +315,7 @@ function replaceFile(file: ImportFile): void {
   }));
 }
 
-/** Ghi vào workspace. Trả về `true` khi xong mà không có gì phải xem lại. */
+/** Writes into the workspace. Returns `true` when done with nothing to review. */
 export async function applyImport(): Promise<boolean> {
   const { id, applying } = get();
   if (!id || applying) return false;
@@ -343,12 +344,12 @@ export async function applyImport(): Promise<boolean> {
   return isClean;
 }
 
-/** Người vừa nhập muốn thấy collection trước, rồi mới tới môi trường. */
+/** Right after importing, the user wants to see the collection first, then the environment. */
 const rank = (kind: string) => (kind === 'environment' ? 1 : 0);
 
 export function reveal(id: string): void {
   openItem(id);
-  // Môi trường không nằm trong cây.
+  // Environments are not in the tree.
   if (nodeOf(id)?.kind !== 'environment') runCommand('view.revealInTree');
 }
 

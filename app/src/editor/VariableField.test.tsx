@@ -36,7 +36,7 @@ function Field() {
 }
 
 const input = () => screen.getByRole('combobox');
-/** jsdom chưa biết mở popover nên coi danh sách là đang ẩn. */
+/** jsdom cannot open a popover yet, so it treats the list as hidden. */
 const hidden = true;
 const chosen = () => screen.queryByRole('option', { selected: true, hidden })?.textContent;
 const list = () => screen.queryByRole('listbox', { hidden });
@@ -48,8 +48,8 @@ beforeEach(() => {
   render(<Field />);
 });
 
-describe('danh sách của nơi gọi trong ô nhập', () => {
-  it('chưa vào danh sách thì Enter vẫn là việc của ô, và danh sách đóng lại', async () => {
+describe("the caller's list inside the input", () => {
+  it('before entering the list Enter still belongs to the field, and the list closes', async () => {
     await userEvent.type(input(), 'ab');
     expect(screen.getAllByRole('option', { hidden })).toHaveLength(2);
     expect(chosen()).toBeUndefined();
@@ -60,7 +60,7 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(list()).not.toBeInTheDocument();
   });
 
-  it('mũi tên đi vào danh sách rồi đi hết thì về lại ô nhập', async () => {
+  it('arrows go into the list and past its end back to the input', async () => {
     await userEvent.type(input(), 'ab{ArrowDown}');
     expect(chosen()).toBe('Một');
     await userEvent.keyboard('{ArrowDown}');
@@ -72,7 +72,7 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(enter).not.toHaveBeenCalled();
   });
 
-  it('Esc đóng, gõ tiếp thì hiện lại từ đầu', async () => {
+  it('Esc closes, and typing shows it again from the start', async () => {
     await userEvent.type(input(), 'ab{ArrowDown}{Escape}');
     expect(list()).not.toBeInTheDocument();
     await userEvent.type(input(), 'c');
@@ -80,7 +80,7 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(chosen()).toBeUndefined();
   });
 
-  it('rê chuột qua một dòng không làm Enter chọn dòng đó, bấm thì mới chọn', async () => {
+  it('hovering a row does not make Enter pick it; clicking does', async () => {
     await userEvent.type(input(), 'ab');
     fireEvent.pointerMove(row('Hai'));
     await userEvent.keyboard('{Enter}');
@@ -91,7 +91,7 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
     expect(input()).toHaveFocus();
   });
 
-  it('đang gõ tên biến thì chỉ gợi ý biến, dòng đầu được chọn sẵn', async () => {
+  it('while typing a variable name only variables are suggested, the first preselected', async () => {
     await userEvent.type(input(), 'ab{{{{ho');
     expect(chosen()).toContain('host');
     await userEvent.keyboard('{Enter}');
@@ -102,7 +102,7 @@ describe('danh sách của nơi gọi trong ô nhập', () => {
   });
 });
 
-describe('gợi ý cho cả ô', () => {
+describe('suggestions for the whole field', () => {
   function Path() {
     const [value, setValue] = useState('');
     return (
@@ -121,7 +121,7 @@ describe('gợi ý cho cả ô', () => {
     render(<Path />);
   });
 
-  it('gõ dở thì Enter lấy gợi ý đầu, và Enter lần nữa là việc của ô', async () => {
+  it('with a half-typed word Enter takes the first suggestion, and another Enter belongs to the field', async () => {
     await userEvent.type(path(), '$.it{Enter}');
     expect(path()).toHaveValue('$.items');
     expect(enter).not.toHaveBeenCalled();
@@ -130,7 +130,7 @@ describe('gợi ý cho cả ô', () => {
     expect(enter).toHaveBeenCalledOnce();
   });
 
-  it('gõ đủ một gợi ý thì Tab giữ nguyên chữ dù còn gợi ý dài hơn', async () => {
+  it('after typing a whole suggestion Tab keeps the text even when longer suggestions exist', async () => {
     await userEvent.type(path(), '$.items');
     expect(list()).toBeInTheDocument();
     await userEvent.tab();
@@ -138,13 +138,13 @@ describe('gợi ý cho cả ô', () => {
     expect(path()).not.toHaveFocus();
   });
 
-  it('gõ đủ rồi vẫn xuống danh sách chọn gợi ý dài hơn được', async () => {
+  it('after typing it whole you can still arrow down to a longer suggestion', async () => {
     await userEvent.type(path(), '$.items{ArrowDown}{Enter}');
     expect(path()).toHaveValue('$.items[0]');
   });
 });
 
-describe('ô nhập bí mật', () => {
+describe('secret input', () => {
   const shown = (text: string) => {
     const { container } = render(
       <VariableField label="Token" value={text} onChange={() => {}} variables={[host]} masked />,
@@ -152,12 +152,12 @@ describe('ô nhập bí mật', () => {
     return [...container.querySelectorAll('[class*="masked"]')].map((one) => one.textContent);
   };
 
-  it('chữ gõ thẳng bị che, còn tên biến vẫn đọc được', () => {
+  it('text typed directly is masked, while variable names stay readable', () => {
     expect(shown('mat khau')).toEqual(['mat khau']);
     expect(shown('a{{host}}b')).toEqual(['a', 'b']);
   });
 
-  it('tên biến đang gõ dở thì chưa che, gõ xong đi chỗ khác mà chưa đóng ngoặc thì che', async () => {
+  it('a half-typed variable name is not masked yet, and is once you move away without closing the braces', async () => {
     function Secret() {
       const [value, setValue] = useState('');
       return (
@@ -174,18 +174,18 @@ describe('ô nhập bí mật', () => {
     expect(masked()).toBe('x {{ho');
   });
 
-  it('mật khẩu có hai ngoặc nhọn không đóng vẫn bị che', () => {
+  it('a password with two unclosed braces is still masked', () => {
     expect(shown('P{{ssw0rd')).toEqual(['P{{ssw0rd']);
   });
 });
 
-it('tắt gợi ý biến trong cài đặt thì gõ `{{` không hiện danh sách', async () => {
+it('with variable suggestions off in settings, typing `{{` shows no list', async () => {
   useSettings.setState(({ editor }) => ({ editor: { ...editor, variableSuggestions: false } }));
   await userEvent.type(input(), '{{{{ho');
   expect(list()).not.toBeInTheDocument();
 });
 
-describe('biến đi tới được bằng phím', () => {
+describe('variables are reachable by keyboard', () => {
   const spot = vi.fn();
   const trail = [{ from: 9, to: 12, tone: 'unknown' as const }];
   const place = () =>
@@ -202,7 +202,7 @@ describe('biến đi tới được bằng phím', () => {
     );
   const url = () => screen.getByRole('combobox', { name: 'URL' });
 
-  it('Tab từ ô gõ tới từng biến, Enter mở thẻ của nó chứ không gửi', async () => {
+  it('Tab goes from the input to each variable, and Enter opens its card instead of sending', async () => {
     place();
     await userEvent.click(url());
     await userEvent.tab();
@@ -212,7 +212,7 @@ describe('biến đi tới được bằng phím', () => {
     expect(enter).not.toHaveBeenCalled();
   });
 
-  it('đoạn đường dẫn cũng là một chỗ dừng, Enter đi tới ô giá trị của nó', async () => {
+  it('a path segment is also a stop, and Enter goes to its value cell', async () => {
     place();
     await userEvent.click(url());
     await userEvent.tab();
@@ -222,7 +222,7 @@ describe('biến đi tới được bằng phím', () => {
     expect(spot).toHaveBeenCalledWith(trail[0]);
   });
 
-  it('ô giữ nguyên khối nhiều dòng vừa dán thì không thêm chỗ dừng', () => {
+  it('a field keeping a pasted multiline block verbatim adds no stops', () => {
     render(
       <VariableField
         plain

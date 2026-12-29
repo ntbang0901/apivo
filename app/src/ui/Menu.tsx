@@ -18,20 +18,20 @@ import styles from './Menu.module.css';
 
 export interface MenuAction {
   label: string;
-  /** Những từ khác cũng tìm ra mục này. */
+  /** Other words that also find this item. */
   keywords?: string | undefined;
   onSelect: () => void;
   icon?: LucideIcon | undefined;
-  /** Phím tắt dạng `Mod+S`. */
+  /** A shortcut like `Mod+S`. */
   shortcut?: string | undefined;
-  /** Chữ phụ bên phải. */
+  /** Secondary text on the right. */
   hint?: ReactNode;
   checked?: boolean;
-  /** Màu của biểu tượng, ví dụ màu của môi trường. */
+  /** The icon's color, for example an environment's color. */
   color?: string | undefined;
   danger?: boolean;
   disabled?: boolean;
-  /** Bấm xong menu vẫn mở, để chọn được nhiều mục liền nhau. */
+  /** The menu stays open after clicking, to choose several in a row. */
   stay?: boolean;
 }
 
@@ -46,27 +46,27 @@ interface Heading {
   detail?: string | undefined;
 }
 
-/** Mục `false`, `null`, `undefined` bị bỏ qua, để viết điều kiện ngay trong danh sách. */
+/** `false`, `null` and `undefined` entries are skipped, so conditions can be written inline. */
 export type MenuEntry = MenuAction | Submenu | Heading | '-' | false | null | undefined;
 
 type Align = 'start' | 'center' | 'end';
 
-/** Ô tìm ở đầu menu. */
+/** A search box at the top of the menu. */
 interface Search {
   placeholder: string;
-  /** Hiện khi không tìm thấy gì. */
+  /** Shown when nothing is found. */
   nothing: string;
 }
 
 interface MenuProps {
-  /** Hàm được gọi mỗi lần mở, để danh sách luôn mới. */
+  /** A function called on every opening, so the list is always fresh. */
   items: MenuEntry[] | (() => MenuEntry[]);
-  /** Nút mở menu. */
+  /** The button opening the menu. */
   children: ReactElement;
   search?: Search;
   align?: Align;
   side?: 'top' | 'bottom' | 'left' | 'right';
-  /** Chỉ cần khi có nơi khác cũng mở được menu này, ví dụ một phím tắt. */
+  /** Only needed when something else can open this menu too, such as a shortcut. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -92,12 +92,12 @@ export function Menu({
 }
 
 interface ContextMenuProps {
-  /** Nhận phần tử bị bấm, để một menu dùng chung cho cả danh sách dài. */
+  /** Receives the clicked element, so one menu serves a whole long list. */
   items: (target: Element) => MenuEntry[];
   children: ReactElement;
 }
 
-/** Mở menu chuột phải của một phần tử, như khi bấm chuột vào nó. */
+/** Opens an element's context menu, as if it were right-clicked. */
 export function openContextMenu(target: Element | null): void {
   if (!target) return;
   const { left, bottom, width } = target.getBoundingClientRect();
@@ -107,9 +107,9 @@ export function openContextMenu(target: Element | null): void {
   );
 }
 
-/** WebKit trên macOS không tự mở menu chuột phải bằng phím nào cả. */
+/** WebKit on macOS opens no context menu by any key. */
 function openByKey(event: KeyboardEvent): void {
-  // Menu nằm trong menu khác thì chỉ mở một lần.
+  // A menu inside another menu opens only once.
   if (event.key !== 'F10' || !event.shiftKey || event.defaultPrevented) return;
   event.preventDefault();
   openContextMenu(event.target as Element);
@@ -148,14 +148,14 @@ export interface Point {
 interface MenuAtProps {
   items: MenuEntry[];
   search?: Search;
-  /** Chỗ vừa bấm chuột phải. */
+  /** The spot just right-clicked. */
   at: Point;
   onClose: () => void;
 }
 
 /**
- * Menu mở sẵn ở một chỗ, cho nơi chỉ thỉnh thoảng mới thay menu của hệ điều hành. `ContextMenu` thì
- * luôn chặn menu đó, kể cả khi không có mục nào để hiện.
+ * A menu opening at a place, for spots that only sometimes replace the system menu. `ContextMenu` always
+ * blocks that menu, even with nothing to show.
  */
 export function MenuAt({ items, search, at, onClose }: MenuAtProps) {
   const anchor = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) };
@@ -191,7 +191,7 @@ function Popup({ items, search }: PopupProps) {
   );
 }
 
-/** Các mục khớp, mục khớp hơn đứng trước. Mục trong menu con hiện thẳng ra. */
+/** Matching items, better matches first. Items of submenus are shown directly. */
 function matching(items: MenuEntry[], query: string): MenuEntry[] {
   const actions = items.flatMap((entry) => {
     if (!entry || entry === '-' || 'heading' in entry) return [];
@@ -205,7 +205,7 @@ function matching(items: MenuEntry[], query: string): MenuEntry[] {
     .map(({ action }) => action);
 }
 
-/** Con trỏ gõ ở ô tìm từ lúc mở; mũi tên đi vào danh sách, gõ tiếp thì quay lại ô tìm. */
+/** The text cursor is in the search box from opening; arrows go into the list, typing returns to the box. */
 function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
   const [query, setQuery] = useState('');
   const box = useRef<HTMLInputElement>(null);
@@ -217,16 +217,17 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
     isSettled.current = true;
     isEscaping.current = false;
   };
-  // Phím tắt mở menu bằng cách bấm hộ nút, nên thư viện tưởng chỗ cũ là nút đó.
+  // A shortcut opens the menu by pressing the button for you, so the library thinks that button was the old
+  // place.
   const [before] = useState(() => document.activeElement);
   const returnTo = () => {
     const now = document.activeElement;
     const hadPlace = before instanceof HTMLElement && before !== document.body;
     if (isEscaping.current && hadPlace && before.isConnected) return before;
-    // Mục vừa chọn đã đưa con trỏ tới chỗ mới thì để yên ở đó.
+    // The chosen item already moved focus somewhere new, so leave it there.
     return !now || now === document.body || now.closest('[role=menu]') !== null;
   };
-  // Mở bằng phím thì thư viện đưa con trỏ tới mục đầu, sau khi ô tìm đã nhận nó.
+  // Opened by key, the library moves focus to the first item after the search box already took it.
   const keepInBox = (event: FocusEvent) => {
     if (!isSettled.current && event.target !== box.current) box.current?.focus();
   };
@@ -236,7 +237,7 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
     isEscaping.current = key === 'Escape';
     const isText = key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
     if (event.target !== box.current) {
-      // Menu hiểu chữ gõ là nhảy tới mục bắt đầu bằng chữ đó; ở đây gõ là tìm tiếp.
+      // A menu takes typed letters as jumping to the item starting with them; here typing keeps searching.
       if ((isText && key !== ' ') || key === 'Backspace') {
         box.current?.focus();
         event.stopPropagation();
@@ -246,7 +247,7 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
     if (key === 'Escape' || key === 'Tab') return;
     event.stopPropagation();
     if (nativeEvent.isComposing) return;
-    // Mục đầu đã sáng sẵn, nên mũi tên xuống đi tới mục thứ hai.
+    // The first item is already lit, so arrow down goes to the second.
     const found = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]')];
     const next = key === 'ArrowDown' ? (found[1] ?? found[0]) : key === 'ArrowUp' && found.at(-1);
     if (next) next.focus();
@@ -263,7 +264,7 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
     >
       <input
         ref={box}
-        // biome-ignore lint/a11y/noAutofocus: mở menu này là để gõ tìm
+        // biome-ignore lint/a11y/noAutofocus: opening this menu is for typing a search
         autoFocus
         type="text"
         className={styles.search}
@@ -285,7 +286,7 @@ function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
 function Entries({ items }: { items: MenuEntry[] }) {
   return items.map((entry, index) => {
     if (!entry) return null;
-    // Danh sách dựng lại cả cụm mỗi lần mở nên thứ tự là đủ để phân biệt.
+    // The list is rebuilt as a whole on each opening, so position is enough to tell items apart.
     const key = `${index}`;
     if (entry === '-') return <Base.Separator key={key} className={styles.separator} />;
     if ('heading' in entry) {

@@ -17,7 +17,7 @@ export interface Advice {
   steps: Step[];
 }
 
-/** Nên xem gì tiếp với mã trạng thái này. `null` khi không có gì phải làm. */
+/** What to look at next for this status code. `null` when there is nothing to do. */
 export function adviceFor(id: string, { response }: SendReport): Advice | null {
   if (!response) return null;
   const { status, headers } = response;
@@ -130,14 +130,14 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
 
 const MOST_METHODS = 4;
 
-/** Server đòi JSON mà body đang là form hay chữ thì đổi được ngay. */
+/** The server wants JSON while the body is a form or text: convert at once. */
 function switchToJson(id: string): Step[] {
   const doc = docOf(id)?.doc;
   const text = doc?.kind === 'request' ? jsonBodyOf(doc.body) : null;
   if (doc?.kind !== 'request' || text === null) return [];
   const run = () => {
     const { body, headers } = doc;
-    // Header gõ tay thắng kiểu mà app tự đặt theo body, nên phải tắt cái đang ép kiểu khác.
+    // A typed header beats the type the app sets from the body, so turn off the one forcing another.
     const freed = headers.map((header) =>
       /^content-type$/i.test(header.name) && !/json/i.test(header.value ?? '')
         ? { ...header, enabled: false }
@@ -149,7 +149,7 @@ function switchToJson(id: string): Step[] {
   return [{ label: t('Switch the body to JSON'), run }];
 }
 
-/** `Retry-After` là số giây, hoặc một thời điểm. */
+/** `Retry-After` is seconds, or a moment in time. */
 function waitFrom(value: string): string | null {
   if (/^\d+$/.test(value)) {
     return t('The server wants you to wait {count} {count:second|seconds} before sending again.', {

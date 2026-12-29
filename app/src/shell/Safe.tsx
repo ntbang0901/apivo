@@ -10,16 +10,16 @@ import { toast } from '@/ui/toast';
 import { dismissBoot } from './Starting';
 
 interface SafeProps {
-  /** Tên phần này trong nhật ký, ví dụ `tab:item`. */
+  /** This part's name in the log, for example `tab:item`. */
   place: string;
-  /** Thứ đang được mở ở đây. Đổi sang thứ khác thì vẽ lại từ đầu. */
+  /** What is open here. Changing to another draws from scratch. */
   of?: string;
-  /** Phần nhỏ như một nút ở thanh trạng thái, hỏng thì chỉ biến mất. */
+  /** A small part like a status bar button just disappears when broken. */
   small?: boolean;
   children: ReactNode;
 }
 
-/** Một phần của cửa sổ. Nó hỏng thì chỉ chỗ này hiện lời báo, những phần khác vẫn dùng được. */
+/** A part of the window. When it breaks only this spot shows a notice; the rest keeps working. */
 export function Safe({ place, of = '', small = false, children }: SafeProps) {
   return (
     <Guard
@@ -33,7 +33,8 @@ export function Safe({ place, of = '', small = false, children }: SafeProps) {
 }
 
 function Broken({ retry }: { retry: () => void }) {
-  // Hỏng ngay từ lần vẽ đầu thì `App` không kịp gỡ màn khởi động, và nó che luôn lời báo này.
+  // Breaking on the very first render, `App` does not get to remove the boot screen, which would cover this
+  // notice.
   useEffect(dismissBoot, []);
   return (
     <EmptyState

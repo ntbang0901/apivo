@@ -14,17 +14,17 @@ interface Props {
   before: Side;
   after: Side;
   language?: CodeLanguage;
-  /** Nút đi kèm từng phần, ví dụ đưa riêng phần đó về. */
+  /** A button on each part, for example restoring just that part. */
   partAction?: (part: string) => ReactNode;
 }
 
-/** Dòng mở đầu phần `part` trong YAML, đếm từ 1. */
+/** The first line of part `part` in YAML, counted from 1. */
 function lineOf(text: string, part: string): number | null {
   const at = text.split('\n').findIndex((line) => line.startsWith(`${part}:`));
   return at < 0 ? null : at + 1;
 }
 
-/** Đổi gì theo từng phần của phần tử, rồi tới hai bản YAML cạnh nhau. */
+/** What changed per part of the item, then the two YAML versions side by side. */
 export function DiffView({ parts, before, after, language = 'yaml', partAction }: Props) {
   const [layout, setLayout] = useMemory<'columns' | 'lines'>('diff layout', 'columns', 'app');
   const compare = useRef<CompareHandle>(null);

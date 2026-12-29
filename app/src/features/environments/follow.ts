@@ -6,9 +6,9 @@ import { nodeOf } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment, hasChosenEnvironment } from '@/state/variables';
 import { toast } from '@/ui/toast';
 
-/** Collection người dùng đang làm việc. Ghé qua một môi trường hay trang cài đặt thì vẫn là nó. */
+/** The collection the user is working in. Visiting an environment or settings keeps it. */
 let current: string | null = null;
-/** Những collection mà người dùng đã không muốn môi trường mặc định, tới khi tắt app. */
+/** Collections for which the user declined the default environment, until the app closes. */
 let refused = new Set<string>();
 let hide: (() => void) | undefined;
 
@@ -25,7 +25,7 @@ function follow(active: TabData | null): void {
   const isFirst = current === null;
   current = collection;
   hide?.();
-  // Vừa mở workspace thì môi trường đang bật là cái người dùng đã chọn lần trước.
+  // Right after opening a workspace the active environment is the one the user chose last time.
   if (refused.has(collection) || (isFirst && hasChosenEnvironment())) return;
   const pins = pinsOf(collection);
   const before = activeEnvironment();

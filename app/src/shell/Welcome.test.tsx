@@ -20,7 +20,7 @@ const contents = (change: Partial<ScratchContents>): ScratchContents => ({
   ...change,
 });
 
-it('chưa có workspace nào mà khu nháp còn đồ thì lối về khu nháp đứng trước các đường khác', async () => {
+it('with no workspace but things left in the scratch area, the way back comes before other paths', async () => {
   useKnown.setState({ list: [] });
   useScratch.setState({ contents: null });
   fakeEngine({
@@ -33,7 +33,7 @@ it('chưa có workspace nào mà khu nháp còn đồ thì lối về khu nháp 
   expect(back.compareDocumentPosition(create)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
-it('khu nháp trống thì màn chào không nhắc tới nó', async () => {
+it('with an empty scratch area the welcome screen does not mention it', async () => {
   useKnown.setState({ list: [] });
   useScratch.setState({ contents: null });
   const engine = fakeEngine({ 'workspace.scratchContents': () => contents({}) });

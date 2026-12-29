@@ -1,6 +1,6 @@
 import type { PayloadKind } from '@/engine/api';
 
-/** Số byte trên một dòng hex, như phần ruột viết. */
+/** Bytes per hex line, as the engine writes them. */
 const ROW = 16;
 const CHUNK = 32_768;
 
@@ -34,7 +34,7 @@ function written(kind: PayloadKind, bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes);
 }
 
-/** Nội dung đang viết theo kiểu `from`, xem theo kiểu `to`. Các kiểu chữ dùng chung một chuỗi. */
+/** Content written as type `from`, viewed as type `to`. Text types share one string. */
 export function viewedAs(from: PayloadKind, text: string, to: PayloadKind): string {
   const isSameText = !isBinary(from) && !isBinary(to);
   return isSameText || from === to ? text : written(to, bytesOf(from, text));

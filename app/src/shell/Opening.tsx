@@ -6,15 +6,15 @@ import { Button } from '@/ui/Button';
 import { BusyLine } from '@/ui/Spinner';
 import styles from './Opening.module.css';
 
-/** Sau chừng này ms thì màn khởi động nói đang làm gì. */
+/** After this many ms the boot screen says what it is doing. */
 export const NAMING = 2000;
-/** Sau chừng này ms thì nói là lâu hơn thường lệ và đưa lối ra. */
+/** After this many ms it says it is taking longer than usual and offers a way out. */
 export const STUCK = 10_000;
 
-/** Đã đợi bao lâu: chưa đáng nói, đáng nói, hay lâu khác thường. */
+/** How long it has waited: not worth mentioning, worth mentioning, or unusually long. */
 export type Wait = 'brief' | 'long' | 'stuck';
 
-/** `since` tính theo `performance.now()`. */
+/** `since` is measured by `performance.now()`. */
 export function useLingering(since: number): Wait {
   const [, redraw] = useState(0);
   const passed = performance.now() - since;
@@ -30,7 +30,7 @@ export function useLingering(since: number): Wait {
 
 export const openingText = (path: string): string => t('Opening {name}…', { name: lastPart(path) });
 
-/** Cho biết workspace vừa chọn đang được đọc, khi vẫn còn làm được việc khác trong lúc đợi. */
+/** Shows that the just chosen workspace is being read, while other work can still be done meanwhile. */
 export function Opening() {
   const path = useSession((state) => state.opening);
   return path && <Line key={path} path={path} />;

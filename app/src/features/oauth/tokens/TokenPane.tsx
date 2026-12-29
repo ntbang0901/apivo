@@ -19,7 +19,7 @@ import { TokenValues } from './TokenValues';
 const moment = (at: number) => formatDate(at, { dateStyle: 'medium', timeStyle: 'medium' });
 
 export function TokenPane({ token }: { token: TokenView }) {
-  // Lúc lấy đổi theo giá trị. Việc khác trong workspace không được che lại giá trị đang xem.
+  // The fetch time changes with the value. Other work in the workspace must not re-mask a value being viewed.
   const issue = `${token.id} ${token.obtainedAt}`;
   const { value: details, problem } = useLoaded(issue, () =>
     call('token.details', { id: token.id }),
@@ -86,7 +86,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 
 const TIMES = ['exp', 'iat', 'nbf', 'auth_time'];
 
-/** Các mục của JWT. Giờ ghi bằng giây được viết thêm ra ngày. */
+/** The claims of a JWT. Times in seconds are also written out as dates. */
 function Decoded({ title, jwt }: { title: string; jwt: JwtView }) {
   const claims = Object.entries((jwt.claims ?? {}) as Record<string, JsonValue>);
   return (

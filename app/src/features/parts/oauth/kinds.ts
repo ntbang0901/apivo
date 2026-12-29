@@ -4,19 +4,19 @@ import { type AuthKind, type AuthParam, own, password, placeParam, username } fr
 
 const BROWSER = ['authorization_code_with_pkce', 'authorization_code', 'implicit'];
 
-/** Cách lấy token. Trống nghĩa là chỉ dùng token dán sẵn. */
+/** The grant type. Empty means only a pasted token is used. */
 export const grantOf = (auth: AuthDoc): string => own(auth, 'grant_type', '').trim();
 const uses =
   (...grants: string[]) =>
   (auth: AuthDoc) =>
     grants.includes(grantOf(auth));
 const isManaged = (auth: AuthDoc) => grantOf(auth) !== '';
-/** Implicit nhận token ngay từ trang đăng nhập, nên không có bước lấy hay làm mới nào. */
+/** Implicit gets the token straight from the sign-in page, so there is no fetch or refresh step. */
 const hasTokenStep = (auth: AuthDoc) => isManaged(auth) && grantOf(auth) !== 'implicit';
 const isPasted = (auth: AuthDoc) => !isManaged(auth);
 const inHeader = (auth: AuthDoc) => own(auth, 'addTokenTo', 'header') === 'header';
 
-/** Cổng cố định, vì nhiều nhà cung cấp đòi khai trước đúng địa chỉ. */
+/** A fixed port, because many providers require the exact address to be registered. */
 export const CALLBACK = 'http://localhost:8017/callback';
 
 export const GRANTS: NonNullable<AuthParam['choices']> = [
@@ -70,7 +70,7 @@ const prefix: AuthParam = {
   initial: 'Bearer',
 };
 
-/** Tên các tham số theo file Postman, nên collection nhập vào dùng được ngay. */
+/** The parameter names follow Postman files, so imported collections work as is. */
 export const oauth2: AuthKind = {
   type: 'oauth2',
   name: () => 'OAuth 2.0',
@@ -224,7 +224,7 @@ export const oauth2: AuthKind = {
   ],
 };
 
-/** Gửi một request khác trước, rồi lấy token trong response của nó. */
+/** Sends another request first, then takes the token from its response. */
 export const loginRequest: AuthKind = {
   type: 'loginRequest',
   name: () => t('From a login request'),

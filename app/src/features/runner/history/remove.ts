@@ -7,7 +7,7 @@ import { toast } from '@/ui/toast';
 import { closeRun, useRuns } from '../runs';
 import { changeTab, isShowing, resultOf } from '../tab';
 
-/** Xóa rồi cho hoàn tác, không hỏi lại. Lần đang chạy thì để yên. */
+/** Deletes with undo, without asking. A running one is left alone. */
 export async function removeRuns(chosen: number[]): Promise<boolean> {
   const { active } = useRuns.getState();
   const runs = chosen.filter((run) => !active.some(({ id }) => id === run));

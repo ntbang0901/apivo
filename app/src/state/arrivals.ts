@@ -6,7 +6,7 @@ import { openPath, startAt } from './opening';
 
 const isLink = (given: string) => given.toLowerCase().startsWith(`${LINK_SCHEME}:`);
 
-/** Mỗi thứ mở xong rồi mới tới thứ sau, và tất cả đợi app mở xong. */
+/** Each opens before the next, and all wait for the app to finish opening. */
 let turn: Promise<unknown> = Promise.resolve();
 
 const take = async (): Promise<string[]> => (await platform.arrivals?.take()) ?? [];
@@ -15,7 +15,7 @@ async function openAll(given: string[]): Promise<void> {
   for (const one of given) await (isLink(one) ? openLink(one) : openPath(one));
 }
 
-/** `null` khi máy này chưa từng mở workspace mà link chỉ tới. */
+/** `null` when this machine never opened the workspace the link points to. */
 async function folderOf(link: string): Promise<string | null> {
   const id = parseLink(link)?.workspace;
   const known = await call('workspace.list').catch(() => []);
@@ -32,8 +32,8 @@ async function start(asked: string | null): Promise<void> {
 }
 
 /**
- * Mở app ở đúng thứ người dùng vừa đưa: bấm một link, thả thư mục vào biểu tượng của app hay gõ lệnh
- * thì vào thẳng đó. Không có gì thì về chỗ làm lần trước. `asked` là thư mục của cửa sổ mở thêm.
+ * Opens the app at what the user just handed it: clicking a link, dropping a folder on the app icon or typing
+ * a command goes straight there. Otherwise the last place. `asked` is the folder of an extra window.
  */
 export function begin(asked: string | null): void {
   platform.arrivals?.listen(() => {

@@ -16,7 +16,7 @@ afterEach(async () => {
   }
 });
 
-it('gõ đúng tên nhánh rồi Enter thì sang đúng nhánh đó', async () => {
+it('typing an exact branch name and Enter switches to that very branch', async () => {
   const branch = (name: string) => ({ name, current: false, remote: false });
   const engine = fakeEngine({
     'git.branches': () => [branch('domain'), branch('main-cu'), branch('main')],
@@ -28,7 +28,7 @@ it('gõ đúng tên nhánh rồi Enter thì sang đúng nhánh đó', async () =
   render(<DialogHost />);
   void chooseBranch();
   await screen.findByText('domain');
-  // Lỗi của việc khác không phải chuyện của hộp này.
+  // Errors of other actions are not this dialog's business.
   expect(screen.queryByText('chuyện khác')).toBeNull();
   await userEvent.keyboard('main{Enter}');
   expect(engine.paramsOf('git.switch')).toEqual([{ name: 'main', create: false }]);

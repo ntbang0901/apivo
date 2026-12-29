@@ -58,7 +58,7 @@ beforeEach(() => {
 const open = (...list: string[]) => act(() => list.map((id) => openTab(item(id))));
 
 describe('các tab', () => {
-  it('trả lại cách chia khung cũ mà không mất tab mở sau đó', () => {
+  it('restoring the old split does not lose tabs opened since', () => {
     open('a', 'b');
     act(() => splitTab(item('b'), 'right'));
     const before = useTabs.getState().model;

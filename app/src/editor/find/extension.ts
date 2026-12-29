@@ -4,14 +4,14 @@ import { EditorView, type Panel, type ViewUpdate } from '@codemirror/view';
 import { ruler } from './ruler';
 import { setZone, zone, zoneMark } from './zone';
 
-/** Một ô tìm đang mở: React vẽ vào `dom`, và được gọi lại mỗi lần khung soạn đổi. */
+/** An open find box: React draws into `dom` and is called again whenever the editor changes. */
 export interface FindHost {
   view: EditorView;
   dom: HTMLElement;
   subscribe: (listen: (update: ViewUpdate) => void) => () => void;
 }
 
-/** Ô tìm và thay nổi ở góc phải khung soạn, thay cho thanh có sẵn của CodeMirror. */
+/** A floating find and replace box at the editor's right corner, instead of CodeMirror's own bar. */
 export function finding(onPanel: (host: FindHost | null) => void): Extension {
   const create = (view: EditorView): Panel => {
     const dom = document.createElement('div');
@@ -34,7 +34,7 @@ export function finding(onPanel: (host: FindHost | null) => void): Extension {
       destroy: () => {
         view.plugin(ruler)?.show([], [], -1);
         onPanel(null);
-        // Đang giữa lượt cập nhật thì chưa được gửi thay đổi mới.
+        // A new change cannot be dispatched in the middle of an update.
         queueMicrotask(() => {
           if (view.dom.isConnected && view.state.field(zone, false)) {
             view.dispatch({ effects: setZone.of(null) });
@@ -48,7 +48,7 @@ export function finding(onPanel: (host: FindHost | null) => void): Extension {
       top: true,
       literal: true,
       createPanel: create,
-      // Chỗ khớp phải lộ ra dưới ô tìm, không nằm khuất sau nó.
+      // A match must show below the find box, not hide behind it.
       scrollToMatch: (range) => EditorView.scrollIntoView(range, { y: 'nearest', yMargin: 72 }),
     }),
     zone,

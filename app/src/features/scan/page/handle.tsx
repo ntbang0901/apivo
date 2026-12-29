@@ -21,7 +21,7 @@ async function placesOfAll(values: ScanValue[]): Promise<ScanPlace[]> {
   return found.flat().filter(({ ignored }) => !ignored);
 }
 
-/** Mỗi workspace là một lần cất riêng, vì biến bí mật thuộc về workspace. */
+/** Each workspace is stored separately, since secret variables belong to a workspace. */
 async function moveAll(places: ScanPlace[], target: MoveTarget) {
   const groups = Map.groupBy(places, ({ workspace }) => workspace);
   const done: Done[] = [];
@@ -38,7 +38,7 @@ async function moveAll(places: ScanPlace[], target: MoveTarget) {
       stale.push(first.root);
     }
   }
-  // Thường là file đã đổi từ lần quét trước, nên cho xem lại những chỗ đúng của bây giờ.
+  // Usually the file changed since the scan, so show the places that are right now.
   if (stale.length) await call('scan.run', { job: crypto.randomUUID(), roots: stale });
   return { done, failed };
 }
@@ -48,17 +48,17 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   useScanPage.setState({ isKeeping: true });
   await attempt(t("Couldn't store it"), async () => {
     const places = await placesOfAll(values);
-    // Code của mock, mẫu header, chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ
-    // ra chỗ.
+    // The app cannot edit mock code, header presets, hand-written comments or broken files, only point at
+    // them.
     const readable = places.filter((place) => place.pointer !== '' && !isMockCode(place));
     const work = () => moveAll(readable, target);
     const result = await (target.kind === 'vault' ? withVault(work) : work());
-    // Đóng hộp mở khóa két nghĩa là thôi.
+    // Closing the vault unlock dialog means giving up.
     if (!result) return;
     const { done, failed } = result;
     if (done.length) announce(done);
     if (failed.length) toastError(t("Couldn't store it"), failed.join('\n'));
-    // Mẫu header còn giữ giá trị thì lời báo đã cất đã nói tới.
+    // Header presets still holding values were already mentioned in the stored message.
     const told = new Set(done.flatMap(({ moved }) => moved.left.map(({ item }) => item)));
     const broken = places.filter(
       (place) => !readable.includes(place) && !told.has(place.item),

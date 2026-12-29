@@ -26,11 +26,11 @@ const loginName = (type: string) => authName({ type });
 const places = (names: string[]) => names.map((name) => `{{${name}}}`).join(', ');
 const quoted = (names: string[]) => names.map((name) => `"${name}"`).join(', ');
 
-/** Lời giải thích của mỗi ghi chú, xếp theo việc người dùng cần làm. */
+/** The explanation of each note, grouped by what the user needs to do. */
 export function explain(notes: SnippetNote[]) {
-  /** Phải sửa thì code mới chạy đúng. */
+  /** Must be fixed for the code to run right. */
   const wrong: string[] = [];
-  /** Bị che, hiện ra được. */
+  /** Masked, can be revealed. */
   const hidden: string[] = [];
   const others: string[] = [];
   for (const note of notes) {

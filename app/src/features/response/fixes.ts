@@ -9,7 +9,7 @@ import { openSettings } from '@/state/settingsPage';
 import { send } from '../request/UrlBar';
 import type { Step } from './advice';
 
-/** Những cách sửa ngay được với từng loại lỗi. Cách hay dùng nhất đứng đầu. */
+/** What can be fixed at once for each error kind. The most common first. */
 export function fixesFor(id: string, { error }: SendReport): Step[] {
   if (!error) return [];
   const set = (label: string, change: Partial<SendSettings>): Step => ({
@@ -58,7 +58,7 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
 function plainHttp(id: string): Step[] {
   const doc = docOf(id)?.doc;
   const secure = /^\s*https:/i;
-  // Địa chỉ mở đầu bằng biến thì phải sửa ở biến.
+  // An address starting with a variable has to be fixed in the variable.
   if (doc?.kind !== 'request' || !secure.test(doc.url)) return [];
   const run = () => {
     editDoc<'request'>(id, ({ url }) => ({ url: url.replace(secure, 'http:') }));
@@ -70,7 +70,7 @@ function plainHttp(id: string): Step[] {
 function allowOutside(id: string): Step {
   const run = async () => {
     changeSettings({ files: { allowOutside: true } });
-    // Phần ruột đọc cài đặt từ file, nên phải ghi xong rồi mới gửi.
+    // The engine reads settings from the file, so they must be written before sending.
     await writeNow();
     await send(id);
   };

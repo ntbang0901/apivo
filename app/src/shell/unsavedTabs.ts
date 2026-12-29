@@ -3,13 +3,16 @@ import { isUnfinished } from '@/state/drafts';
 import { itemOf, openOf } from '@/state/examples';
 import { allTabs, type TabData, useTabs } from '@/state/tabs';
 
-/** Tab còn chữ người dùng phải quay lại: sửa dở, hoặc nháp có chữ. Sửa ví dụ là sửa request chứa nó. */
+/**
+ * A tab with text the user has to come back to: half edited, or a draft with text. Editing an example is
+ * editing the request holding it.
+ */
 export function isUnsavedTab(tab: TabData): boolean {
   const open = openOf(tab);
   return open !== undefined && isUnfinished(open);
 }
 
-/** Request và ví dụ của nó cùng mở thì vẫn là một chỗ chưa lưu. */
+/** A request and its example both open are still one unsaved place. */
 export function useUnsavedCount(): number {
   const read = () => new Set(allTabs().filter(isUnsavedTab).map(itemOf)).size;
   useTabs(read);

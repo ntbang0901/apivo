@@ -9,7 +9,7 @@
   font-size: var(--text-sm);
 }
 
-/* Hẹp hơn chừng này thì phần bên phải xuống hàng riêng, để các mục được cả hàng. */
+/* Narrower than this the right part takes its own row, so sections get a whole row. */
 .room {
   position: relative;
   display: flex;
@@ -17,9 +17,9 @@
   align-items: center;
   align-self: stretch;
   min-width: 0;
-  /* Hàng đơn cao 39 nhờ khung ngoài; phần bên phải phải xuống hàng thì hai hàng đều thấp. */
+  /* A single row is 39 high thanks to the outer frame; when the right part wraps both rows are low. */
   min-height: 33px;
-  /* Chừa chỗ cho vòng bàn phím, không thì `overflow` cắt mất. */
+  /* Room for the focus ring, or `overflow` clips it. */
   margin: 0 -3px;
   padding: 0 3px;
   overflow: hidden;
@@ -32,7 +32,7 @@
   min-width: 0;
 }
 
-/* Hàng có phần tổng kết bên phải, như hàng của response, thấp hơn để chừa chỗ cho nội dung. */
+/* A row with a summary on the right, like the response row, is lower to leave room for content. */
 .bar:has(> .trailing) {
   min-height: 34px;
 }
@@ -51,7 +51,10 @@
   content: attr(data-text);
 }
 
-/* Bằng nút gom. Ô trống nên để co được là khung hẹp đo ra 0, rồi mục cuối đè lên nút. */
+/*
+ * Equal to the overflow button. An empty box, so shrinking a narrow frame measures 0 and the last section
+ * overlaps the button.
+ */
 .more {
   flex: none;
   width: var(--control-sm);

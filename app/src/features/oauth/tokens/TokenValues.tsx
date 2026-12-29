@@ -11,7 +11,7 @@ import styles from './TokensTab.module.css';
 
 const LONG = 300;
 
-/** Giá trị thật chỉ được xin từ kho khi người dùng bấm hiện hoặc chép. */
+/** The real value is only requested from the store when the user presses show or copy. */
 export function TokenValues({ token }: { token: TokenView }) {
   const [shown, setShown] = useState<Partial<Values>>({});
   const rows: { field: keyof Values; name: string }[] = [

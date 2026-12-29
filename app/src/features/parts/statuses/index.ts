@@ -87,7 +87,7 @@ const TEXTS: Record<number, () => string> = {
   526: () => t('Cloudflare does not trust the origin server certificate.'),
 };
 
-/** Chuẩn HTTP bảo mã lạ thì hiểu theo chữ số đầu. */
+/** The HTTP standard says to read an unknown code by its first digit. */
 const CLASSES: Record<number, () => string> = {
   1: () => t('Interim information. The real response follows.'),
   2: () => t('The request succeeded.'),
@@ -96,7 +96,7 @@ const CLASSES: Record<number, () => string> = {
   5: () => t('The server failed. The request itself may be fine.'),
 };
 
-/** Một câu nói mã trạng thái này nghĩa là gì. */
+/** One sentence saying what this status code means. */
 export function explainStatus(status: number): string {
   const known = TEXTS[status] ?? CLASSES[Math.floor(status / 100)];
   return known?.() ?? t('This code is not part of the HTTP standard.');

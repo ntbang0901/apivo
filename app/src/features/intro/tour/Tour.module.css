@@ -1,4 +1,7 @@
-/* Trên mọi thứ của cửa sổ nhưng dưới hộp thoại: người đang dạo mở bảng lệnh ra thì nó không bị thẻ che. */
+/*
+ * Above everything in the window but below dialogs: opening the command palette mid-tour is not covered by
+ * the card.
+ */
 .positioner {
   z-index: calc(var(--z-dialog) - 1);
 }
@@ -9,7 +12,10 @@
   align-items: flex-start;
   gap: 8px;
   width: min(300px, calc(100 * var(--vw) - 24px));
-  /* Chữ phóng to thì hai bên chỗ đang chỉ có khi hẹp hơn thẻ, thẻ phải co lại chứ không lòi ra ngoài. */
+  /*
+   * With large text the sides of the target can be narrower than the card, so the card shrinks rather than
+   * stick out.
+   */
   max-width: var(--available-width);
   padding: 12px 14px;
   border: 1px solid var(--accent);

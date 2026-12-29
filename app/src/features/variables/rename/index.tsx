@@ -16,7 +16,7 @@ import { type NewName, RenameDialog } from './RenameDialog';
 import { UseList } from './UseList';
 import { findUses, useUses } from './useUses';
 
-/** Hỏi tên mới, rồi đổi ở nơi khai báo và mọi nơi dùng trong một việc hoàn tác được. */
+/** Asks the new name, then renames the declaration and every use in one undoable action. */
 export async function renameVariable(
   scope: string,
   name: string,
@@ -63,7 +63,9 @@ async function undoRename(undo: string): Promise<void> {
   );
 }
 
-/** Tên vừa được sửa thẳng trong bảng: những nơi đang dùng tên cũ sẽ mất giá trị nếu không đổi theo. */
+/**
+ * The name was just edited in the table: places using the old name would lose their value unless renamed too.
+ */
 export async function followRename(scope: string, from: string, to: string): Promise<void> {
   const rowsOf = (name: string): VariableDoc[] => {
     const doc = docOf(scope)?.doc;
@@ -78,7 +80,7 @@ export async function followRename(scope: string, from: string, to: string): Pro
     }));
   const change = async () => {
     if (rowsOf(from).length || rowsOf(to).length !== 1) return;
-    // Giá trị dưới tên mới có thể đã được sửa tiếp, nên nó mới là giá trị đi theo biến.
+    // The value under the new name may have been edited since, so that is the value that follows.
     const isReady = await attempt(t("Couldn't move the value to the new name"), async () => {
       const values = await call('variables.local', { scope });
       const own = values.find(({ name, removed }) => name === to && !removed);
@@ -86,7 +88,7 @@ export async function followRename(scope: string, from: string, to: string): Pro
       return true;
     });
     if (!isReady) return;
-    // Việc đổi tên bắt đầu từ tên cũ ở nơi khai báo. Đổi ý giữa chừng thì tên vừa gõ vẫn ở lại.
+    // Renaming starts from the old name at the declaration. Changing your mind midway leaves the typed name.
     put(to, from);
     if (!(await renameVariable(scope, from, to))) put(from, to);
   };
@@ -102,7 +104,7 @@ export async function followRename(scope: string, from: string, to: string): Pro
   );
 }
 
-/** Danh sách mọi nơi dùng một biến, bấm vào là mở đúng chỗ. */
+/** The list of every place using a variable; click to open it. */
 export async function showUses(scope: string, name: string): Promise<void> {
   const isRenaming = await openDialog<boolean>((close) => (
     <Uses scope={scope} name={name} close={close} />

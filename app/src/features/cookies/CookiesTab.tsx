@@ -24,7 +24,7 @@ export function CookiesLabel() {
   );
 }
 
-/** Kho cookie của workspace: tên miền bên trái, cookie của tên miền đang chọn bên phải. */
+/** The workspace's cookie store: domains on the left, cookies of the selected one on the right. */
 export function CookiesTab() {
   const { cookies, problem } = useJar();
   useEffect(() => void readJar(), []);

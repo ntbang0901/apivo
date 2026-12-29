@@ -4,24 +4,24 @@ import { Separator } from 'react-resizable-panels';
 import styles from './Divider.module.css';
 
 interface Props {
-  /** Đọc cho người dùng trình đọc màn hình. */
+  /** Read to screen reader users. */
   label?: string;
   hidden?: boolean;
-  /** Bấm đúp. Thiếu thì thư viện tự trả khung về cỡ ban đầu của nó. */
+  /** Double click. Without it the library puts the panel back to its initial size. */
   onReset?: () => void;
   /**
-   * Phím mũi tên đổi cỡ thêm ngần này pixel: dương là sang phải hoặc xuống. Thiếu thì thư viện tự đổi
-   * theo phần trăm.
+   * Arrow keys resize by this many pixels: positive is right or down. Without it the library resizes by
+   * percentage.
    */
   onNudge?: (by: number) => void;
 }
 
-/** Mỗi lần bấm mũi tên. */
+/** Each arrow press. */
 const STEP = 16;
 
-/** Nét kẻ kéo được giữa hai khung. */
+/** The draggable divider between two panels. */
 export function Divider({ label, hidden = false, onReset, onNudge }: Props) {
-  // Bắt ở lượt đi xuống và chặn mặc định, thì thư viện không làm thêm lần nữa.
+  // Caught on the capture phase and prevented, so the library does not do it again.
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     const isAcross = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
     const [back, forward] = isAcross ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];

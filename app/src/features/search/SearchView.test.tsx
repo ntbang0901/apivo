@@ -60,12 +60,12 @@ const found: SearchResult = {
   stamp: 's',
 };
 let engine: FakeEngine;
-/** Mỗi test cách test trước đủ lâu để không bị coi là bấm đúp. */
+/** Each test is spaced far enough from the previous one not to count as a double click. */
 let time = 0;
 let warnings: { id: string; name: string; problem: 'brokenJson' }[];
-/** Phần tử đã ghi vào file ở lần thay sắp tới. */
+/** Items written to file by the coming replace. */
 let written: ReplaceUndo[];
-/** Việc người dùng làm trong lúc phần ruột đang thay, hay đang hoàn tác. */
+/** What the user does while the engine is replacing, or undoing. */
 let meanwhile: () => void;
 
 beforeEach(() => {
@@ -108,10 +108,10 @@ beforeEach(() => {
 
 const box = () => screen.getByRole('textbox', { name: 'Text to find' });
 
-describe('khung tìm trong workspace', () => {
-  it('gửi kèm bản đang sửa, và gõ có dấu thì mới phân biệt dấu', async () => {
+describe('the workspace search pane', () => {
+  it('sends along unsaved edits, and only typed accents distinguish accents', async () => {
     await userEvent.type(box(), 'sach');
-    // Phần ruột giả trả lời mọi chữ như nhau, nên thấy kết quả chưa chắc đã tìm tới chữ cuối.
+    // The fake engine answers every text alike, so seeing results does not mean it searched the latest text.
     await vi.waitFor(() =>
       expect(engine.paramsOf('search.find').at(-1)?.scope).toMatchObject({
         query: { text: 'sach', marks: false },
@@ -128,7 +128,7 @@ describe('khung tìm trong workspace', () => {
     );
   });
 
-  it('mũi tên xuống rồi Enter mở kết quả mà con trỏ vẫn ở ô tìm', async () => {
+  it('arrow down then Enter opens a result while focus stays in the search box', async () => {
     await userEvent.type(box(), 'v1');
     await screen.findByText('1 match in 1 item');
     await userEvent.keyboard('{ArrowDown}{Enter}');
@@ -136,7 +136,7 @@ describe('khung tìm trong workspace', () => {
     expect(box()).toHaveFocus();
   });
 
-  it('gõ xong Enter luôn thì mở chỗ khớp đầu tiên của chữ vừa gõ', async () => {
+  it('typing then Enter at once opens the first match of what was just typed', async () => {
     await userEvent.type(box(), 'v1{Enter}');
     await vi.waitFor(() =>
       expect(open).toHaveBeenCalledWith('books', found.items[0]?.hits[0], false),
@@ -144,7 +144,7 @@ describe('khung tìm trong workspace', () => {
     expect(engine.paramsOf('search.find').at(-1)?.scope.query.text).toBe('v1');
   });
 
-  it('bấm các nút quanh ô tìm thì con trỏ vẫn ở chỗ gõ tiếp được', async () => {
+  it('pressing buttons around the search box keeps focus where typing continues', async () => {
     await userEvent.type(box(), 'v1');
     await userEvent.click(screen.getByRole('button', { name: 'Whole word' }));
     expect(box()).toHaveFocus();
@@ -157,17 +157,17 @@ describe('khung tìm trong workspace', () => {
     expect(box()).toHaveValue('');
   });
 
-  it('file hỏng thì nói tên, vì chữ cần tìm có thể nằm trong đó', async () => {
+  it('a broken file is named, since the text searched for may be in it', async () => {
     await userEvent.type(box(), 'hỏng');
     expect(await screen.findByText(/^The files of Sách, Globals are broken/)).toBeVisible();
   });
 
-  it('mẫu sai thì nói ngay dưới ô', async () => {
+  it('a bad pattern is said right under the box', async () => {
     await userEvent.type(box(), '(');
     expect(await screen.findByText('Thiếu dấu đóng ngoặc')).toBeVisible();
   });
 
-  it('thay trong bản đang sửa, hoàn tác thì về như cũ', async () => {
+  it('replacing in unsaved edits, undo restores them', async () => {
     await userEvent.type(box(), 'v1');
     await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Replace with' }), 'v2');
@@ -180,7 +180,7 @@ describe('khung tìm trong workspace', () => {
     expect(canUndo()).toBe(false);
   });
 
-  it('việc thay làm hỏng dữ liệu thì hỏi trước, không đồng ý thì không đổi gì', async () => {
+  it('a replace that would corrupt data asks first, and declining changes nothing', async () => {
     warnings = [{ id: 'books', name: 'Sách', problem: 'brokenJson' }];
     await userEvent.type(box(), 'v1');
     await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
@@ -191,27 +191,27 @@ describe('khung tìm trong workspace', () => {
     expect(useTarget.getState().target).toBeNull();
   });
 
-  /** Tìm `v1`, mở ô thay rồi trả về nút thay. */
+  /** Searches `v1`, opens the replace box and returns the replace button. */
   async function readyToReplace() {
     await userEvent.type(box(), 'v1');
     await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
     return screen.findByRole('button', { name: 'Replace 1 match' });
   }
 
-  it('bấm đúp nút thay cũng chỉ thay một lần', async () => {
+  it('double clicking replace replaces once', async () => {
     await userEvent.dblClick(await readyToReplace());
     await vi.waitFor(() => expect(canUndo()).toBe(true));
     expect(engine.paramsOf('search.replace')).toHaveLength(1);
   });
 
-  it('chữ gõ thêm trong lúc đang thay không bị ghi đè', async () => {
+  it('text typed while replacing is not overwritten', async () => {
     meanwhile = () => editDoc('books', { url: '/v1/books?gõ-thêm' });
     await userEvent.click(await readyToReplace());
     await screen.findByText(/1 item was edited meanwhile/);
     expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books?gõ-thêm' });
   });
 
-  it('phần tử đang sửa dở sau khi thay thì hoàn tác không đụng tới', async () => {
+  it('an item half edited after replacing is left alone by undo', async () => {
     const before = { ...doc('/v1/authors'), name: 'Tác giả' };
     written = [{ id: 'authors', revision: '1', doc: before }];
     await userEvent.click(await readyToReplace());
@@ -224,9 +224,9 @@ describe('khung tìm trong workspace', () => {
     expect(engine.paramsOf('search.restore')).toEqual([{ items: [], skipChanged: true }]);
   });
 
-  it('sang workspace khác đúng lúc đang thay thì hoàn tác không ghi vào workspace đó', async () => {
+  it('switching workspaces during a replace, undo does not write into that one', async () => {
     written = [{ id: 'books', revision: '1', doc: doc('/v1/books') }];
-    // Workspace tạo từ cùng một mẫu cũng có phần tử mang ID này.
+    // A workspace created from the same template also has an item with this ID.
     const twin = { id: 'ban-sao', name: 'Bản sao', path: '/ban-sao' } as WorkspaceInfo;
     meanwhile = () => useSession.setState({ workspace: twin });
     await userEvent.click(await readyToReplace());
@@ -236,7 +236,7 @@ describe('khung tìm trong workspace', () => {
     useSession.setState({ workspace: null });
   });
 
-  it('sang workspace khác đúng lúc đang hoàn tác thì phần tử cùng ID ở đó giữ nguyên', async () => {
+  it('switching workspaces during undo leaves the same-ID item there alone', async () => {
     await userEvent.click(await readyToReplace());
     await vi.waitFor(() => expect(canUndo()).toBe(true));
     const twin = { id: 'books', open: true, doc: doc('/cua-ban-sao') };
@@ -246,7 +246,7 @@ describe('khung tìm trong workspace', () => {
     useSession.setState({ workspace: null });
   });
 
-  it('thông báo còn lại từ workspace khác thì nói vì sao không hoàn tác được', async () => {
+  it('a notice left from another workspace says why it cannot undo', async () => {
     await userEvent.click(await readyToReplace());
     const undo = await screen.findByRole('button', { name: 'Undo' });
     const workspace = { id: 'khac', name: 'Khác', path: '/khac' } as WorkspaceInfo;

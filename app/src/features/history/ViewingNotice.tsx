@@ -16,8 +16,8 @@ import {
 } from './viewing';
 
 /**
- * Nói rõ response đang hiện không phải của lần gửi vừa rồi, khi còn điều phải cảnh báo hay làm. Xem lại
- * đúng lần mới nhất thì chỉ cần giờ gửi trên hàng đầu.
+ * Says plainly that the response shown is not from the last send, when there is something to warn about or
+ * do. Reviewing the latest only needs the send time on the first row.
  */
 export function ViewingNotice({ id }: { id: string }) {
   const viewing = useViewing(id);

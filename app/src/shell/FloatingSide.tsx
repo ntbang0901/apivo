@@ -8,18 +8,18 @@ import { sizeOf } from './sizes';
 
 interface Props {
   side: Side;
-  /** Nằm ở mép phải của cửa sổ. */
+  /** At the right edge of the window. */
   right: boolean;
   children: ReactNode;
 }
 
-/** Khung bên cạnh lúc cửa sổ hẹp: nằm đè lên, bấm ra ngoài hoặc bấm Esc là cất đi. */
+/** The side panel when the window is narrow: overlays, and is put away by clicking outside or Esc. */
 export function FloatingSide({ side, right, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const active = useTabs((state) => state.active);
   const first = useRef(active);
   useEffect(() => {
-    // Chọn được thứ cần mở rồi thì phải thấy nó. Khung phải thì nói về tab đang mở nên ở lại.
+    // Once you picked what to open you need to see it. The right panel talks about the open tab so it stays.
     if (side === 'sidebar' && active !== first.current) showArea(side, null);
     first.current = active;
   }, [side, active]);
@@ -28,13 +28,13 @@ export function FloatingSide({ side, right, children }: Props) {
     const close = () => showArea(side, null);
     const press = ({ target }: PointerEvent) => {
       const outside = (target as Element).closest(REGIONS);
-      // Menu và hộp thoại mở từ khung này nằm ở chỗ khác trong trang, bấm vào đó không phải là đi.
+      // Menus and dialogs opened from this panel sit elsewhere in the page; clicking them is not leaving.
       if (outside && !element?.contains(target as Node)) close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
-      // Khung đang che phần soạn, nên Esc đóng nó dù phím còn ở nút vừa mở nó hay ở chỗ bị che. Menu
-      // và hộp thoại nằm ngoài các vùng này thì tự nhận Esc của chúng.
+      // The panel covers the editor, so Esc closes it even with focus on the button that opened it or in the
+      // covered part. Menus and dialogs outside these regions take their own Esc.
       const { target } = event;
       const isHere = target === document.body || (target as Element).closest(REGIONS) !== null;
       if (!isHere || isDialogOpen()) return;

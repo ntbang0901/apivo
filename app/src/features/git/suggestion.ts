@@ -18,7 +18,7 @@ const MANY: Record<ChangeAction, (count: number) => string> = {
   conflict: (count) => t('Merge {count} {count:item|items}', { count }),
 };
 
-/** Lời commit gợi ý từ những gì được chọn. */
+/** A commit message suggested from what is selected. */
 export function suggestion(changes: FileChange[]): string {
   const [first] = changes;
   if (!first) return '';

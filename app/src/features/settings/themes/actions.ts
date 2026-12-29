@@ -9,8 +9,8 @@ export const chooseSlot = (theme: Theme): void =>
   changeSettings({ [slotOf(theme.kind)]: theme.id });
 
 /**
- * Dùng ngay một theme, cho bảng lệnh. Đang theo máy mà theme cùng phía với máy thì chỉ đổi theme của
- * phía đó; khác phía thì phải thôi theo máy, nếu không chọn xong chẳng thấy gì đổi.
+ * Uses a theme at once, for the command palette. Following the machine and picking a theme of the current
+ * side only changes that side; the other side must stop following, or picking would change nothing visible.
  */
 export function chooseNow(theme: Theme): void {
   const follows = useSettings.getState().theme === 'system';
@@ -26,7 +26,7 @@ export function chooseNow(theme: Theme): void {
   });
 }
 
-/** Giữ nguyên theme đang thấy, từ giờ máy đổi sáng tối cũng không đổi. */
+/** Keeps the theme shown; from now on the machine switching light or dark changes nothing. */
 export function keepOneTheme(): void {
   const settings = useSettings.getState();
   if (settings.theme === 'system') chooseFixed(themeFor(settings, systemKind()));

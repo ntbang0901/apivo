@@ -39,7 +39,7 @@ const blank = () => {
   return { ...report, response: report.response && { ...report.response, size: 0 } };
 };
 
-test('response không có body vẫn mở được trang do script dựng', async () => {
+test('a response with no body can still open a script-built page', async () => {
   showReport('a', blank());
   render(<ResponsePane id="a" />);
   expect(screen.getByText('The response has no body')).toBeVisible();
@@ -49,7 +49,7 @@ test('response không có body vẫn mở được trang do script dựng', asyn
   expect(screen.getByText('The response has no body')).toBeVisible();
 });
 
-test('trong kết quả chạy collection, trang đó là một mục riêng nên không có nút chẳng làm gì', () => {
+test('in collection run results that page is its own section, so there is no button doing nothing', () => {
   fakeEngine({});
   showReportOf('run 1', 'a', blank());
   render(<BodySection id="run 1" />);
@@ -57,7 +57,7 @@ test('trong kết quả chạy collection, trang đó là một mục riêng nê
   expect(screen.queryByRole('button', { name: 'Trang vẽ' })).toBeNull();
 });
 
-test('nút sang trang vẽ chỉ hiện khi đã biết có nút Bảng, nên không bị đẩy đi dưới chuột', async () => {
+test('the preview button shows only once it is known whether there is a Table button, so it is not pushed away under the mouse', async () => {
   let answer = (_: unknown) => {};
   const checked = new Promise((resolve) => {
     answer = resolve;
@@ -76,14 +76,14 @@ test('nút sang trang vẽ chỉ hiện khi đã biết có nút Bảng, nên kh
   const drawn = screen.getByRole('button', { name: 'Trang vẽ' });
   expect(table.compareDocumentPosition(drawn)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
-  // Quay lại tab thì đã biết sẵn, cả hai nút đứng đúng chỗ ngay từ đầu.
+  // Coming back to the tab it is already known, and both buttons are in place from the start.
   unmount();
   render(<ResponsePane id="c" />);
   expect(screen.getByRole('button', { name: 'Table' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Trang vẽ' })).toBeVisible();
 });
 
-test('không biết được có bảng hay không thì nút sang trang vẽ vẫn hiện', async () => {
+test('when it cannot be known whether there is a table, the preview button still shows', async () => {
   fakeEngine({
     'response.view': () => JSON_INFO,
     'response.table': () => {

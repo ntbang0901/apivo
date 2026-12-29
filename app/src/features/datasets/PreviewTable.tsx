@@ -8,9 +8,9 @@ const SHOWN = 20;
 
 interface Props {
   look: DatasetLook;
-  /** Kiểu người dùng ép cho từng cột. */
+  /** The type the user forces on each column. */
   forced?: Record<string, ColumnKind>;
-  /** Thiếu thì chỉ xem, không đổi kiểu cột được. */
+  /** Without it the column types are view only. */
   onForce?: (column: string, kind: ColumnKind | null) => void;
   shown?: number;
 }
@@ -50,7 +50,7 @@ function KindSelect({ name, kind, forced, onForce }: KindProps) {
   );
 }
 
-/** Vài dòng đầu đúng như sẽ nạp, để thấy ngay cách đọc sai. */
+/** The first rows exactly as they will load, so a wrong reading is visible at once. */
 export function PreviewTable({ look, forced = {}, onForce, shown = SHOWN }: Props) {
   return (
     <section className={styles.preview} aria-label={t('Preview')}>

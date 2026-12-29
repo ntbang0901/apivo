@@ -4,20 +4,20 @@ import { type Filter, isFiltering, matcher } from './filter';
 
 export type Nodes = Record<string, TreeNode>;
 
-/** Khóa của nhóm Nháp, cũng là ID của nó trong những gì cây nhớ. */
+/** Key of the Drafts group, also its ID in what the tree remembers. */
 export const DRAFTS = 'drafts';
 
-/** Một dòng trong cây. */
+/** One row of the tree. */
 export interface Row {
   type: 'item' | 'example' | 'empty' | 'drafts' | 'draft';
   key: string;
-  /** Phần tử của dòng này, hoặc phần tử chứa nó khi dòng là ví dụ hay lời nhắc. */
+  /** The item of this row, or the item holding it when the row is an example or a hint. */
   node: TreeNode;
   example: ExampleNode | null;
   depth: number;
-  /** `null` khi không mở ra được. */
+  /** `null` when it cannot expand. */
   open: boolean | null;
-  /** Đứng thứ mấy trong những dòng cùng cấp, tính từ 1, và cấp đó có mấy dòng. */
+  /** Position among rows of the same level, counted from 1, and how many rows that level has. */
   place: number;
   count: number;
 }
@@ -41,18 +41,18 @@ const draftsNode: TreeNode = {
 };
 
 export interface Source {
-  /** Theo thứ tự đang hiện. */
+  /** In the order shown. */
   roots: string[];
   nodes: Nodes;
   drafts: TreeNode[];
   isOpen: (id: string) => boolean;
   filter: Filter;
-  /** Phần tử còn chữ chưa lưu. */
+  /** The item has unsaved changes. */
   unsaved: Set<string>;
   starred: Set<string>;
 }
 
-/** Các dòng đang thấy, từ trên xuống. Khi lọc, những cấp chứa kết quả tự mở ra. */
+/** The visible rows, top to bottom. While filtering, levels holding results expand on their own. */
 export function visibleRows(source: Source): Row[] {
   const { roots, nodes, drafts, isOpen, filter, starred } = source;
   const filtering = isFiltering(filter);
@@ -77,7 +77,7 @@ export function visibleRows(source: Source): Row[] {
     for (const row of siblings) row.count = siblings.length;
   };
 
-  /** `true` khi có kết quả do chính nó hay thứ bên trong nó làm ra, để cấp trên tự mở. */
+  /** `true` when it or something inside produced a result, so parents expand. */
   const add = (node: TreeNode, depth: number, above: Above, siblings: Row[]): boolean => {
     const own = match.item(node, above);
     const from = rows.length;
@@ -152,16 +152,16 @@ function isWithin(id: string | null, container: string, nodes: Nodes): boolean {
 }
 
 export interface RootOrder {
-  /** Thứ tự thật trong file. */
+  /** The real order in the file. */
   roots: string[];
-  /** Người dùng đang xem theo thứ tự của mình, nên đổi chỗ được. */
+  /** The user is viewing in the file's own order, so rows can be reordered. */
   isManual: boolean;
   starred: Set<string>;
 }
 
 /**
- * Chỗ mà các phần tử đang kéo sẽ tới. Trống khi đang kéo nháp, vì nháp chưa có trong cây. Trả về
- * `null` khi không thả được ở đây.
+ * Where the dragged items will go. Empty while dragging drafts, which are not in the tree yet. Returns `null`
+ * when they cannot be dropped here.
  */
 export function dropSpot(
   target: Row,
@@ -176,7 +176,7 @@ export function dropSpot(
   const areRoots = moving.map((id) => nodes[id]?.kind === 'collection');
   if (areRoots.some(Boolean)) {
     if (!areRoots.every(Boolean) || node.kind !== 'collection' || side === 'inside') return null;
-    // Bộ có sao luôn đứng trước, nên thả qua ranh giới đó thì nó lại nhảy về chỗ cũ.
+    // The starred group is always first, so dropping across the boundary would jump straight back.
     const crosses = moving.some((id) => starred.has(id) !== starred.has(node.id));
     if (!isManual || crosses) return null;
     return { index: roots.indexOf(node.id) + (side === 'after' ? 1 : 0) };
@@ -188,7 +188,7 @@ export function dropSpot(
   return { parent: node.parent, index: siblings.indexOf(node.id) + (side === 'after' ? 1 : 0) };
 }
 
-/** Chỗ mới khi đẩy các dòng đang chọn lên hoặc xuống một nấc, tính trên những dòng đang thấy. */
+/** The new position when pushing the selected rows up or down one step, computed on visible rows. */
 export function shiftSpot(
   rows: Row[],
   moving: string[],
@@ -200,7 +200,7 @@ export function shiftSpot(
   if (!edge) return null;
   const level = rows.filter(({ type, node }) => type === 'item' && node.parent === edge.parent);
   const next = level[level.findIndex(({ node }) => node.id === edge.id) + step];
-  // Coi như đang đóng, vì đi qua một thư mục đang mở là đứng dưới nó chứ không phải chui vào.
+  // Treated as closed, because passing an open folder means landing below it rather than inside.
   return next && !moving.includes(next.node.id)
     ? dropSpot({ ...next, open: false }, step < 0 ? 'before' : 'after', moving, nodes, order)
     : null;

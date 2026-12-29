@@ -5,13 +5,13 @@ import { readEnvironment } from '@/state/environments';
 import { type Asking, addGate, type Departure, type Warning } from '@/state/gates';
 import { namedOr } from '@/ui/ItemName';
 
-/** Những method mà theo chuẩn HTTP không đổi gì ở server. */
+/** Methods that by the HTTP standard change nothing on the server. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
 
 /** More than this and a sentence naming them all is no longer read. */
 const FEW = 2;
 
-/** Hỏi lại trước khi chạm vào môi trường được đánh dấu là thật. */
+/** Asks before touching an environment marked as production. */
 addGate('careful', async (departure, asking) => {
   const warning =
     'send' in departure ? await beforeSend(departure, asking) : await beforeRun(departure, asking);
@@ -48,7 +48,7 @@ async function beforeSend(
   return warning && { ...warning, list };
 }
 
-/** gRPC không nói method nào chỉ đọc, nên lời gọi nào cũng tính là có thể đổi dữ liệu. */
+/** gRPC does not say which methods are read only, so every call counts as possibly changing data. */
 const mayChange = ({ method }: { method: string | null }): boolean =>
   method === null || !SAFE.has(method);
 
@@ -91,7 +91,7 @@ function warningOf(doc: Doc, also: string, name: string): Warning | null {
 
 const join = (...sentences: (string | false)[]): string => sentences.filter(Boolean).join(' ');
 
-/** Một lần chạy là rất nhiều request, nên hỏi dù chúng chỉ đọc. */
+/** A run is many requests, so it asks even if they only read. */
 async function beforeRun(
   { run }: Extract<Departure, { run: unknown }>,
   asking: Asking,

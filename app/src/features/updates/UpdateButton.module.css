@@ -28,7 +28,7 @@
   opacity: 0.6;
 }
 
-/* Từ 1% tới 100% vẫn rộng như nhau, để các nút bên cạnh không bị đẩy qua đẩy lại. */
+/* From 1% to 100% it stays the same width, so neighbouring buttons are not pushed around. */
 .percent {
   min-width: 4ch;
   font-variant-numeric: tabular-nums;
@@ -46,7 +46,7 @@
   transition: transform 300ms ease-out;
 }
 
-/* Hẹp thì chỉ còn biểu tượng. Tên vẫn có trong lời nhắc và cho trình đọc màn hình. */
+/* When narrow only the icon remains. The name is still in the tooltip and for screen readers. */
 @container title (max-width: 760px) {
   .name {
     position: absolute;

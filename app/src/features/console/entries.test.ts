@@ -24,12 +24,12 @@ const failure = (message: string) => ({
 const traffic = (extra: Partial<Extract<ConsoleBody, { type: 'traffic' }>> = {}) =>
   entry({ type: 'traffic', source: 'request', hops: [hop()], error: null, ...extra });
 
-describe('chữ của một dòng console', () => {
-  it('giữ nguyên chữ, còn giá trị khác thì viết thành JSON', () => {
+describe('the text of one console line', () => {
+  it('keeps strings as they are and writes other values as JSON', () => {
     expect(textOf(log('log', 'mã', 12, { a: [1, null] }, true))).toBe('mã 12 {"a":[1,null]} true');
   });
 
-  it('lỗi, Map và Set đọc như trong script chứ không như object của engine', () => {
+  it('errors, Maps and Sets read as in scripts, not as engine objects', () => {
     const error = { type: 'Error', name: 'TypeError', message: 'sai kiểu' };
     expect(textOf(log('error', 'hỏng', error))).toBe('hỏng TypeError: sai kiểu');
     expect(textOf(log('error', { ...error, code: 7 }))).toBe('TypeError: sai kiểu {"code":7}');
@@ -39,12 +39,12 @@ describe('chữ của một dòng console', () => {
     expect(textOf(log('log', own))).toBe(JSON.stringify(own));
   });
 
-  it('một lần gửi ghi method, địa chỉ và mã của lượt cuối', () => {
+  it("a send records method, address and the last round trip's status", () => {
     const moved = hop({ url: 'https://a.test/y', response: hopResponse({ status: 404 }) });
     expect(textOf(traffic({ hops: [hop(), moved] }))).toBe('GET https://a.test/y 404');
   });
 
-  it('chép và lưu ra ngoài thì bí mật vẫn được che', () => {
+  it('copying and saving keeps secrets masked', () => {
     const url = 'https://a.test/?k=rat-kin';
     expect(textOf(traffic({ hops: [hop({ url, maskedUrl: 'https://a.test/?k=****' })] }))).toBe(
       'GET https://a.test/?k=**** 200',
@@ -54,7 +54,7 @@ describe('chữ của một dòng console', () => {
     expect(isShown(printed, 'all', 'rat-kin')).toBe(false);
   });
 
-  it('không nối được thì có lý do', () => {
+  it('a failed connection has a reason', () => {
     const error = failure('server không nhận kết nối');
     expect(textOf(traffic({ hops: [hop({ response: null })], error }))).toBe(
       'GET https://a.test/x server không nhận kết nối',
@@ -62,7 +62,7 @@ describe('chữ của một dòng console', () => {
   });
 });
 
-describe('lọc console', () => {
+describe('filtering the console', () => {
   const failed = traffic({ error: failure('hỏng') });
   const cases = {
     log: log('info', 'a'),
@@ -77,7 +77,7 @@ describe('lọc console', () => {
       .filter(([, one]) => isShown(one, kind, ''))
       .map(([name]) => name);
 
-  it('theo loại, lần gửi hỏng vừa là mạng vừa là lỗi', () => {
+  it('by type, a failed send is both network and error', () => {
     expect(shown('all')).toHaveLength(6);
     expect(shown('error')).toEqual(['error', 'failed']);
     expect(shown('warn')).toEqual(['warn', 'warning']);
@@ -85,15 +85,15 @@ describe('lọc console', () => {
     expect(shown('network')).toEqual(['traffic', 'failed']);
   });
 
-  it('theo chữ, không phân biệt hoa thường và dấu, tìm cả trong tên request', () => {
+  it('by text, ignoring case and accents, including the request name', () => {
     expect(isShown(log('log', 'Đơn hàng'), 'all', 'don HANG')).toBe(true);
     expect(isShown(log('log', 'x'), 'all', 'dang nhap')).toBe(true);
     expect(isShown(log('log', 'x'), 'all', 'y')).toBe(false);
   });
 });
 
-describe('gộp dòng', () => {
-  it('những dòng y hệt đứng liền nhau thành một, kèm số lần', () => {
+describe('grouping lines', () => {
+  it('identical lines next to each other become one, with a count', () => {
     const again = { ...log('log', { a: 1 }), id: 2, at: 9 };
     const lines = linesOf([
       log('log', { a: 1 }),
@@ -108,7 +108,7 @@ describe('gộp dòng', () => {
     ]);
   });
 
-  it('hai lượt đi qua mạng không bao giờ gộp', () => {
+  it('two network round trips are never grouped', () => {
     expect(linesOf([traffic(), traffic()])).toHaveLength(2);
   });
 });

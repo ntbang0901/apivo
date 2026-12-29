@@ -9,7 +9,7 @@ import { type DropSide, dropSpot, type Nodes, type RootOrder, type Row } from '.
 import { select, setOpen } from './view';
 
 const DRAG = 'application/x-s1post-items';
-/** Giữ chuột trên một thư mục đóng chừng này thì nó tự mở, để thả sâu hơn. */
+/** Holding the mouse over a closed folder this long opens it, to drop deeper. */
 const OPEN_DELAY = 650;
 
 interface Drop {
@@ -25,7 +25,7 @@ interface Options {
   order: RootOrder;
 }
 
-/** Kéo thả trong cây: chuột ở đâu thì báo chỗ sẽ thả ở đó. */
+/** Drag and drop in the tree: wherever the mouse is, report the drop position there. */
 export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
   const [drop, setDrop] = useState<Drop | null>(null);
   const [dragging, setDragging] = useState<string[]>([]);
@@ -40,7 +40,7 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
         ? { key: row.key, timer: setTimeout(() => setOpen([row.node.id], true), OPEN_DELAY) }
         : null;
   };
-  // Thả chuột có thể tới trước khi lần vẽ sau kịp chạy, nên chỗ thả phải đọc được ngay.
+  // The drop can arrive before the next render, so the drop position must be readable at once.
   const latest = useRef<Drop | null>(null);
   const show = (next: Drop | null) => {
     const old = latest.current;
@@ -48,11 +48,11 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
     if (old?.key !== next?.key || old?.side !== next?.side) setDrop(next);
   };
 
-  /** `moving` trống là đang kéo những lần gửi từ Lịch sử sang. */
+  /** An empty `moving` means sends are being dragged in from History. */
   const targetOf = (row: Row, side: DropSide, moving: Chosen | null): Drop['run'] | null => {
     if (!moving) {
       const spot = dropSpot(row, side, [], nodes, order);
-      // Trình duyệt chỉ cho đọc thứ đang kéo vào lúc nó được thả.
+      // The browser only lets the dragged data be read at drop time.
       return (
         spot &&
         (({ dataTransfer }) => saveSends(JSON.parse(dataTransfer.getData(HISTORY_DRAG)), spot))
@@ -94,7 +94,7 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
 
   return {
     drop,
-    /** ID của những thứ đang được kéo đi. */
+    /** IDs of what is being dragged. */
     dragging,
     handlers: {
       onDragStart: (event: DragEvent) => {
@@ -103,7 +103,7 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
         const chosen = choose(row);
         if (chosen.ids.length === 1) select([row.key]);
         dragged.current = chosen;
-        // Làm mờ sau một nhịp: trình duyệt chụp ảnh dòng đang kéo ngay lúc này.
+        // Dims after a tick: the browser takes the drag snapshot right now.
         requestAnimationFrame(() => dragged.current && setDragging(chosen.ids));
         event.dataTransfer.effectAllowed = row.type === 'item' ? 'copyMove' : 'move';
         event.dataTransfer.setData(DRAG, JSON.stringify(chosen.ids));
@@ -128,7 +128,7 @@ export function useTreeDrag({ rowAt, choose, nodes, order }: Options) {
       onDragEnd: end,
       onDrop: (event: DragEvent) => {
         const { types } = event.dataTransfer;
-        // File kéo từ ngoài vào là việc của cả cửa sổ.
+        // Files dragged in from outside are the whole window's business.
         if (!types.includes(DRAG) && !types.includes(HISTORY_DRAG)) return;
         event.preventDefault();
         void latest.current?.run(event);

@@ -3,8 +3,8 @@ import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import { setZone, zone, zoneMark } from './zone';
 
-describe('phần đang giới hạn việc tìm', () => {
-  it('đoạn chọn dừng ở đầu dòng thì dòng đó không bị tô', () => {
+describe('the part limiting the search', () => {
+  it('a selection stopping at the start of a line does not color that line', () => {
     const parent = document.body.appendChild(document.createElement('div'));
     const view = new EditorView({
       parent,

@@ -11,13 +11,13 @@ beforeEach(() => {
   fakeEngine({ 'settings.change': () => null });
 });
 
-test('đang luôn dùng một theme tối mà chọn sáng thì sang theme ban ngày, không đứng lại ở theme tối', () => {
+test('always using a dark theme and choosing light switches to the day theme instead of staying dark', () => {
   start({ theme: 'dark', fixedTheme: 'dracula', dayTheme: 'alucard' });
   chooseKind('light');
   expect(useSettings.getState()).toMatchObject({ theme: 'light', fixedTheme: 'alucard' });
 });
 
-test('chọn lại đúng phía đang dùng thì theme đang mặc giữ nguyên', () => {
+test('choosing the side already in use keeps the current theme', () => {
   start({ theme: 'dark', fixedTheme: 'dracula' });
   chooseKind('dark');
   expect(useSettings.getState()).toMatchObject({ theme: 'dark', fixedTheme: 'dracula' });

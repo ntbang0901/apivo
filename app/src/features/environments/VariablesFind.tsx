@@ -4,7 +4,7 @@ import { SearchField } from '@/ui/TextField';
 import { findVariables, useFind } from './find';
 import styles from './VariablesPanel.module.css';
 
-/** Ô tìm cạnh tên khung. */
+/** The search box beside the panel title. */
 export function VariablesFind({ tab: { id } }: { tab: TabData }) {
   const query = useFind((state) => state.queries[id] ?? '');
   return (

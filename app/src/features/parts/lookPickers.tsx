@@ -5,10 +5,10 @@ import { themeFor } from '@/styles/themes';
 import { Segmented } from '@/ui/Toggle';
 import { chooseKind, followSystem } from './themes';
 
-/** Chỉ hỏi sáng hay tối. Từng theme thì chọn ở trang cài đặt. */
+/** Only asks light or dark. Individual themes are chosen on the settings page. */
 export function ThemePicker() {
   const theme = useSettings((settings) =>
-    // Sáng hay tối của máy không đổi được câu trả lời khi app đang luôn dùng một theme.
+    // The machine's light or dark does not change the answer while the app always uses one theme.
     settings.theme === 'system' ? 'system' : themeFor(settings, 'light').kind,
   );
   return (

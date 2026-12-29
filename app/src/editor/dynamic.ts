@@ -12,7 +12,7 @@ interface Known {
 
 const useKnown = create<Known>(() => ({ dynamic: [], functions: [] }));
 
-/** Những gì đã biết lúc này, cho nơi không phải là một khung vẽ. */
+/** What is known right now, for places that are not a rendered view. */
 export const known = {
   get functions(): VariableFunction[] {
     return useKnown.getState().functions;
@@ -21,7 +21,7 @@ export const known = {
 
 let asked = false;
 
-/** Hai danh sách nằm sẵn trong phần ruột nên chỉ hỏi một lần. */
+/** The two lists ship with the engine, so they are asked for only once. */
 function useAsk(): void {
   useEffect(() => {
     if (asked) return;
@@ -36,13 +36,13 @@ function useAsk(): void {
   }, []);
 }
 
-/** Các biến có sẵn như `{{$guid}}`. */
+/** Built-in variables like `{{$guid}}`. */
 export function useDynamicVariables(): DynamicVariable[] {
   useAsk();
   return useKnown(({ dynamic }) => dynamic);
 }
 
-/** Các hàm viết sau dấu `|`, như `{{token | base64}}`. */
+/** Functions written after `|`, such as `{{token | base64}}`. */
 export function useVariableFunctions(): VariableFunction[] {
   useAsk();
   return useKnown(({ functions }) => functions);

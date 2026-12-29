@@ -1,17 +1,17 @@
 import type { JsonValue, SampleView } from '@/engine/api';
 
-/** Một chỗ trong response có thể chứa token. */
+/** A place in a response that may hold a token. */
 export interface Spot {
   source: 'body' | 'header' | 'cookie';
-  /** JSONPath, tên header hoặc tên cookie. */
+  /** A JSONPath, header name or cookie name. */
   path: string;
-  /** Giá trị mẫu, bí mật đã bị che. */
+  /** A sample value, secrets masked. */
   value: string;
 }
 
 const MOST_SPOTS = 2_000;
 
-/** Mọi giá trị đơn trong response mẫu, theo thứ tự xuất hiện. */
+/** Every scalar in the sample response, in order of appearance. */
 export function spotsOf({ body, headers, cookies }: SampleView): Spot[] {
   const spots: Spot[] = [];
   const walk = (value: JsonValue, path: string) => {
@@ -32,7 +32,7 @@ export function spotsOf({ body, headers, cookies }: SampleView): Spot[] {
   ];
 }
 
-/** Tên có dấu cách, dấu chấm hay chữ có dấu thì phải nằm trong ngoặc. */
+/** Names with spaces, dots or accented letters must be in brackets. */
 function step(key: string): string {
   if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return `.${key}`;
   return `['${key.replace(/[\\']/g, '\\$&')}']`;
@@ -40,7 +40,7 @@ function step(key: string): string {
 
 const TOKEN = /token|jwt|bearer|session|sid$/i;
 
-/** Chỗ hay là token nhất, để chọn sẵn cho người dùng. */
+/** The likeliest token, preselected for the user. */
 export const likeliest = (spots: Spot[]): Spot | undefined =>
   spots.find(({ path }) => /access_?token/i.test(path)) ??
   spots.find(({ path }) => TOKEN.test(path) && !/refresh|type|expires/i.test(path));

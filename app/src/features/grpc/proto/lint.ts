@@ -31,7 +31,9 @@ const childrenOf = (node: SyntaxNode): SyntaxNode[] => {
   return found;
 };
 
-/** Những chỗ message không hợp với kiểu nhận của method. Chỗ có `{{biến}}` thì chưa biết được. */
+/**
+ * Where the message does not fit the method's input type. Places with `{{variables}}` cannot be known yet.
+ */
 export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
   const found: Diagnostic[] = [];
   const mark = (node: SyntaxNode, message: string) => {
@@ -60,7 +62,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
     else if (form === 'enum') checkEnum(node, slot.value.type);
     else checkScalar(node, form, slot.value.type);
   };
-  /** `null` đứng một mình là "để mặc định", còn trong danh sách và map thì không đọc được. */
+  /** A bare `null` means "leave the default", while in lists and maps it cannot be read. */
   const checkItem = (node: SyntaxNode, slot: Slot): void => {
     const takesNull =
       slot.value.type === 'google.protobuf.Value' ||
@@ -142,8 +144,8 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
       check(value, fieldSlot(field));
     }
   };
-  // Trình soạn chỉ phân tích sẵn quanh phần đang xem. Không đòi tới cuối thì chỗ sai ở phần sau
-  // không được gạch, và linter cũng không chạy lại khi người dùng cuộn tới.
+  // The editor only parses around what is visible. Without asking for the whole end, errors further down are
+  // not underlined and the linter does not rerun when the user scrolls there.
   const tree = ensureSyntaxTree(state, state.doc.length, 500) ?? syntaxTree(state);
   const root = childrenOf(tree.topNode)[0];
   if (root) check(root, rootSlot(shape));
@@ -189,7 +191,7 @@ export interface Mismatch {
   message: string;
 }
 
-/** Gạch chân chỗ sai, và báo chỗ đầu tiên ra ngoài để hiện thành câu dưới ô soạn. */
+/** Underlines errors and reports the first one outward to show as a sentence under the editor. */
 export const protoLint = (shape: GrpcShape, report: (found: Mismatch | null) => void) =>
   linter(
     (view) => {

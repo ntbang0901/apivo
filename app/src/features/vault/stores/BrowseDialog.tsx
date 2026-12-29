@@ -6,7 +6,7 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { isFields, type Level, StoreBrowser } from './StoreBrowser';
 
-/** Chọn một chỗ trong kho. `null` khi người dùng thôi. */
+/** Chooses a place in the store. `null` when the user gives up. */
 export async function browseForPlace(store: KeystoreView): Promise<string | null> {
   const picked = await openDialog<string>((close) => <Browse store={store} close={close} />);
   return picked ?? null;

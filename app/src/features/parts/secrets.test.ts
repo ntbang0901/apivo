@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { soundsSecret } from './secrets';
 
-test('nhận ra tên của bí mật dù viết kiểu nào', () => {
+test('recognizes secret names however they are written', () => {
   for (const name of ['api_key', 'apiKey', 'ACCESS-TOKEN', 'mật khẩu', 'client.secret']) {
     expect(soundsSecret(name), name).toBe(true);
   }

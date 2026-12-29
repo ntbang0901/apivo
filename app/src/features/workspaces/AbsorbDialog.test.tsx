@@ -20,7 +20,7 @@ const contents: ScratchContents = {
   something: true,
 };
 
-it('khu nháp chỉ có mock vẫn chuyển được, và nói rõ mock đi cùng collection', async () => {
+it('a scratch area with only mocks can still be moved, saying the mocks go with their collection', async () => {
   const known = { id: 'w', path: '/w', name: 'W', archivedAt: null, presence: 'here' };
   useKnown.setState({ list: [known as never] });
   fakeEngine({ 'workspace.scratchContents': () => contents });

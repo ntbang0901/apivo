@@ -14,14 +14,14 @@ import styles from './VariableCard.module.css';
 
 interface Props {
   name: string;
-  /** Thiếu khi trong két chưa có mục này. */
+  /** Missing while the vault has no such item. */
   item: VaultItemView | undefined;
   editNow: boolean;
   typed: Ref<Keep>;
   onDone: () => void;
 }
 
-/** Xem, đặt giá trị hay thêm mục còn thiếu mà không phải rời ô đang gõ. */
+/** View, set or add the missing item without leaving the field being typed in. */
 export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
   const [text, setText] = useState('');
   const [isTouched, setTouched] = useState(false);
@@ -57,7 +57,8 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
     event.stopPropagation();
     if (isNew && (await save())) onDone();
   };
-  // Gõ giá trị vào ô này sẽ gỡ liên kết, nên mục lấy từ kho chỉ hiện chỗ lấy.
+  // Typing a value here removes the link, so an item taken from an external store only shows where it comes
+  // from.
   if (item?.store) return <Linked item={item} onDone={onDone} />;
   return (
     <>
@@ -125,11 +126,11 @@ function OpenInVault({ name, onDone }: { name: string; onDone: () => void }) {
   );
 }
 
-/** Mục lấy từ kho ngoài: lấy từ đâu, giá trị đang giữ cũ chừng nào, và làm mới hay đăng nhập. */
+/** An item from an external store: where it comes from, how old the held value is, and refresh or sign in. */
 function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
   const { name, place, store, storeName, fetchedAt } = item;
   const source = useKeystoreList()?.find((one) => one.id === store);
-  // Gửi request không làm két đổi, nên tuổi của giá trị phải đọc lại lúc mở thẻ.
+  // Sending a request does not change the vault, so the value's age is read again when the card opens.
   useEffect(() => void readVault(), []);
   const from = storeName === null ? t('The store was deleted') : `${storeName} · ${place}`;
   const refresh = async () => {

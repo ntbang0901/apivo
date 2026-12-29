@@ -5,8 +5,8 @@ import { LongText } from '@/ui/LongText';
 import { Banner } from '@/ui/Notice';
 
 /**
- * Vì sao lần gửi không có kết quả, dùng khi đang mở một mục khác mục nói chuyện đó: không có nó thì
- * không ai biết vì sao mục đang xem lại trống.
+ * Why a send has no result, used while viewing a section other than the one that says so: without it nobody
+ * knows why that section is empty.
  */
 export function NoAnswerBanner({ report, onFix }: { report: SendReport; onFix: () => void }) {
   if (report.response || !report.error) return null;

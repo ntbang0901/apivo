@@ -2,13 +2,13 @@ import { create } from 'zustand';
 import type { ScanFinding, ScanSettings } from '@/engine/api';
 
 interface Scan {
-  /** `null` khi chưa đọc được mức xử lý của workspace. */
+  /** `null` while the workspace's handling level is unread. */
   settings: ScanSettings | null;
-  /** Những chỗ nghi ngờ của từng phần tử đang mở. */
+  /** Suspicious places of each open item. */
   found: Record<string, ScanFinding[]>;
-  /** Vì sao danh sách bỏ qua của workspace không đọc được. */
+  /** Why the workspace's ignore list cannot be read. */
   problem: string | null;
-  /** Những chỗ người dùng bấm "Để sau", tới khi tắt app. */
+  /** Places the user chose "Later" for, until the app closes. */
   later: Set<string>;
 }
 
@@ -32,7 +32,7 @@ export function putOff(findings: ScanFinding[]): void {
   useScan.setState(({ later }) => ({ later: new Set([...later, ...findings.map(laterKey)]) }));
 }
 
-/** Đưa lại những chỗ đã để sau, khi người dùng đang đứng chờ lưu chúng. */
+/** Brings back places set aside, when the user is waiting to save them. */
 export function bringBack(findings: ScanFinding[]): void {
   const keys = new Set(findings.map(laterKey));
   useScan.setState(({ later }) => ({ later: new Set([...later].filter((key) => !keys.has(key))) }));

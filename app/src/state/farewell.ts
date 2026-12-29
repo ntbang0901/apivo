@@ -1,11 +1,11 @@
-/** Đợi lâu hơn thì thôi, để một server lì không giữ người dùng lại. */
+/** Waiting no longer, so a stubborn server does not hold the user. */
 const LIMIT = 500;
 
 const works = new Set<() => Promise<unknown>>();
 
 /**
- * Việc phải xong khi cửa sổ này thôi dùng workspace đang mở: sang workspace khác, đóng nó, hay đóng cửa
- * sổ. Phần ruột không tự biết, vì cửa sổ khác có thể vẫn đang mở cùng workspace.
+ * What must finish when this window stops using the open workspace: switching, closing it, or closing the
+ * window. The engine cannot know by itself, since another window may still have it open.
  */
 export const beforeLeaving = (work: () => Promise<unknown>): void => {
   works.add(work);

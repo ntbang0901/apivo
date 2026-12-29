@@ -22,11 +22,11 @@ import { type Pointed, pointAt, pointedAt, textMenu } from './textMenu';
 import { useFind } from './useFind';
 import { linkAt } from './viewer';
 
-/** Mỗi phần khoảng 1 MB. Đổ nhiều hơn mức này cùng lúc thì bộ nhớ tăng quá nhanh. */
+/** Each part is about 1 MB. Pouring more at once grows memory too fast. */
 const MOST_PARTS = 64;
-/** Trên mức này, tô màu một dòng rất dài có lúc làm giao diện khựng hơn 200 ms. */
+/** Above this, coloring one very long line can stall the interface over 200 ms. */
 const MOST_COLORED = 20_000_000;
-/** Đọc tên trường, giá trị của chữ dài hơn thế này thì tốn bộ nhớ quá. */
+/** Reading field names and values of longer text costs too much memory. */
 const MOST_ROLES = 5_000_000;
 
 interface Props {
@@ -35,7 +35,7 @@ interface Props {
   view: RefObject<EditorView | null>;
 }
 
-/** Body ở dạng chữ, kèm ô tìm và đường dẫn của giá trị đang đứng. */
+/** The body as text, with the find box and the path of the value under the cursor. */
 export function TextView({ id, body, view }: Props) {
   const { text, info, isFromView } = body;
   const tools = useTools(id);
@@ -50,7 +50,7 @@ export function TextView({ id, body, view }: Props) {
   const pointed = useRef<Pointed | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const hasRoles = isJson(info.kind) && text.length <= MOST_ROLES;
-  // Đóng ô tìm thì con trỏ về lại chữ, để cuộn tiếp bằng bàn phím.
+  // Closing the find box returns focus to the text, to keep scrolling by keyboard.
   const closeFind = () => {
     changeTools(id, { findOpen: false });
     view.current?.focus();
@@ -72,7 +72,10 @@ export function TextView({ id, body, view }: Props) {
   const caretMenu = () =>
     view.current ? textMenu(id, body, hasValues, pointedAt(view.current)) : [];
   const isCut = shown < text.parts;
-  /** Response vừa nhận xong thì về lại chỗ đang đọc lúc nó còn về. Bản đã làm đẹp thì dòng đã khác. */
+  /**
+   * A response just finished returns to where it was being read while arriving. In the formatted version the
+   * lines differ.
+   */
   const resume = () => {
     const { id, indent } = body.wanted.view;
     const place = takePlace('text', id);
@@ -162,7 +165,7 @@ export function TextView({ id, body, view }: Props) {
   );
 }
 
-/** Đưa con trỏ tới một dòng và cột, tính từ 1 như trong lời báo lỗi. */
+/** Puts the cursor at a line and column, counted from 1 as in error messages. */
 export function useGoTo(
   view: RefObject<EditorView | null>,
 ): (line: number, column: number) => void {

@@ -35,14 +35,14 @@ function open(...levels: ParentLevel[]) {
 
 const used = () => within(screen.getByRole('region', { name: 'Used by this request' }));
 
-it('biến trong proxy riêng của cấp trên cũng là biến request này dùng', async () => {
+it("a variable in a parent's own proxy is also a variable this request uses", async () => {
   open(level('Trong'), level('Ngoài', through('http://{{proxy-host}}:3128')));
   expect(await used().findByText('proxy-host')).toBeVisible();
   expect(used().getByText('key')).toBeVisible();
   expect(used().getByText('3 need a value')).toBeVisible();
 });
 
-it('cấp gần hơn không đi qua proxy thì biến của proxy ở cấp ngoài không tính', async () => {
+it('when a nearer level does not go through a proxy, variables of the outer proxy do not count', async () => {
   const inner = level('Trong', { mode: 'direct' });
   open(
     { ...inner, headers: [blankField({ name: 'X-Shop', value: '{{shop-id}}' })] },

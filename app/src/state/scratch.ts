@@ -19,16 +19,16 @@ import {
 import { nodeOf } from './tree';
 import { activeEnvironment, chooseEnvironment } from './variables';
 
-/** Những gì đang nằm trong khu nháp. `null` khi chưa hỏi. */
+/** What is in the scratch area. `null` until asked. */
 export const useScratch = create<{ contents: ScratchContents | null }>(() => ({ contents: null }));
 
 export async function loadScratch(): Promise<void> {
-  // Request vừa gõ còn đợi ghi nháp thì đếm thiếu.
+  // A request just typed and still waiting to be written as a draft is missed.
   await writeNow();
   useScratch.setState({ contents: await call('workspace.scratchContents') });
 }
 
-/** Ví dụ "3 request, 1 môi trường, 2 dataset, 1 mẫu header, 12 lần gửi". */
+/** For example "3 requests, 1 environment, 2 datasets, 1 header preset, 12 sends". */
 export function describeScratch(contents: ScratchContents): string {
   const { collections, requests, mocks, environments, datasets, headerPresets, sends } = contents;
   const parts = [
@@ -45,18 +45,21 @@ export function describeScratch(contents: ScratchContents): string {
     : t('globals');
 }
 
-/** Tab, môi trường đang chọn và chữ gõ dở, để bày lại ở workspace mà khu nháp vừa chuyển sang. */
+/**
+ * Tabs, the selected environment and half-typed text, to lay out again in the workspace the scratch area just
+ * moved to.
+ */
 export interface Carried {
   tabs: TabData[];
   active: TabData | null;
   environment: string | null;
-  /** Câu SQL và YAML chưa lưu nằm trong bộ nhớ giao diện, không nằm trong nháp. */
+  /** Unsaved SQL and YAML live in interface memory, not in drafts. */
   notes: Record<string, unknown>;
 }
 
 const isDataset = (id: string | undefined) => id !== undefined && nodeOf(id)?.kind === 'dataset';
 
-/** Khóa của thứ được nhớ cho riêng một phần tử tận cùng bằng ID của nó. */
+/** The key of something remembered for one item ends with its ID. */
 const notesOfDatasets = () => recallAll('workspace', (key) => isDataset(key.split(' ').at(-1)));
 
 export const carried = (): Carried => ({
@@ -67,8 +70,8 @@ export const carried = (): Carried => ({
 });
 
 /**
- * Mở lại những gì đã sang theo, bỏ qua thứ còn ở lại khu nháp. Trả về những gì đã bày ra. Chỗ này đã
- * nhớ sẵn điều gì cho cùng phần tử thì giữ, trừ khi `isLatest`.
+ * Reopens what moved over, skipping what stayed in the scratch area. Returns what was laid out. Anything this
+ * place already remembers for the same item is kept, unless `isLatest`.
  */
 export async function bringBack(
   { tabs, active, environment, notes }: Carried,
@@ -80,7 +83,7 @@ export async function bringBack(
     ([key]) => isDataset(key.split(' ').at(-1)) && (isLatest || here[key] == null),
   );
   const brought = Object.fromEntries(coming);
-  // Trước khi mở tab, vì tab YAML đọc chữ gõ dở ngay lúc hiện ra.
+  // Before opening tabs, since the YAML tab reads half-typed text as soon as it appears.
   restoreAll('workspace', brought);
   const isHere = (tab: TabData) =>
     isAlive(tab) && (tab.type === 'item' || tab.type === EXAMPLE || isDataset(tab.id));
@@ -90,7 +93,7 @@ export async function bringBack(
     else if (tab.type === 'item') openItem(tab.id);
     else openTab(tab);
   }
-  // Tab không gắn với phần tử nào, như Cài đặt, thì ở đâu cũng mở được.
+  // A tab tied to no item, like Settings, opens anywhere.
   const isCarried = tabs.some(({ type, id }) => type === active?.type && id === active.id);
   if (active && (isCarried ? isHere(active) : isAlive(active))) openTab(active);
   if (environment && nodeOf(environment)) chooseEnvironment(environment);
@@ -98,12 +101,12 @@ export async function bringBack(
 }
 
 /**
- * Biến khu nháp thành workspace ở `path` rồi mở nó. `false` khi đã chuyển xong mà chưa mở được, hoặc người
- * dùng thôi không đợi.
+ * Turns the scratch area into a workspace at `path` and opens it. `false` when moved but not opened, or the
+ * user stopped waiting.
  */
 export async function adoptScratch(path: string, name: string): Promise<boolean> {
   const here = useSession.getState().workspace?.scratch ? carried() : null;
-  // Chữ đang gõ phải vào nháp trước khi nháp được mang đi.
+  // Text being typed has to reach the draft before the draft is carried away.
   await writeNow();
   const made = await call('workspace.adopt', { path, name });
   if (!(await openWorkspace(made.path))) return false;

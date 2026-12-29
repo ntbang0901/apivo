@@ -7,9 +7,8 @@ import { confirm } from '@/ui/dialogs';
 import { describeItems } from './items';
 
 /**
- * Hỏi rồi lưu chữ chưa lưu trong các phần tử này, cho những việc chỉ đọc nội dung trong file.
- * `alone` là những phần tử chỉ tính chính nó, không tính thứ bên trong. `false` khi người dùng đổi ý
- * hoặc lưu không được.
+ * Asks, then saves unsaved text in these items, for work that only reads file content. `alone` are items
+ * counted by themselves, not what is inside. `false` when the user changes their mind or saving fails.
  */
 export async function saveFirst(
   ids: string[],

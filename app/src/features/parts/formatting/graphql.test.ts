@@ -9,8 +9,8 @@ const pretty = (text: string) => {
   return next;
 };
 
-describe('làm đẹp truy vấn GraphQL', () => {
-  it('mỗi trường một dòng, tham số nằm trên một dòng', () => {
+describe('formatting GraphQL queries', () => {
+  it('one field per line, arguments on one line', () => {
     expect(
       pretty('query Sach($id:ID!,$n:[Int!]=[1,2]){book(id:$id){title author:writer{name} tags}}'),
     ).toBe(
@@ -28,7 +28,7 @@ describe('làm đẹp truy vấn GraphQL', () => {
     );
   });
 
-  it('giữ ghi chú, fragment, directive và chỗ xuống dòng người dùng đã đặt', () => {
+  it('keeps comments, fragments, directives and line breaks the user put', () => {
     const text = [
       '# đầu file',
       'query(',
@@ -64,7 +64,7 @@ describe('làm đẹp truy vấn GraphQL', () => {
     );
   });
 
-  it('biến {{…}}, chuỗi và số được giữ nguyên từng chữ', () => {
+  it('{{…}} variables, strings and numbers stay exactly as written', () => {
     const text = '{a(id:{{ id }},x:-1.5e3,s:"a  {b}  # c",k:"""\n  x   y\n""",u:{{n}}0){b}}';
     const next = pretty(text);
     for (const part of ['{{ id }}', '-1.5e3', '"a  {b}  # c"', '"""\n  x   y\n"""', '{{n}}0']) {
@@ -76,7 +76,7 @@ describe('làm đẹp truy vấn GraphQL', () => {
     ['{ a { b }', 1, 10],
     ['{ a }\n}', 2, 1],
     ['{ a(x: "dở) }', 1, 8],
-  ])('sai cú pháp thì chỉ ra chỗ sai: %j', (text, line, column) => {
+  ])('points out the syntax error: %j', (text, line, column) => {
     expect(() => prettyGraphql(text, '  ')).toThrowError(
       expect.objectContaining({ detail: { line, column } }),
     );

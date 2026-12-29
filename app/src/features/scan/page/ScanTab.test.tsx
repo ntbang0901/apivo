@@ -93,7 +93,7 @@ function open(report: { now: ScanReport }, more: Parameters<typeof fakeEngine>[0
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
-test('chưa quét thì mời quét, quét xong nói đã xem bao nhiêu và chỗ không mở được', async () => {
+test('before scanning it invites a scan, after scanning it says how much was checked and what could not open', async () => {
   expect(scan.tabs?.[0]?.type).toBe('scan');
   const report = { now: { values: [], workspaces: workspaces(null) } as ScanReport };
   const engine = open(report);
@@ -106,7 +106,7 @@ test('chưa quét thì mời quét, quét xong nói đã xem bao nhiêu và ch�
   expect(engine.paramsOf('scan.run')).toHaveLength(1);
 });
 
-test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng workspace', async () => {
+test('grouped by value, opening shows places, storing into variables per workspace', async () => {
   const engine = open({ now: { values: [value({})], workspaces: workspaces(1) } });
   const list = await screen.findByRole('list', { name: 'Exposed secrets' });
   expect(
@@ -130,7 +130,7 @@ test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng wo
   ]);
 });
 
-test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đánh dấu một lượt', async () => {
+test('a committed value says it must be revoked, selecting many rows marks them at once', async () => {
   const values = [
     value({ status: 'stored', committed: true, places: 0, workspaces: [] }),
     value({ key: 'b', masked: 'sk_••••••99', confidence: 'certain' }),
@@ -150,7 +150,7 @@ test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đ
   ]);
 });
 
-test('tìm trong lịch sử Git thì nói thấy bao nhiêu giá trị từng được commit', async () => {
+test('searching Git history says how many values were ever committed', async () => {
   const report = { now: { values: [], workspaces: workspaces(1) } as ScanReport };
   const engine = open(report);
   await userEvent.click(await screen.findByRole('button', { name: 'Search Git history' }));
@@ -159,7 +159,7 @@ test('tìm trong lịch sử Git thì nói thấy bao nhiêu giá trị từng �
   expect(engine.paramsOf('scan.history')).toHaveLength(1);
 });
 
-test('hộp mẫu riêng cho xem app đã nhận sẵn những loại nào', async () => {
+test('the custom patterns dialog shows which kinds the app already recognizes', async () => {
   open({ now: { values: [], workspaces: workspaces(1) } });
   await userEvent.click(await screen.findByRole('button', { name: 'Custom patterns…' }));
   await userEvent.click(await screen.findByText('The app already knows 2 kinds of keys'));
@@ -167,7 +167,7 @@ test('hộp mẫu riêng cho xem app đã nhận sẵn những loại nào', asy
   await userEvent.keyboard('{Escape}');
 });
 
-test('giá trị chỉ còn trong lịch sử vẫn bỏ qua được, chấp nhận rồi thì thôi là việc phải làm', async () => {
+test('values only in history can still be ignored, and once accepted are no longer to do', async () => {
   const values = [
     value({ committed: true, places: 0, workspaces: [], example: null }),
     value({ key: 'b', masked: 'sk_••••••99', committed: true, status: 'accepted' }),
@@ -181,7 +181,7 @@ test('giá trị chỉ còn trong lịch sử vẫn bỏ qua được, chấp nh
   expect(engine.paramsOf('scan.mark')).toEqual([{ keys: ['a'], status: 'ignored', reason: '' }]);
 });
 
-test('file đã đổi từ lần quét trước thì quét lại đúng workspace đó', async () => {
+test('a file changed since the last scan rescans that very workspace', async () => {
   const engine = open(
     { now: { values: [value({})], workspaces: workspaces(1) } },
     {
@@ -191,12 +191,12 @@ test('file đã đổi từ lần quét trước thì quét lại đúng workspa
     },
   );
   await userEvent.click(await screen.findByRole('button', { name: 'Move to a secret variable' }));
-  // Vừa hiện ở góc màn hình, vừa đọc cho trình đọc màn hình.
+  // Both shown at the corner and read to screen readers.
   expect(await screen.findAllByText(/Kho hai: Chỗ này đã đổi/)).not.toHaveLength(0);
   expect(engine.paramsOf('scan.run').map(({ roots }) => roots)).toEqual([['/w', '/k']]);
 });
 
-test('đang cất thì bấm thêm không cất lần nữa', async () => {
+test('while storing, pressing again does not store twice', async () => {
   let finish = () => {};
   const engine = open(
     { now: { values: [value({ workspaces: ['w'] })], workspaces: workspaces(1) } },
@@ -217,7 +217,7 @@ test('đang cất thì bấm thêm không cất lần nữa', async () => {
   expect(engine.paramsOf('scan.move')).toHaveLength(1);
 });
 
-test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong file', async () => {
+test('the scratch area is named in the current language, not by text in files', async () => {
   const [first, second] = workspaces(1);
   const all = [first, { ...second, name: 'chữ trong file', scratch: true }];
   open({ now: { values: [value({})], workspaces: all } as ScanReport });
@@ -234,7 +234,7 @@ test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong
   expect(await screen.findByText('Scanning Scratch space (1/2)')).toBeInTheDocument();
 });
 
-test('khóa trong mẫu header thì mở đúng mẫu để sửa, app không tự cất', async () => {
+test('a key in a header preset opens that preset to edit, without storing on its own', async () => {
   const inPreset: ScanPlace = {
     ...place('w', 's1post.yaml'),
     name: 'Kênh web',

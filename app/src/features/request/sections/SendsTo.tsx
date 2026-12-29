@@ -7,7 +7,10 @@ import { copyText } from '@/ui/copy';
 import { showUrl } from '../../parts/url';
 import styles from './sections.module.css';
 
-/** Địa chỉ sẽ thật sự được gửi, khi nó khác chữ đang gõ: đã thay biến, đã điền đoạn đường dẫn. */
+/**
+ * The address that will really be sent, when it differs from what is typed: variables replaced, path segments
+ * filled.
+ */
 export function SendsTo({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const preview = usePreview(id);
@@ -23,7 +26,7 @@ export function SendsTo({ id }: { id: string }) {
         label={t('Copy this URL')}
         icon={Copy}
         size="sm"
-        // Giá trị bí mật đã che từ phần ruột, nên bản chép cũng che.
+        // Secret values come masked from the engine, so copies are masked too.
         onClick={() => void copyText(url, t('Copied'))}
       />
     </p>

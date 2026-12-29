@@ -6,8 +6,8 @@ import { undoLast } from '@/state/undo';
 import { tabName } from './tabNames';
 
 /**
- * Thư viện chỉ biết người dùng chạm vào hàng tab. Nội dung tab được vẽ qua portal nên phải báo hộ, không
- * thì phím Gửi, phím Lưu làm việc trên request ở khung bên kia.
+ * The library only knows the user touched the tab row. Tab content is drawn through a portal so this has to
+ * be reported, or Send and Save act on the request in the other group.
  */
 function touchPane({ target }: Event): void {
   const pane = (target as Element).closest('[data-tab-panels]')?.closest('[data-tabset]');
@@ -23,12 +23,15 @@ function showSelected(area: Element | null): void {
   }
 }
 
-/** Tab hẹp hơn chừng này mà tên bị cắt thì tên mờ dần thay vì ba chấm (xem CSS của tab). */
+/** A tab narrower than this with a cut name fades instead of using an ellipsis (see the tab CSS). */
 const NARROW = 110;
 
 const isCut = (element: Element) => element.scrollWidth > element.clientWidth + 1;
 
-/** Chỉ đổi cách cắt chữ, không đổi lề: đổi lề là đổi bề ngang, rồi lại đo, không bao giờ dừng. */
+/**
+ * Only changes how text is cut, not padding: changing padding changes width, then measures again, never
+ * stopping.
+ */
 function markNarrow(tabs: ResizeObserverEntry[]): void {
   for (const { target } of tabs) {
     const tab = target as HTMLElement;
@@ -37,12 +40,12 @@ function markNarrow(tabs: ResizeObserverEntry[]): void {
   }
 }
 
-/** Những gì hàng tab cần thêm mà thư viện không tự làm. */
+/** What the tab row needs that the library does not do itself. */
 export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const model = useTabs((state) => state.model);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hàng tab đổi mỗi khi `model` đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the tab row changes whenever `model` does
   useEffect(() => {
-    // Hàng tab hẹp lại thì tab đang xem có thể trôi khỏi chỗ nhìn thấy.
+    // A narrowing tab row can push the current tab out of view.
     const observer = new ResizeObserver(() => showSelected(area.current));
     const lists = area.current?.querySelectorAll('[data-tab-list]') ?? [];
     lists.forEach((list, index) => {
@@ -59,7 +62,7 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
     };
   }, [area, model]);
   useEffect(() => {
-    // Trong ô gõ chữ thì phím này là của ô đó, nên chỉ nhận khi đang ở hàng tab hoặc không ở đâu.
+    // In a text field this key belongs to the field, so only take it on the tab row or nowhere.
     const undo = (event: KeyboardEvent) => {
       const { key, metaKey, ctrlKey, shiftKey, altKey, target } = event;
       if (key.toLowerCase() !== 'z' || !(metaKey || ctrlKey) || shiftKey || altKey) return;
@@ -74,7 +77,7 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
   useEffect(() => {
     const box = area.current;
     if (!box) return;
-    // Chuột thường chỉ có bánh xe dọc, mà hàng tab thì nằm ngang.
+    // Mice usually only have a vertical wheel, while the tab row is horizontal.
     const scroll = (event: WheelEvent) => {
       const list = (event.target as Element).closest('[data-tab-list]');
       if (!list || event.deltaX || event.shiftKey || list.scrollWidth <= list.clientWidth) return;
@@ -93,7 +96,7 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
   return null;
 }
 
-/** Lời đọc cho trình đọc màn hình khi chuyển tab bằng bàn phím. */
+/** The announcement for screen readers when switching tabs by keyboard. */
 export function describeMove(move: KeyboardMoveAnnouncementArgs<TabData>): string {
   const { type, tab, targetIndex, targetCount } = move;
   const name = tabName(tab.data);

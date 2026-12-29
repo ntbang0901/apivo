@@ -7,26 +7,26 @@ import styles from './Select.module.css';
 export interface Option<T> {
   value: T;
   label: string;
-  /** Dòng giải thích nhỏ dưới tên. */
+  /** A small explanation line under the name. */
   description?: string;
   icon?: LucideIcon;
 }
 
 interface Props<T> {
-  /** Tên của ô chọn, cho trình đọc màn hình. */
+  /** The select's name, for screen readers. */
   label: string;
   value: T;
   options: Option<T>[];
   onChange: (value: T) => void;
   size?: 'sm' | 'md';
-  /** Không viền, dùng trong thanh công cụ và trong bảng. */
+  /** No border, used in toolbars and tables. */
   plain?: boolean;
   disabled?: boolean;
   className?: string;
   id?: string;
-  /** Nhận phím đầu tiên khi hộp thoại chứa nó vừa mở. */
+  /** Takes the first focus when its dialog opens. */
   firstFocus?: boolean;
-  /** Thay cách hiện giá trị đang chọn. */
+  /** Replaces how the selected value shows. */
   display?: ReactNode;
 }
 

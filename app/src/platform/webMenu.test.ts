@@ -16,14 +16,14 @@ const point = (id: string) => {
   return event.defaultPrevented ? 'chặn' : 'hiện';
 };
 
-test('menu của trang web chỉ hiện ở chỗ gõ chữ, nơi nó có Cắt, Sao chép, Dán', () => {
+test('the page menu only shows where text is typed, where it has Cut, Copy and Paste', () => {
   expect(point('blank')).toBe('chặn');
   expect(point('field')).toBe('hiện');
   expect(point('inside')).toBe('hiện');
   expect(point('ours')).toBe('chặn');
 });
 
-test('đang bôi đen chữ thì vẫn chép được bằng chuột phải', () => {
+test('with text selected you can still copy by right click', () => {
   getSelection()?.selectAllChildren(document.getElementById('blank') as HTMLElement);
   expect(point('blank')).toBe('hiện');
   getSelection()?.removeAllRanges();

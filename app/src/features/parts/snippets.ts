@@ -50,7 +50,7 @@ const asking = (): Snippet => ({
   ].join('\n'),
 });
 
-/** Những đoạn mẫu chèn được vào script. */
+/** Snippets insertable into scripts. */
 export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
   if (phase === 'beforeRequest') {
     return [
@@ -177,7 +177,7 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
 const quoted = (text: string) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
 /**
- * Các đoạn chèn vào code của mock. `ref` chỉ tới một request hay ví dụ theo cách `pm.mock` hiểu, ví dụ
+ * Snippets for mock code. `ref` points at a request or example the way `pm.mock` understands, for example
  * `Xem đơn #a1b2c3d4/200 OK`.
  */
 export const mockSnippets = {

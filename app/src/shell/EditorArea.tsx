@@ -49,10 +49,10 @@ const onModelChanged: Props['onModelChanged'] = (model) => {
   followModel(model);
 };
 
-/** Mọi cách đóng tab đều phải qua cùng một chỗ, nơi hỏi người dùng có lưu không. */
+/** Every way of closing a tab goes through one place, which asks whether to save. */
 const onBeforeModelChange: Props['onBeforeModelChange'] = ({ reason, removedTabs }) => {
   if (reason !== 'close') return true;
-  // Đóng bằng phím Delete thì phím vẫn đứng ở hàng tab, để đóng tiếp hay đi sang tab khác.
+  // Closing with Delete keeps the keyboard on the tab row, to keep closing or move to another tab.
   const header = document.activeElement?.closest('[data-tab]')?.closest('[data-tabset-header]');
   void closeTabs(removedTabs.map((tab) => tab.data)).then((isClosed) => {
     if (!isClosed || !header) return;
@@ -107,8 +107,8 @@ function Toolbar({ tabset }: { tabset: string }) {
 }
 
 /**
- * Những thứ của cả cửa sổ nằm cuối hàng tab của khung trên cùng bên phải. Đổi chỗ hai bên thì các biểu
- * tượng của khung bên đứng đầu hàng tab của khung bên trái.
+ * Window-wide things sit at the end of the top right group's tab row. With sides swapped, the side panel
+ * icons lead the left group's tab row.
  */
 function Corner({ tabset }: { tabset: string }) {
   const model = useTabs((state) => state.model);

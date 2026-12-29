@@ -19,18 +19,18 @@ const list = [
   known('dự án 9', { openedAt: 4 }),
 ];
 
-test('mỗi mục chỉ có đúng những workspace của nó', () => {
+test('each section has exactly its own workspaces', () => {
   expect(ids(pick(list, 'all'))).toEqual(['Đơn hàng', 'Ảnh', 'dự án 10', 'dự án 9']);
   expect(ids(pick(list, 'git'))).toEqual(['Đơn hàng', 'dự án 10']);
   expect(ids(pick(list, 'archived'))).toEqual(['Cũ']);
 });
 
-test('xếp tên theo thứ tự tiếng Việt, số theo giá trị', () => {
+test('sorts names in Vietnamese order, numbers by value', () => {
   const order = ids(arrange(list, view({ by: 'name', down: false }), '', {}));
   expect(order).toEqual(['Ảnh', 'dự án 9', 'dự án 10', 'Đơn hàng']);
 });
 
-test('chưa biết dung lượng thì nằm cuối, dù xếp chiều nào', () => {
+test('unknown sizes go last in either direction', () => {
   const sized = (size: number) => ({
     collections: 0,
     environments: 0,
@@ -45,7 +45,7 @@ test('chưa biết dung lượng thì nằm cuối, dù xếp chiều nào', () 
   expect(first(false)).toEqual(['Ảnh', 'dự án 9']);
 });
 
-test('gõ không dấu vẫn tìm ra, kể cả theo thư mục', () => {
+test('typing without accents still finds, folders too', () => {
   expect(ids(arrange(list, view(), 'don hang', {}))).toEqual(['Đơn hàng']);
   expect(ids(arrange(list, view(), '/du-an/dự', {}))).toEqual(['dự án 10', 'dự án 9']);
 });

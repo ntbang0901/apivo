@@ -20,7 +20,7 @@ export function TooltipProvider({ children, ...delays }: ComponentProps<typeof B
   return (
     <Base.Provider {...delays}>
       {children}
-      {/* Nhãn mở ra khi nút nhận tiêu điểm, có thể đè lên nút bên dưới: phải để cú bấm đi xuyên qua. */}
+      {/* The label opening when the button gets focus may cover the button below: clicks must pass through. */}
       <Base.Root handle={shared} disableHoverablePopup>
         {({ payload }) => (
           <Base.Portal>
@@ -41,7 +41,7 @@ export function TooltipProvider({ children, ...delays }: ComponentProps<typeof B
   );
 }
 
-/** Gắn vào chính phần tử con, không thêm thẻ bọc. */
+/** Attached to the child itself, with no wrapper element. */
 export function Tooltip({ content, shortcut, side, children }: Props) {
   if (!content) return children;
   return (

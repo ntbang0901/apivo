@@ -11,7 +11,7 @@ import { FEATURES } from '..';
 import { otherKinds } from './otherKinds';
 
 const calls: string[] = [];
-// Thử việc chung của một loại mục bằng loại giả, nên để tính năng WebSocket thật ra ngoài.
+// Tests what an item kind shares with a fake kind, so the real WebSocket feature stays out.
 register(...FEATURES.filter(({ id }) => id !== 'sockets'));
 
 beforeEach(() => {
@@ -30,8 +30,8 @@ const usable = (name: string) => {
   return command !== undefined && isUsable(command);
 };
 
-describe('lệnh theo loại mục đang mở', () => {
-  it('loại chưa soạn được thì không gửi được và kết quả tìm chỉ để xem', () => {
+describe('commands depend on the kind of the open item', () => {
+  it('a kind that cannot be edited yet cannot be sent and search results are view only', () => {
     openSocket();
     expect(usable('request.send')).toBe(false);
     expect(usable('request.address')).toBe(false);
@@ -39,7 +39,7 @@ describe('lệnh theo loại mục đang mở', () => {
     expect(hasPlace('websocket', '/headers/0/value')).toBe(false);
   });
 
-  it('loại đã khai thì phím gửi gọi đúng việc của nó', () => {
+  it('a registered kind makes the send key call its own action', () => {
     register({ id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
     const id = openSocket();
     expect(findCommand('request.send')?.title()).toBe('Send or connect');
@@ -52,7 +52,7 @@ describe('lệnh theo loại mục đang mở', () => {
   });
 });
 
-it('request trống đổi sang loại khác vẫn là nháp trống', () => {
+it('an empty request switched to another kind stays an empty draft', () => {
   register({ id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
   const id = newRequest();
   const change = otherKinds(id).find(

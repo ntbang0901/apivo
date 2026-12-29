@@ -6,7 +6,7 @@ import { toast } from '@/ui/toast';
 import { changeIntro } from '../state';
 import { startTour } from './state';
 
-/** Người mới vừa thấy response đầu tiên thì mời dạo một vòng, một lần duy nhất. */
+/** A newcomer who just saw the first response is offered a tour, once only. */
 export function useTourInvite(): void {
   const isDue = useSettings((settings) => settings.intro?.tourDue === true);
   useEffect(() => {

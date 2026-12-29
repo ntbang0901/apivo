@@ -38,7 +38,7 @@ const isBeside = (
   [node.id, root, ...folders.map(({ id }) => id)].some((id) => together.includes(id)) ||
   togetherTags.some((tag) => tags.includes(tag));
 
-/** Những request sẽ chạy, theo đúng thứ tự chạy. */
+/** The requests that will run, in running order. */
 export function RequestList({ tab }: { tab: string }) {
   const { targets, config } = useRunTab(tab);
   const nodes = useTree((state) => state.nodes);
@@ -55,7 +55,7 @@ export function RequestList({ tab }: { tab: string }) {
     changeConfig(tab, { skip: toggled(config.skip, some, !on) });
   const isOn = (line: Line) => idsOf(line).some((id) => !skipped.has(id));
   const move = (some: string[], before: string | null) => {
-    // Nhãn đang giấu bớt request, mà thứ tự phải nhớ cho cả những cái bị giấu.
+    // Tags are hiding some requests, while the order has to be remembered for hidden ones too.
     const all = planOf(candidates, { ...config, tags: [], skipTags: [] });
     changeConfig(tab, {
       order: moved(
@@ -67,7 +67,7 @@ export function RequestList({ tab }: { tab: string }) {
   };
   const drag = useRowDrag(lines, idsOf, move);
 
-  /** Đưa dòng lên hay xuống qua một dòng khác. */
+  /** Moves the row up or down past another row. */
   const nudge = (line: Line, by: 1 | -1) => {
     const own = idsOf(line);
     const first = ids.indexOf(own[0] ?? '');
@@ -212,7 +212,7 @@ export function RequestList({ tab }: { tab: string }) {
   );
 }
 
-/** Vì sao danh sách trống. Chỉ có request loại khác thì không được nói là chưa có gì. */
+/** Why the list is empty. With only other kinds of request it must not say there is nothing. */
 function Nothing({ tagged, passed }: { tagged: boolean; passed: boolean }) {
   if (tagged) {
     return (

@@ -7,7 +7,7 @@ import styles from './SocketBar.module.css';
 import { SocketPane } from './SocketPane';
 import { isBusy, useSockets } from './store';
 
-/** Khung soạn một kết nối WebSocket, kèm tin của nó. */
+/** The editor of a WebSocket connection, with its messages. */
 export function SocketEditor({ id }: { id: string }) {
   const connecting = useSockets((state) => state.tabs[id]?.view.state === 'connecting');
   return (
@@ -25,7 +25,7 @@ export function SocketEditor({ id }: { id: string }) {
   );
 }
 
-/** Đang nối mà đã sửa những gì dùng lúc bắt tay. */
+/** Connected but what the handshake used has been edited. */
 function Stale({ id }: { id: string }) {
   const doc = useDoc<'websocket'>(id);
   const live = useSockets((state) => state.tabs[id]);

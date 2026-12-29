@@ -1,14 +1,14 @@
 import type { StreamParser } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 
-/** Bộ tô màu đời cũ của CodeMirror: đọc từng dòng, không dựng cây cú pháp. */
+/** CodeMirror's legacy highlighter: reads line by line and builds no syntax tree. */
 const stream = async (parser: Promise<StreamParser<unknown>>): Promise<Extension> => {
   const { StreamLanguage } = await import('@codemirror/language');
   return StreamLanguage.define(await parser);
 };
 const clike = () => import('@codemirror/legacy-modes/mode/clike');
 
-/** Mỗi ngôn ngữ chỉ được tải khi có người dùng tới. */
+/** Each language is loaded only when someone needs it. */
 const LOADERS = {
   json: async () => (await import('@codemirror/lang-json')).json(),
   xml: async () => (await import('@codemirror/lang-xml')).xml(),
@@ -42,13 +42,13 @@ const LOADERS = {
 
 export type CodeLanguage = keyof typeof LOADERS;
 
-/** Tên do phần ruột đặt có thể mới hơn giao diện, khi đó để chữ trơn. */
+/** A name set by the engine can be newer than the interface; then the text is left plain. */
 export const languageNamed = (name: string): CodeLanguage =>
   Object.hasOwn(LOADERS, name) ? (name as CodeLanguage) : 'text';
 
 const loaded = new Map<CodeLanguage, Extension>([['text', []]]);
 
-/** Có ngay nếu đã tải, để khung soạn mở lần sau không nháy từ chữ trơn sang chữ màu. */
+/** Returns at once if already loaded, so an editor opened again does not flash from plain to colored. */
 export const readyLanguage = (language: CodeLanguage) => loaded.get(language);
 
 export async function loadLanguage(language: CodeLanguage): Promise<Extension> {

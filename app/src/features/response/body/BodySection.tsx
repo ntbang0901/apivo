@@ -38,9 +38,9 @@ import { TextView, useGoTo } from './text/TextView';
 import { loadBody, MOST_MARKUP, useBody } from './useBody';
 import { useViewToggles } from './ViewBar';
 
-/** Lớn hơn thế này thì lọc theo từng nhịp gõ làm khựng, nên đợi người dùng bảo. */
+/** Larger than this, filtering on every keystroke stalls, so wait until asked. */
 const MOST_LIVE = 5 * 1024 * 1024;
-/** XPath đọc cả tài liệu trên luồng của giao diện, nên mức thấp hơn. */
+/** XPath reads the whole document on the interface thread, so the limit is lower. */
 const MOST_LIVE_MARKUP = 1024 * 1024;
 
 export function BodySection({ id }: { id: string }) {
@@ -51,7 +51,7 @@ export function BodySection({ id }: { id: string }) {
   return <Shown id={id} report={report} response={report.response} />;
 }
 
-/** Không có body thì script vẫn có thể đã dựng một trang để xem. */
+/** With no body a script may still have built a page to view. */
 function Empty({ id }: { id: string }) {
   const views = useViewToggles(id);
   return (
@@ -116,7 +116,7 @@ function Shown({ id, report, response }: Props) {
   const isReadingText = body === null && !problem && mode !== 'preview' && !isBytes;
   const showsText = body !== null && mode !== 'preview' && !isBytes && !isUnread;
   const canFilter = (isJson(kind) || isMarkup) && !isEncoded(mode);
-  // Trước khi vẽ, để phím tắt bấm ngay lúc response vừa hiện không rơi vào khoảng trống.
+  // Before drawing, so a shortcut pressed as the response appears does not fall into a gap.
   useLayoutEffect(() => {
     if (!pane.current) return;
     shownBodies.set(id, { pane: pane.current, canFind: showsText, canFilter });
@@ -134,7 +134,7 @@ function Shown({ id, report, response }: Props) {
     changeTools(id, {
       draft: used.text,
       filter: used,
-      // Đoán đúng thì cứ để app đoán tiếp khi người dùng viết biểu thức khác.
+      // If the guess was right, let the app keep guessing when the user writes another expression.
       language: isMarkup || used.language === guessLanguage(used.text) ? null : used.language,
     });
   };
@@ -163,7 +163,8 @@ function Shown({ id, report, response }: Props) {
         canFilter={canFilter}
         isFiltering={filter !== null}
         view={view}
-        // Nút xem trước đứng trước các nút này. Hiện chúng sớm hơn thì chúng bị đẩy đi ngay dưới chuột.
+        // The preview button comes before these buttons. Showing them earlier would push them away under the
+        // mouse.
         views={tools.hasPreview === null && !problem && mode !== 'base64' ? [] : views}
       />
       {tools.filterOpen && canFilter && (
@@ -185,7 +186,7 @@ function Shown({ id, report, response }: Props) {
           onClear={clearFilter}
           onClose={() => {
             changeTools(id, { filterOpen: false, filter: null });
-            // Hàng hẹp thì nút lọc đã vào menu ba chấm.
+            // In a narrow row the filter button is in the ellipsis menu.
             const funnel = pane.current?.querySelector<HTMLElement>('[data-filter-button]');
             const more = pane.current?.querySelector<HTMLElement>('[data-more]');
             (funnel?.closest('[data-gone]') ? more : funnel)?.focus();
@@ -211,14 +212,15 @@ function Shown({ id, report, response }: Props) {
       {body && showsText && <TextView key={body.text.key} id={id} body={body} view={view} />}
       {(isBytes || isUnread) && <BytesView id={report.id} size={response.size} />}
       {body && table && mode === 'preview' && (
-        // Lọc hay đổi cách đọc body thì cột xếp và ô đang chọn cũ không còn đúng.
+        // After filtering or changing how the body is read, the old sort column and selected cell no longer
+        // apply.
         <Preview key={JSON.stringify(table)} view={table} info={body.info} />
       )}
     </div>
   );
 }
 
-/** Khóa để gợi ý luôn lấy từ cả body, không phải từ kết quả đang lọc. */
+/** A key so suggestions are always taken from the whole body, not the filtered result. */
 async function readShape(view: ViewOf, isMarkup: boolean): Promise<Shape> {
   if (!isMarkup) return call('response.shape', { view });
   const { info, text } = await loadBody({ view, xpath: null });

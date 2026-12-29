@@ -15,7 +15,7 @@ import { connect, disconnect, ping } from './live';
 import styles from './SocketBar.module.css';
 import { isBusy, isOpen, useSockets } from './store';
 
-/** Địa chỉ và nút nối. */
+/** The address and connect button. */
 export function SocketBar({ id }: { id: string }) {
   const doc = useCommon(id);
   const variables = useVariables(useParent(id));

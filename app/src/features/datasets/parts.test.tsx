@@ -55,7 +55,7 @@ beforeEach(() => {
   fillWorld([{ id: 'd1', doc: start, open: true }]);
 });
 
-test('đổi tên một view không ghi câu đang viết dở của view khác', async () => {
+test("renaming a view does not write another view's half-written query", async () => {
   type('v2', 'SELECT dở');
 
   await renamePart('d1', 'view', 'v1', 'Cố đô');
@@ -66,7 +66,7 @@ test('đổi tên một view không ghi câu đang viết dở của view khác'
   expect(docOf('d1')?.dirty).toBe(true);
 });
 
-test('đổi tên nguồn sửa cả câu trong file lẫn câu đang viết dở', async () => {
+test('renaming a source updates queries both in the file and half written', async () => {
   type('v2', 'SELECT dở FROM khach');
 
   await renamePart('d1', 'source', 's1', 'nguoi');
@@ -76,7 +76,7 @@ test('đổi tên nguồn sửa cả câu trong file lẫn câu đang viết d�
   expect(query(draft(), 'v2')).toBe('SELECT dở FROM nguoi');
 });
 
-test('lưu câu vừa sửa thành view mới thì view cũ trở về như trong file', async () => {
+test("saving an edited query as a new view returns the old view to the file's version", async () => {
   type('v1', 'SELECT mới');
 
   await saveView('d1', 'Bản mới', 'SELECT mới', { kind: 'view', id: 'v1' });
@@ -89,7 +89,7 @@ test('lưu câu vừa sửa thành view mới thì view cũ trở về như tron
   expect(docOf('d1')?.dirty).toBe(false);
 });
 
-test('câu chưa lưu thành view thì không còn nằm ở chỗ chưa lưu', async () => {
+test('an unsaved query that becomes a view leaves the unsaved slot', async () => {
   writeDraft('d1', 'SELECT 3');
 
   await saveView('d1', 'Ba', 'SELECT 3', { kind: 'draft' });
@@ -97,7 +97,7 @@ test('câu chưa lưu thành view thì không còn nằm ở chỗ chưa lưu', 
   expect(draftOf('d1')).toBe('');
 });
 
-test('hoàn tác việc bỏ view trả lại đúng chỗ, cùng chữ đang viết dở, và giữ view thêm sau', async () => {
+test('undoing a removed view restores its place and half-written text, and keeps views added since', async () => {
   type('v1', 'SELECT dở');
   await removePart('d1', 'view', 'v1');
   expect(file.views.map(({ id }) => id)).toEqual(['v2']);
@@ -110,7 +110,7 @@ test('hoàn tác việc bỏ view trả lại đúng chỗ, cùng chữ đang vi
   expect(query(draft(), 'v1')).toBe('SELECT dở');
 });
 
-test('xóa dataset đang được một cách chạy dùng thì kể ra và hỏi trước', async () => {
+test('deleting a dataset used by a saved run lists it and asks first', async () => {
   engine = fakeEngine({ 'dataset.usage': () => ({ views: [], runs: ['Kho / Hằng đêm'] }) });
   render(
     <>

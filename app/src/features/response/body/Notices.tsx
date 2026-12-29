@@ -9,7 +9,7 @@ interface Props {
   goTo: (line: number, column: number) => void;
 }
 
-/** Những điều cần biết trước khi tin vào phần chữ đang hiện. */
+/** Things to know before trusting the text shown. */
 export function Notices({ body: { info, isPlain, wanted }, isText, goTo }: Props) {
   const { problem, charset, broken } = info;
   const isAsked = wanted.view.indent !== undefined;

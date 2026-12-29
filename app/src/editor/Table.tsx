@@ -18,33 +18,33 @@ import styles from './Table.module.css';
 
 interface TableProps {
   label: string;
-  /** Tên cột; cột cần tiêu đề không chỉ là chữ thì ghi kèm khóa. */
+  /** Column names; a column whose heading is more than text also gives a key. */
   columns: (string | { key: string; head: ReactNode })[];
-  /** Có thì kéo đổi chỗ được các dòng. */
+  /** When present, rows can be dragged to reorder. */
   onMove?: ((from: number, to: number) => void) | undefined;
-  /** Ô tích chung ở đầu bảng, cho bảng có dòng tắt được. */
+  /** The header checkbox, for tables whose rows can be turned off. */
   all?: AllRows | undefined;
   children: ReactNode;
 }
 
 export interface AllRows {
   checked: boolean;
-  /** Chỉ một phần số dòng đang bật. */
+  /** Only some of the rows are on. */
   mixed: boolean;
   onToggle: (enabled: boolean) => void;
 }
 
-/** Nút đứng cuối dòng tiêu đề, do khung chứa bảng đặt vào. */
+/** A button at the end of the heading row, placed by the table's container. */
 export const HeadTool = createContext<ReactNode>(null);
 
 type Reorder = ReturnType<typeof useReorder>;
 const ReorderContext = createContext<Reorder | null>(null);
 
 const NARROWEST = 0.35;
-/** Mỗi lần bấm mũi tên trên vạch chia cột đổi chừng này điểm ảnh. */
+/** Each arrow press on a column divider changes it by this many pixels. */
 const STEP = 16;
 
-/** Khung chung của mọi bảng sửa được: tiêu đề cột kéo giãn được, dòng kéo đổi chỗ được. */
+/** The shared frame of every editable table: resizable column headings, rows reordered by dragging. */
 export function Table({ label, columns, onMove, all, children }: TableProps) {
   const { widths: saved, setWidths, style, reset } = useColumns(columns.length);
   const reorder = useReorder((from, to) => onMove?.(from, to));
@@ -56,7 +56,7 @@ export function Table({ label, columns, onMove, all, children }: TableProps) {
     const cell = head.current?.children[index]?.getBoundingClientRect();
     return cell ? cell.width / (saved[index] ?? 1) : 0;
   };
-  /** Dời vạch giữa hai cột đi `wanted` đơn vị, tính từ bộ độ rộng `widths`. */
+  /** Moves the divider between two columns by `wanted` units, based on the widths `widths`. */
   const shift = (index: number, wanted: number, widths = saved) => {
     const [left = 1, right = 1] = widths.slice(index, index + 2);
     const moved = Math.max(NARROWEST - left, Math.min(wanted, right - NARROWEST));
@@ -82,7 +82,7 @@ export function Table({ label, columns, onMove, all, children }: TableProps) {
   const nameOf = (column: (typeof columns)[number]) =>
     typeof column === 'string' ? column : column.key;
 
-  /** Alt+mũi tên đổi chỗ dòng đang đứng. Bắt trước ô gõ, vì ô gõ dùng phím đó để mở gợi ý. */
+  /** Alt+arrow moves the current row. Caught before the input, which uses that key to open suggestions. */
   const moveRow = (event: KeyboardEvent<HTMLElement>) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step || !event.altKey || !onMove || event.nativeEvent.isComposing) return;
@@ -94,7 +94,7 @@ export function Table({ label, columns, onMove, all, children }: TableProps) {
     event.stopPropagation();
     if (from + step < 0 || from + step >= count) return;
     onMove(from, from + step);
-    // Dòng đổi chỗ trong trang thì ô đang gõ mất con trỏ.
+    // Moving a row in the page makes the focused input lose the cursor.
     requestAnimationFrame(() => target.focus());
   };
 
@@ -167,7 +167,9 @@ const fieldsIn = (row: Element | null | undefined): FieldElement[] => [
   ...(row?.querySelectorAll<FieldElement>('textarea, input:not([type="checkbox"])') ?? []),
 ];
 
-/** Mũi tên lên xuống đi sang dòng bên cạnh, cùng cột. Enter đi tiếp: tên, giá trị, rồi dòng sau. */
+/**
+ * Up and down arrows go to the neighbouring row, same column. Enter moves on: name, value, then the next row.
+ */
 function moveFocus(event: KeyboardEvent<HTMLElement>): void {
   const { target, key } = event;
   const step = { ArrowDown: 1, ArrowUp: -1 }[key];
@@ -193,15 +195,15 @@ function moveFocus(event: KeyboardEvent<HTMLElement>): void {
 
 interface RowProps {
   index: number;
-  /** Dòng trống ở cuối bảng. */
+  /** The blank row at the end of the table. */
   extra?: boolean;
-  /** Tên của dòng, để đọc cho người dùng trình đọc màn hình. */
+  /** The row's name, read out to screen reader users. */
   name: string;
-  /** Thiếu thì dòng không tắt được. */
+  /** Without it the row cannot be turned off. */
   enabled?: boolean | undefined;
   onToggle?: (enabled: boolean) => void;
   onRemove?: (() => void) | undefined;
-  /** Nút thêm ở cuối dòng. */
+  /** The add button at the end of the row. */
   actions?: ReactNode;
   children: ReactNode;
 }
@@ -218,7 +220,7 @@ export function TableRow({
 }: RowProps) {
   const reorder = use(ReorderContext);
   const what = name || t('row {row}', { row: index + 1 });
-  // Ô còn chữ thì tổ hợp này xóa chữ như mọi ô gõ; ô đã trống mới xóa cả dòng.
+  // In a cell with text this shortcut deletes text like any input; only an empty cell removes the whole row.
   const removeByKey = (event: KeyboardEvent<HTMLElement>) => {
     const { key, metaKey, ctrlKey } = event;
     if (key !== 'Backspace' || !(metaKey || ctrlKey) || extra || !onRemove) return;
@@ -226,7 +228,7 @@ export function TableRow({
     event.preventDefault();
     remove(event);
   };
-  /** Con trỏ sang dòng thế chỗ, không thì nó rơi khỏi bảng cùng với dòng vừa xóa. */
+  /** The cursor moves to the replacing row, otherwise it falls out of the table with the removed row. */
   const remove = ({ currentTarget, target }: SyntheticEvent<HTMLElement>) => {
     const table = currentTarget.closest('[role="table"]');
     const row = currentTarget.closest('[role="row"]');

@@ -11,14 +11,14 @@ import { type RulesChange, withIgnored, withoutIgnored } from './rules';
 
 interface Props {
   rules: CompareRules;
-  /** Tên của ví dụ giữ cách so này. `null` khi không bên nào là ví dụ. */
+  /** Name of the example holding these comparison rules. `null` when neither side is an example. */
   holder: string | null;
-  /** Những dòng bỏ qua không hiểu được. */
+  /** Ignore lines that could not be understood. */
   unread: string[];
   onChange: (change: RulesChange) => void;
 }
 
-/** Cách so: chỗ nào bỏ qua, và thứ tự có tính hay không. */
+/** Comparison rules: what to ignore, and whether order counts. */
 export function RulesPopover({ rules, holder, unread, onChange }: Props) {
   const count = rules.ignored.length;
   return (

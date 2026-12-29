@@ -42,7 +42,7 @@
   height: 100%;
 }
 
-/* xterm tự vẽ thanh cuộn, sửa cho giống các thanh cuộn khác trong app. */
+/* xterm draws its own scroll bar, restyled to match the app's others. */
 .screen :global(.xterm .xterm-scrollable-element > .scrollbar > .slider) {
   border: 3px solid transparent;
   border-left-width: 6px;

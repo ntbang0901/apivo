@@ -17,8 +17,8 @@
 }
 
 /*
- * `aria-disabled` là nút mờ mà phím Tab vẫn tới được, để còn đọc được lý do. Đang mở menu thì nhận ra
- * bằng `aria-expanded`: `data-popup-open` còn hiện cả khi chỉ có lời nhắc đang mở.
+ * `aria-disabled` is a disabled button Tab still reaches, so the reason can be read. An open menu is
+ * recognized by `aria-expanded`: `data-popup-open` shows even when only a tooltip is open.
  */
 .button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--button-hover);
@@ -91,7 +91,10 @@
   color: var(--on-danger-fill);
 }
 
-/* Trộn với đen chứ không với màu chữ: ở theme tối, trộn với chữ trắng làm chữ trên nút khó đọc. */
+/*
+ * Mixed with black rather than the text color: in dark themes mixing with white text makes button text hard
+ * to read.
+ */
 .danger:hover:not(:disabled, [aria-disabled='true']),
 .danger[aria-expanded='true'] {
   background: color-mix(in srgb, var(--danger-fill) 88%, black);

@@ -2,13 +2,12 @@ import { type PointerEvent, useRef, useState } from 'react';
 
 interface Drag {
   from: number;
-  /** Sẽ chen vào trước dòng này. */
+  /** Will be inserted before this row. */
   before: number;
 }
 
 /**
- * Kéo tay cầm để đổi chỗ các dòng. Dòng kéo được phải có `data-row`, và nằm trong cùng một khung
- * với tay cầm.
+ * Drag the handle to reorder rows. A draggable row needs `data-row` and sits in the same frame as the handle.
  */
 export function useReorder(onMove: (from: number, to: number) => void) {
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -38,7 +37,7 @@ export function useReorder(onMove: (from: number, to: number) => void) {
     onPointerCancel: () => setDrag(null),
   });
 
-  /** Chỗ vẽ vạch báo nơi dòng sẽ rơi xuống. */
+  /** Where the line marking the drop position is drawn. */
   const dropMark = (index: number) => {
     if (!drag || drag.before === drag.from || drag.before === drag.from + 1) return undefined;
     if (drag.before === index) return 'before' as const;

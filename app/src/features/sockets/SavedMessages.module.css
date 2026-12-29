@@ -101,7 +101,7 @@
   font-size: var(--text-sm);
 }
 
-/* Cột hẹp thì tên quan trọng hơn kiểu của tin. */
+/* In a narrow column the name matters more than the message type. */
 @container (max-width: 220px) {
   .kind {
     display: none;

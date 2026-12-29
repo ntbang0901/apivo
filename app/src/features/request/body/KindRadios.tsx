@@ -24,13 +24,13 @@ interface Props {
   onChange: (kind: BodyKind) => void;
 }
 
-/** Kiểu body trên một hàng nút tròn; chọn raw thì có thêm ô ngôn ngữ, nhớ lần chọn trước. */
+/** Body types as a row of radio buttons; raw adds a language box remembering the last choice. */
 export function KindRadios({ kind, onChange }: Props) {
   const [last, setLast] = useMemory<Language>('raw language', 'json', 'app');
   const current: Choice = isText(kind) ? 'raw' : kind;
   const pick = (choice: Choice) => {
     if (choice === current) return;
-    // Nhớ cả ngôn ngữ đọc từ file, để sang kiểu khác rồi quay lại không thành JSON.
+    // Also remembers the language read from a file, so leaving and coming back does not turn it into JSON.
     if (isText(kind)) setLast(kind as Language);
     onChange(choice === 'raw' ? last : choice);
   };
@@ -46,7 +46,7 @@ export function KindRadios({ kind, onChange }: Props) {
         onKeyDown={moveInRadios}
       >
         {CHOICES.map(([value, label]) => (
-          // biome-ignore lint/a11y/useSemanticElements: chấm tròn vẽ theo theme, mũi tên đi như nhóm radio
+          // biome-ignore lint/a11y/useSemanticElements: the dots are drawn by the theme, and arrows move as in a radio group
           <button
             key={value}
             type="button"
@@ -61,7 +61,7 @@ export function KindRadios({ kind, onChange }: Props) {
           </button>
         ))}
       </div>
-      {/* Cửa sổ hẹp thì cả hàng nút gom vào một ô chọn. */}
+      {/* In a narrow window the whole row collapses into a select. */}
       <Select
         size="sm"
         className={styles.narrow}

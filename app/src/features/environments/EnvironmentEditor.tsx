@@ -18,7 +18,7 @@ import { InheritedVariables } from './InheritedVariables';
 
 const change = (id: string, some: Partial<EnvironmentDoc>) => editDoc<'environment'>(id, some);
 
-/** Khung sửa một môi trường, và cả biến toàn cục vì chúng cùng một dạng file. */
+/** The editor of an environment, and of global variables since they share a file format. */
 export function EnvironmentEditor({ id }: { id: string }) {
   const doc = useDoc<'environment'>(id);
   const variables = useVariables(null, id === GLOBALS ? null : id);

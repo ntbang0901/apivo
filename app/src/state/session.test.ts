@@ -23,7 +23,7 @@ const info = (path: string, change: Partial<WorkspaceInfo> = {}): WorkspaceInfo 
   ...change,
 });
 
-/** Những thư mục đang có trên đĩa, và trạng thái mà cửa sổ nào ghi sau cùng thì thắng. */
+/** The folders now on disk, and the state whichever window wrote last wins. */
 function onDisk(folders: Record<string, WorkspaceInfo>, app: Record<string, string> = {}) {
   const node = (id: string) => ({ id, kind: 'environment', name: id, parent: null, children: [] });
   return fakeEngine({
@@ -68,7 +68,7 @@ const writes = (engine: FakeEngine) =>
     .filter(({ method }) => /^(draft|state)\.s/.test(method))
     .map(({ method, workspace }) => [method, workspace]);
 
-test('đổi workspace thì chữ vừa gõ được ghi vào workspace cũ trước đã', async () => {
+test('switching workspaces writes what was just typed into the old one first', async () => {
   const engine = onDisk({ '/cu': info('/cu'), '/moi': info('/moi') });
   await openWorkspace('/cu');
   await writeNow();
@@ -85,7 +85,7 @@ test('đổi workspace thì chữ vừa gõ được ghi vào workspace cũ trư
   expect(saved).toBeLessThan(closed);
 });
 
-test('bấm liền hai workspace thì ở lại cái bấm sau, không trộn dữ liệu của cả hai', async () => {
+test('pressing two workspaces in a row stays on the later one without mixing their data', async () => {
   const engine = onDisk({ '/cu': info('/cu'), '/a': info('/a'), '/b': info('/b') });
   await openWorkspace('/cu');
   engine.calls.length = 0;
@@ -97,7 +97,7 @@ test('bấm liền hai workspace thì ở lại cái bấm sau, không trộn d�
   expect(engine.calls.findLastIndex(({ workspace }) => workspace === '/a')).toBeLessThan(firstOfB);
 });
 
-test('đang mở thì cho biết là đang mở gì, xong hay hỏng đều thôi báo', async () => {
+test('says what is opening, and stops saying so on success or failure', async () => {
   onDisk({ '/a': info('/a') });
   const seen = new Set<string | null>();
   const stop = useSession.subscribe((state) => seen.add(state.opening));
@@ -110,7 +110,7 @@ test('đang mở thì cho biết là đang mở gì, xong hay hỏng đều thô
   expect(now().opening).toBeNull();
 });
 
-test('file thêm từ bên ngoài đúng lúc workspace đang mở vẫn hiện trong cây', async () => {
+test('a file added from outside just as the workspace opens still shows in the tree', async () => {
   let onDrafts: (() => void) | undefined;
   let send = (_: Envelope) => {};
   let collections = ['a'];
@@ -139,7 +139,7 @@ test('file thêm từ bên ngoài đúng lúc workspace đang mở vẫn hiện 
   await vi.waitFor(() => expect(useTree.getState().collections).toEqual(['a', 'b']));
 });
 
-test('đọc workspace mới hỏng giữa chừng thì về màn hình chào, không để cửa sổ trắng', async () => {
+test('a read of the new workspace failing midway returns to the welcome screen, not a white window', async () => {
   fakeEngine({
     'workspace.create': () => info('/a'),
     'workspace.tree': () => {
@@ -153,7 +153,7 @@ test('đọc workspace mới hỏng giữa chừng thì về màn hình chào, k
   expect(now()).toMatchObject({ phase: 'welcome', problem: 'Hỏng ổ đĩa' });
 });
 
-test('workspace mới không mở được thì ở lại chỗ cũ, chữ đang gõ còn nguyên', async () => {
+test('a new workspace failing to open keeps you where you were, typed text intact', async () => {
   const engine = onDisk({ '/cu': info('/cu') });
   await openWorkspace('/cu');
   type(engine);
@@ -163,28 +163,28 @@ test('workspace mới không mở được thì ở lại chỗ cũ, chữ đang
   expect(engine.paramsOf('workspace.close')).toEqual([]);
 });
 
-test('workspace mở lần trước không còn thì về màn hình chào và nói vì sao', async () => {
+test('a last workspace that no longer exists returns to the welcome screen and says why', async () => {
   onDisk({}, { lastWorkspace: '/mat' });
   await start();
   expect(now()).toMatchObject({ phase: 'welcome', problem: 'Folder not found' });
 });
 
-test('mỗi cửa sổ ở lại workspace của nó, dù cửa sổ khác vừa mở cái khác', async () => {
+test('each window stays on its workspace even if another window opened something else', async () => {
   onDisk({ '/a': info('/a'), '/b': info('/b') }, { lastWorkspace: '/b' });
   await start('/a');
   expect(now().workspace?.path).toBe('/a');
   remember('tab', 'rieng');
-  // Tải lại trang: không còn ai chỉ thư mục nữa, chỉ còn những gì cửa sổ này tự nhớ.
+  // Reloading the page: nobody names a folder any more, only what this window remembered.
   useSession.setState({ phase: 'starting', workspace: null });
   await start();
   expect(now().workspace?.path).toBe('/a');
   expect(recall('tab', '')).toBe('rieng');
-  // Sang workspace khác thì tab của workspace này không đi theo.
+  // Moving to another workspace does not take this workspace's tabs along.
   await openWorkspace('/b');
   expect(recall('tab', '')).toBe('chung');
 });
 
-test('môi trường mặc định chỉ dùng khi người dùng chưa chọn gì ở workspace này', async () => {
+test('the default environment is only used when the user chose none in this workspace', async () => {
   onDisk({ '/a': info('/a', { environment: 'dev' }), '/b': info('/b') });
   await openWorkspace('/a');
   expect(activeEnvironment()).toBe('dev');
@@ -194,7 +194,7 @@ test('môi trường mặc định chỉ dùng khi người dùng chưa chọn g
   expect(activeEnvironment()).toBeNull();
 });
 
-test('thư mục bị dời đi thì báo, vẫn giữ chữ đang gõ, và hết báo khi thư mục về lại', async () => {
+test('a moved folder is reported while typed text is kept, and the report ends when it returns', async () => {
   const engine = onDisk({ '/a': info('/a') });
   await openWorkspace('/a');
   type(engine);
@@ -205,7 +205,7 @@ test('thư mục bị dời đi thì báo, vẫn giữ chữ đang gõ, và hế
   await vi.waitFor(() => expect(now().lost).toBe(false));
 });
 
-test('người dùng chỉ lại thư mục thì mở ngay ở chỗ mới', async () => {
+test('pointing at the folder opens it at once from the new place', async () => {
   const engine = onDisk({ '/a': info('/a'), '/moi/a': info('/moi/a', { id: '/a' }) });
   await openWorkspace('/a');
   engine.emit({ type: 'workspaceLost' });
@@ -214,7 +214,7 @@ test('người dùng chỉ lại thư mục thì mở ngay ở chỗ mới', asy
   expect(now().lost).toBe(false);
 });
 
-test('workspace bị xóa thì về màn hình chào, lần sau không tìm mở lại nó', async () => {
+test('a deleted workspace returns to the welcome screen and is not reopened next time', async () => {
   const engine = onDisk({ '/a': info('/a') });
   await openWorkspace('/a');
   engine.emit({ type: 'workspaceRemoved' });
@@ -227,7 +227,7 @@ test('workspace bị xóa thì về màn hình chào, lần sau không tìm mở
   });
 });
 
-test('đóng workspace thì ghi xong rồi mới đóng', async () => {
+test('closing a workspace finishes writing before closing', async () => {
   const engine = onDisk({ '/a': info('/a') });
   await openWorkspace('/a');
   await writeNow();

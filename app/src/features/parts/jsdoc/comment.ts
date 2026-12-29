@@ -11,7 +11,7 @@ export interface DocComment {
   examples: string[];
 }
 
-/** `null` khi đó không phải chú thích tài liệu `/** … *\/`. */
+/** `null` when it is not a `/** … *\/` doc comment. */
 export function readComment(comment: string): DocComment | null {
   if (!comment.startsWith('/**')) return null;
   const lines = comment
@@ -34,7 +34,7 @@ export function readComment(comment: string): DocComment | null {
   };
   for (const { tag, lines } of tags) {
     if (tag === 'example') {
-      // Thụt lề là một phần của ví dụ, chỉ bỏ những dòng trống ở hai đầu.
+      // Indentation is part of an example; only blank lines at both ends are dropped.
       doc.examples.push(lines.join('\n').replace(/^\s*\n|\s+$/g, ''));
       continue;
     }
@@ -59,7 +59,7 @@ export function readComment(comment: string): DocComment | null {
 
 const withoutDash = (text: string) => text.trim().replace(/^-\s*/, '');
 
-/** Phần nằm trong cặp ngoặc đứng đầu (ngoặc có thể lồng nhau), và phần còn lại. */
+/** What is inside the leading brackets (which may nest), and the rest. */
 function bracketed(text: string, open: string, close: string): [string, string] {
   if (!text.startsWith(open)) return ['', text];
   let depth = 0;

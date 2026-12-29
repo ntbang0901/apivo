@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import type { ApiError, Envelope } from './api';
 import { EngineError, type Transport } from './client';
 
-/** Nối thẳng tới phần Rust của cửa sổ này. */
+/** Talks directly to the Rust side of this window. */
 export function tauriTransport(): Transport {
   return {
     async call(workspace, method, params) {
@@ -19,7 +19,7 @@ export function tauriTransport(): Transport {
       return () => void stopping.then((stop) => stop());
     },
 
-    // Không gọi được là `blob`, vì WebKit giữ tên đó cho riêng nó.
+    // It cannot be called `blob`, because WebKit reserves that name.
     blobUrl: (name) => convertFileSrc(name, 's1blob'),
   };
 }

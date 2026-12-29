@@ -7,7 +7,7 @@ import { showReport } from '@/state/send';
 import { sendReport } from '../../../tests/report';
 import { Summary } from './Summary';
 
-test('bấm việc nên làm trong thẻ trạng thái thì thẻ đóng lại', async () => {
+test('pressing the suggested action in the status card closes the card', async () => {
   const { response } = sendReport();
   showReport('a', sendReport({ response: { ...(response as ResponseView), status: 404 } }));
   render(<Summary id="a" onNetwork={() => {}} />);
@@ -16,7 +16,7 @@ test('bấm việc nên làm trong thẻ trạng thái thì thẻ đóng lại',
   await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
 });
 
-test('tính năng khác góp được mục vào menu của response', async () => {
+test('other features can add items to the response menu', async () => {
   const keep = vi.fn();
   showReport('a', sendReport({ id: 'lần 1' }));
   register({
@@ -39,14 +39,14 @@ test('tính năng khác góp được mục vào menu của response', async () 
   expect(keep).toHaveBeenCalledWith('a', 'lần 1');
 });
 
-test('cỡ trên hàng là header cộng body nhận về, không phải body đã giải nén', () => {
+test('the size on the row is headers plus received body, not the decompressed body', () => {
   const response = { ...(sendReport().response as ResponseView), size: 5000, bodyBytes: 50 };
   showReport('a', sendReport({ response }));
   render(<Summary id="a" onNetwork={() => {}} />);
   expect(screen.getByRole('button', { name: 'Size: 150 B' })).toBeVisible();
 });
 
-test('ví dụ chưa gửi đi đâu thì hiện cỡ của body', () => {
+test('an example never sent shows the body size', () => {
   const response = { ...(sendReport().response as ResponseView), size: 5000, bodyBytes: 0 };
   showReport('a', sendReport({ response, hops: [] }));
   render(<Summary id="a" onNetwork={() => {}} />);

@@ -6,7 +6,7 @@ import { Badge } from '@/ui/Labels';
 import styles from './questions.module.css';
 import { detailName, spotText } from './words';
 
-/** Dài hơn thế này thì so theo dòng, tô từng chữ trong ô hẹp không còn đọc được. */
+/** Longer than this it compares by line; per-character color in a narrow cell is unreadable. */
 const SHORT = 400;
 
 const isShort = (side: SpotSide | null) =>
@@ -15,7 +15,7 @@ const isShort = (side: SpotSide | null) =>
 export const areShort = (one: SpotSide | null, two: SpotSide | null) =>
   isShort(one) && isShort(two);
 
-/** Chữ của một bản, phần khác với bản kia được tô. */
+/** One version's text, with the parts differing from the other colored. */
 function Marked({ text, twin }: { text: string; twin: string | null }) {
   const pieces = useMemo(() => {
     if (twin === null) return [text];
@@ -34,7 +34,7 @@ function Marked({ text, twin }: { text: string; twin: string | null }) {
 interface Props {
   side: SpotSide | null;
   twin: SpotSide | null;
-  /** Chữ dài đã nằm trong khung so hai bản ở dưới. */
+  /** Long text is already in the two-version pane below. */
   isBrief: boolean;
 }
 

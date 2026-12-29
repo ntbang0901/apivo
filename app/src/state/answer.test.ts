@@ -17,7 +17,7 @@ const start = () => {
 };
 const shown = () => useSends.getState().reports.a?.id;
 
-it('kết quả cũ ở lại tới khi phần cần đọc trước đã xong', async () => {
+it('the old result stays until what must be read first is done', async () => {
   start();
   let done = () => {};
   work.mockImplementation(() => new Promise<void>((resolve) => (done = resolve)));
@@ -29,7 +29,7 @@ it('kết quả cũ ở lại tới khi phần cần đọc trước đã xong',
   expect(shown()).toBe('mới');
 });
 
-it('đọc trước quá lâu hay bị hỏng thì kết quả vẫn hiện', async () => {
+it('reading ahead too long or failing, the result still shows', async () => {
   for (const slow of [() => new Promise(() => {}), () => Promise.reject(new Error('đứt'))]) {
     start();
     work.mockImplementation(slow);

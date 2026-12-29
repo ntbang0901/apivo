@@ -21,16 +21,16 @@ interface Props {
   id: string;
   rows: CheckDoc[];
   onChange: (rows: (now: CheckDoc[]) => CheckDoc[]) => void;
-  /** `null` ở folder và collection. */
+  /** `null` for folders and collections. */
   examples: ExampleDoc[] | null;
   variables: VisibleVariable[];
-  /** Kết quả gần nhất, để gợi ý theo dữ liệu thật. */
+  /** The latest result, to suggest from real data. */
   report: SendReport | null;
 }
 
 /**
- * Những ví dụ mà bảng so tới. Lời nhận xét về dòng không đọc body, mà body có thể nặng nhiều MB và
- * câu hỏi này được gửi sau mỗi phím gõ.
+ * The examples the table compares with. Row notes do not read the body, which can be many MB and this
+ * question is sent after every keystroke.
  */
 function compared(rows: CheckDoc[], examples: ExampleDoc[]): ExampleDoc[] {
   const names = new Set(rows.filter(({ check }) => check === 'example').map(({ path }) => path));
@@ -40,7 +40,7 @@ function compared(rows: CheckDoc[], examples: ExampleDoc[]): ExampleDoc[] {
 }
 
 export function CheckTable({ id, rows, onChange, examples, variables, report }: Props) {
-  /** Dòng vừa thêm bằng tay thì nhận con trỏ. */
+  /** A row added by hand takes focus. */
   const [added, setAdded] = useState<number | null>(null);
   const table = useRef<HTMLDivElement>(null);
   const names = useMemo(() => examples?.map(({ name }) => name) ?? null, [examples]);
@@ -158,7 +158,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
       <ul className={styles.rows} aria-label={t('Checks')}>
         {rows.map((row, index) => (
           <CheckRow
-            // Ô nhập lấy chữ từ dòng nên khóa theo vị trí là đủ, và gõ không làm mất con trỏ.
+            // The input takes its text from the row, so keying by position is enough and typing keeps focus.
             key={index}
             row={row}
             index={index}
@@ -188,7 +188,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
   );
 }
 
-/** Luôn là cùng những hàm đó, mỗi hàm gọi bản mới nhất. */
+/** Always the same functions, each calling the latest one. */
 function useActions(now: RowActions): RowActions {
   const latest = useRef(now);
   latest.current = now;
@@ -201,7 +201,10 @@ function useActions(now: RowActions): RowActions {
   return act;
 }
 
-/** Nút vừa bấm mất theo dòng của nó, nên con trỏ sang nút xóa của dòng kế, hết dòng thì tới nút thêm. */
+/**
+ * The button just pressed disappears with its row, so focus moves to the next row's delete button, or to the
+ * add button after the last.
+ */
 function focusAfterRemoval(table: HTMLElement | null, index: number): void {
   const buttons = [...(table?.querySelectorAll<HTMLElement>('[data-remove]') ?? [])];
   const next = buttons[Math.min(index, buttons.length - 1)];
@@ -210,11 +213,11 @@ function focusAfterRemoval(table: HTMLElement | null, index: number): void {
 
 const NONE: readonly string[] = [];
 
-/** Những chỗ có thật trong response gần nhất, theo từng loại dòng. */
+/** Places that exist in the latest response, per row kind. */
 function useOffered(report: SendReport | null): (check: string) => readonly string[] {
   const response = report?.response;
   const id = response ? report.id : null;
-  // Body đã bị bỏ khỏi bộ nhớ thì không có gợi ý, gõ tay vẫn được.
+  // A body dropped from memory gives no suggestions; typing by hand still works.
   const paths = useLoaded(id, () => call('check.paths', { id: id as string })).value;
   return useCallback(
     (check: string) => {

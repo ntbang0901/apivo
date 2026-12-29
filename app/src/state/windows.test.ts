@@ -22,7 +22,7 @@ const open = (id: string, url: string, change: Partial<OpenDoc> = {}): OpenDoc =
   ...change,
 });
 
-/** Kho nháp mà mọi cửa sổ dùng chung. */
+/** The draft store shared by every window. */
 function engineWith(drafts: Record<string, OpenDoc>) {
   return fakeEngine({
     'draft.read': ({ id }) => (drafts[id] ?? null) as unknown as JsonValue,
@@ -40,7 +40,7 @@ beforeEach(async () => {
   fill();
 });
 
-test('chữ gõ ở cửa sổ khác hiện ra ở đây, còn tin do chính mình gây ra thì bỏ qua', async () => {
+test('text typed in another window appears here, and news this window caused is ignored', async () => {
   const drafts = { a: open('a', 'cua-so-kia') };
   const engine = engineWith(drafts);
   fill(open('a', 'cu'));
@@ -50,7 +50,7 @@ test('chữ gõ ở cửa sổ khác hiện ra ở đây, còn tin do chính mì
   await vi.waitFor(() => expect(urlOf('a')).toBe('cua-so-kia'));
 });
 
-test('đang gõ dở ở đây thì chữ của cửa sổ khác không đè lên', async () => {
+test("text being typed here is not overwritten by another window's", async () => {
   const engine = engineWith({ a: open('a', 'cua-so-kia') });
   fill(open('a', 'cu'));
   editDoc<'request'>('a', { url: 'dang-go' });
@@ -62,7 +62,7 @@ test('đang gõ dở ở đây thì chữ của cửa sổ khác không đè lê
   ]);
 });
 
-test('cửa sổ khác bỏ thay đổi thì ở đây về lại bản trong file, không báo nhầm là còn chưa lưu', async () => {
+test('when another window discards changes, here returns to the file version without claiming unsaved', async () => {
   const engine = engineWith({});
   fill(open('a', 'cua-so-kia'));
   engine.emit({ type: 'draftChanged', id: 'a', window: 'khac' });
@@ -70,7 +70,7 @@ test('cửa sổ khác bỏ thay đổi thì ở đây về lại bản trong fi
   expect(urlOf('a')).toBe('trong-file');
 });
 
-test('chữ gõ ở đây còn nguyên khi cửa sổ khác bỏ nháp của nó', async () => {
+test('text typed here survives another window discarding its draft', async () => {
   const engine = engineWith({});
   fill(open('a', 'cu'));
   editDoc<'request'>('a', { url: 'go-o-day' });
@@ -84,7 +84,7 @@ test('chữ gõ ở đây còn nguyên khi cửa sổ khác bỏ nháp của nó
   expect(urlOf('a')).toBe('go-o-day');
 });
 
-test('request chưa lưu bị bỏ ở cửa sổ khác thì ở đây cũng bỏ, không tự ghi lại', async () => {
+test('an unsaved request discarded in another window is discarded here, not rewritten', async () => {
   const engine = engineWith({});
   fill(open('moi', 'x', { saved: null }));
   engine.emit({ type: 'draftChanged', id: 'moi', window: 'khac' });
@@ -92,7 +92,7 @@ test('request chưa lưu bị bỏ ở cửa sổ khác thì ở đây cũng b�
   expect(engine.paramsOf('draft.save')).toEqual([]);
 });
 
-test('chỉ cửa sổ đang gõ mới tự lưu, để hai cửa sổ không tranh nhau ghi file', async () => {
+test('only the window typing autosaves, so two windows do not fight over the file', async () => {
   vi.useFakeTimers();
   try {
     const engine = engineWith({ a: open('a', 'cua-so-kia') });

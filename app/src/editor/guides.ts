@@ -9,7 +9,7 @@ import {
 
 const made = new Map<string, Decoration>();
 
-/** Một vạch đứng cho mỗi cấp thụt, vẽ bằng nền của dòng nên không chiếm chỗ. */
+/** One vertical rule per indent level, drawn as the line's background so it takes no room. */
 function guideFor(depth: number, unit: number): Decoration {
   const key = `${depth} ${unit}`;
   let found = made.get(key);
@@ -24,7 +24,7 @@ function guideFor(depth: number, unit: number): Decoration {
   return found;
 }
 
-/** Số cột mà phần thụt đầu dòng chiếm; dấu tab tính tới mốc tab kế tiếp. */
+/** Columns taken by a line's indentation; a tab counts to the next tab stop. */
 function widthOf(line: string, tab: number): number {
   let width = 0;
   for (const char of line) {
@@ -57,7 +57,7 @@ export const indentGuides = ViewPlugin.fromClass(
       this.list = draw(view);
     }
     update(update: ViewUpdate) {
-      // Đổi cài đặt thụt dòng thì số vạch cũng đổi.
+      // Changing the indent setting changes the number of rules too.
       const reset = getIndentUnit(update.startState) !== getIndentUnit(update.state);
       if (update.docChanged || update.viewportChanged || reset) this.list = draw(update.view);
     }

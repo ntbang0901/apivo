@@ -26,7 +26,7 @@
   outline: none;
 }
 
-/* Hai lớp phải giống nhau từng điểm ảnh, nếu không con trỏ sẽ lệch khỏi chữ. */
+/* The two layers have to match to the pixel, or the cursor drifts from the text. */
 .layer,
 .input {
   width: 100%;
@@ -64,13 +64,13 @@
   color: var(--text-3);
 }
 
-/* Ô trong bảng thấp hơn để dòng cao đúng 25. */
+/* Inputs in a table are lower so a row is exactly 25 high. */
 .plain .layer,
 .plain .input {
   padding: 3px 8px;
 }
 
-/* Giá trị nhiều dòng đang thu gọn: báo còn nữa ở cuối ô. */
+/* A collapsed multiline value: says there is more at the end of the field. */
 .folded {
   position: absolute;
   inset: 0 0 0 auto;
@@ -101,12 +101,15 @@
   text-decoration: line-through;
 }
 
-/* Chữ rộng đều nên chấm tròn chiếm đúng chỗ của chữ, con trỏ của ô nhập không lệch. */
+/*
+ * The font is monospaced, so the dots take exactly the room of the text and the input's cursor does not
+ * drift.
+ */
 .masked {
   -webkit-text-security: disc;
 }
 
-/* Trùng khít với lớp chữ, chỉ để khoanh đúng chỗ. */
+/* Exactly on top of the text layer, only to underline the right place. */
 .flaw {
   position: absolute;
   top: 0;
@@ -115,15 +118,17 @@
   color: transparent;
 }
 
-/* Ký tự vô hình rộng 0 điểm ảnh, nên phải khoanh bằng bóng chứ không gạch chân được. */
+/*
+ * Invisible characters are 0 pixels wide, so they are marked with a shadow, since they cannot be underlined.
+ */
 .flaw span {
   border-radius: 1px;
-  /* Trong suốt, vì lớp này nằm trên chữ. */
+  /* Transparent, because this layer is above the text. */
   background: color-mix(in srgb, var(--error) 16%, transparent);
   box-shadow: 0 0 0 1.5px var(--error);
 }
 
-/* Chỗ dừng của phím Tab trên một biến: chỉ có vòng khi được đứng vào, chuột vẫn tới ô gõ. */
+/* The Tab stop on a variable: the ring shows only when focused, and the mouse still reaches the input. */
 .stop {
   position: absolute;
   top: 0;

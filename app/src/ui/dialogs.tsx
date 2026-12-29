@@ -14,9 +14,7 @@ interface Opened {
 const useDialogs = create<{ list: Opened[] }>(() => ({ list: [] }));
 let nextId = 0;
 
-/**
- * Mở một hộp thoại từ bất cứ đâu và đợi kết quả. `undefined` khi người dùng đóng mà không chọn gì.
- */
+/** Opens a dialog from anywhere and awaits the result. `undefined` when the user closes without choosing. */
 export function openDialog<T>(
   render: (close: (result?: T) => void) => ReactNode,
 ): Promise<T | undefined> {
@@ -31,15 +29,15 @@ export function openDialog<T>(
   });
 }
 
-/** Người dùng đang phải trả lời một hộp thoại, nên lệnh khác phải đợi. */
+/** The user has a dialog to answer, so other commands wait. */
 export const isDialogOpen = (): boolean => useDialogs.getState().list.length > 0;
 
 interface HostProps {
-  /** Một hộp thoại không vẽ được. Nó đã được đóng, với câu trả lời như khi người dùng bỏ qua. */
+  /** A dialog failed to draw. It was closed, answered as if the user dismissed it. */
   onBroken?: (error: unknown) => void;
 }
 
-/** Đặt một lần ở gốc của app. */
+/** Placed once at the app root. */
 export function DialogHost({ onBroken }: HostProps) {
   const list = useDialogs((state) => state.list);
   return list.map(({ id, content, close }) => (
@@ -88,13 +86,13 @@ interface AskOptions {
   initial?: string;
   placeholder?: string;
   submitLabel?: string;
-  /** Trả về lời nhắc khi giá trị chưa dùng được. */
+  /** Returns a hint while the value is unusable. */
   check?: (value: string) => string | null;
-  /** Lời nói thêm về giá trị đang gõ. */
+  /** A note about the value being typed. */
   hint?: (value: string) => string;
 }
 
-/** Hỏi một dòng chữ. `null` khi người dùng hủy. */
+/** Asks for a line of text. `null` when the user cancels. */
 export async function ask(options: AskOptions): Promise<string | null> {
   const answer = await openDialog<string>((close) => <AskDialog {...options} close={close} />);
   return answer ?? null;

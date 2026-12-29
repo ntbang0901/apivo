@@ -1,7 +1,7 @@
 import { contributions } from './registry';
 import { Safe } from './Safe';
 
-/** Những chỗ mà các tính năng cùng gắn thành phần nhỏ của mình vào, cạnh nhau. */
+/** The places where several features attach their small parts side by side. */
 type Slot =
   | 'responseTools'
   | 'responseNotices'
@@ -10,7 +10,7 @@ type Slot =
   | 'groupTools'
   | 'editorNotices';
 
-/** Mọi phần gắn vào một chỗ. Phần nào hỏng thì chỉ phần đó biến mất. */
+/** Every part attached to one place. A broken one disappears alone. */
 export function Parts({ of, id, side }: { of: Slot; id: string; side?: 'left' | 'right' }) {
   const parts = contributions(of).filter(
     (part) => !side || (('side' in part && part.side) || 'right') === side,

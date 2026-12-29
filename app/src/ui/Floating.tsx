@@ -3,9 +3,9 @@ import { type HTMLAttributes, useLayoutEffect, useRef } from 'react';
 import styles from './Floating.module.css';
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
-  /** Chỗ để treo khung vào, tính theo cửa sổ. */
+  /** Where to hang the panel, in window terms. */
   anchor: () => DOMRect | undefined;
-  /** Rộng đúng bằng chỗ treo. */
+  /** Exactly as wide as what it hangs from. */
   wide?: boolean;
 }
 
@@ -13,17 +13,17 @@ const GAP = 4;
 const EDGE = 8;
 
 /**
- * Khung nổi treo cạnh một chỗ bất kỳ, ví dụ con trỏ trong ô nhập. Nó nằm trên mọi lớp khác nhưng
- * vẫn là con của nơi vẽ nó, nên bấm vào đây không bị hộp thoại bên dưới coi là bấm ra ngoài.
+ * A floating panel beside any place, for example the cursor in an input. It is above every other layer yet
+ * still a child of whoever draws it, so clicking it is not an outside click for the dialog below.
  */
 export function Floating({ anchor, wide = false, className, children, ...rest }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     box.current?.showPopover?.();
-    // `autoFocus` chạy lúc khung còn ẩn nên không có tác dụng.
+    // `autoFocus` runs while the panel is still hidden, so it does nothing.
     box.current?.querySelector<HTMLElement>('[data-first-focus]')?.focus();
   }, []);
-  // Chạy sau mỗi lần vẽ, vì chỗ treo và cỡ của khung đều đổi theo nội dung.
+  // Runs after every render, since both the anchor and the panel size change with content.
   useLayoutEffect(() => {
     const at = anchor();
     if (!box.current || !at) return;

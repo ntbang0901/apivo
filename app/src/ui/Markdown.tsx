@@ -8,14 +8,14 @@ interface Props {
   className?: string;
 }
 
-/** Bộ đọc Markdown khá nặng nên chỉ tải khi có tài liệu để hiện. */
+/** The Markdown parser is heavy, so it is only loaded when there is a document to show. */
 async function render(source: string): Promise<string> {
   const [{ marked }, { default: purify }] = await Promise.all([
     import('marked'),
     import('dompurify'),
   ]);
   const html = await marked.parse(source, { gfm: true, breaks: true });
-  // Tài liệu có thể đến từ collection của người khác, nên không để form hay kiểu dáng lọt vào app.
+  // Documents can come from someone else's collection, so no forms or styles may leak into the app.
   return purify.sanitize(html, {
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
@@ -33,8 +33,8 @@ export function Markdown({ source, className }: Props) {
     };
   }, [source]);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ chặn liên kết bên trong để mở bằng trình duyệt
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Enter trên liên kết cũng sinh ra sự kiện click
+    // biome-ignore lint/a11y/noStaticElementInteractions: only intercepts inner links to open them in the browser
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Enter on a link also produces a click
     <div
       className={clsx(styles.markdown, 'selectable', className)}
       onClick={(event) => {

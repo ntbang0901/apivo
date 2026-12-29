@@ -5,7 +5,7 @@ import { namedOr } from '@/ui/ItemName';
 import { useRuns } from './runs';
 import { showRun } from './tab';
 
-/** Những câu mà các lần chạy này đang đợi người dùng trả lời. */
+/** The questions these runs are waiting for the user to answer. */
 export function useWaiting(runs: number[]): Ask[] {
   const asks = useAsks(({ list }) => list);
   return asks.filter(({ run }) => run !== null && runs.includes(run));
@@ -18,7 +18,7 @@ const waitingNow = (): Ask[] => {
 
 export const isWaiting = (): boolean => waitingNow().length > 0;
 
-/** Hiện lại câu hỏi đã cất đi, kèm khung kết quả của lần chạy đang đợi nó. */
+/** Shows a set-aside question again, with the results pane of the run waiting for it. */
 export function answerWaiting(): void {
   const asks = waitingNow();
   const run = asks[0]?.run;

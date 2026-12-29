@@ -8,7 +8,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 }));
 vi.mock('./webMenu', () => ({ keepWebMenuAway: vi.fn() }));
 
-test('cửa sổ thật mở công cụ kiểm tra cho trang hiển thị', () => {
+test('the real window opens developer tools for the displayed page', () => {
   tauriPlatform.inspectVisualizer?.();
   expect(invoke).toHaveBeenCalledWith('inspect');
 });

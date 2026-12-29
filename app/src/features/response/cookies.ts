@@ -5,18 +5,18 @@ export interface SetCookie {
   value: string;
   domain: string;
   path: string;
-  /** `null` là cookie hết khi đóng phiên. */
+  /** `null` is a session cookie. */
   expiresAt: number | null;
   httpOnly: boolean;
   secure: boolean;
   sameSite: string;
-  /** Vì sao kho cookie không nhận. */
+  /** Why the cookie store rejected it. */
   refused: string | null;
-  /** Nhiều cookie trùng tên mà chỉ vài cái bị từ chối, nên không biết chắc là cái này. */
+  /** Several cookies share a name and only some were rejected, so it is not certain this one was. */
   isUnsure: boolean;
 }
 
-/** Cookie đặt trong mọi lượt đi về, kể cả lượt chuyển hướng. */
+/** Cookies set in every round trip, redirects included. */
 export function cookiesFrom(hops: HopView[]): SetCookie[] {
   const found = new Map<string, SetCookie>();
   for (const { url, response, refusedCookies, timings } of hops) {
@@ -44,10 +44,10 @@ const splitAt = (text: string): [string, string] => {
   return at < 0 ? [text.trim(), ''] : [text.slice(0, at).trim(), text.slice(at + 1).trim()];
 };
 
-/** Ngày xa nhất mà JavaScript biểu diễn được. */
+/** The farthest date JavaScript can represent. */
 const LAST_DAY = 8.64e15;
 
-/** Giá trị viết sai thì bỏ qua, như trình duyệt. */
+/** A malformed value is ignored, as browsers do. */
 function expiry(maxAge: string | undefined, expires: string | undefined, receivedAt: number) {
   if (/^-?\d+$/.test(maxAge ?? '')) return Math.min(receivedAt + Number(maxAge) * 1000, LAST_DAY);
   const date = Date.parse(expires ?? '');

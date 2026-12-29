@@ -28,10 +28,10 @@ interface Props {
   source: SourceDoc;
 }
 
-/** Câu mở đầu khi bấm "Viết SQL", để có ngay thứ chạy được mà sửa tiếp. */
+/** The opening query when "Write SQL" is pressed, so there is something runnable to edit at once. */
 const starterOf = ({ name }: SourceDoc) => `SELECT * FROM ${sqlName(name)}\nLIMIT 100`;
 
-/** Thông tin và dữ liệu của một nguồn. */
+/** The information and data of one source. */
 export function SourcePane({ id, doc, source }: Props) {
   const part = { kind: 'source' as const, id: source.id };
   const key = runKey(id, part);
@@ -39,7 +39,7 @@ export function SourcePane({ id, doc, source }: Props) {
   const shape = useDatasets(({ shapes }) => shapes[id]?.[source.id]);
   const read = JSON.stringify(source);
   const usable = shape === undefined || shape.status === 'ready' || shape.status === 'notLoaded';
-  // biome-ignore lint/correctness/useExhaustiveDependencies: nạp lại khi cách đọc hay file đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload when the reading settings or file change
   useEffect(() => {
     const known = useDatasets.getState().runs[key];
     if (usable && (!known || known.read !== read)) {

@@ -15,24 +15,30 @@ import { parentForNew } from './start';
 
 const MOST_TABS = 10;
 const MOST_NOTES = 5;
-/** Thời gian đọc, tính theo số chữ. */
+/** Reading time, by character count. */
 const MS_PER_LETTER = 60;
 
-/** Có thể còn dấu nhắc của cửa sổ dòng lệnh đứng trước: `$ `, `an@may ~ % `, `PS C:\>`, `C:\>`. */
+/** A shell prompt may come before: `$ `, `an@may ~ % `, `PS C:\>`, `C:\>`. */
 const COMMAND =
   /^(?:(?:[^\s@'"]+@[^'"]*)?[$%#❯]\s+|➜[^'"]*\s|(?:PS\s|[a-z]:\\)[^>]*>\s*)?curl(?:\.exe)?\s+\S/i;
 
 let justOpened = '';
-/** Tab mới mở từ lệnh vừa dán thì ô địa chỉ nhận con trỏ, để bấm Enter là gửi như khi dán tại chỗ. */
+/**
+ * A new tab opened from the pasted command puts focus in the address bar, so Enter sends as with an in-place
+ * paste.
+ */
 export const isJustOpened = (id: string): boolean => id === justOpened;
 
-/** Dòng đầu tiên, sau các dòng trống và dòng chú thích, là một lệnh curl. */
+/** The first line, after blank and comment lines, is a curl command. */
 export function isCurl(text: string): boolean {
   const lines = text.split('\n').map((line) => line.trim());
   return COMMAND.test(lines.find((line) => line && !line.startsWith('#')) ?? '');
 }
 
-/** Đọc lệnh curl vừa dán vào ô địa chỉ của request `id`. Dán không đọc được thì vẫn vào ô như chữ. */
+/**
+ * Reads a curl command just pasted into request `id`'s address bar. An unreadable paste still goes in as
+ * text.
+ */
 export async function pasteCurl(
   id: string,
   text: string,
@@ -49,10 +55,10 @@ export async function pasteCurl(
   }
 }
 
-/** Mở hết thành tab thì quá nhiều, nên phải đi qua hộp Nhập. */
+/** Too many to open as tabs, so they go through the Import dialog. */
 export const isTooMany = (requests: RequestDoc[]): boolean => requests.length > MOST_TABS;
 
-/** Tên của việc mở các request đọc được từ lệnh curl. */
+/** The name of opening the requests read from a curl command. */
 export function titleFor(requests: RequestDoc[]): string {
   const count = requests.length;
   if (isTooMany(requests)) return t('Import {count} requests from the cURL command', { count });
@@ -61,8 +67,8 @@ export function titleFor(requests: RequestDoc[]): string {
 }
 
 /**
- * Mở các request đọc được từ lệnh `text` thành tab mới, cạnh tab đang mở. Nhiều quá thì mời đưa vào
- * một collection.
+ * Opens the requests read from `text` as new tabs beside the current one. With too many it offers a
+ * collection.
  */
 export async function openCurl(
   requests: RequestDoc[],
@@ -87,7 +93,7 @@ export async function openCurl(
 export const describeNote = ({ place, text }: CurlNote): string =>
   place ? `${sentence(place)}: ${text}` : sentence(text);
 
-/** Địa chỉ trong lệnh có thể của nơi khác, đừng gửi token của collection tới đó. */
+/** The command's address may belong elsewhere; do not send the collection's token there. */
 async function guard(requests: RequestDoc[], notes: CurlNote[], parent: string | null) {
   const levels = parent ? await call('item.lineage', { id: parent }) : [];
   const auth = inheritedAuth(levels);
@@ -132,11 +138,11 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
   );
 }
 
-/** Mở từng request thành một tab, xếp liền sau `before`. Trả về ID của tab đầu tiên. */
+/** Opens each request as a tab, right after `before`. Returns the first tab's ID. */
 function openAll(before: string | null, requests: RequestDoc[], parent: string | null): string {
   const opened: string[] = [];
   for (const { name: _, ...request } of requests) {
-    // Tên lấy theo địa chỉ như mọi request chưa đặt tên, nên sửa địa chỉ thì tên đổi theo.
+    // Named after the address like any unnamed request, so editing the address renames it.
     const id = newRequest(request, parent);
     const after = opened.at(-1) ?? before;
     openTab({ type: 'item', id }, after ? { after: { type: 'item', id: after } } : {});
@@ -146,7 +152,7 @@ function openAll(before: string | null, requests: RequestDoc[], parent: string |
   return justOpened;
 }
 
-/** Đưa nội dung của tab vừa mở vào request ban đầu. */
+/** Puts the content of the just opened tab into the original request. */
 function replace(id: string, draft: string): void {
   const doc = docOf(draft)?.doc;
   if (doc?.kind !== 'request' || !docOf(id)) {

@@ -69,7 +69,7 @@ const marksField = StateField.define<Marks>({
 const isFolding = ({ transactions }: ViewUpdate) =>
   transactions.some(({ effects }) => effects.some((effect) => effect.is(setOutline)));
 
-/** Khung chỉ để đọc: không có lịch sử, tự đóng ngoặc hay gợi ý, để vài triệu dòng vẫn nhẹ. */
+/** A read-only pane: no history, bracket closing or suggestions, so millions of lines stay light. */
 export function viewerExtensions(label: string, look: Extension): Extension {
   return [
     highlightSpecialChars(),
@@ -89,7 +89,7 @@ export function viewerExtensions(label: string, look: Extension): Extension {
     phrases(),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
     EditorState.readOnly.of(true),
-    // Cho ô tìm: chọn mọi chỗ khớp, tô đoạn đang giới hạn, vạch chỗ khớp ở mép phải.
+    // For the find box: select all matches, color the limiting zone, mark matches on the right edge.
     EditorState.allowMultipleSelections.of(true),
     zone,
     zoneMark,
@@ -114,17 +114,17 @@ function foldAt(state: EditorState, from: number): { from: number; to: number } 
   if (!end) return null;
   if (end <= state.doc.lines) {
     const closing = state.doc.line(end);
-    // Giữ dấu đóng ở lại cùng dòng với dấu mở.
+    // Keeps the closing sign on the same line as the opening one.
     const lead = /^\s*(?=[}\])]|<\/)/.exec(closing.text)?.[0];
     if (lead !== undefined) return { from: line.to, to: closing.from + lead.length };
   }
   return { from: line.to, to: state.doc.line(end - 1).to };
 }
 
-/** Nhiều hơn mức này thì việc gấp lâu tới mức khựng. */
+/** Beyond this, folding takes long enough to stall. */
 const MOST_FOLDS = 20_000;
 
-/** Gấp mọi thứ nằm ở đúng cấp này. Thiếu `depth` là gấp mọi cấp bên trong gốc. */
+/** Folds everything at exactly this level. Without `depth` it folds every level inside the root. */
 export function foldDepth(view: EditorView, depth?: number): void {
   const outline = view.state.field(outlineField);
   if (!outline) return;
@@ -149,10 +149,10 @@ export function foldDepth(view: EditorView, depth?: number): void {
   view.dispatch({ effects: folds });
 }
 
-/** Ô tìm nằm đè lên chừng này điểm ảnh ở đầu khung. */
+/** The find box covers this many pixels at the top of the pane. */
 const COVERED = 56;
 
-/** Chỗ này đã nằm gọn trong tầm nhìn, không bị ô tìm che. */
+/** This place is already in view, not hidden by the find box. */
 function isSeen(view: EditorView, at: number): boolean {
   const { from, to } = view.viewport;
   const spot = at >= from && at <= to ? view.coordsAtPos(at) : null;
@@ -167,7 +167,7 @@ function isSeen(view: EditorView, at: number): boolean {
   );
 }
 
-/** Chọn một đoạn và mở những chỗ đang gấp che mất nó. Đã thấy rồi thì chữ đứng yên, không cuộn. */
+/** Selects a stretch and unfolds what hides it. Already visible, the text holds still. */
 export function reveal(
   view: EditorView,
   from: number,
@@ -181,7 +181,7 @@ export function reveal(
   view.dispatch({ selection: { anchor: from, head: to }, effects });
 }
 
-/** Tìm riêng trong phần đang nhìn thấy, vị trí trả về tính theo cả chữ. */
+/** Searches only the visible part, returning positions relative to the whole text. */
 export function matchIn(view: EditorView, most: number, find: (text: string) => Found): Found {
   const starts: number[] = [];
   const ends: number[] = [];
@@ -195,10 +195,10 @@ export function matchIn(view: EditorView, most: number, find: (text: string) => 
 
 const match = Decoration.mark({ class: 'cm-searchMatch' });
 const chosen = Decoration.mark({ class: 'cm-searchMatch cm-searchMatch-selected' });
-/** Một dòng dài có thể chứa hàng vạn kết quả trong tầm nhìn. */
+/** One long line can hold tens of thousands of matches in view. */
 const MOST_MARKS = 3000;
 
-/** Chỉ tô những kết quả đang nhìn thấy. */
+/** Only highlights matches in view. */
 const marksInView = ViewPlugin.define(
   (view) => ({
     marks: paintMarks(view),
@@ -239,7 +239,7 @@ function firstEndingAfter(ends: Uint32Array, at: number): number {
   return low;
 }
 
-/** Chữ là HTML hoặc XML, nên `&amp;` trong link là một dấu `&`. */
+/** The text is HTML or XML, so `&amp;` in a link is an `&`. */
 export const markup = Facet.define<boolean, boolean>({ combine: (all) => all.some(Boolean) });
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -265,7 +265,7 @@ function paintLinks(view: EditorView): DecorationSet {
   return Decoration.set(ranges, true);
 }
 
-/** Một đường link dài hơn thế này thì không phải để bấm. */
+/** A link longer than this is not meant to be clicked. */
 const REACH = 4000;
 
 export function linkAt(view: EditorView, at: number): Link | undefined {

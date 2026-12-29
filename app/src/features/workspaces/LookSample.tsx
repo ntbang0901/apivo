@@ -11,7 +11,7 @@ interface Props {
   name: string;
 }
 
-/** Cửa sổ thu nhỏ với màu workspace khoác lên một theme, để thấy cả theme đang không dùng. */
+/** A miniature window with the workspace color on a theme, to see even the theme not in use. */
 export function LookSample({ look, theme, name }: Props) {
   const colors = { ...theme.colors, ...colorsFor(look, theme) };
   const variables = Object.fromEntries(

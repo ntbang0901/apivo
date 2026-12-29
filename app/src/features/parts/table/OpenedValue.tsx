@@ -10,7 +10,7 @@ import { openDialog } from '@/ui/dialogs';
 import { ValueTree } from '@/ui/ValueTree';
 import styles from './OpenedValue.module.css';
 
-/** Hiện trọn một giá trị dài hoặc lồng nhau. */
+/** Shows a long or nested value in full. */
 export async function showValue(title: string, text: string): Promise<void> {
   await openDialog((close) => (
     <Dialog
@@ -28,15 +28,15 @@ export async function showValue(title: string, text: string): Promise<void> {
   ));
 }
 
-/** Dài hơn thế thì đọc thành cây chỉ làm giao diện khựng. */
+/** Longer than this, reading it as a tree only stalls the interface. */
 const MOST_TREE = 2 * 1024 * 1024;
 const MOST_TEXT = 200_000;
 
-/** Object và danh sách hiện thành cây, thứ khác hiện nguyên chữ. */
+/** Objects and lists show as a tree, everything else as text. */
 export function OpenedValue({ text }: { text: string }) {
   const value = useMemo(() => structureOf(text), [text]);
   if (value === null) return <Plain text={text} />;
-  // Số dài sẽ bị làm tròn khi đọc bằng JavaScript, nên chỉ để phần ruột xuống dòng và thụt vào.
+  // Long numbers get rounded when read by JavaScript, so only the engine reflows and indents them.
   if (hasLongNumber(text)) return <Laid text={text} />;
   return (
     <div className={styles.value}>
@@ -69,7 +69,7 @@ function Laid({ text }: { text: string }) {
   return <Plain text={laid} />;
 }
 
-/** Số trong chuỗi, như mã đơn hàng hay mốc thời gian, thì không bị làm tròn. */
+/** Numbers inside strings, like order codes or timestamps, are not rounded. */
 export const hasLongNumber = (text: string): boolean =>
   /[\d.]{16,}/.test(text.replace(/"(?:[^"\\]|\\.)*"/g, '""'));
 

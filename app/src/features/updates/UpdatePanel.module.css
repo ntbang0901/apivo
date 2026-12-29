@@ -4,13 +4,13 @@
   border-radius: var(--radius-lg);
 }
 
-/* Trong hộp thoại thì viền của hộp đã là khung. */
+/* Inside a dialog the dialog's border is already the frame. */
 .bare {
   border: 0;
   border-radius: 0;
 }
 
-/* Cao như nhau ở mọi bước, kể cả khi câu báo lỗi dài hai dòng, nên nút luôn nằm yên dưới con trỏ. */
+/* The same height at every step, even with a two-line error, so buttons stay under the pointer. */
 .row {
   position: relative;
   display: grid;
@@ -50,7 +50,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Đủ cho nhãn dài nhất, để nút không co giãn khi đổi việc. */
+/* Enough for the longest label, so the button does not resize between tasks. */
 .act {
   justify-content: center;
   min-width: 156px;
@@ -92,7 +92,7 @@
     opacity 200ms 300ms;
 }
 
-/* Phần ghi chú mở dần ra bên dưới, đẩy các dòng cài đặt xuống êm thay vì nhảy. */
+/* The notes unfold below, pushing setting rows down smoothly instead of jumping. */
 .fold {
   display: grid;
   grid-template-rows: 0fr;

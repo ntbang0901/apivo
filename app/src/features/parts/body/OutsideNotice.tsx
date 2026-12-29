@@ -14,7 +14,7 @@ function filesOf(body: BodyDoc): string[] {
   );
 }
 
-/** Nhắc trước khi gửi, thay vì để người dùng gặp lỗi rồi mới đi tìm cài đặt. */
+/** Warns before sending, rather than letting the user hit an error and then hunt for the setting. */
 export function OutsideNotice({ body }: { body: BodyDoc }) {
   const root = useRoot();
   const allowed = useSettings((settings) => settings.files.allowOutside);

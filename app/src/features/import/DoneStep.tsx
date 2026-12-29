@@ -14,7 +14,7 @@ interface Props {
   onLeave: () => void;
 }
 
-/** Những chỗ không chuyển được trọn vẹn. Bấm một dòng để tới đúng phần tử đó. */
+/** Places that did not carry over completely. Clicking a row goes to that item. */
 export function DoneStep({ notes, unlisted, onLeave }: Props) {
   const files = [...new Set(notes.map(({ file }) => file))];
   const go = (id: string, variable: string | null) => {

@@ -15,7 +15,7 @@ import { useNow } from './Life';
 import styles from './LoginDialog.module.css';
 import { answerLogin, openLogin, openPage, useLogins } from './logins';
 
-/** Kết quả của hộp thoại. `again` là người dùng muốn làm lại từ đầu. */
+/** The dialog's outcome. `again` means the user wants to start over. */
 export type Ending = LoginView | 'again';
 
 interface Props {
@@ -23,7 +23,7 @@ interface Props {
   close: (ending?: Ending) => void;
 }
 
-/** Chờ người dùng đăng nhập xong. Tự đóng khi có token. */
+/** Waits for the user to finish signing in. Closes by itself once there is a token. */
 export function LoginDialog({ id, close }: Props) {
   const view = useLogins((state) => state.views[id]);
   useEffect(() => {
@@ -172,7 +172,7 @@ function Device({ step, view, onClose }: StepProps<'device'>) {
   );
 }
 
-/** Đang chờ gì, và chờ tới bao giờ. */
+/** What is being waited for, and until when. */
 function Status({ view: { state, until }, children }: { view: LoginView; children?: ReactNode }) {
   const left = Math.max(0, Math.ceil(((until ?? 0) - useNow()) / 1000));
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;

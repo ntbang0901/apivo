@@ -24,17 +24,17 @@ import { SettingSearch, useFitsSearch } from './settingSearch';
 interface Props {
   settings: SendSettings;
   onChange: (settings: SendSettings) => void;
-  /** Các cấp phía trên. Thiếu nghĩa là đang sửa cài đặt chung của app. */
+  /** The levels above. Missing means the app's global settings are being edited. */
   levels?: ParentLevel[];
-  /** Phần chỉ có ở một loại mục, đứng cuối. */
+  /** A part only one item kind has, placed last. */
   children?: ReactNode;
-  /** Chỉ những ô này, cho loại mục không dùng được hết. */
+  /** Only these fields, for an item kind that cannot use them all. */
   only?: readonly (keyof SendSettings)[];
 }
 
 type Change = (change: Partial<SendSettings>) => void;
 
-/** Cách gửi: của request, folder, collection, hoặc mặc định của cả app. */
+/** How to send: of a request, folder, collection, or the app's default. */
 export function SettingsEditor({ settings, onChange, levels, only, children }: Props) {
   const change: Change = (some) => onChange({ ...settings, ...some });
   const groups = SETTING_GROUPS.map(({ title, rows }) => ({
@@ -76,7 +76,7 @@ function Row({ row, settings, change, levels }: RowProps) {
   const label = row.title();
   const field = fieldOf(row);
   const from = levels && inheritedSetting(levels, app, field);
-  // Bộ xử lý URL cũ luôn mã hóa, nên công tắc tự mã hóa không còn tác dụng.
+  // The legacy URL handler always encodes, so the auto-encode switch has no effect.
   const rules = settings.urlRules ?? (levels && inheritedSetting(levels, app, 'urlRules').value);
   const locked = field === 'encodeUrl' && rules === 'old';
   const hint = locked ? t('The old rules always encode') : row.hint?.();
@@ -179,13 +179,13 @@ export function fieldOf(row: SettingRow): keyof SendSettings {
   return row.key;
 }
 
-/** Dấu phẩy vừa gõ phải còn đó để gõ tiếp tên sau. */
+/** A comma just typed has to stay so the next name can be typed. */
 const splitList = (text: string) => (text.trim() ? text.split(',').map((name) => name.trim()) : []);
 
 interface LineProps {
   label: string;
   hint: string | undefined;
-  /** Dấu khác mặc định, chỉ có khi sửa cài đặt chung. */
+  /** The differs-from-default mark, only when editing global settings. */
   mark: ReactNode;
   from: string | null;
   reset: (() => void) | null;

@@ -10,7 +10,7 @@ import { isShowing } from './tab';
 
 type Answer = 'stop' | 'keep';
 
-/** Đóng tab của lần chạy chưa xong thì hỏi có dừng nó không. */
+/** Closing the tab of an unfinished run asks whether to stop it. */
 export async function leaveRuns(tabs: TabData[]): Promise<boolean> {
   const runs = useRuns.getState().active.filter(({ id }) => tabs.some((tab) => isShowing(tab, id)));
   if (!runs.length) return true;

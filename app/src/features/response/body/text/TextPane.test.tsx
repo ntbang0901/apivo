@@ -50,7 +50,7 @@ function served(key: string) {
   return { engine, made, whole: parts.join('') };
 }
 
-test('body chỉ có dấu cách làm đẹp ra chữ rỗng, không có phần nào để đọc', async () => {
+test('a body of only spaces formats to empty text with no parts to read', async () => {
   const engine = fakeEngine();
   const text = BodyText.ofView('rỗng', view, { parts: 0, length: 0 } as ViewInfo);
   const { ready } = show(text);

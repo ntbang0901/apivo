@@ -14,7 +14,7 @@ interface Shown {
   onLook: (look: Look) => void;
 }
 
-/** Loại không có bản làm đẹp thì viên ghi tên loại, vì "Gốc" lúc đó không nói thêm gì. */
+/** A type with no formatter shows its name on the pill, since "Raw" would add nothing then. */
 export const formatName = (mode: Mode, kind: ContentKind, modes: Mode[]) =>
   mode === 'hex' || mode === 'base64' || (mode === 'raw' && modes.includes('pretty'))
     ? modeName(mode, kind)
@@ -49,7 +49,7 @@ export function formatMenu({ body, mode, look, onLook, response, kind }: Shown):
       onSelect: choose(one),
     })),
     '-',
-    // Nội dung không phải chữ thì "gốc" của nó chính là từng byte.
+    // For non-text content "raw" is the bytes themselves.
     isDecoded && see('raw'),
     see('hex'),
     see('base64'),

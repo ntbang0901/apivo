@@ -12,10 +12,10 @@ type Row =
   | { type: 'line' }
   | { type: 'entry'; entry: Entry; index: number };
 
-/** Mở thường, mở sang khung bên cạnh, hoặc mở rồi gửi luôn. */
+/** Open normally, open in the side group, or open and send. */
 export type Way = 'open' | 'beside' | 'send';
 
-/** Giữ phím rồi bấm chuột ở nơi khác luôn là mở thêm, nên ở đây cũng không gửi. */
+/** Clicking elsewhere with a modifier always means opening another, so do not send here either. */
 const wayOfClick = ({ metaKey, ctrlKey, altKey }: MouseEvent): Way =>
   metaKey || ctrlKey || altKey ? 'beside' : 'open';
 
@@ -56,8 +56,8 @@ export function List({ rows, current, onPoint, onChoose }: ListProps) {
     scrollPaddingStart: HEIGHTS.head + PADDING,
     scrollPaddingEnd: PADDING,
   });
-  // Đổi chữ tìm thì chiều cao từng dòng đổi theo, số đo cũ không dùng lại được.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` đổi là phải đo lại
+  // Changing the search text changes row heights, so old measurements cannot be reused.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new `rows` mean measure again
   useEffect(() => {
     list.measure();
   }, [rows, list]);
@@ -97,7 +97,7 @@ export function List({ rows, current, onPoint, onChoose }: ListProps) {
           }
           const { entry, index } = row;
           return (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do ô tìm phía trên nhận
+            // biome-ignore lint/a11y/useKeyWithClickEvents: arrows and Enter are handled by the search box above
             <div
               key={entry.key}
               id={`palette-${index}`}

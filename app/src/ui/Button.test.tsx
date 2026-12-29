@@ -6,7 +6,7 @@ import { Button, IconButton } from './Button';
 import { TooltipProvider } from './Tooltip';
 
 describe('Button', () => {
-  it('rê chuột vào thì thấy phím tắt viết theo hệ điều hành đang dùng', async () => {
+  it('hovering shows the shortcut written for the operating system in use', async () => {
     render(
       <TooltipProvider delay={0}>
         <Button shortcut="Mod+S">Save</Button>
@@ -32,8 +32,8 @@ describe('Button', () => {
   });
 });
 
-describe('nút chưa bấm được', () => {
-  it('bấm không làm gì, nhưng Tab tới thì thấy lý do', async () => {
+describe('a button that cannot be pressed yet', () => {
+  it('pressing does nothing, but tabbing to it shows why', async () => {
     const pressed = vi.fn();
     render(
       <TooltipProvider delay={0}>

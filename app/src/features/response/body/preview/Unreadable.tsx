@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import { EmptyState } from '@/ui/Notice';
 
-/** Ảnh, tiếng, phim hay tài liệu mà máy này không mở được. */
+/** An image, audio, video or document this machine cannot open. */
 export function Unreadable({ title }: { title: string }) {
   return (
     <EmptyState title={title}>

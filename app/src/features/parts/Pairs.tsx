@@ -6,11 +6,11 @@ import { ReadRow, ReadTable } from './ReadTable';
 interface Props {
   title?: string;
   pairs: Pair[];
-  /** Menu chuột phải của một dòng. */
+  /** The context menu of a row. */
   menu?: (pair: Pair) => MenuEntry[];
 }
 
-/** Header hoặc trailer, đúng thứ tự trên đường truyền. */
+/** Headers or trailers, in wire order. */
 export function Pairs({ title, pairs, menu }: Props) {
   if (!pairs.length) return null;
   const table = (

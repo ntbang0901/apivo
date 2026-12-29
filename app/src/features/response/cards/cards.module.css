@@ -1,4 +1,4 @@
-/* Cột không được nở theo chữ, nếu không địa chỉ dài đẩy con số ra ngoài thẻ. */
+/* The column must not grow with its text, or a long address pushes the figure off the card. */
 .card,
 .hops {
   grid-template-columns: minmax(0, 1fr);
@@ -35,7 +35,7 @@
   white-space: nowrap;
 }
 
-/* Bấm là chép: nền và biểu tượng chỉ hiện khi rê hay khi phím tới, chỗ của biểu tượng chừa sẵn. */
+/* Clicking copies: background and icon only show on hover or focus, with the icon's room kept. */
 .value {
   display: inline-flex;
   align-items: center;

@@ -16,7 +16,7 @@ import { countChosen, rowsOf } from './rows';
 import styles from './SearchView.module.css';
 import { askSearch, resetSearch, searchNow, searchSoon, settled, useSearch } from './state';
 
-/** Tìm chữ trong mọi phần tử của workspace, và thay hàng loạt. */
+/** Searches text in every item of the workspace, and replaces in bulk. */
 export function SearchView() {
   useFollow();
   const { wanted, result, problem, busy, folded, skipped, next } = useSearch();
@@ -26,7 +26,7 @@ export function SearchView() {
   const chosen = countChosen(result, skipped);
   const isReplacing = useIsReplacing();
 
-  /** Con trỏ ở lại ô tìm, chỉ dòng đang chọn trong danh sách là đổi. */
+  /** Focus stays in the search box; only the selected row in the list changes. */
   const walk = (event: KeyboardEvent): void => {
     if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[event.key];
@@ -121,7 +121,7 @@ export function SearchView() {
   );
 }
 
-/** Gõ xong rồi Enter ngay, chưa chọn dòng nào, thì mở chỗ khớp đầu tiên. */
+/** Enter right after typing, with no row selected, opens the first match. */
 async function openFirst(choose: (key: string) => void): Promise<void> {
   await settled();
   const { result, folded } = useSearch.getState();
@@ -131,7 +131,7 @@ async function openFirst(choose: (key: string) => void): Promise<void> {
   await openRow(first, false);
 }
 
-/** Tìm lại khi file hoặc bản đang sửa đổi, vì người dùng có thể sửa ngay cạnh danh sách này. */
+/** Searches again when files or unsaved edits change, since the user may edit right beside this list. */
 function useFollow(): void {
   useEffect(() => {
     if (useSearch.getState().wanted.text) void searchNow();

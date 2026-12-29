@@ -60,19 +60,19 @@ function open(now: GitStatus) {
 beforeEach(() => useGit.setState({ status: null, problem: null, busy: null, toggled: [] }));
 
 describe('khung Git', () => {
-  it('máy chưa có git thì nói cách cài', async () => {
+  it('a machine without git is told how to install it', async () => {
     open(status({ state: 'missing' }));
     expect(await screen.findByText('Git is not installed')).toBeVisible();
     expect(screen.getByText(/xcode-select --install/)).toBeVisible();
   });
 
-  it('chưa phải repo thì khởi tạo được', async () => {
+  it('a folder that is not a repository can be initialized', async () => {
     const engine = open(status({ state: 'none' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Initialize Git' }));
     expect(engine.paramsOf('git.init')).toHaveLength(1);
   });
 
-  it('commit chỉ lấy file của app, file khác phải tự chọn', async () => {
+  it("commits only the app's files; other files must be chosen", async () => {
     const engine = open(
       status({ changes: [change('Tạo đơn', true), change('ghi-chu.txt', false)] }),
     );
@@ -82,7 +82,7 @@ describe('khung Git', () => {
     ]);
   });
 
-  it('mục chưa đặt tên vẫn chỉ ra được ở danh sách, ở câu hỏi và ở lời commit', async () => {
+  it('an unnamed item can still be pointed out in the list, the question and the commit message', async () => {
     const engine = open(status({ changes: [{ ...change('', true), key: 'r', item: 'r' }] }));
     expect(await screen.findByText('Untitled')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Discard changes to Untitled' }));
@@ -94,7 +94,7 @@ describe('khung Git', () => {
     expect(engine.paramsOf('git.commit')).toEqual([{ keys: ['r'], message: 'Update Untitled' }]);
   });
 
-  it('chỉ có file chưa chọn thì nói phải chọn gì', async () => {
+  it('with only unselected files it says what to choose', async () => {
     open(status({ changes: [change('ghi-chu.txt', false)] }));
     expect(await screen.findByText('Select what to commit.')).toBeVisible();
     await userEvent.click(
@@ -103,7 +103,7 @@ describe('khung Git', () => {
     expect(screen.getByRole('button', { name: /Commit 1 item/ })).toBeEnabled();
   });
 
-  it('đang ghép dở thì không mời chọn mục để commit', async () => {
+  it('in the middle of a merge it does not offer items to commit', async () => {
     open(
       status({ operation: 'merge', changes: [{ ...change('Tạo đơn', true), action: 'conflict' }] }),
     );
@@ -111,7 +111,7 @@ describe('khung Git', () => {
     expect(screen.queryByText('Select what to commit.')).toBeNull();
   });
 
-  it('nút vừa bấm biến mất thì con trỏ ở lại khung Git', async () => {
+  it('when the pressed button disappears focus stays in the Git panel', async () => {
     let isCommitted = false;
     fakeEngine({
       'git.status': () => status({ changes: isCommitted ? [] : [change('Tạo đơn', true)] }),
@@ -129,7 +129,7 @@ describe('khung Git', () => {
     expect(document.activeElement).toContainElement(empty);
   });
 
-  it('đang hủy việc ghép thì không nói là đang lấy về', async () => {
+  it('while aborting a merge it does not say it is pulling', async () => {
     const engine = fakeEngine({
       'git.status': () => status({ operation: 'merge' }),
       'git.abort': () => new Promise<never>(() => {}),
@@ -149,8 +149,9 @@ describe('khung Git', () => {
     expect(engine.paramsOf('git.abort')).toHaveLength(1);
   });
 
-  it('lưu địa chỉ remote mà không đổi gì thì giữ nguyên bản git đang có', async () => {
-    // Địa chỉ đưa lên giao diện đã bỏ tên đăng nhập và mật khẩu, ghi lại nó là mất chúng.
+  it("saving the remote address unchanged keeps git's existing one", async () => {
+    // The address shown in the interface has the user name and password removed; saving it back would lose
+    // them.
     const engine = open(status({ remotes: [{ name: 'origin', url: 'https://git.test/kho.git' }] }));
     await userEvent.click(await screen.findByRole('button', { name: 'More Git actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Change the remote URL…' }));
@@ -160,14 +161,14 @@ describe('khung Git', () => {
     expect(screen.queryByText('Remote origin is set')).toBeNull();
   });
 
-  it('file đang hỏng không tự vào commit', async () => {
+  it('a broken file is not committed automatically', async () => {
     const broken = { ...change('Xóa đơn', true), broken: true, unreadable: true };
     const engine = open(status({ changes: [change('Tạo đơn', true), broken] }));
     await userEvent.click(await screen.findByRole('button', { name: /Commit 1 item/ }));
     expect(engine.paramsOf('git.commit')).toMatchObject([{ keys: ['Tạo đơn'] }]);
   });
 
-  it('mục đã bỏ chọn vẫn không được chọn ở lần commit sau', async () => {
+  it('an unselected item stays unselected at the next commit', async () => {
     const all = [change('Tạo đơn', true), change('Xóa đơn', true)];
     let now = status({ changes: all });
     const engine = fakeEngine({
@@ -187,7 +188,7 @@ describe('khung Git', () => {
     expect(engine.paramsOf('git.commit')).toHaveLength(1);
   });
 
-  it('chưa đăng nhập được thì mở terminal với đúng lệnh vừa hỏng', async () => {
+  it('not being signed in opens the terminal with the very command that failed', async () => {
     open(status({ remotes: [{ name: 'origin', url: 'https://git.test/kho.git' }] }));
     await screen.findByRole('button', { name: 'Push' });
     act(() =>
@@ -199,7 +200,7 @@ describe('khung Git', () => {
     expect(useTyping.getState().command).toBe('git push');
   });
 
-  it('đồng bộ kể gọn trong một lời báo', async () => {
+  it('sync reports briefly in one message', async () => {
     const remotes = [{ name: 'origin', url: 'https://git.test/kho.git' }];
     fakeEngine({
       'git.status': () =>
@@ -220,7 +221,7 @@ describe('khung Git', () => {
     expect(screen.queryByText('Committed 1 item')).toBeNull();
   });
 
-  it('nói rõ file ngoài workspace không nằm trong commit', async () => {
+  it('says clearly that files outside the workspace are not in the commit', async () => {
     open(status({ outside: 3, stagedOutside: 1 }));
     expect(await screen.findByText(/3 changed files outside the workspace/)).toHaveTextContent(
       '1 of them is already staged; commits made here do not include it.',

@@ -42,7 +42,7 @@ function signatureOf(state: EditorState): Tooltip | null {
 
 const dismiss = StateEffect.define<null>();
 
-/** Lời nhắc tham số lúc đang gõ trong ngoặc của một lời gọi. Esc đóng nó. */
+/** The parameter hint while typing inside a call's parentheses. Esc closes it. */
 const whileTyping = StateField.define<Tooltip | null>({
   create: () => null,
   update(old, transaction) {
@@ -64,5 +64,5 @@ const closeKey = keymap.of([
   },
 ]);
 
-/** Tài liệu JSDoc khi rê chuột vào tên hàm và khi đang gõ tham số. */
+/** JSDoc documentation on hovering a function name and while typing arguments. */
 export const jsdocTooltips: Extension = [onName, whileTyping, Prec.high(closeKey)];

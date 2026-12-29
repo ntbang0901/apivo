@@ -30,9 +30,9 @@ export * from './tabStore';
 
 interface OpenOptions {
   preview?: boolean;
-  /** Mở sang khung bên phải. */
+  /** Opens in the group on the right. */
   beside?: boolean;
-  /** Đứng ngay sau tab này. */
+  /** Stands right after this tab. */
   after?: TabData;
 }
 
@@ -59,7 +59,7 @@ export function openTab(
     { id: key, data: preview ? { ...data, preview } : data },
     { select: true, ...target },
   );
-  // Người dùng chỉ lướt qua chứ không đóng nó, nên không kể vào những tab vừa đóng.
+  // The user only passed by rather than closing it, so it is not among recently closed.
   if (old) {
     handle.closeTab(old.id);
     letGo(old.data);
@@ -67,13 +67,13 @@ export function openTab(
   if (beside) goToTab(key);
 }
 
-/** ID của phần tử đang mở trong tab hiện tại. */
+/** ID of the item open in the current tab. */
 export function activeItem(): string | null {
   const { active } = useTabs.getState();
   return active?.type === 'item' ? active.id : null;
 }
 
-/** ID của phần tử mà tab hiện tại đang sửa, kể cả khi tab chỉ hiện một ví dụ của nó. */
+/** ID of the item the current tab edits, even when the tab only shows one of its examples. */
 export function editedItem(): string | null {
   const { active } = useTabs.getState();
   return active && itemOf(active);
@@ -85,14 +85,14 @@ function placeAfter(tab: TabData): { tabsetId?: string; index?: number } {
   return set ? { tabsetId: set.id, index } : {};
 }
 
-/** Tab mở tạm thành tab giữ lại. */
+/** A temporary tab becomes a kept one. */
 export function keepTab(tab: TabData): void {
   if (!tab.preview) return;
   const { preview: _, ...data } = tab;
   handle?.updateTab(tabKey(tab), { data });
 }
 
-/** Ghim tab, hoặc bỏ ghim. */
+/** Pins or unpins a tab. */
 export function togglePin(tab: TabData): void {
   const { preview: _, pinned, ...data } = tab;
   handle?.updateTab(tabKey(tab), { data: pinned ? data : { ...data, pinned: true } });
@@ -103,13 +103,13 @@ export function openItem(id: string, options?: OpenOptions): void {
   openTab({ type: 'item', id }, options);
 }
 
-/** Mở một ví dụ của request để xem và sửa. */
+/** Opens a request's example to view and edit. */
 export function openExample(id: string, options?: OpenOptions): void {
   void openOwner(id);
   openTab({ type: EXAMPLE, id }, options);
 }
 
-/** Mở một mục chưa có chỗ trong cây. */
+/** Opens an item with no place in the tree. */
 export function newDraft(
   doc: Doc,
   parent: string | null = null,
@@ -131,21 +131,21 @@ export function openNewRequest(
 }
 
 /**
- * Đóng ngay, không hỏi. Hỏi lưu là việc của nơi gọi. `keepUnsaved` giữ lại những gì chưa lưu, để mở
- * lại tab là thấy tiếp.
+ * Closes at once, without asking. Asking to save is the caller's job. `keepUnsaved` keeps unsaved text to
+ * show when reopened.
  */
 export function removeTab(tab: TabData, keepUnsaved = false): void {
   handle?.closeTab(tabKey(tab));
   if (letGo(tab, keepUnsaved)) rememberClosed(tab);
 }
 
-/** Đóng tab và bỏ luôn nội dung của nó, kể cả khi đó là nháp. */
+/** Closes the tab and drops its content, even a draft. */
 export function discardTab(id: string): void {
   handle?.closeTab(tabKey({ type: 'item', id }));
   forgetDoc(id);
 }
 
-/** Những lần gửi chưa có gì về lúc tab của nó đóng. Vẫn để chạy, vì kết quả còn vào lịch sử. */
+/** Sends with no answer yet when their tab closed. Left running, since the result still reaches history. */
 const left = new Map<string, TabData>();
 
 onEngine('receiving', ({ send, done }) => {
@@ -157,22 +157,22 @@ onEngine('receiving', ({ send, done }) => {
   }
 });
 
-/** Bỏ nội dung đã đọc cho một tab vừa đóng. `false` khi không còn gì để mở lại. */
+/** Drops content read for a tab just closed. `false` when nothing is left to reopen. */
 function letGo(tab: TabData, keepUnsaved = false): boolean {
   const open = openOf(tab);
   if (!open || isElsewhere(tab)) return true;
-  // Không còn ai xem luồng đang về. Server không bao giờ đóng thì để nó chạy là giữ kết nối mãi.
+  // Nobody watches the incoming stream. A server never closing would hold the connection forever.
   const { sending, receiving } = useSends.getState();
   const send = sending[open.id]?.send;
   if (open.id in receiving) void stopSend(open.id);
   else if (send) left.set(send, tab);
-  // Request chưa có chỗ trong cây thì vẫn nằm trong Nháp, trừ khi chưa ai gõ gì.
+  // A request with no place in the tree stays in Drafts, unless nothing was typed.
   const isKept = isDraft(open) ? !isUntouched(open) : keepUnsaved && hasUnsaved(open);
   if (!isKept) forgetDoc(open.id);
   return isKept || !isDraft(open);
 }
 
-/** Còn tab khác đang sửa cùng phần tử, ví dụ request và một ví dụ của nó. */
+/** Another tab still edits the same item, for example a request and one of its examples. */
 export function isElsewhere(tab: TabData, except: TabData[] = [tab]): boolean {
   const item = itemOf(tab);
   const gone = new Set(except.map(tabKey));
@@ -180,7 +180,7 @@ export function isElsewhere(tab: TabData, except: TabData[] = [tab]): boolean {
   return item !== null && others.some((other) => itemOf(other) === item);
 }
 
-/** Mở lại tab đã đóng, mặc định là tab vừa đóng sau cùng. */
+/** Reopens a closed tab, by default the last closed. */
 export function reopenClosedTab(tab = lastClosed()): void {
   if (!tab) return;
   forgetClosed(tab);
@@ -190,8 +190,8 @@ export function reopenClosedTab(tab = lastClosed()): void {
 }
 
 /**
- * Đổi thứ được mở trong một tab mà giữ nguyên chỗ, dùng khi request mới vừa được lưu. `false` khi
- * không có tab nào như vậy.
+ * Changes what a tab shows while keeping its place, used when a new request was just saved. `false` when
+ * there is no such tab.
  */
 export function replaceTab(tab: TabData, next: TabData): boolean {
   const set = tabsetOf(tab);
@@ -212,19 +212,19 @@ onEngine('itemsChanged', ({ removed }) => {
   }
 });
 
-// Đã sửa thì không còn là mở tạm nữa.
+// Once edited it is no longer temporary.
 useDocs.subscribe(({ docs }, { docs: before }) => {
   for (const tab of allTabs()) {
     if (!tab.preview) continue;
     const item = itemOf(tab) ?? tab.id;
     const now = docs[item];
     const old = before[item];
-    // Nháp lúc nào cũng khác file, vì nó chưa có file: chỉ tính là sửa khi chữ vừa đổi.
+    // A draft always differs from a file, having none: only count as edited when the text just changed.
     if (hasUnsaved(now) || (isDraft(now) && old && old.doc !== now.doc)) keepTab(tab);
   }
 });
 
-// Đã gửi thì response đang nằm ở đó, thay tab là mất.
+// Once sent the response is there; replacing the tab would lose it.
 useSends.subscribe(({ sending }) => {
   for (const tab of allTabs()) {
     if (tab.preview && tab.type === 'item' && tab.id in sending) keepTab(tab);

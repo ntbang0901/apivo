@@ -25,10 +25,10 @@ const sectionsOf = (failed: boolean): EditorSection[] => [
   },
 ];
 
-/** Nội dung từng mục do chính khung này vẽ. */
+/** This pane draws each section itself. */
 const Nothing = () => null;
 
-/** Nửa dưới của khung WebSocket: trạng thái, tin đi và đến, và lời bắt tay. */
+/** The lower half of the WebSocket pane: status, sent and received messages, and the handshake. */
 export function SocketPane({ id }: { id: string }) {
   const live = useSockets((state) => state.tabs[id]);
   const [section, choose] = useSection('socket', id, 'messages');

@@ -8,7 +8,7 @@ import { Waiting } from './Waiting';
 
 afterEach(() => useSends.setState({ sending: {}, reports: {} }));
 
-it('đang đợi kho bí mật ngoài thì nói tên kho, xong mới tới lượt kết nối', async () => {
+it('while waiting on an external secret store it names the store, then moves to connecting', async () => {
   const engine = fakeEngine({ 'request.send': () => new Promise(() => {}) });
   fillWorld([
     { id: 'a', doc: { kind: 'request', ...blankRequest({ url: 'https://api.test' }) }, open: true },

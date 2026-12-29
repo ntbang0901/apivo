@@ -114,7 +114,7 @@
   padding: 10px 16px 14px;
 }
 
-/* Cửa sổ hẹp thì hàng nút xuống dòng, không tràn ra ngoài hộp. */
+/* In a narrow window the button row wraps instead of overflowing. */
 .extra {
   display: flex;
   flex: 1;

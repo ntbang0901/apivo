@@ -14,21 +14,21 @@ interface Props {
   onReset: () => void;
 }
 
-/** Dòng đầu tiên mà `next` khác `before`, đếm từ 1. */
+/** The first line where `next` differs from `before`, counted from 1. */
 function changedLine(before: string, next: string): number {
   const old = before.split('\n');
   const at = next.split('\n').findIndex((line, index) => line !== old[index]);
   return Math.max(at, 0) + 1;
 }
 
-/** Nội dung sẽ có nếu dùng những lựa chọn hiện tại. */
+/** The content if the current choices are used. */
 export function ResultPane({ question, picks, reveal, onReset }: Props) {
   const { id, current, other, spots } = question;
   const [mixed, setMixed] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const chosen = picks.join('\n');
-  // Trong lúc chờ thì giữ bản cũ trên màn hình, khung không nháy trống sau mỗi lần chọn.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: hai bản đổi thì kết quả ghép cũng đổi
+  // While waiting keep the old version on screen, so the pane does not flash after each choice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when the two versions change the merge result does too
   useEffect(() => {
     if (!chosen) {
       setMixed(null);
@@ -48,7 +48,7 @@ export function ResultPane({ question, picks, reveal, onReset }: Props) {
     };
   }, [id, chosen, reveal, current, other]);
   const left = useMemo(() => ({ title: t('Current version'), text: current }), [current]);
-  // Chọn một chỗ nằm sâu trong file thì khung cuộn tới đúng chỗ vừa đổi.
+  // Choosing a place deep in the file scrolls the pane to what just changed.
   const view = useRef<CompareHandle>(null);
   const before = useRef(current);
   useEffect(() => {

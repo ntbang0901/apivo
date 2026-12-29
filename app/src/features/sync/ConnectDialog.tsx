@@ -13,14 +13,17 @@ import { openSyncView } from './actions';
 import styles from './sync.module.css';
 import { WorkspaceStep } from './WorkspaceStep';
 
-/** Đăng nhập lại một server đã biết, không cần link mời. */
+/** Signs in again to a known server, without an invite link. */
 export interface Known {
   address: string;
   pin: string | null;
   login: string;
 }
 
-/** Hộp nối với server: địa chỉ, đăng nhập, rồi chọn workspace. `invite` là link người dùng vừa dán. */
+/**
+ * The server connection box: address, sign in, then choose a workspace. `invite` is the link the user just
+ * pasted.
+ */
 export function openConnect(invite = ''): Promise<unknown> {
   return openDialog((close) => <Connect invite={invite} close={close} />);
 }
@@ -39,7 +42,7 @@ type Step =
     }
   | { at: 'workspace'; server: ServerView };
 
-/** Vân tay chia thành từng cặp, để so bằng mắt. */
+/** The fingerprint split into pairs, for comparing by eye. */
 const grouped = (pin: string) => pin.match(/.{1,4}/g)?.join(' ') ?? pin;
 
 interface Props {
@@ -62,7 +65,7 @@ function Connect({ invite, known, close }: Props) {
   const [failure, setFailure] = useState<string | null>(null);
   const secret = useRef<HTMLInputElement>(null);
 
-  // Bước nào hỏng thì ở lại bước đó, chữ đã gõ còn nguyên.
+  // Whatever step fails, it stays there with the typed text intact.
   const attempt = async (work: () => Promise<void>) => {
     setBusy(true);
     setFailure(null);
@@ -70,7 +73,7 @@ function Connect({ invite, known, close }: Props) {
       await work();
     } catch (error) {
       setFailure(errorMessage(error));
-      // Đăng nhập hỏng thường là gõ sai mật khẩu: bôi đen sẵn để gõ lại là xong.
+      // A failed sign-in is usually a mistyped password: select it so retyping is all it takes.
       secret.current?.select();
       secret.current?.focus();
     } finally {

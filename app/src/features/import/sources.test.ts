@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { foldersOf, isAddress, isPath, sourcesFrom } from './sources';
 
-/** Vài file lẻ được thả, như trình duyệt đưa cho trang. */
+/** A few loose files dropped, as the browser hands them to the page. */
 const dropped = (...files: File[]) =>
   ({
     items: files.map((file) => ({
@@ -11,7 +11,7 @@ const dropped = (...files: File[]) =>
     })),
   }) as unknown as DataTransfer;
 
-test('hai file cùng tên từ hai thư mục đều được giữ', async () => {
+test('two files of the same name from two folders are both kept', async () => {
   const sources = await sourcesFrom(
     dropped(new File(['mot'], 'đơn.json'), new File(['hai'], 'đơn.json'), new File([], '.env')),
   );
@@ -22,7 +22,7 @@ test('hai file cùng tên từ hai thư mục đều được giữ', async () =
   ]);
 });
 
-/** Một thư mục có đúng một file, như trình duyệt đưa cho trang. */
+/** A folder with exactly one file, as the browser hands it to the page. */
 const folder = (name: string, content: string) => {
   const file = {
     name: 'a.yaml',
@@ -45,7 +45,7 @@ const folder = (name: string, content: string) => {
   };
 };
 
-test('hai thư mục cùng tên không trộn vào nhau, kể cả khi thả ở hai lần', async () => {
+test('two folders of the same name are not mixed, even dropped separately', async () => {
   const both = { items: [folder('postman', 'một'), folder('postman', 'hai')] };
   const sources = await sourcesFrom(both as unknown as DataTransfer);
   expect(sources).toMatchObject([{ name: 'postman/a.yaml' }, { name: 'postman (2)/a.yaml' }]);
@@ -54,7 +54,7 @@ test('hai thư mục cùng tên không trộn vào nhau, kể cả khi thả ở
   expect(more).toMatchObject([{ name: 'postman (3)/a.yaml' }]);
 });
 
-test('nhận ra đường dẫn trên máy, không nhầm với nội dung file', () => {
+test('recognizes paths on the machine without mistaking them for file content', () => {
   for (const text of ['/', '/Users/an/đơn hàng.json', '~/api', '"/a b.json"', 'file:///a.json']) {
     expect(isPath(text), text).toBe(true);
   }
@@ -63,7 +63,7 @@ test('nhận ra đường dẫn trên máy, không nhầm với nội dung file'
   }
 });
 
-test('nhận ra địa chỉ web và địa chỉ repo, không nhầm với nội dung file', () => {
+test('recognizes web and repository addresses without mistaking them for file content', () => {
   for (const text of ['https://a.vn/x.json ', 'git@github.com:a/b.git', 'ssh://git@a.vn/b']) {
     expect(isAddress(text), text).toBe(true);
   }

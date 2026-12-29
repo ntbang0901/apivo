@@ -8,14 +8,14 @@ import { useVariables } from '@/state/variables';
 import { Button } from '@/ui/Button';
 import styles from './Sections.module.css';
 
-/** Metadata gửi kèm lời gọi. Tên được viết thường vì HTTP/2 chỉ nhận chữ thường. */
+/** Metadata sent with the call. Names are lowercased because HTTP/2 only accepts lowercase. */
 export function MetadataSection({ id }: { id: string }) {
   const doc = useDoc<'grpc'>(id);
   const variables = useVariables(useParent(id));
   if (!doc) return null;
   const change = (metadata: Field[]) =>
     editDoc<'grpc'>(id, {
-      // Dòng không đổi thì giữ nguyên bản, vì hoàn tác chèn mẫu nhận ra dòng theo đúng bản đó.
+      // An unchanged row keeps the original, since undoing a preset insert recognizes rows by that copy.
       metadata: metadata.map((row) => {
         const name = lowerName(row.name);
         return name === row.name ? row : { ...row, name };
@@ -50,13 +50,13 @@ export function MetadataSection({ id }: { id: string }) {
   );
 }
 
-/** Tên biến phân biệt hoa thường nên để nguyên, kể cả lúc chưa gõ xong. */
+/** Variable names are case sensitive, so they are left as is, even while unfinished. */
 const lowerName = (name: string) =>
   name.replace(/\{\{.*?(?:\}\}|$)|[^{]+|\{/g, (part) =>
     part.startsWith('{{') ? part : part.toLowerCase(),
   );
 
-/** Nói vì sao một dòng không đi được như đã viết, và sửa hộ khi đoán được ý. */
+/** Says why a row cannot go as written, and fixes it when the intent can be guessed. */
 function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void }) {
   if (!row.enabled) return null;
   const { name } = row;
@@ -95,20 +95,20 @@ function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void
   );
 }
 
-/** Những tên mà phần ruột tự đặt, nên dòng mang tên đó không được gửi. */
+/** Names the engine sets itself, so a row with such a name is not sent. */
 const RESERVED =
   /^(:.*|grpc-.*|content-type|te|host|connection|keep-alive|transfer-encoding|upgrade|proxy-connection)$/;
 
 const isReserved = (name: string) => RESERVED.test(name.trim());
 
-/** Phần ruột chỉ gửi tên gồm chữ không dấu, số và ba dấu này. */
+/** The engine only sends names made of unaccented letters, digits and these three signs. */
 const isOdd = (name: string) => !name.includes('{{') && !/^[a-z0-9._-]*$/i.test(name.trim());
 
 const isBinary = (name: string) => name.endsWith('-bin');
 
 const hasUnicode = (value: string) => !value.includes('{{') && /[^\x20-\x7e]/.test(value);
 
-/** Bốn chữ là ba byte, nên dư đúng một chữ thì không thành byte nào. */
+/** Four characters are three bytes, so exactly one left over makes no byte. */
 const isBase64 = (value: string) => {
   if (value.includes('{{')) return true;
   const digits = /^([A-Za-z0-9+/_-]*)={0,2}$/.exec(value.trim())?.[1];

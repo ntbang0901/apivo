@@ -6,11 +6,11 @@ export type Row = { service: string; comment: string } | { method: GrpcMethod; i
 interface Rows {
   rows: Row[];
   methods: GrpcMethod[];
-  /** Method nên chọn sẵn: đang tìm thì khớp nhất, không thì method của request. */
+  /** The method to preselect: the best match while searching, otherwise the request's method. */
   best: number;
 }
 
-/** Các method khớp, giữ thứ tự service của file. Có method khớp rõ thì bỏ những method khớp rải rác. */
+/** Matching methods, keeping the file's service order. With a clear match, scattered ones are dropped. */
 export function rowsOf(view: GrpcDefinitionView | null, query: string, chosen: string): Rows {
   const words = wordsOf(query).length;
   const rated = (view?.services ?? []).map((service) => ({

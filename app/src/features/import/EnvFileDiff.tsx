@@ -25,7 +25,7 @@ interface Props {
   close: () => void;
 }
 
-/** File `.env` bây giờ khác gì với giá trị môi trường đang giữ. */
+/** How the `.env` file now differs from the values the environment holds. */
 function EnvFileDiff({ environment, close }: Props) {
   const [changes, setChanges] = useState<EnvChange[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

@@ -29,41 +29,41 @@ import { VariableStops } from './VariableStops';
 import marks from './variables.module.css';
 
 interface Props {
-  /** Tên của ô, cho trình đọc màn hình. */
+  /** The field's name, for screen readers. */
   label: string;
   value: string;
   onChange: (value: string) => void;
   variables: VisibleVariable[];
-  /** Gợi ý cho cả ô, ví dụ tên các header quen thuộc. */
+  /** Suggestions for the whole field, for example common header names. */
   suggestions?: readonly string[] | undefined;
   /**
-   * Các dòng do nơi gọi tự tìm, hiện khi không có gợi ý biến. Lúc đầu chưa dòng nào được chọn nên
-   * Enter vẫn là `onEnter`; mũi tên xuống thì vào danh sách.
+   * Rows the caller finds itself, shown when there is no variable suggestion. None is selected at first, so
+   * Enter is still `onEnter`; arrow down goes into the list.
    */
   offers?: readonly Offer[] | undefined;
   placeholder?: string | undefined;
-  /** Địa chỉ của ô trong phần tử đang sửa, để kết quả tìm mở tới đúng ô. */
+  /** Address of the field in the item being edited, so a search result opens the right field. */
   place?: string | undefined;
-  /** Cho xuống dòng bằng Shift+Enter, và ô cao dần theo số dòng. */
+  /** Allows line breaks with Shift+Enter, and the field grows with its lines. */
   multiline?: boolean;
   size?: 'md' | 'lg';
-  /** Không viền, dùng trong bảng và trong thanh địa chỉ. */
+  /** No border, used in tables and in the URL bar. */
   plain?: boolean;
-  /** Chỗ hỏng cần khoanh lại. Thiếu thì chỉ tìm những ký tự mắt không thấy được. */
+  /** Flaws to underline. Without it only characters the eye cannot see are looked for. */
   flaw?: Flaw | null | undefined;
   readOnly?: boolean;
   dim?: boolean;
-  /** Những đoạn được tô riêng ngoài biến, bấm vào giữa đoạn thì `onSpot`. */
+  /** Stretches colored on their own besides variables; clicking inside one calls `onSpot`. */
   spots?: readonly Spot[] | undefined;
   onSpot?: ((spot: Spot) => void) | undefined;
-  /** Gạch ngang chữ: ô thuộc một dòng không được gửi đi. */
+  /** Strikes the text through: the field belongs to a row that is not sent. */
   struck?: boolean | undefined;
-  /** Che như ô mật khẩu, trừ tên các `{{biến}}`. */
+  /** Masked like a password field, except the names of `{{variables}}`. */
   masked?: boolean;
-  /** Nhận con trỏ ngay khi hiện ra. Chỉ dùng khi người dùng vừa bấm một thứ để tới đây gõ. */
+  /** Takes focus as soon as it appears. Only used when the user just clicked something to type here. */
   autoFocus?: boolean;
   onEnter?: (() => void) | undefined;
-  /** Trả về `true` khi nơi gọi đã tự xử lý chữ được dán. */
+  /** Returns `true` when the caller has handled the pasted text itself. */
   onPasteText?: ((text: string, input: HTMLTextAreaElement) => boolean) | undefined;
   onKeyDown?: ((event: KeyboardEvent<HTMLTextAreaElement>) => void) | undefined;
   className?: string | undefined;
@@ -73,7 +73,7 @@ interface Props {
 export interface Spot {
   from: number;
   to: number;
-  /** Đoạn đã có giá trị, đoạn còn thiếu, hoặc đoạn nên đổi thành thứ khác. */
+  /** A stretch that has a value, one still missing, or one that should become something else. */
   tone: 'known' | 'unknown' | 'suggest';
 }
 
@@ -82,10 +82,10 @@ const NO_SPOTS: readonly Spot[] = [];
 const NO_OFFERS: readonly Offer[] = [];
 
 /**
- * Ô nhập một dòng có tô màu và gợi ý `{{biến}}`.
+ * A one-line input with highlighting and `{{variable}}` suggestions.
  *
- * Chữ người dùng gõ nằm trong `<textarea>` thật để bộ gõ tiếng Việt, hoàn tác và trình đọc màn
- * hình chạy như mọi ô nhập khác. Phần tô màu là một lớp chữ giống hệt nằm bên dưới.
+ * What the user types lives in a real `<textarea>`, so input methods, undo and screen readers work as in any
+ * input. The highlighting is an identical text layer underneath.
  */
 export function VariableField({
   label,
@@ -119,7 +119,7 @@ export function VariableField({
   const mark = useRef<HTMLSpanElement>(null);
   const [caret, setCaret] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
-  /** `null` khi người dùng chưa đi vào danh sách. */
+  /** `null` while the user has not entered the list. */
   const [pointed, setPointed] = useState<number | null>(null);
   const item = useContext(ItemContext);
   const { hover, leave, open: openCard, card } = useVariableCard(() => layer.current, variables);
@@ -129,7 +129,7 @@ export function VariableField({
   useImperativeHandle(ref, () => input.current as HTMLTextAreaElement, []);
   useRevealText(place, input);
 
-  // Ô nhập có thể vẽ trước khi cài đặt đọc xong.
+  // The input can be drawn before settings have loaded.
   const suggestsNames = useSettings((state) => state.editor?.variableSuggestions ?? true);
   const found = useMemo(
     () =>
@@ -147,15 +147,16 @@ export function VariableField({
         run: () => void fill(one),
       }));
   const open = rows.length > 0;
-  // Ô đã là một lựa chọn trọn vẹn thì Enter và Tab giữ nó, không đổi sang gợi ý dài hơn.
+  // If the field already is a complete choice, Enter and Tab keep it instead of switching to a longer
+  // suggestion.
   const isWhole =
     caret !== null &&
     !typingName(value, caret) &&
     suggestions?.some((one) => one.toLowerCase() === value.trim().toLowerCase());
-  /** Con trỏ có thể đứng ngoài danh sách. */
+  /** The cursor can be outside the list. */
   const isFree = isOffering || isWhole;
   const current = Math.min(pointed ?? (isFree ? -1 : 0), rows.length - 1);
-  // Ô trong bảng giữ nguyên văn khối nhiều dòng vừa dán, nên dấu xuống dòng ở đó không phải lỗi.
+  // A table cell keeps a pasted multiline block verbatim, so a line break there is not a flaw.
   const asPasted = plain && value.includes('\n');
   const flaw = given === undefined && !multiline && !asPasted ? hiddenFlaw(value) : given;
   const close = () => setCaret(null);
@@ -181,7 +182,7 @@ export function VariableField({
       hide();
       return;
     }
-    // Alt+Enter mở thẻ của biến; bấm lệch ra ngoài biến thì không được thành gửi request.
+    // Alt+Enter opens the variable's card; a press just outside a variable must not send the request.
     if (event.key === 'Enter' && !event.altKey && !(multiline && event.shiftKey)) {
       event.preventDefault();
       close();
@@ -196,11 +197,11 @@ export function VariableField({
     onKeyDown?.(event);
   };
 
-  /** Phím dành cho danh sách gợi ý đang mở. */
+  /** Keys that belong to the open suggestion list. */
   const navigate = (event: KeyboardEvent): boolean => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     const chosen = rows[current];
-    // Đi hết danh sách của nơi gọi thì về lại ô nhập, để Enter lại là `onEnter`.
+    // Past the end of the caller's list goes back to the input, so Enter is `onEnter` again.
     const first = isFree ? -1 : 0;
     const places = rows.length - first;
     if (step) setPointed(((current - first + step + places) % places) + first);
@@ -242,12 +243,12 @@ export function VariableField({
   const { look, hide, bar } = useSelectionBar(read, () => field.current?.getBoundingClientRect());
 
   const all = value.split('\n').length;
-  /** Trong bảng, giá trị nhiều dòng chỉ bung ra khi đang sửa. */
+  /** In a table a multiline value only unfolds while being edited. */
   const folded = plain && all > 1 && !focused;
-  // Chữ nguyên văn nhiều dòng nằm trong ô một dòng, như khối JSON vừa dán, cũng phải xem được.
+  // Verbatim multiline text in a one-line field, like a pasted JSON block, has to be viewable too.
   const lines = folded || (!multiline && !plain) ? 1 : Math.min(MOST_ROWS, all);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ để biết chuột rời đi, thẻ của biến cũng mở được bằng phím tắt
+    // biome-ignore lint/a11y/noStaticElementInteractions: only to know the mouse left; the variable card also opens by shortcut
     <div
       ref={field}
       className={clsx(
@@ -286,7 +287,7 @@ export function VariableField({
         value={value}
         placeholder={placeholder}
         readOnly={readOnly}
-        // biome-ignore lint/a11y/noAutofocus: nơi gọi chỉ bật khi người dùng vừa mở ô này để gõ
+        // biome-ignore lint/a11y/noAutofocus: the caller only turns it on when the user just opened this field to type
         autoFocus={autoFocus}
         autoComplete="off"
         autoCorrect="off"
@@ -368,7 +369,7 @@ export function VariableField({
   );
 }
 
-/** Ô giá trị trong bảng: tên của dòng là tên hợp lý nhất cho biến. */
+/** A value cell in a table: the row's name is the most sensible name for a variable. */
 function nameBeside(input: HTMLTextAreaElement): string {
   const first = input.closest('[role="row"], tr')?.querySelector('textarea');
   return first && first !== input ? first.value : '';
@@ -389,8 +390,8 @@ function Marked({ text, variables, caret, mark, masked, spots }: MarkedProps) {
   const anchor = caret === null ? null : <span ref={mark} key="caret" />;
   const hide = (part: string, from: number, isTyped = false) => {
     if (!masked || !part) return part;
-    // Tên biến đang gõ ngay trước con trỏ thì phải đọc được. Lúc khác, hai ngoặc nhọn không đóng
-    // cũng chỉ là vài ký tự của mật khẩu.
+    // The variable name being typed right before the cursor must be readable. Otherwise two unclosed braces
+    // are just a few characters of a password.
     const open = isTyped ? part.search(OPEN_NAME) : -1;
     const end = open < 0 ? part.length : open;
     return [
@@ -419,7 +420,7 @@ function Marked({ text, variables, caret, mark, masked, spots }: MarkedProps) {
         inside ? anchor : null,
       ];
     }
-    // Con trỏ ở chỗ cắt thì đã thuộc đoạn đứng trước.
+    // A cursor at the cut already belongs to the stretch before it.
     const start = continued ? from + 1 : from;
     let shown: (ReactNode | null)[] = [hide(part, from)].flat();
     if (caret !== null && caret >= start && caret <= from + part.length) {
@@ -436,7 +437,7 @@ function Marked({ text, variables, caret, mark, masked, spots }: MarkedProps) {
   return (
     <>
       {pieces}
-      {/* Dòng cuối trống thì trình duyệt không tính chiều cao cho nó. */}
+      {/* The browser gives an empty last line no height. */}
       {text.endsWith('\n') && ' '}
     </>
   );
@@ -447,11 +448,11 @@ interface Piece {
   from: number;
   name?: string;
   spot?: Spot['tone'];
-  /** Cắt ra từ giữa một đoạn chữ. */
+  /** Cut from the middle of a stretch of text. */
   continued?: boolean;
 }
 
-/** Cắt một đoạn chữ thường ở hai đầu của các chỗ tô riêng. */
+/** Cuts a plain stretch at both ends of the separately colored spots. */
 function cutAt(text: string, from: number, spots: readonly Spot[]): Piece[] {
   const end = from + text.length;
   const inside = spots.filter((spot) => spot.from >= from && spot.to <= end);

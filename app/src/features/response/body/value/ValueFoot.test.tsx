@@ -4,7 +4,7 @@ import { fakeEngine } from '../../../../../tests/engine';
 import type { Body } from '../useBody';
 import { ValueFoot } from './ValueFoot';
 
-it('đường dẫn hiện ra sau thì nút bên cạnh vẫn đứng yên, để đang bấm không bị hụt', async () => {
+it('a path appearing later does not move the button beside it, so a click in progress does not miss', async () => {
   fakeEngine({ 'response.at': () => ({ path: ['items', 1, 'id'] }) as never });
   const body = { wanted: { view: {}, xpath: null } } as unknown as Body;
   const place = { line: 1, column: 1 };

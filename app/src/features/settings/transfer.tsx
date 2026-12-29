@@ -22,14 +22,14 @@ export async function exportSettings(): Promise<void> {
   });
   if (!path) return;
   await attempt(t("Couldn't export the settings"), async () => {
-    // Thứ vừa chỉnh có thể còn đang chờ ghi.
+    // What was just adjusted may still be waiting to be written.
     await writeNow();
     await call('settings.export', { path });
     toast(t('Settings exported'), { kind: 'ok', description: path });
   });
 }
 
-/** File có thể do người khác đưa, nên luôn cho xem nó đổi những gì trước khi nhận. */
+/** The file may come from someone else, so always show what it changes before accepting. */
 export async function importSettings(): Promise<void> {
   const [path] = await platform.pickFiles({ title: t('Import settings'), types: [JSON_FILE] });
   if (!path) return;
@@ -56,7 +56,7 @@ export async function resetSettings(): Promise<void> {
 
 function replaceSettings(next: AppSettings, done: string): void {
   const before = useSettings.getState();
-  // Đã xem giới thiệu hay chưa không phải thứ người dùng chỉnh, nên đặt lại không đụng tới.
+  // Having seen the introduction is not something users set, so resetting leaves it alone.
   changeSettings({ ...next, intro: before.intro });
   toast(done, {
     kind: 'ok',

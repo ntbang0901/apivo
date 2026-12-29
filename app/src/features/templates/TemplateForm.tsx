@@ -9,12 +9,12 @@ interface Props {
   view: TemplateView;
   name: string;
   onName: (name: string) => void;
-  /** Những chỗ người dùng đã gõ. Chỗ khác dùng giá trị có sẵn của mẫu. */
+  /** What the user typed. Elsewhere the template's preset values are used. */
   values: Record<string, string>;
   onValues: (values: Record<string, string>) => void;
 }
 
-/** Những chỗ mẫu cần điền, và mọi thứ sẽ có trong collection được tạo. */
+/** The places the template needs filled, and everything the created collection will have. */
 export function TemplateForm({ view, name, onName, values, onValues }: Props) {
   const branches = useMemo(() => flatten(view.tree), [view.tree]);
   return (

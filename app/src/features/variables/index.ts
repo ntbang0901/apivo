@@ -19,7 +19,7 @@ provideTools({
   findUses: showUses,
 });
 
-/** Những việc với một biến ở bất cứ ô chữ nào. */
+/** Actions on a variable in any text field. */
 export const variables: Feature = {
   id: 'variables',
   vietnamese,

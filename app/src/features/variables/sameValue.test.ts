@@ -22,7 +22,7 @@ const doc: Doc = {
   }),
 };
 
-it('đếm và thay mọi chỗ được gửi đi, chừa tên, mô tả, script và biến', () => {
+it('counts and replaces everywhere sent, leaving names, descriptions, scripts and variables', () => {
   expect(countSame(doc, 'abc')).toBe(5);
   const next = replaceSame(doc, 'abc', '{{khóa}}');
   expect(next).toMatchObject({
@@ -36,7 +36,7 @@ it('đếm và thay mọi chỗ được gửi đi, chừa tên, mô tả, scrip
   expect(countSame(next, 'abc')).toBe(0);
 });
 
-it('không đụng tới chữ chỉ chứa giá trị đó như một phần', () => {
+it('does not touch text merely containing the value', () => {
   const url = 'http://127.0.0.1:8181/giang/an?a=1&b=/x/&c=11';
   const request: Doc = { kind: 'request', ...blankRequest({ url }) };
   expect(replaceSame(request, 'an', '{{n}}')).toMatchObject({

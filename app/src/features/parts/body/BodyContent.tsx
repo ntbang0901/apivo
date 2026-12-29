@@ -16,14 +16,14 @@ import { useLanguageUndo } from './languageUndo';
 import { PartsTable } from './PartsTable';
 
 interface Props {
-  /** Thứ đang được soạn: request, hoặc một ví dụ của nó. */
+  /** What is being edited: a request, or one of its examples. */
   id: string;
   body: BodyDoc;
   change: (some: Partial<BodyDoc>) => void;
   variables: VisibleVariable[];
 }
 
-/** Nội dung của body theo kiểu đang chọn. */
+/** The body content for the chosen type. */
 export function BodyContent({ id, body, change, variables }: Props) {
   const scroll = useHeldScroll(`body ${body.type} ${id}`);
   if (body.type === 'none') {

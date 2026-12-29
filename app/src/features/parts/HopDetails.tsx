@@ -17,7 +17,7 @@ import { Timeline } from './Timeline';
 
 interface Props {
   hop: HopView;
-  /** Kèm phần đầu của body nhận được, dùng ở nơi không có khung response bên cạnh. */
+  /** With the start of the received body, used where there is no response pane beside it. */
   withReceivedBody?: boolean | undefined;
 }
 
@@ -27,7 +27,7 @@ interface RowProps extends Props {
   name?: string;
 }
 
-/** Một lượt đi về, bấm vào thì mở chi tiết. */
+/** One round trip; click to open its details. */
 export function HopRow({ hop, open: initial, name = '', withReceivedBody }: RowProps) {
   const [open, setOpen] = useHeld(`hop ${name}`, initial);
   const { method, response, timings } = hop;
@@ -126,7 +126,7 @@ export function BodyBlock({ title, body }: { title: string; body: BodyPreview })
   );
 }
 
-/** Đúng những dòng đã đi trên đường truyền. Chép ra thì cũng chỉ có những gì đang hiện. */
+/** Exactly the lines that went over the wire. Copying gives only what is shown. */
 function Raw({ hop }: { hop: HopView }) {
   const isUnmasked = use(ShowSecrets);
   const [isOpen, setOpen] = useState(false);

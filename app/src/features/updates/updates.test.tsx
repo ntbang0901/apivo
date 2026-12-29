@@ -45,7 +45,7 @@ function show(seen = true) {
 
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => userEvent.click(button(name));
-/** Một lần tải còn dở, xong hay hỏng khi bài test bảo. */
+/** A download left unfinished, succeeding or failing when the test says. */
 function holdInstall() {
   const held = { report: (_percent: number) => {}, finish: () => {}, fail: (_why: unknown) => {} };
   updates.install.mockImplementation((onProgress: (percent: number) => void) => {
@@ -58,13 +58,13 @@ function holdInstall() {
   return held;
 }
 
-describe('cập nhật app', () => {
-  it('chưa có bản mới thì thanh tiêu đề không thêm gì', () => {
+describe('updating the app', () => {
+  it('with no new version the title bar gains nothing', () => {
     show(false);
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('bấm tìm thì khung đó tự nói đang tìm rồi nói kết quả, không mở hộp thoại', async () => {
+  it('pressing check, the panel says it is checking and then the result, without a dialog', async () => {
     updates.check.mockResolvedValue(null);
     show();
     await press('Check now');
@@ -75,7 +75,7 @@ describe('cập nhật app', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('trả lời ngay thì câu đang tìm vẫn đứng đủ lâu để đọc', async () => {
+  it('answered at once, the checking sentence still stays long enough to read', async () => {
     vi.useFakeTimers();
     updates.check.mockResolvedValue(null);
     show();
@@ -86,7 +86,7 @@ describe('cập nhật app', () => {
     expect(screen.getByRole('status')).toHaveTextContent('is up to date');
   });
 
-  it('có bản mới thì xem được có gì mới, tải, rồi mở lại, đều bằng một nút đứng yên', async () => {
+  it('with a new version you can read what is new, download and reopen, all with one button that does not move', async () => {
     const held = holdInstall();
     show();
     await act(checkForUpdate);
@@ -110,7 +110,7 @@ describe('cập nhật app', () => {
     expect(screen.queryByText('apivo 0.3.0 beta is ready')).toBeNull();
   });
 
-  it('đi làm việc khác lúc đang tải thì được nhắc khi xong', async () => {
+  it('working on something else while downloading, you are told when done', async () => {
     const held = holdInstall();
     show(false);
     await act(checkForUpdate);
@@ -129,7 +129,7 @@ describe('cập nhật app', () => {
     expect(updates.restart).toHaveBeenCalledOnce();
   });
 
-  it('tải hỏng thì nói lý do ngay tại chỗ và cho thử lại', async () => {
+  it('a failed download says why right there and offers a retry', async () => {
     updates.install.mockRejectedValueOnce({ kind: 'untrusted', detail: 'bad signature' });
     show();
     await act(checkForUpdate);
@@ -139,7 +139,7 @@ describe('cập nhật app', () => {
     expect(await screen.findByRole('button', { name: 'Restart now' })).toBeInTheDocument();
   });
 
-  it('mất mạng lúc hỏi thì nói ra, thử lại được', async () => {
+  it('offline while checking says so and can be retried', async () => {
     updates.check.mockRejectedValueOnce({ kind: 'offline', detail: '' });
     show();
     await press('Check now');
@@ -150,7 +150,7 @@ describe('cập nhật app', () => {
     expect(await screen.findByRole('button', { name: 'Download and install' })).toBeInTheDocument();
   });
 
-  it('nút trên thanh tiêu đề mở hộp thoại, đóng lúc đang tải thì việc tải vẫn chạy', async () => {
+  it('the title bar button opens the dialog, and closing while downloading keeps downloading', async () => {
     const held = holdInstall();
     show(false);
     await act(checkForUpdate);
@@ -165,14 +165,14 @@ describe('cập nhật app', () => {
     expect(button('Restart to update')).toBeInTheDocument();
   });
 
-  it('đang xem khung ở trang Giới thiệu thì không mở thêm hộp thoại', async () => {
+  it('with the panel open on the About page no dialog is added', async () => {
     show();
     await act(async () => askForUpdate());
     expect(await screen.findByText('Faster search')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('tự hỏi sau khi app mở xong, lời nhắc đứng đó tới khi bấm, mỗi bản nhắc một lần', async () => {
+  it('checks on its own after the app opens, the reminder stays until pressed, once per version', async () => {
     vi.useFakeTimers();
     show(false);
     const stop = watchForUpdates();
@@ -190,7 +190,7 @@ describe('cập nhật app', () => {
     stop();
   });
 
-  it('máy vừa ngủ dậy thì quay lại cửa sổ là hỏi ngay', async () => {
+  it('a machine just woken checks as soon as you return to the window', async () => {
     vi.useFakeTimers();
     updates.check.mockResolvedValue(null);
     const stop = watchForUpdates();
@@ -202,7 +202,7 @@ describe('cập nhật app', () => {
     stop();
   });
 
-  it('tắt tự tìm thì không dùng tới mạng', async () => {
+  it('with automatic checking off the network is not used', async () => {
     vi.useFakeTimers();
     useSettings.setState({ checkUpdates: false });
     const stop = watchForUpdates();
@@ -211,7 +211,7 @@ describe('cập nhật app', () => {
     stop();
   });
 
-  it('tự hỏi mà mất mạng thì không làm phiền', async () => {
+  it('an automatic check offline does not bother the user', async () => {
     vi.useFakeTimers();
     updates.check.mockRejectedValue({ kind: 'offline', detail: '' });
     const stop = watchForUpdates();

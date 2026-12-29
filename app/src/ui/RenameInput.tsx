@@ -4,16 +4,16 @@ import styles from './RenameInput.module.css';
 
 interface Props {
   name: string;
-  /** `null` khi người dùng thôi không đổi. */
+  /** `null` when the user gives up renaming. */
   onDone: (name: string | null) => void;
 }
 
-/** Ô đổi tên nằm ngay trong danh sách. Enter hoặc rời ô là nhận, Esc là thôi. */
+/** A rename field right in the list. Enter or leaving accepts, Esc gives up. */
 export function RenameInput({ name, onDone }: Props) {
   const [text, setText] = useState(name);
   const isDone = useRef(false);
   const finish = (keep: boolean) => {
-    // Enter làm ô mất focus, nên hàm này được gọi thêm một lần nữa.
+    // Enter blurs the field, so this function is called once more.
     if (isDone.current) return;
     isDone.current = true;
     const next = text.trim();
@@ -21,12 +21,12 @@ export function RenameInput({ name, onDone }: Props) {
   };
   const finishByKey = ({ currentTarget }: KeyboardEvent<HTMLElement>, keep: boolean) => {
     finish(keep);
-    // Ô này sắp biến mất và mang theo focus, nên phải trả lại cho danh sách để dùng phím tiếp được.
+    // This field is about to vanish with the focus, so give it back to the list for keys to keep working.
     currentTarget.closest<HTMLElement>('[tabindex]')?.focus();
   };
   return (
     <input
-      // biome-ignore lint/a11y/noAutofocus: người dùng vừa bấm đổi tên
+      // biome-ignore lint/a11y/noAutofocus: the user just pressed rename
       autoFocus
       aria-label={t('New name')}
       className={styles.input}

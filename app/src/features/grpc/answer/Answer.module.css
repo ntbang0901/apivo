@@ -30,7 +30,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Chấm ngăn giữa các số, đi cùng số đứng sau nó để ẩn cùng nhau. */
+/* The dot separating figures goes with the figure after it, so they hide together. */
 .number::before {
   display: inline-block;
   width: 3px;

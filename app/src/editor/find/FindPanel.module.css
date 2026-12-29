@@ -15,7 +15,7 @@
 
 .row {
   display: flex;
-  /* Khung chữ hẹp thì nút xuống dòng dưới, thay vì đè lên nhau trong ô gõ. */
+  /* In a narrow pane the buttons wrap below instead of crowding the input. */
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -137,7 +137,7 @@
   background: linear-gradient(var(--highlight), var(--highlight)) center / 2px 100% no-repeat;
 }
 
-/* Ô tìm đặt trên một khung chữ không phải CodeMirror tự dựng khung cho nó. */
+/* A find box over a text pane that is not CodeMirror builds its own frame. */
 .holder {
   position: relative;
 }

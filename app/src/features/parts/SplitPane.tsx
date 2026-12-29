@@ -6,22 +6,24 @@ import { recall, remember } from '@/state/memory';
 import { useSettings } from '@/state/settings';
 import { Divider } from '@/ui/Divider';
 
-/** Nửa request thấp nhất: hàng mục, hàng kiểu body, ba dòng soạn và dòng báo lỗi. */
+/** The smallest request half: section row, body type row, three editor lines and the error line. */
 const LOWEST_REQUEST = 190;
 const LOWEST = 90;
-/** Rộng từ chừng này thì hai nửa đứng cạnh nhau mà vẫn đọc được. */
+/** From this width the two halves stand side by side and stay readable. */
 const WIDE = 900;
-/** Kéo cửa sổ quanh mức đó thì bố cục không nhảy qua nhảy lại. */
+/** Dragging the window around this point does not make the layout jump back and forth. */
 const SLACK = 60;
 
-/** Giới hạn chiều cao khi hai nửa xếp chồng, tính bằng pixel. */
+/** Height limit of the stacked halves, in pixels. */
 const RESPONSE = { min: 120, max: 900, usual: 300 };
-/** Đầu request, ô địa chỉ, hàng mục, rồi 150 cho nội dung: kiểu body, ba dòng soạn, dòng báo lỗi. */
+/**
+ * Request head, address bar, section row, then 150 for content: body type, three editor lines, error line.
+ */
 const REQUEST_ROOM = 264;
 
 /**
- * Response cao nhất chừng nào khi xếp chồng: chừa chỗ cho nửa request, nhưng khung thấp thì vẫn được
- * một nửa, không thì nội dung của nó tràn ra.
+ * The tallest the response may be when stacked: leave room for the request half, but a short pane still gets
+ * half, otherwise its content overflows.
  */
 function useMostResponse(box: RefObject<HTMLElement | null>, across: boolean): number {
   const [height, setHeight] = useState(0);
@@ -35,11 +37,11 @@ function useMostResponse(box: RefObject<HTMLElement | null>, across: boolean): n
     return () => observer.disconnect();
   }, [box, across]);
   if (!height) return RESPONSE.max;
-  // Trừ thêm hai pixel: thư viện đổi qua phần trăm, và vạch chia cũng ăn một pixel.
+  // Subtracts two more pixels: the library converts to percentages, and the divider takes one.
   return Math.min(RESPONSE.max, Math.max(height - REQUEST_ROOM - 2, Math.round(height / 2)));
 }
 
-/** Hai nửa nên đứng cạnh nhau hay xếp chồng, theo cài đặt và bề ngang của khung chứa. */
+/** Whether the halves stand side by side or stacked, by setting and container width. */
 export function useAcross(box: RefObject<HTMLElement | null>): boolean {
   const choice = useSettings((settings) => settings.requestLayout);
   const [isWide, setWide] = useState(false);
@@ -48,7 +50,7 @@ export function useAcross(box: RefObject<HTMLElement | null>): boolean {
     if (!element || choice !== 'auto') return;
     const check = () => {
       const width = element.offsetWidth;
-      // Tab đang ẩn thì đo ra 0.
+      // A hidden tab measures 0.
       if (width) setWide((was) => width >= (was ? WIDE - SLACK : WIDE));
     };
     check();
@@ -65,14 +67,14 @@ interface Props {
   response: ReactNode;
 }
 
-/** Nửa request và nửa response, kéo được đường chia. Tỉ lệ nhớ chung cho mọi tab. */
+/** Request and response halves with a draggable divider. The ratio is remembered for all tabs. */
 export function SplitPane(props: Props) {
-  // Hai cách xếp có tỉ lệ riêng, nên đổi cách xếp là dựng lại.
+  // The two arrangements have their own ratios, so changing arrangement rebuilds.
   return <Halves key={String(props.across)} {...props} />;
 }
 
 function Halves({ across, ...halves }: Props) {
-  // Nhiều tab cùng nằm trong trang, nên mỗi tab phải có ID riêng cho hai nửa của nó.
+  // Many tabs are in the page, so each needs its own IDs for its two halves.
   const own = useId();
   const [first, second] = [`${own}request`, `${own}response`];
   const key = across ? 'size request share across' : 'size request share';
@@ -94,10 +96,10 @@ function Halves({ across, ...halves }: Props) {
     <Group
       elementRef={group}
       orientation={across ? 'horizontal' : 'vertical'}
-      // Chưa kéo bao giờ thì xếp chồng theo cỡ gốc của response, cạnh nhau thì chia đôi.
+      // Never dragged: stacked follows the natural size of the response, side by side splits in half.
       {...(share === null ? {} : { defaultLayout: { [first]: share, [second]: 100 - share } })}
       onLayoutChanged={(layout, { requestedLayout }) =>
-        // Cửa sổ thấp ép hai nửa lệch đi, nhưng cỡ người dùng muốn vẫn là cỡ cũ.
+        // A short window squeezes the halves, but the size the user wants stays.
         remember(key, (requestedLayout ?? layout)[first], 'app')
       }
     >
@@ -131,8 +133,8 @@ function Halves({ across, ...halves }: Props) {
 }
 
 /**
- * Cửa sổ thấp hay phóng to thì giữ mức thấp nhất của cả hai nửa sẽ bóp nửa kia, nên khi đó chỉ giữ
- * mức tối thiểu để còn bấm được.
+ * In a short or zoomed window keeping both minimums would crush the other half, so then only enough to click
+ * is kept.
  */
 function useShort(half: RefObject<HTMLElement | null>, isStacked: boolean): boolean {
   const [isShort, setShort] = useState(false);
@@ -140,7 +142,7 @@ function useShort(half: RefObject<HTMLElement | null>, isStacked: boolean): bool
     const group = half.current?.parentElement;
     if (!group || !isStacked) return;
     const check = () => {
-      // Tab đang ẩn thì đo ra 0.
+      // A hidden tab measures 0.
       if (group.offsetHeight) setShort(group.offsetHeight < 2 * LOWEST_REQUEST);
     };
     check();

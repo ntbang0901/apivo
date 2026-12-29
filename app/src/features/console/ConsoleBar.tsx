@@ -22,7 +22,7 @@ interface Props {
   onQuery: (query: string) => void;
   timed: boolean;
   onTimed: (timed: boolean) => void;
-  /** Những dòng đang hiện, chưa gộp. */
+  /** The visible lines, before grouping. */
   shown: ConsoleEntry[];
   isEmpty: boolean;
 }
@@ -50,7 +50,7 @@ export function ConsoleBar(props: Props) {
         onChange={onQuery}
         className={styles.search}
       />
-      {/* Đi cùng nhau khi hàng hẹp phải xuống dòng. */}
+      {/* Stay together when a narrow row has to wrap. */}
       <div className={styles.tools}>
         <IconButton
           label={t('Show times')}

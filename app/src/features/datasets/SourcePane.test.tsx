@@ -16,7 +16,7 @@ const look: DatasetLook = {
   size: 10_000_000,
 };
 
-test('file lớn đang nạp thì đã thấy những dòng đầu', async () => {
+test('a large file shows its first rows while still loading', async () => {
   const engine = fakeEngine({
     'dataset.query': () => new Promise(() => {}),
     'dataset.look': () => look,

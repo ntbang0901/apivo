@@ -128,7 +128,7 @@ function Actions({ info }: { info: CommandLineInfo | null | undefined }) {
   }
 }
 
-/** Lệnh đã đặt xong nhưng shell của người dùng chưa tìm ở thư mục đó. */
+/** The command is in place but the user's shell does not search that folder. */
 function Fix({ command }: { command: string }) {
   const isBusy = useCommandLine((state) => state.isBusy);
   return (

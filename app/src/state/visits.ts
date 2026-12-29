@@ -17,15 +17,15 @@ import {
 const KEPT = 50;
 
 interface Visits {
-  /** Những tab đã xem, theo đúng thứ tự xem. */
+  /** Tabs viewed, in viewing order. */
   list: TabData[];
-  /** Đang đứng ở mục nào. */
+  /** Where we currently are. */
   at: number;
 }
 const NONE: Visits = { list: [], at: -1 };
 const useVisits = create<Visits>(() => NONE);
 
-/** Lui rồi xem tab khác thì đoạn phía trước bỏ đi, như trong trình duyệt. */
+/** Going back then viewing another tab drops the forward part, as in a browser. */
 useTabs.subscribe(({ active }, before) => {
   const { list, at } = useVisits.getState();
   const here = list[at];
@@ -37,7 +37,7 @@ useTabs.subscribe(({ active }, before) => {
 
 keepApart(useVisits.getState, (visits) => useVisits.setState(visits));
 
-/** Tab gần nhất ở phía đó còn mở được. Tab đã đóng vẫn tính, vì lui về là mở lại nó. */
+/** The nearest tab that way that can still open. A closed tab counts, since going back reopens it. */
 function nextAt(step: 1 | -1): number | null {
   const { list, at } = useVisits.getState();
   for (let index = at + step; index >= 0; index += step) {
@@ -56,7 +56,7 @@ export function useCanStep(step: 1 | -1): boolean {
 
 export const canStep = (step: 1 | -1): boolean => nextAt(step) !== null;
 
-/** Về tab đã xem ngay trước, hoặc trở lại tab vừa rời đi. */
+/** Goes to the tab viewed just before, or back to the one just left. */
 export function stepVisit(step: 1 | -1): void {
   const at = nextAt(step);
   const tab = at === null ? undefined : useVisits.getState().list[at];

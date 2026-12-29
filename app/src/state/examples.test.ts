@@ -25,14 +25,14 @@ beforeEach(() => {
   ]);
 });
 
-describe('ví dụ trong tab riêng', () => {
-  it('request theo bản gốc chỉ cho xem ví dụ, nơi giữ chúng là bản gốc', () => {
+describe('an example in its own tab', () => {
+  it('a linked request only shows examples; the original holds them', () => {
     expect(ownerOf('ok')).toBe('gốc');
     expect(itemOf({ type: 'example', id: 'lỗi' })).toBe('gốc');
     expect(ownerOf('none')).toBeNull();
   });
 
-  it('sửa ví dụ là sửa bản chưa lưu của request chứa nó, ví dụ khác giữ nguyên', () => {
+  it('editing an example edits the unsaved version of the request holding it, others unchanged', () => {
     editExample('lỗi', ({ response }) => ({ response: { ...response, body: '{"mã": 9}' } }));
     const open = docOf('gốc');
     expect(open?.dirty).toBe(true);
@@ -45,7 +45,7 @@ describe('ví dụ trong tab riêng', () => {
     expect(docOf('theo')?.dirty).toBe(false);
   });
 
-  it('nháp chép từ một request có ví dụ riêng, không đụng tới ví dụ của bản gốc', () => {
+  it("a draft copied from a request has its own examples and does not touch the original's", () => {
     const id = newRequest(request({ url: '/x', examples: list }));
     const { doc } = docOf(id) ?? {};
     const own = doc?.kind === 'request' ? doc.examples : [];

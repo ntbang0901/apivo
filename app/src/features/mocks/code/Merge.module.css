@@ -6,7 +6,7 @@
   border-radius: var(--radius);
 }
 
-/* `[name]` để thắng màu xanh đỏ mặc định: giữ code của mình không phải việc nguy hiểm. */
+/* `[name]` to beat the default red and green: keeping your own code is not a dangerous action. */
 .view :global(.cm-chunkButtons button[name]) {
   margin-inline-start: 4px;
   padding: 2px 8px;

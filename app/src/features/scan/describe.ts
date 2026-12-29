@@ -2,7 +2,7 @@ import type { ScanFinding } from '@/engine/api';
 import { t } from '@/i18n';
 import { partName } from '@/shell/partNames';
 
-/** Loại bí mật, nói bằng chữ người dùng hiểu. */
+/** The kind of secret, in words users understand. */
 export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'>): string {
   switch (rule) {
     case 'field':
@@ -26,11 +26,11 @@ export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'
   }
 }
 
-/** Code của mock không đọc được biến bí mật hay két, nên app không cất hộ được giá trị trong đó. */
+/** Mock code cannot read secret variables or the vault, so the app cannot store its value for it. */
 export const isMockCode = ({ pointer }: Pick<ScanFinding, 'pointer'>): boolean =>
   /^\/(scenarios|helpers)\/\d+\/code$/.test(pointer);
 
-/** Ô nào của phần tử, ví dụ `Header Authorization`. */
+/** Which field of the item, for example `Header Authorization`. */
 export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 'field'>): string {
   const [, part = '', , inner] = pointer.split('/');
   const name = field;

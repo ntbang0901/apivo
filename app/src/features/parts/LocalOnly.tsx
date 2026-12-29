@@ -12,11 +12,14 @@ interface Props {
   onAdd: (row: VariableDoc) => void;
 }
 
-/** Biến do script hay người dùng đặt mà file chưa khai báo, nên người khác tải file về sẽ thiếu. */
+/**
+ * Variables set by a script or the user that the file does not declare, so others loading the file will miss
+ * them.
+ */
 export function LocalOnly({ scope, rows, onAdd }: Props) {
   const saved = useDocs(({ docs }) => docs[scope]?.saved?.doc);
   const inFile = saved && 'variables' in saved ? saved.variables : [];
-  // Dòng vừa đổi tên mà chưa lưu thì tên cũ vẫn còn trong file.
+  // A renamed but unsaved row still has its old name in the file.
   const declared = new Set([...rows, ...inFile].map(({ name }) => name));
   const list = useLocalValues(scope).filter(({ name, removed }) => !removed && !declared.has(name));
   if (!list.length) return null;

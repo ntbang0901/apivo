@@ -121,7 +121,7 @@ button.row:focus-visible {
   color: var(--text-2);
 }
 
-/* Có request nằm lẫn thì mọi tên thẳng cột theo nhãn method. */
+/* With requests mixed in, all names line up after the method label. */
 .list[data-mixed] .icon {
   justify-content: flex-end;
   width: 32px;

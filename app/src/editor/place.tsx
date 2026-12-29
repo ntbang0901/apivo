@@ -10,24 +10,27 @@ import {
 import { isFresh, reached, reveal, type Target, useTarget } from '@/state/reveal';
 import { TextField } from '@/ui/TextField';
 
-/** Phần tử mà các ô nhập bên trong đang sửa. */
+/** The item the inputs inside are editing. */
 export const ItemContext = createContext<string | null>(null);
 
 const WithinContext = createContext('');
 
-/** Các ô bên trong giữ một phần của phần tử, và khai `place` tính từ phần đó, ví dụ một ví dụ. */
+/**
+ * The inputs inside hold a part of the item and declare `place` relative to that part, for example an
+ * example.
+ */
 export function PlaceWithin({ at, children }: { at: string; children: ReactNode }) {
   const outer = useContext(WithinContext);
   return <WithinContext value={`${outer}${at}`}>{children}</WithinContext>;
 }
 
-/** Địa chỉ của ô tính từ gốc của phần tử. */
+/** The input's address from the root of the item. */
 function useFull(pointer: string | undefined): string | undefined {
   const within = useContext(WithinContext);
   return pointer === undefined ? undefined : `${within}${pointer}`;
 }
 
-/** Gọi `show` khi có người muốn tới đúng ô này. `place` là địa chỉ của ô. */
+/** Calls `show` when someone wants to go to this exact field. `place` is the field's address. */
 export function useReveal(place: string | undefined, show: (target: Target) => void): void {
   const id = useContext(ItemContext);
   const pointer = useFull(place);
@@ -45,7 +48,7 @@ export function useReveal(place: string | undefined, show: (target: Target) => v
   }, [target]);
 }
 
-/** Đưa con trỏ tới một ô của phần tử đang sửa, ví dụ sau khi nút sửa hộ biến mất cùng với lỗi. */
+/** Focuses a field of the item being edited, for example after a fix button vanishes along with the error. */
 export function useGoTo(): (place: string, at: number) => void {
   const id = useContext(ItemContext);
   const within = useContext(WithinContext);
@@ -54,7 +57,7 @@ export function useGoTo(): (place: string, at: number) => void {
   };
 }
 
-/** Như trên cho khung chứa nhiều ô: mở phần đang đóng ra để ô cần tới hiện lên. */
+/** As above for a container of many fields: opens the closed part so the wanted field shows. */
 export function useRevealWithin(place: string | undefined, open: (rest: string) => void): void {
   const id = useContext(ItemContext);
   const pointer = useFull(place);
@@ -72,7 +75,7 @@ export function useRevealWithin(place: string | undefined, open: (rest: string) 
   }, [target, pointer]);
 }
 
-/** Như trên khi chính ô này đang được thay bằng dạng để đọc. */
+/** As above while this very field is being replaced by its read view. */
 export function useRevealBefore(place: string, hidden: boolean, open: () => void): void {
   const id = useContext(ItemContext);
   const pointer = useFull(place);
@@ -88,7 +91,7 @@ export function useRevealBefore(place: string, hidden: boolean, open: () => void
 
 type TextInput = HTMLInputElement | HTMLTextAreaElement;
 
-/** Bôi chọn đoạn chữ trong ô nhập, cuộn tới nó và nháy viền để mắt tìm ra. */
+/** Selects a stretch in the input, scrolls to it and flashes the border so the eye finds it. */
 export function useRevealText(
   pointer: string | undefined,
   input: RefObject<TextInput | null>,
@@ -117,7 +120,10 @@ export function isLed(field: TextInput): boolean {
   return isSame;
 }
 
-/** WebKit không tự cuộn tới đoạn vừa chọn. Các ô này không tự ngắt dòng nên tính theo tỉ lệ là đủ. */
+/**
+ * WebKit does not scroll to a new selection on its own. These inputs do not wrap, so computing by ratio is
+ * enough.
+ */
 function scrollToLetter(field: TextInput, at: number): void {
   const lines = field.value.split('\n');
   const before = field.value.slice(0, at).split('\n');
@@ -128,7 +134,7 @@ function scrollToLetter(field: TextInput, at: number): void {
   field.scrollTop = Math.max(0, down - field.clientHeight / 2);
 }
 
-/** Cuộn tới rồi nháy viền, cho chỗ không gõ chữ vào được như một nhãn hay một file. */
+/** Scrolls there and flashes the border, for places that cannot take typing, like a label or a file. */
 export function useRevealMark(pointer: string, element: RefObject<HTMLElement | null>): void {
   useReveal(pointer, () => {
     if (!element.current) return;
@@ -146,7 +152,7 @@ export function flash(element: Element): void {
   });
 }
 
-/** Ô nhập có nhãn mà kết quả tìm mở tới được. */
+/** A labelled input that a search result can open. */
 export function PlacedTextField({
   place,
   ...rest
@@ -156,7 +162,7 @@ export function PlacedTextField({
   return <TextField ref={input} {...rest} />;
 }
 
-/** Ô nhập thường mà kết quả tìm mở tới được. */
+/** A plain input that a search result can open. */
 export function PlacedInput({
   place,
   ...rest

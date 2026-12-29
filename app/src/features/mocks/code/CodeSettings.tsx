@@ -8,17 +8,17 @@ import { Switch } from '@/ui/Toggle';
 import styles from '../editor/Settings.module.css';
 import { toCode } from '../toCode';
 
-/** Phần ruột bỏ qua chữ nó không hiểu và lấy mức sẵn có, nên phải nói ngay ở đây. */
+/** The engine ignores text it does not understand and uses the default, so it has to be said here. */
 const isSize = (text: string | null | undefined) =>
   !text || /^\s*(unlimited|\d+\s*(b|kb|mb|gb)?)\s*$/i.test(text);
 
-/** Nguồn gọi theo tên. Trong workspace nó được ghi bằng ID, thứ không đáng hiện ra. */
+/** A source is called by name. In the workspace it is stored by ID, which is not worth showing. */
 function sourceName({ kind, ref }: NonNullable<MockDoc['from']>): string | null {
   if (!ref) return null;
   const node = nodeOf(ref);
   if (node) return nameOf(node);
   const inWorkspace = kind === 'collection' || kind === 'dataset';
-  // Không còn trong cây mà cũng không phải đường dẫn file.
+  // No longer in the tree and not a file path either.
   if (inWorkspace && !/[./\\]/.test(ref)) return t('an item that was deleted');
   return ref.split('\n').join(', ');
 }
@@ -70,7 +70,7 @@ export function CodeSettings({
   );
 }
 
-/** Đổi sang code để mock nhớ được dữ liệu hay tính theo lời gọi tới. */
+/** Switch to code so the mock can remember data or compute from the incoming call. */
 export function ToCode({ id, doc }: { id: string; doc: MockDoc }) {
   if (!doc.collection) return null;
   return (

@@ -64,7 +64,7 @@ export function Tree() {
   });
   const byKey = useMemo(() => new Map(rows.map((row, index) => [row.key, index])), [rows]);
   const at = byKey.get(cursor ?? '') ?? -1;
-  // Chỉ cuộn khi người dùng đổi dòng: mở một thư mục phía trên cũng đẩy dòng này đi chỗ khác.
+  // Scrolls only when the user changes rows: expanding a folder above also moves this row.
   const seen = useRef<string | null>(null);
   useEffect(() => {
     if (at < 0 || seen.current === cursor) return;

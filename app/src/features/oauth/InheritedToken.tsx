@@ -7,11 +7,11 @@ import { composeAuth } from './compose';
 import { LoginRequestToken } from './LoginRequestToken';
 import { TokenCard } from './TokenCard';
 
-/** Request dùng OAuth của collection vẫn thấy mình có token chưa, và lấy được ngay tại chỗ. */
+/** A request using the collection's OAuth still sees whether it has a token, and can get one right there. */
 export function InheritedToken({ auth, place }: { auth: AuthDoc; place: string | null }) {
   const id = useContext(ItemContext);
   if (auth.type === 'loginRequest') {
-    // Chính request đăng nhập thì được gửi không kèm token.
+    // The sign-in request itself is sent without a token.
     if (!auth.request || auth.request === id) return null;
     return <LoginRequestToken request={composeAuth(id, null, place)} />;
   }

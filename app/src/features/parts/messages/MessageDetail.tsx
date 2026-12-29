@@ -27,7 +27,7 @@ export const seconds = (ms: number): string => formatNumber(ms / 1000, 3);
 interface Props {
   log: string;
   row: MessageRow;
-  /** Tin đã bị bỏ khỏi kho. */
+  /** The message was dropped from the store. */
   isGone: boolean;
   onClose: () => void;
 }
@@ -49,7 +49,7 @@ export function MessageDetail({ log, row, isGone, onClose }: Props) {
     };
   }, [log, row.seq, limit]);
   const isOwn = read?.seq === row.seq;
-  // Đang đọc tin kế tiếp thì giữ nội dung cũ, để khung và kiểu xem không bị dựng lại.
+  // While the next message is read keep the old content, so the pane and view mode are not rebuilt.
   const content = isOwn || !(problem || isGone) ? read : null;
   const save = async () => {
     try {
@@ -68,7 +68,7 @@ export function MessageDetail({ log, row, isGone, onClose }: Props) {
       className={styles.detail}
       aria-label={t('Message details')}
       onKeyDown={(event) => {
-        // Ô tìm trong nội dung tự đóng bằng Esc trước.
+        // The content search box closes by its own Esc first.
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing)
           return;
         event.stopPropagation();

@@ -6,7 +6,7 @@ export interface Zone {
   to: number;
 }
 
-/** Vùng "chỉ tìm trong chỗ đang chọn"; đi theo chữ khi nội dung đổi. */
+/** The "only in selection" zone; it follows the text as content changes. */
 export const setZone = StateEffect.define<Zone | null>({
   map: (zone, change) =>
     zone && { from: change.mapPos(zone.from, -1), to: change.mapPos(zone.to, 1) },
@@ -29,7 +29,7 @@ function draw(view: EditorView): DecorationSet {
   const lines = [];
   if (value) {
     for (const { from, to } of view.visibleRanges) {
-      // Đoạn chọn dừng ngay đầu một dòng thì dòng đó chưa có chữ nào nằm trong.
+      // A selection stopping at the very start of a line includes no text of that line.
       for (let at = Math.max(from, value.from); at <= to && at < value.to; ) {
         const row = view.state.doc.lineAt(at);
         lines.push(line.range(row.from));

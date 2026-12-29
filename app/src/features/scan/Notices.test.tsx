@@ -31,7 +31,7 @@ beforeEach(() => {
   useScan.setState({ found: {}, problem: null, later: new Set() });
 });
 
-/** Một request đang mở, và phần ruột thấy những chỗ mà `found` đang trả. */
+/** A request is open, and the engine sees the places `found` is returning. */
 function open(
   mode: ScanMode,
   found: { now: ScanFinding[] },
@@ -67,7 +67,7 @@ function open(
 const button = (name: string) => screen.getByRole('button', { name });
 const title = () => screen.findByText('Header Authorization holds GitHub token');
 
-test('nhắc chỗ đang có khóa và cất vào biến bằng một nút', async () => {
+test('points out a place holding a key and stores it in a variable with one button', async () => {
   expect(scan.editorNotices).toHaveLength(1);
   const engine = open('auto', { now: [finding] });
   await title();
@@ -84,7 +84,7 @@ test('nhắc chỗ đang có khóa và cất vào biến bằng một nút', asy
   ]);
 });
 
-test('để sau thì cất lời nhắc, còn không phải bí mật thì ghi lại', async () => {
+test('later sets the warning aside, while not a secret records it', async () => {
   const found = {
     now: [finding, { ...finding, pointer: '/url', field: '', masked: 'ghp_••••••9Z' }],
   };
@@ -100,7 +100,7 @@ test('để sau thì cất lời nhắc, còn không phải bí mật thì ghi l
   await waitFor(() => expect(screen.queryByRole('status', { name: '' })).toBeDefined());
 });
 
-test('ở mức chặn thì chưa xử lý là chưa ghi vào file, chữ vẫn còn', async () => {
+test('in block mode nothing is written until handled, and the text stays', async () => {
   const found = { now: [finding] };
   const engine = open('block', found);
   await title();
@@ -112,7 +112,7 @@ test('ở mức chặn thì chưa xử lý là chưa ghi vào file, chữ vẫn 
   expect(engine.paramsOf('item.save')).toHaveLength(1);
 });
 
-test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ bản nào', async () => {
+test('while blocking, conflicting files do not write the key either, whichever version is kept', async () => {
   const theirs = { kind: 'request' as const, ...blankRequest({ name: 'Sách' }) };
   const engine = open(
     'block',
@@ -138,14 +138,14 @@ test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ b
   ).toBeGreaterThan(0);
 });
 
-test('không đọc được danh sách bỏ qua thì nói ra, không im lặng', async () => {
+test('a failed read of the ignore list says so instead of staying silent', async () => {
   const problem = 'file .s1post-scan hỏng. Sửa hoặc xóa file rồi làm lại';
   open('auto', { now: [] }, { 'scan.check': () => ({ findings: [finding], problem }) });
   await title();
   expect(screen.getByText(problem, { exact: false })).toBeInTheDocument();
 });
 
-test('đang chặn: nói đúng khóa đã nằm trong file hay mới chỉ ở bản đang sửa', async () => {
+test('blocking: says whether the key is already in the file or only in the edit', async () => {
   open('block', { now: [finding] });
   await title();
   expect(screen.getByText(/It is already in the file/)).toBeInTheDocument();
@@ -155,7 +155,7 @@ test('đang chặn: nói đúng khóa đã nằm trong file hay mới chỉ ở 
   ).toBeInTheDocument();
 });
 
-test('nhiều chỗ thì mỗi lúc nhắc một chỗ để không che ô đang sửa', async () => {
+test('with several places it warns about one at a time so it does not cover the field', async () => {
   const own = {
     ...finding,
     pointer: '/url',
@@ -173,20 +173,20 @@ test('nhiều chỗ thì mỗi lúc nhắc một chỗ để không che ô đang
   expect(screen.queryByText(/more/)).toBeNull();
 });
 
-test('cất vào két một khóa khớp mẫu riêng thì tên gợi ý lấy theo ô chứa nó', async () => {
+test('storing a key matching a custom pattern in the vault suggests a name from its field', async () => {
   const own = { ...finding, rule: 'custom', label: 'Token nội bộ', field: 'X-Api-Key' };
   open('warn', { now: [own] });
   await userEvent.click(await screen.findByRole('button', { name: 'Other ways to resolve it' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to the vault…' }));
   const name = await screen.findByRole('textbox', { name: 'Name in the vault' });
   expect(name).toHaveValue('x-api-key');
-  // Escape bấm trước lúc hộp nhận con trỏ thì rơi ra ngoài, hộp còn mở sang test sau.
+  // Escape pressed before the dialog takes focus falls outside, leaving it open into the next test.
   await waitFor(() => expect(name).toHaveFocus());
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(name).not.toBeInTheDocument());
 });
 
-test('bấm nhầm “Không phải bí mật” thì hoàn tác được', async () => {
+test('a mistaken "Not a secret" can be undone', async () => {
   const found = { now: [finding] };
   const engine = open('auto', found);
   await title();
@@ -195,7 +195,7 @@ test('bấm nhầm “Không phải bí mật” thì hoàn tác được', asyn
   expect(engine.paramsOf('scan.ignore').map(({ undo }) => undo)).toEqual([undefined, true]);
 });
 
-test('đang chặn thì phần ghi thẳng vào file, như ví dụ, cũng không được mang thêm khóa', async () => {
+test('while blocking, parts written straight to file, like examples, must not carry new keys either', async () => {
   const more = {
     'item.read': () => ({ doc: docOf('r')?.saved?.doc, revision: '1' }) as never,
     'scan.check': ({ items }: { items: { doc?: unknown }[] }) => {
@@ -212,7 +212,7 @@ test('đang chặn thì phần ghi thẳng vào file, như ví dụ, cũng khôn
   expect(engine.paramsOf('item.save')).toHaveLength(1);
 });
 
-test('dataset không mời cất vào két, vì câu SQL không đọc được từ két', async () => {
+test('datasets are not offered the vault, since SQL cannot read from it', async () => {
   const query = { ...finding, item: 'd', pointer: '/views/0/query', field: 'tra khóa' };
   open('auto', { now: [] });
   const view = { id: 'v1', name: 'tra khóa', description: '', query: 'SELECT 1' };
@@ -226,7 +226,7 @@ test('dataset không mời cất vào két, vì câu SQL không đọc được 
   expect(screen.queryByRole('menuitem', { name: 'Move to the vault…' })).toBeNull();
 });
 
-test('khóa trong code của mock thì không mời cất, vì code không đọc được biến bí mật hay két', async () => {
+test('a key in mock code is not offered storing, since code cannot read secret variables or the vault', async () => {
   open('auto', { now: [{ ...finding, pointer: '/scenarios/0/code', field: '' }] });
   expect(await screen.findByText('Code holds GitHub token')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Move to a secret variable' })).toBeNull();

@@ -10,24 +10,24 @@ import { Checkbox } from '@/ui/Toggle';
 import { ShowSecrets } from './Masked';
 import styles from './ReadTable.module.css';
 
-/** Cookie hay token dài cả nghìn ký tự không được đẩy các dòng khác ra khỏi màn hình. */
+/** A cookie or token thousands of characters long must not push other rows off screen. */
 const LONG = 400;
 
 interface TableProps {
   title?: string | undefined;
   hint?: ReactNode;
-  /** Chỉ có tên và giá trị, cho bảng không nằm dưới một bảng sửa được. */
+  /** Only names and values, for a table not below an editable one. */
   bare?: boolean;
-  /** Chỉ đọc tên vùng, không vẽ tiêu đề. */
+  /** Only names the region, without drawing a title. */
   hideTitle?: boolean;
-  /** Dòng cao và chữ như bảng sửa được nằm ngay phía trên, cả bảng hiện mờ. */
+  /** Row height and font like the editable table right above, the whole table faded. */
   aligned?: boolean;
   children: ReactNode;
 }
 
 const BareContext = createContext(false);
 
-/** Bảng chỉ đọc: tên, giá trị và ghi chú. Các cột thẳng hàng với bảng sửa được nằm phía trên. */
+/** A read-only table: name, value and note. Columns line up with the editable table above. */
 export function ReadTable(props: TableProps) {
   const { title, hint, bare = false, hideTitle, aligned, children } = props;
   const { style } = useColumns(bare ? 2 : 3);
@@ -50,17 +50,17 @@ export function ReadTable(props: TableProps) {
 interface RowProps {
   name: ReactNode;
   value: string;
-  /** Che giá trị tới khi người dùng bấm xem, phòng khi đang chia sẻ màn hình. */
+  /** Masks the value until the user presses show, in case the screen is shared. */
   secret?: boolean;
   note?: ReactNode;
-  /** Tên viết thành chữ. Có thì chép được cả dòng `tên: giá trị`. */
+  /** The name in words. When present the whole `name: value` line can be copied. */
   line?: string;
   dim?: boolean;
-  /** Đang tắt: mờ đi mà không gạch. */
+  /** Disabled: faded but not struck through. */
   faded?: boolean;
-  /** Số thứ tự của dòng, cho menu chuột phải đặt chung trên cả bảng. */
+  /** The row number, for one context menu over the whole table. */
   index?: number;
-  /** Có thì dòng bật tắt được. */
+  /** When present the row can be toggled. */
   toggle?: { checked: boolean; label: string; onChange: (checked: boolean) => void };
 }
 

@@ -57,13 +57,13 @@ afterEach(() => {
   adoptPlatform(original);
 });
 
-test('lệnh vào đúng menu, theo thứ tự, mỗi nhóm trăm cách nhau một đường kẻ', () => {
+test('commands go into the right menu in order, with a separator between hundreds', () => {
   expect(labels('File')).toEqual(['Tạo mới', '-', 'Lưu']);
   expect(find('File', 'Lưu').shortcut).toBe('Mod+S');
   expect(labels('Edit')).toContain('Copy');
 });
 
-test('đổi phím tắt hay đổi trạng thái thì vẽ lại, không đổi gì thì thôi', () => {
+test('changing a shortcut or state redraws, otherwise not', () => {
   expect(find('Request', 'Gửi').enabled).toBe(false);
   useSettings.setState({ zoom: 110 });
   vi.runAllTimers();
@@ -76,14 +76,14 @@ test('đổi phím tắt hay đổi trạng thái thì vẽ lại, không đổi
   expect(find('Request', 'Gửi')).toMatchObject({ enabled: true, shortcut: 'Mod+Alt+Enter' });
 });
 
-test('chưa mở workspace thì mục cần workspace bị mờ', () => {
+test('with no workspace open, items needing one are disabled', () => {
   expect(find('File', 'Lưu').enabled).toBe(true);
   useSession.setState({ phase: 'welcome' });
   vi.runAllTimers();
   expect(find('File', 'Lưu').enabled).toBe(false);
 });
 
-test('hộp thoại đang mở thì mục trong menu không làm gì', async () => {
+test('with a dialog open the menu items do nothing', async () => {
   ready = true;
   render(<DialogHost />);
   find('Request', 'Gửi').run();

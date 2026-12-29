@@ -20,7 +20,7 @@ function draw(view: EditorView): DecorationSet {
   return Decoration.set(lines);
 }
 
-/** Dòng dài gãy xuống thì phần sau thụt vào, nhìn là biết vẫn cùng một dòng của mã. */
+/** A wrapped long line is indented, so it is visibly still one line of code. */
 export const hanging = ViewPlugin.fromClass(
   class {
     list: DecorationSet;

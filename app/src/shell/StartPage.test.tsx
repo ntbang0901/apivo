@@ -19,8 +19,8 @@ beforeEach(() => {
   fillWorld([{ id: 'shop', doc: shop }]);
 });
 
-describe('trang chủ', () => {
-  it('workspace trống thì chỉ có ba việc để bắt đầu', () => {
+describe('the home page', () => {
+  it('an empty workspace has just three things to start', () => {
     fillWorld();
     render(<StartPage />);
     const steps = screen.getByRole('region', { name: 'Start' });
@@ -51,7 +51,7 @@ describe('trang chủ', () => {
     expect(made).toEqual(['websocket']);
   });
 
-  it('chưa có workspace nào khác vẫn mở được thư mục và tạo mới từ đây', async () => {
+  it('with no other workspace you can still open a folder or create one from here', async () => {
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<StartPage />);
     await userEvent.click(screen.getByRole('button', { name: 'Open folder…' }));
@@ -59,7 +59,7 @@ describe('trang chủ', () => {
     expect(screen.queryByRole('list', { name: 'Other workspaces' })).not.toBeInTheDocument();
   });
 
-  it('workspace gắn sao đứng đầu và có dấu sao; cái có vấn đề thì nói rõ', () => {
+  it('starred workspaces come first with a star; ones with problems say so', () => {
     fillKnown([
       known('dang-mo'),
       known('kho'),

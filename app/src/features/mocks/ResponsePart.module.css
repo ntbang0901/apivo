@@ -6,7 +6,7 @@
   padding: 4px 12px 12px;
 }
 
-/* Cùng dáng bảng với Headers và Cookies. */
+/* The same table shape as Headers and Cookies. */
 .facts {
   display: grid;
   grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);

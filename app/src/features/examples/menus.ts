@@ -11,7 +11,7 @@ import { saveAsExample } from './save';
 import { shownExample } from './show';
 import { createExample, tryExample } from './work';
 
-/** Menu của request trong cây. */
+/** The menu of a request in the tree. */
 export function requestEntries(nodes: TreeNode[]): MenuEntry[] {
   const [node] = nodes;
   if (nodes.length !== 1 || node?.kind !== 'request') return [];
@@ -24,7 +24,7 @@ export function requestEntries(nodes: TreeNode[]): MenuEntry[] {
   ];
 }
 
-/** Menu của khung response. */
+/** The menu of the response pane. */
 export function responseEntries(id: string, { response }: SendReport): MenuEntry[] {
   if (!response || shownExample(id)) return [];
   return [
@@ -36,7 +36,7 @@ export function responseEntries(id: string, { response }: SendReport): MenuEntry
   ];
 }
 
-/** Menu của ví dụ, trong cây và trong tab của nó. */
+/** The menu of an example, in the tree and in its tab. */
 export function exampleEntries(
   request: string,
   ids: string[],

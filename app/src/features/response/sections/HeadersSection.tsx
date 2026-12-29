@@ -109,7 +109,7 @@ const headersOf = ({ response, hops }: SendReport) => ({
   sent: hops.at(-1)?.headers ?? [],
 });
 
-/** Không so với giá trị đang che, vì tìm trúng là lộ ra nó có gì. */
+/** Not compared with masked values, since a match would reveal their content. */
 function matches({ name, value, secret }: Pair, query: string): boolean {
   const wanted = query.trim().toLowerCase();
   return name.toLowerCase().includes(wanted) || (!secret && value.toLowerCase().includes(wanted));

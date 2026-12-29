@@ -2,10 +2,10 @@ import type { ImportSource } from '@/engine/api';
 import { t } from '@/i18n';
 
 const SKIPPED = ['.git', 'node_modules', 'target', 'dist'];
-/** Nội dung đi qua bộ nhớ của trang, nên thả cả một ổ đĩa thì phải chỉ sang cách khác. */
+/** Content passes through the page's memory, so dropping a whole drive has to point to another way. */
 const MOST = { files: 5000, bytes: 200 * 1024 * 1024 };
 
-/** Tên các thư mục ngoài cùng đã được thả vào. */
+/** Names of the top-level folders already dropped in. */
 export const foldersOf = (sources: ImportSource[]): string[] => [
   ...new Set(
     sources.flatMap((source) => {
@@ -16,10 +16,10 @@ export const foldersOf = (sources: ImportSource[]): string[] => [
 ];
 
 /**
- * File và thư mục được thả hay dán vào. Phải gọi ngay trong sự kiện, trước mọi lần chờ.
+ * Files and folders dropped or pasted. Must be called inside the event, before any await.
  *
- * `folders` là tên các thư mục đã có, vì repo nào cũng có thư mục `postman` và hai cái đó không được
- * trộn vào nhau.
+ * `folders` are names already present, because every repository has a `postman` folder and two of them must
+ * not be mixed.
  */
 export async function sourcesFrom(
   data: DataTransfer,
@@ -63,7 +63,7 @@ export async function sourcesFrom(
   );
 }
 
-/** Hai file ở hai thư mục khác nhau có thể cùng tên, mà trình duyệt chỉ cho biết tên. */
+/** Two files in different folders can share a name, and the browser only gives the name. */
 function freeName(name: string, taken: Set<string>): string {
   const dot = name.lastIndexOf('.');
   const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
@@ -85,7 +85,7 @@ const fileOf = (entry: FileSystemFileEntry): Promise<File> =>
 async function childrenOf(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {
   const reader = folder.createReader();
   const all: FileSystemEntry[] = [];
-  // Mỗi lần chỉ trả về một phần, tới khi trả về danh sách trống mới là hết.
+  // Each call returns only part; only an empty list means the end.
   while (true) {
     const some = await new Promise<FileSystemEntry[]>((done, fail) =>
       reader.readEntries(done, fail),
@@ -104,10 +104,10 @@ function base64(file: File): Promise<string> {
   });
 }
 
-/** Đường dẫn tới một file hay thư mục trên máy này. */
+/** A path to a file or folder on this machine. */
 export const isPath = (text: string): boolean =>
   /^["']?(file:\/\/|~\/|\/(?![/*])|[a-z]:[\\/])[^\n]*$/i.test(text.trim());
 
-/** Địa chỉ web hay địa chỉ repo, tức là phải tải về mới biết bên trong có gì. */
+/** A web or repository address, so it has to be downloaded to know what is inside. */
 export const isAddress = (text: string): boolean =>
   /^(https?:\/\/|ssh:\/\/|git@[^\s:]+:)\S+$/i.test(text.trim());

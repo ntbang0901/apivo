@@ -29,7 +29,7 @@ import { signIn } from './signIn';
 import styles from './stores.module.css';
 import { VaultFields } from './VaultFields';
 
-/** Nối một kho mới. Trả về ID của kết nối, `null` khi người dùng đổi ý. */
+/** Connects a new store. Returns the connection ID, `null` when the user changes their mind. */
 export async function addStore(): Promise<string | null> {
   if (useKeystores.getState().list === null) await readKeystores();
   const added = await openDialog<string>((close) => <StoreDialog close={close} />);
@@ -64,7 +64,7 @@ function useTools() {
 function StoreDialog({ store, close }: Props) {
   const { tools, lookAgain } = useTools();
   const [chosen, setChosen] = useState<{ kind: StoreKind; name: string } | null>(null);
-  /** Chỉ những ô đã đụng tới. Tìm chương trình trên máy có khi xong sau lúc hộp đã mở. */
+  /** Only the fields touched. The program search may finish after the dialog opened. */
   const [typed, setTyped] = useState<Partial<Draft>>({});
   const draft = useMemo<Draft | null>(() => {
     const base = store ? draftOf(store) : chosen && blankDraft(chosen.kind, chosen.name, tools);
@@ -111,7 +111,7 @@ function StoreDialog({ store, close }: Props) {
     setTyped({ ...typed, ...some });
     setProblem(null);
   };
-  // Đổi máy chủ thì khóa cũ không được gửi theo, nên phải gõ lại.
+  // Changing the server must not send the old key along, so it has to be retyped.
   const moved = store !== undefined && destination(configOf(draft)) !== destination(store.config);
   const filled = moved ? [] : (store?.filled ?? []);
   const fields = { draft, change, filled };
@@ -166,7 +166,7 @@ function StoreDialog({ store, close }: Props) {
           taken.includes(draft.name.trim()) ? t('A store with this name already exists') : null
         }
         data-first-focus
-        // Hộp đã mở từ lúc chọn loại, nên không tự đưa phím tới đây nữa.
+        // The dialog was already open from choosing the type, so focus is not moved here again.
         autoFocus={!store}
         selectOnFocus
       />
@@ -197,7 +197,9 @@ function StoreDialog({ store, close }: Props) {
   );
 }
 
-/** Kiểm tra ngay sau khi lưu, và đăng nhập luôn khi kho cần. Hỏng thì kết nối vẫn đã được lưu. */
+/**
+ * Checks right after saving, and signs in if the store needs it. On failure the connection is still saved.
+ */
 async function tryOut(id: string, name: string, isNew: boolean): Promise<void> {
   try {
     let reach = await withVault(() => call('keystore.check', { id }));

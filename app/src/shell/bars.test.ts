@@ -11,17 +11,17 @@ const order = (items: string, wanted: string) =>
     .map(({ id }) => id)
     .join('');
 
-test('xếp theo ý người dùng, mục mới đứng cạnh hàng xóm của nó', () => {
+test('arranged as the user likes, new entries stand beside their neighbours', () => {
   expect(order('abcd', '')).toBe('abcd');
   expect(order('abcd', 'dcba')).toBe('dcba');
-  // `c` chỉ có ở bản app sau: người dùng chưa từng xếp nó.
+  // `c` only exists in a later app version: the user never arranged it.
   expect(order('abcd', 'dba')).toBe('dbca');
   expect(order('xab', 'ba')).toBe('xba');
-  // Mục đã bị gỡ khỏi app thì bỏ qua.
+  // Entries removed from the app are skipped.
   expect(order('ab', 'zba')).toBe('ba');
 });
 
-test('đổi chỗ thì trên thanh phải thấy đổi, hết chỗ thì không bấm được', () => {
+test('moving shows on the bar, and is not offered when there is no room', () => {
   const item = (id: string, side: 'left' | 'right', order: number) => ({
     id,
     side,

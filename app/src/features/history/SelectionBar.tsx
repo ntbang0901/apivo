@@ -10,10 +10,10 @@ import { type Work, worksFor } from './menu';
 import { stopResending, useResending } from './resend';
 import { select, useHistoryView } from './view';
 
-/** Việc làm được với nhiều dòng, hiện ra khi đã chọn từ hai dòng trở lên. */
+/** Actions on several rows, shown once two or more are selected. */
 export function SelectionBar() {
   const selected = useHistoryView((state) => state.selected);
-  // Ghim hay xóa ở nơi khác thì tên nút ở đây cũng phải đổi theo.
+  // Pinning or deleting elsewhere has to rename the button here too.
   useFeeds();
   useResending();
   const entries = selected.size > 1 ? entriesOf(selected) : [];

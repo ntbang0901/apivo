@@ -1,7 +1,7 @@
 import type { LinkPart } from '@/engine/api';
 import { t } from '@/i18n';
 
-/** Tên mà người dùng thấy của từng phần, giống tên các mục của khung soạn. */
+/** The name users see for each part, matching the editor's section names. */
 export function partName(part: LinkPart): string {
   const names: Record<LinkPart, () => string> = {
     name: () => t('Name'),
@@ -10,7 +10,7 @@ export function partName(part: LinkPart): string {
     auth: () => t('Authorization'),
     headers: () => t('Headers'),
     body: () => t('Body'),
-    // Bảng Kiểm tra đi cùng script, nên lấy lại phần này là lấy lại cả hai.
+    // The Checks table goes with the script, so taking back this part takes back both.
     scripts: () => t('Scripts and Checks'),
     settings: () => t('Settings'),
     docs: () => t('Docs'),

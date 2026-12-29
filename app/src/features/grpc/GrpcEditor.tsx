@@ -9,10 +9,10 @@ import { GrpcAnswer } from './answer/GrpcAnswer';
 import { useCalls } from './calls';
 import { useDefinition } from './definitions';
 
-/** Kiểu xác thực đi được trong metadata của gRPC. */
+/** Authorization types that can travel in gRPC metadata. */
 const CARRIED = [NO_AUTH, 'apikey', 'basic', 'bearer', 'oauth2', 'jwt', 'asap'];
 
-/** Khung soạn một lời gọi gRPC, kèm kết quả của nó. */
+/** The editor of a gRPC call, with its result. */
 export function GrpcEditor({ id }: { id: string }) {
   const isRunning = useCalls((state) => id in state.running);
   useDefinition(id);
@@ -27,7 +27,7 @@ export function GrpcEditor({ id }: { id: string }) {
   );
 }
 
-/** Kiểu xác thực không đi được với gRPC thì nói ngay lúc chọn, không đợi tới lúc gọi. */
+/** An authorization type that does not work with gRPC is pointed out on choosing, not at call time. */
 function AuthNote({ id }: { id: string }) {
   const own = useDoc<'grpc'>(id)?.auth;
   const parent = useParent(id);

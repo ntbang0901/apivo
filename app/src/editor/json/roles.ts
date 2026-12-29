@@ -8,7 +8,7 @@ export interface Part {
   role: Exclude<Role, 'all'>;
 }
 
-/** Chỗ của từng tên trường và từng giá trị trong chữ JSON. */
+/** Where each field name and each value is in the JSON text. */
 export function roleParts(text: string): Part[] {
   const list = tokens(text).filter(({ kind }) => kind !== 'note');
   return list.flatMap(({ kind, from, to }, index) =>
@@ -18,7 +18,7 @@ export function roleParts(text: string): Part[] {
   );
 }
 
-/** Đoạn nằm trọn trong một tên trường hay một giá trị; vắt qua cả hai thì không thuộc bên nào. */
+/** A stretch lying wholly inside one field name or one value; spanning both belongs to neither. */
 export function roleIn(parts: Part[], from: number, to: number): Exclude<Role, 'all'> | null {
   let low = 0;
   let high = parts.length - 1;

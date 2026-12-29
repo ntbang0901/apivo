@@ -18,21 +18,23 @@ import { TargetPicker } from './TargetPicker';
 import { useSnippet } from './useSnippet';
 
 interface Props {
-  /** Phải giữ nguyên giữa các lần vẽ khi nội dung không đổi. */
+  /** Must stay the same across renders while the content is unchanged. */
   request: Compose | null;
-  /** Request đọc từ một lệnh vừa dán: mọi giá trị viết ra đúng như trong lệnh, không có gì để giấu. */
+  /**
+   * A request read from a pasted command: every value is written exactly as in the command, nothing to hide.
+   */
   literal?: boolean;
-  /** Để tô những `{{biến}}` còn nguyên trong mã. */
+  /** To highlight the `{{variables}}` still in the code. */
   variables?: VisibleVariable[] | undefined;
 }
 
-/** Chọn ngôn ngữ, cách viết, và code của một request bất kỳ. */
+/** Choose language and style, and the code of any request. */
 export function SnippetView({ request, literal = false, variables }: Props) {
   const { targets, problem: noTargets, retry: askTargets } = useTargets();
   const [chosen, choose] = useTarget(literal);
   const [styleOf] = useStyles();
   const [resolve] = useResolve();
-  // Cố ý không nhớ lại: mở request khác hay mở lại app là bí mật được giấu như cũ.
+  // Deliberately not remembered: opening another request or reopening the app hides secrets again.
   const [secrets, setSecrets] = useState(false);
   const [tuning, setTuning] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -55,7 +57,7 @@ export function SnippetView({ request, literal = false, variables }: Props) {
   const isAnswered = shown !== null || problem !== null;
   useEffect(() => {
     if (!focusCopy.wanted || !isAnswered) return;
-    // Chưa có mã để chép thì thôi hẳn: đợi tới khi có là giật con trỏ khỏi ô địa chỉ đang gõ.
+    // With no code to copy yet, give up: waiting would yank focus from the address bar being typed.
     focusCopy.wanted = false;
     if (canCopy) copyButton.current?.focus();
   }, [isAnswered, canCopy]);
@@ -146,7 +148,7 @@ function Failed({ onRetry, children }: { onRetry: () => void; children: ReactNod
   );
 }
 
-/** Thường thì mã có ngay, nên chỉ nói khi phải chờ lâu để màn hình không nháy. */
+/** Code usually arrives at once, so only mention a long wait, to avoid flashing. */
 function Waiting() {
   return useSlow(true) && <EmptyState title={t('Writing the code…')} />;
 }

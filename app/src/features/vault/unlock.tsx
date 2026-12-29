@@ -12,24 +12,24 @@ import styles from './dialogs.module.css';
 import { changePassword } from './password';
 import { resetVault } from './reset';
 
-/** `later` là người dùng cất câu hỏi đi, chưa trả lời. */
+/** `later` means the user set the question aside unanswered. */
 type Unlocked = boolean | 'later';
 
 interface Asking {
   answer: Promise<Unlocked>;
   close: (opened: boolean) => void;
-  /** Chỉ các lần gửi đang chờ, không có việc nào của chính người dùng. */
+  /** Only waiting sends, none of the user's own actions. */
   forSends: boolean;
 }
 
 let asking: Asking | null = null;
 
-/** Cất đi được khi mọi nơi đang đợi đều có chỗ mở lại câu hỏi. */
+/** Can be set aside when everywhere waiting has a way to reopen the question. */
 const useWaitable = create(() => ({ canWait: false }));
 
 /**
- * Dù bao nhiêu nơi cùng cần thì cũng chỉ hỏi mật khẩu một lần. `item` là mục đang cần, `canWait` là
- * câu hỏi cất đi được vì có chỗ mở lại.
+ * However many places need it, the password is asked once. `item` is the item needed, `canWait` means the
+ * question can be set aside since it can be reopened.
  */
 export function askToUnlock(item?: string, canWait = false): Promise<Unlocked> {
   if (asking) {
@@ -50,7 +50,7 @@ export function askToUnlock(item?: string, canWait = false): Promise<Unlocked> {
   return answer;
 }
 
-/** Không còn lần gửi nào chờ. Người dùng tự bấm mở khóa thì hộp vẫn ở lại. */
+/** No send is waiting any more. If the user pressed unlock themselves the dialog stays. */
 export function stopAsking(): void {
   if (asking?.forSends) asking.close(false);
 }
@@ -67,9 +67,10 @@ function Unlock({ item, close }: Props) {
   const [recovery, setRecovery] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Cửa sổ khác vừa mở két thì ở đây không còn gì để hỏi. Phải hỏi thẳng phần ruột: câu hỏi có thể
-  // tới trước tin két vừa khóa, và bản đang giữ trong `useVault` lúc đó vẫn ghi là đang mở.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `close` luôn là của hộp này
+  // Another window just opened the vault, so there is nothing to ask here. The engine has to be asked
+  // directly: the question can arrive before the news that the vault locked, when the copy held in `useVault`
+  // still says open.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `close` is always this dialog's
   useEffect(() => {
     let isGone = false;
     const look = () =>

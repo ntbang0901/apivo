@@ -1,7 +1,7 @@
 import type { CallRecord } from '@/engine/api';
 import { t } from '@/i18n';
 
-/** Dòng code in ra hay đổi state, không phải một lời gọi. */
+/** A line the code printed or a state change, not a call. */
 export const isNote = (row: CallRecord): boolean => row.kind === 'script' || row.kind === 'state';
 
 export const noteLabel = (row: CallRecord): string =>

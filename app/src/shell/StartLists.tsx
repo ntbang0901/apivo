@@ -43,7 +43,7 @@ function Row({ picture, name, detail, when, onOpen }: RowProps) {
   );
 }
 
-/** Những gì đang làm dở, để quay lại chỉ bằng một lần bấm. */
+/** What is in progress, one click to return to. */
 export function Continue() {
   const docs = useDocs((state) => state.docs);
   const nodes = useTree((state) => state.nodes);

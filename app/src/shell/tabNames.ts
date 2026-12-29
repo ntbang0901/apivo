@@ -11,22 +11,22 @@ import { contributions } from './registry';
 export const kindOf = ({ type }: TabData) =>
   contributions('tabs').find((kind) => kind.type === type);
 
-/** Biểu tượng và tên như trên tab. */
+/** Icon and name as on the tab. */
 export const labelOf = (tab: TabData): ComponentType<{ tab: TabData }> | undefined =>
   kindOf(tab)?.label;
 
-/** Tên đầy đủ của tab, dùng để tìm và để đọc lên. */
+/** The tab's full name, for searching and reading aloud. */
 export function tabName(tab: TabData): string {
   if (tab.type !== 'item') return kindOf(tab)?.name?.(tab) ?? tab.id;
   const open = docOf(tab.id);
   return nameOf({ id: tab.id, name: open ? shownName(open) : (nodeOf(tab.id)?.name ?? '') });
 }
 
-/** Các cấp chứa phần tử, từ ngoài vào. */
+/** The levels holding the item, outside in. */
 export function tabPlace(tab: TabData): string {
   const id = itemOf(tab);
   if (!id) return '';
-  // Ví dụ nằm trong request nên tên request cũng là một cấp.
+  // An example sits in a request, so the request's name is also a level.
   const inside = pathTo(id).slice(0, tab.type === 'item' ? -1 : undefined);
   if (inside.length) return inside.map(nameOf).join(' › ');
   return docOf(id)?.saved === null ? t('Not saved to a collection yet') : '';
@@ -43,7 +43,7 @@ export function tabAddress({ type, id }: TabData): string {
   return `${method} ${node.url ?? ''}`;
 }
 
-/** Tên folder chứa nó, chỉ khi có tab khác đang mang cùng tên. */
+/** The name of the folder holding it, only when another tab has the same name. */
 function twinPlace(tab: TabData): string {
   if (tab.type !== 'item') return '';
   const name = tabName(tab);

@@ -4,11 +4,11 @@ import { call } from '@/engine/client';
 import { onEngine } from './events';
 import { useSession } from './session';
 
-/** Nơi hiện một loại câu hỏi mà phần ruột đang chờ trả lời. */
+/** Where one kind of question the engine awaits an answer to is shown. */
 export interface Presenter {
-  /** Câu đang hiện hay đang xếp hàng thì không làm gì. Câu đã tạm cất thì hiện lại. */
+  /** A question showing or queued does nothing. A set-aside one is shown again. */
   show: (ask: Ask) => void;
-  /** Câu này đã có trả lời hoặc không còn ai đợi: cất đi, không trả lời thay. */
+  /** This question has an answer or nobody is waiting: put it away, without answering for it. */
   hide: (id: number) => void;
 }
 
@@ -18,11 +18,11 @@ export const presentAsks = (type: AskAbout['type'], presenter: Presenter): void 
   presenters.set(type, presenter);
 };
 
-/** Mọi câu đang đợi ở workspace này, kể cả câu người dùng đã tạm cất. */
+/** Every waiting question of this workspace, including ones the user set aside. */
 export const useAsks = create<{ list: Ask[] }>(() => ({ list: [] }));
 
 export const answerAsk = (id: number, answer: AskAnswer): Promise<unknown> =>
-  // Lần gửi đã bị hủy thì không còn gì để trả lời.
+  // A cancelled send leaves nothing to answer.
   call('asks.answer', { id, answer }).catch(() => {});
 
 export function showAsks(asks: Ask[]): void {
@@ -40,7 +40,7 @@ function drop(id: number): void {
   if (ask) presenters.get(ask.about.type)?.hide(id);
 }
 
-/** Cho cửa sổ vừa mở hoặc vừa tải lại. */
+/** For a window just opened or reloaded. */
 async function read(): Promise<void> {
   const asks = await call('asks.list').catch(() => []);
   for (const ask of asks ?? []) take(ask);
@@ -52,7 +52,7 @@ onEngine('resync', () => void read());
 
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
-  // Câu hỏi của workspace cũ thì chính nó tự rút lại, ở đây chỉ cất hộp thoại đi.
+  // The old workspace's questions withdraw themselves; here only the dialog is put away.
   for (const { id } of useAsks.getState().list) drop(id);
   if (workspace) void read();
 });

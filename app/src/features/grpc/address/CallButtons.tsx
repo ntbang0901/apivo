@@ -11,7 +11,7 @@ import { cancelCall, startCall, useCalls } from '../calls';
 import { finishSending, keepCaret, sayChosen } from '../sending';
 import styles from './AddressBar.module.css';
 
-/** Gọi, và khi đang chạy thì gửi thêm tin, kết thúc gửi, hủy. */
+/** Call, and while running also send more messages, end sending, cancel. */
 export function CallButtons({ id }: { id: string }) {
   const running = useCalls((state) => state.running[id]);
   const keys = useShortcut('request.send');

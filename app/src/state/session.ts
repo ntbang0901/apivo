@@ -34,11 +34,11 @@ export const useSession = create<{
   phase: 'starting' | 'welcome' | 'open' | 'failed';
   app: AppInfo | null;
   workspace: WorkspaceInfo | null;
-  /** Thư mục của workspace đang mở không còn ở chỗ cũ. */
+  /** The open workspace's folder is no longer where it was. */
   lost: boolean;
-  /** Thư mục đang được mở. Workspace lớn hay ổ mạng thì mất vài giây. */
+  /** The folder being opened. A large workspace or network drive takes seconds. */
   opening: string | null;
-  /** Vì sao không mở được app hoặc workspace. */
+  /** Why the app or workspace could not open. */
   problem: string | null;
 }>(() => ({
   phase: 'starting',
@@ -49,12 +49,14 @@ export const useSession = create<{
   problem: null,
 }));
 
-/** Khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ ghi trong file. */
+/** The scratch area is named in the current language, not by the text in the file. */
 export const workspaceTitle = (workspace: WorkspaceInfo | null): string =>
   workspace?.scratch ? t('Scratch space') : (workspace?.name ?? '');
 
 let listening = false;
-/** Tin của workspace đang được nạp. Bỏ đi thì file vừa đổi lúc đó không hiện ra cho tới lần đổi sau. */
+/**
+ * News of the workspace being loaded. Dropping it would hide a file changed right then until the next change.
+ */
 let early: Envelope[] = [];
 
 function hear(envelope: Envelope): void {
@@ -64,10 +66,10 @@ function hear(envelope: Envelope): void {
   } else dispatch(envelope, open);
 }
 
-/** `asked` là thư mục mà cửa sổ này được mở ra để làm việc cùng. */
+/** `asked` is the folder this window was opened to work with. */
 export async function start(asked: string | null = null): Promise<void> {
   try {
-    // Chưa đọc được cài đặt mà đã hỏng thì câu báo vẫn phải đúng tiếng của người dùng.
+    // Failing before settings are read, the message must still be in the user's language.
     setLanguage('system');
     if (!listening) {
       listen(hear);
@@ -77,7 +79,7 @@ export async function start(asked: string | null = null): Promise<void> {
     const [app, states] = await Promise.all([call('app.info'), call('state.all'), loadSettings()]);
     fillMemory(states);
     useSession.setState({ app });
-    // Tải lại một cửa sổ thì vẫn ở workspace của nó, dù cửa sổ khác vừa mở cái khác.
+    // Reloading a window stays on its workspace even if another window opened something else.
     const last = asked ?? readOwn(LAST) ?? recall<string | null>(LAST, null, 'app');
     if (last) await openWorkspace(last);
     else await welcome();
@@ -87,8 +89,8 @@ export async function start(asked: string | null = null): Promise<void> {
 }
 
 /**
- * Bấm liền hai workspace thì cái sau đợi cái trước mở xong, nếu không cửa sổ có thể hiện cây của cái
- * này cùng bản nháp của cái kia.
+ * Two workspaces pressed in a row: the later waits for the earlier, or the window could show one's tree with
+ * the other's drafts.
  */
 function inTurn<T>(work: () => Promise<T>): Promise<T> {
   const mine = turn.then(work);
@@ -98,12 +100,12 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
 let turn: Promise<unknown> = Promise.resolve();
 
 async function welcome(problem: string | null = null): Promise<void> {
-  // Không hỏi được danh sách thì vẫn phải có màn hình để làm việc khác.
+  // If the list cannot be asked there must still be a screen to do something else.
   await loadKnown().catch(() => {});
   useSession.setState({ phase: 'welcome', workspace: null, lost: false, problem });
 }
 
-/** Mở một thư mục. Hỏng thì ở lại chỗ đang làm và cho biết vì sao. */
+/** Opens a folder. On failure stays where it was and says why. */
 export const openWorkspace = (path: string): Promise<boolean> =>
   inTurn(async () => {
     const { workspace, lost } = useSession.getState();
@@ -111,28 +113,28 @@ export const openWorkspace = (path: string): Promise<boolean> =>
     return switchTo(path, () => call('workspace.open', { path }));
   });
 
-/** Chỗ thử ngay không cần chọn thư mục, được tạo ở lần đầu cần tới. */
+/** The try-it place needing no folder, created when first needed. */
 export const openScratch = (): Promise<boolean> =>
   inTurn(async () => {
     if (useSession.getState().workspace?.scratch) return true;
     return switchTo(t('Scratch space'), () => call('workspace.scratch'));
   });
 
-/** Bỏ lượt mở đang chờ. `null` khi không có lượt nào. */
+/** Abandons the pending open. `null` when there is none. */
 let giveUp: (() => void) | null = null;
 
 /**
- * Thư mục ở ổ mạng hay ổ đang ngủ có thể không bao giờ trả lời, nên lượt mở bỏ được giữa chừng.
- * Đang chờ ở màn khởi động thì về màn chào, nơi chọn được workspace khác.
+ * A folder on a network or sleeping drive may never answer, so opening can be abandoned midway. Waiting on
+ * the boot screen returns to the welcome screen, where another workspace can be chosen.
  */
 export function abandonOpening(): void {
   giveUp?.();
   const { opening, phase } = useSession.getState();
   useSession.setState({ opening: null });
   if (phase !== 'starting') return;
-  // Không quên thì lần mở app sau lại chờ đúng thư mục vừa bỏ. Nó vẫn nằm trong danh sách gần đây.
+  // Without forgetting it the next launch waits on the folder just abandoned. It is still in the recent list.
   if (opening !== null) {
-    // Hai cửa sổ có thể nhớ hai thư mục khác nhau, nên xét riêng từng chỗ nhớ.
+    // Two windows can remember two folders, so each memory is checked on its own.
     if (recall<string | null>(LAST, null, 'app') === opening) remember(LAST, null, 'app');
     if (readOwn(LAST) === opening) writeOwn(LAST, null);
   }
@@ -143,8 +145,8 @@ export function abandonOpening(): void {
 type Abandoned = () => boolean;
 
 /**
- * Chạy một lượt mà `abandonOpening` bỏ ngang được: lượt đó trả `false` ngay và nhường hàng đợi, còn
- * `work` hỏi `isAbandoned` sau mỗi lần chờ để không kéo người dùng theo.
+ * Runs a round `abandonOpening` can interrupt: it returns `false` at once and yields the queue, while `work`
+ * asks `isAbandoned` after each await so as not to drag the user along.
  */
 async function abandonable(work: (isAbandoned: Abandoned) => Promise<boolean>): Promise<boolean> {
   let isAbandoned = false;
@@ -183,10 +185,10 @@ async function switchTo(shown: string, load: () => Promise<WorkspaceInfo>): Prom
   }
 }
 
-/** Phần ruột vẫn giữ workspace mở muộn cho tới khi được trả lại. */
+/** The engine holds a late-opened workspace until it is given back. */
 const release = (id: string): void => void callIn(id, 'workspace.close').catch(() => {});
 
-/** `false` khi người dùng bỏ giữa chừng. Lỗi thì ném ra để hộp tạo nói tại chỗ. */
+/** `false` when the user gave up midway. Errors are thrown so the create dialog says so in place. */
 export const createWorkspace = (
   path: string,
   name: string,
@@ -215,14 +217,14 @@ async function enter(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise
 async function fill(workspace: WorkspaceInfo, isAbandoned?: Abandoned): Promise<void> {
   await writeNow();
   if (isAbandoned?.()) return release(workspace.id);
-  // Bỏ cây cũ xuống trước, để không khung nào vẽ dữ liệu của workspace này bằng tab của workspace kia.
+  // Drop the old tree first, so no pane draws this workspace's data with the other's tabs.
   const left = useSession.getState().workspace;
   useSession.setState({ phase: 'starting', workspace: null, lost: false });
   if (left) {
     await sayGoodbye();
     await call('workspace.close').catch(() => {});
   }
-  // Lúc này người dùng có thể đã ở màn chào, không được kéo họ sang workspace vừa bỏ.
+  // The user may be on the welcome screen by now; do not drag them to the abandoned workspace.
   if (isAbandoned?.()) return release(workspace.id);
   enterWorkspace(workspace.id);
   early = [];
@@ -259,7 +261,7 @@ async function leave(problem: string | null = null): Promise<void> {
   await welcome(problem);
 }
 
-/** Hỏi lại phần ruột về workspace đang mở. Thư mục bị dời đi thì phần ruột báo bằng một tin riêng. */
+/** Asks the engine about the open workspace again. A moved folder is reported by a separate event. */
 async function refresh(): Promise<void> {
   const before = useSession.getState().workspace;
   if (!before) return;
@@ -273,19 +275,19 @@ function show(workspace: WorkspaceInfo): void {
   }
 }
 
-/** Đổi cài đặt của workspace đang mở và hiện ngay, không đợi tin báo từ phần ruột. */
+/** Changes the open workspace's settings and shows it at once, without waiting for the engine's news. */
 export async function changeWorkspace(change: UpdateWorkspace): Promise<WorkspaceInfo> {
   const workspace = await call('workspace.update', change);
   show(workspace);
   return workspace;
 }
 
-/** `shared` là ghi vào `s1post.yaml`, không thì chỉ máy này thấy màu đó. */
+/** `shared` writes to `s1post.yaml`, otherwise only this machine sees the color. */
 export async function paintWorkspace(look: Look | null, shared: boolean): Promise<void> {
   show(await call('workspace.setLook', { look, shared }));
 }
 
-/** Người dùng hay dời thư mục ở Finder, hoặc đổi nhánh Git, rồi quay lại app. */
+/** Users often move folders in Finder, or switch Git branches, then come back to the app. */
 function lookAround(): void {
   if (useSession.getState().phase === 'open') refresh().catch(() => {});
   loadKnown().catch(() => {});
@@ -296,7 +298,7 @@ onEngine('workspaceLost', () => useSession.setState({ lost: true }));
 onEngine('workspaceMoved', ({ path }) => {
   const { id } = useSession.getState().workspace ?? {};
   void inTurn(async () => {
-    // Trong lúc đợi tới lượt, người dùng có thể đã sang workspace khác, hoặc đã mở chỗ mới rồi.
+    // While waiting its turn the user may have moved to another workspace, or already opened the new place.
     const now = useSession.getState().workspace;
     if (now?.id !== id || now?.path === path) return;
     await switchTo(path, () => call('workspace.open', { path }));
@@ -306,7 +308,7 @@ onEngine('workspaceRemoved', () => {
   const { id, name = '' } = useSession.getState().workspace ?? {};
   void inTurn(async () => {
     if (useSession.getState().workspace?.id !== id) return;
-    // Workspace đã mất nên những gì còn chờ ghi không còn chỗ để ghi nữa.
+    // The workspace is gone, so what waits to be written has nowhere to go.
     await writeNow();
     await leave();
     toast(t('Deleted the workspace {name}', { name }));
@@ -315,7 +317,7 @@ onEngine('workspaceRemoved', () => {
 onEngine('resync', async () => {
   const { workspace } = useSession.getState();
   if (!workspace) return;
-  // Phần ruột có thể vừa khởi động lại, lúc đó nó không còn giữ workspace nào.
+  // The engine may have just restarted, and then it holds no workspace.
   const open = await call('workspace.info').catch(() => null);
   if (!open) {
     useSession.setState({ workspace: null });

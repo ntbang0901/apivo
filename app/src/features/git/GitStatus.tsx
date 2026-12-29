@@ -7,7 +7,7 @@ import { chooseBranch } from './BranchDialog';
 import styles from './git.module.css';
 import { useGit } from './state';
 
-/** Nhánh đang đứng ở thanh dưới, kèm số commit hơn kém remote. */
+/** The current branch in the status bar, with commits ahead and behind the remote. */
 export function GitStatusItem() {
   const status = useGit((state) => state.status);
   const shortcut = useShortcut('view.git');

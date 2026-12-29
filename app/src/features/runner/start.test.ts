@@ -15,7 +15,7 @@ const dataset: DatasetDoc & { kind: 'dataset' } = {
   views: [{ id: 'v1', name: 'Huế', description: '', query: 'SELECT 1' }],
 };
 
-test('view đang sửa dở thì hỏi lưu trước khi chạy theo nó, vì phần ruột đọc câu trong file', async () => {
+test('a half-edited view asks to save before running with it, since the engine reads the query from the file', async () => {
   const engine = fakeEngine();
   fillWorld([{ id: 'd1', doc: dataset, open: true }]);
   editDoc<'dataset'>('d1', ({ views }) => ({

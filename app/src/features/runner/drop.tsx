@@ -9,10 +9,10 @@ import { useTabs } from '@/state/tabs';
 import { isDialogOpen } from '@/ui/dialogs';
 import { LIST, openResult, TYPE } from './tab';
 
-/** Nơi vẫn nhận file thả vào khi không có tab nào của phần chạy. */
+/** A place still accepting dropped files when no run tab is open. */
 const other = () => contributions('fileDrops').find(({ id, accepts }) => id !== LIST && accepts());
 
-/** Mở các file kết quả vừa thả. File nào không phải kết quả thì đưa cho nơi vẫn nhận nó. */
+/** Opens dropped result files. Files that are not results go to whoever still accepts them. */
 async function takeResults(data: DataTransfer): Promise<void> {
   if ([...data.items].some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
     other()?.take(data);
@@ -40,7 +40,7 @@ async function takeResults(data: DataTransfer): Promise<void> {
 
 export const resultDrop: FileDrop = {
   id: LIST,
-  // Trước hộp nhập, nơi nhận mọi loại file.
+  // Before the import dialog, which takes every kind of file.
   order: 5,
   accepts: () => {
     const { active } = useTabs.getState();

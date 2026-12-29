@@ -46,7 +46,7 @@ export function saveMenu(
   const name = fileNameFor(report);
   const base = name.replace(/\.[^.]*$/, '');
   const language = body?.wanted.xpath !== null ? 'xpath' : body?.wanted.view.filter?.language;
-  // Nhiều kết quả jq nối nhau chỉ thành file đọc được khi mỗi kết quả nằm trên một dòng.
+  // Several jq results concatenated only make a readable file when each is on its own line.
   const isLines = language === 'jq' && body?.results !== 1;
   const shown = (): Promise<Extra> | Extra => {
     if (!body) return {};
@@ -78,7 +78,7 @@ export function saveMenu(
   ];
 }
 
-/** Dòng trạng thái và các header. Giá trị trùng với một biến bí mật không được ghi ra file. */
+/** Status line and headers. Values matching a secret variable are not written to the file. */
 export function headOf({ version, status, reason, headers }: ResponseView) {
   const lines = headers.map(({ name, value, secret }) => `${name}: ${secret ? '••••••••' : value}`);
   return {

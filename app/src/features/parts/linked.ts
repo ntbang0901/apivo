@@ -11,7 +11,7 @@ import { attempt } from './items';
 import { pickOrigin } from './PickOrigin';
 import { undoable } from './undo';
 
-/** Những việc làm được với mối liên kết của một request đang theo request khác. */
+/** Actions on the link of a request following another. */
 export function linkMenu({ id, link }: TreeNode): MenuEntry[] {
   if (!link) return [];
   return [
@@ -25,7 +25,7 @@ export function linkMenu({ id, link }: TreeNode): MenuEntry[] {
   ];
 }
 
-/** Chọn một bản gốc khác. Phần viết riêng ở đây giữ nguyên. */
+/** Chooses another original. What is written here stays. */
 export async function follow(id: string): Promise<void> {
   const node = nodeOf(id);
   const old = node?.link;
@@ -43,7 +43,7 @@ export async function follow(id: string): Promise<void> {
   );
 }
 
-/** Giữ nguyên nội dung đang thấy, chỉ thôi theo bản gốc. */
+/** Keeps the content shown, just stops following the original. */
 export async function detach(id: string): Promise<void> {
   const node = nodeOf(id);
   if (!node) return;

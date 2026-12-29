@@ -79,7 +79,7 @@ export function Sources({ value, disabled, onChange }: SourcesProps) {
         onKeyDown={moveInRadios}
       >
         {SOURCES.map(({ value: own, icon: Icon, name }) => (
-          // biome-ignore lint/a11y/useSemanticElements: ô chọn có hình không vẽ được bằng input radio
+          // biome-ignore lint/a11y/useSemanticElements: an option with an image cannot be drawn with a radio input
           <button
             key={own}
             type="button"

@@ -1,4 +1,4 @@
-/** Chữ có dấu đọc được, thay vì `%C3%A1`. Mã hỏng thì để nguyên như lúc nhận. */
+/** Accented text is readable instead of `%C3%A1`. Bad encodings stay as received. */
 export function shownPath(path: string): string {
   try {
     return decodeURI(path);

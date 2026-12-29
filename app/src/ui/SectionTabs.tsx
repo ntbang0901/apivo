@@ -12,9 +12,9 @@ const ICON = { size: 15, strokeWidth: 1.2, absoluteStrokeWidth: true };
 export interface Section {
   id: string;
   label: string;
-  /** Số nhỏ cạnh tên, ví dụ số header, hoặc `3/4`. */
+  /** A small number beside the name, for example the header count, or `3/4`. */
   count?: number | string | undefined;
-  /** Chấm nhỏ báo mục này có nội dung. */
+  /** A small dot saying the section has content. */
   marked?: boolean | undefined;
   icon?: LucideIcon | undefined;
 }
@@ -24,13 +24,13 @@ interface Props {
   value: string;
   sections: Section[];
   onChange: (id: string) => void;
-  /** Phần bên phải của hàng, xuống hàng riêng khi các mục cần chỗ. */
+  /** The right part of the row, wrapping to its own line when sections need room. */
   trailing?: ReactNode;
 }
 
 /**
- * Hàng tên mục của một khung. Nội dung do nơi gọi tự vẽ theo `value`. Mục không đủ chỗ thì dồn vào
- * nút "…".
+ * The section name row of a pane. The caller draws content by `value`. Sections without room go into the "…"
+ * button.
  */
 export function SectionTabs({ label, value, sections, onChange, trailing }: Props) {
   const current = Math.max(
@@ -74,7 +74,7 @@ export function SectionTabs({ label, value, sections, onChange, trailing }: Prop
         )}
         <div ref={ruler} className={styles.ruler} aria-hidden>
           {sections.map(({ id, label, count, marked, icon: Icon }) => (
-            // Chữ nằm trong `data-text` để không có hai bản trong trang.
+            // The text is in `data-text` so there are not two copies in the page.
             <span key={id} className={styles.tab} data-active>
               {Icon && <Icon {...ICON} />}
               <span data-text={label} />

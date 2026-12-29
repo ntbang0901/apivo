@@ -11,7 +11,7 @@ import { openItem } from '@/state/tabs';
 import { nameOf, nodeOf, outermost } from '@/state/tree';
 import { byName, revealItem, setOpen, useTreeView } from './view';
 
-/** Tạo xong thì cho đặt tên ngay tại chỗ trong cây. */
+/** After creating, lets the user name it right in the tree. */
 async function createAndName(doc: Doc, place: Spot): Promise<void> {
   showArea('sidebar', 'collections');
   const id = await createItem(doc, place);
@@ -72,7 +72,7 @@ function added(ids: string[], title: string, description?: string): void {
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
-/** Loại mục không có method đứng sau mọi request. */
+/** Item kinds without a method sort after all requests. */
 const methodRank = ({ method }: TreeNode) => {
   if (method === null) return METHODS.length + 1;
   const known = METHODS.indexOf(method);
@@ -85,7 +85,7 @@ const COMPARE = {
     methodRank(a) - methodRank(b) || byName(a.method ?? '', b.method ?? ''),
 };
 
-/** Xếp những gì nằm ngay trong một thư mục, folder đứng trước. Làm một lần, không tự xếp về sau. */
+/** Sorts what is directly inside one folder, folders first. Done once, not kept sorted afterwards. */
 export async function sortChildren(id: string, by: keyof typeof COMPARE): Promise<void> {
   const parent = nodeOf(id);
   if (!parent) return;

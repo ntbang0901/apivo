@@ -10,7 +10,7 @@ export interface View {
   comparison: RunComparison | null;
 }
 
-/** Nhiều vòng hơn thế này thì các vòng gập lại, chỉ mở vòng hỏng đầu tiên. */
+/** With more iterations than this they fold, opening only the first failed one. */
 export const OPEN_LAPS = 5;
 
 export type Line =
@@ -20,7 +20,7 @@ export type Line =
       iteration: number;
       open: boolean;
       count: number;
-      /** Số dòng không đạt, trong những dòng đang được lọc. */
+      /** The number of rows not passing, among the filtered ones. */
       bad: number;
     }
   | { type: 'folder'; key: string; name: string }
@@ -28,7 +28,7 @@ export type Line =
 
 const isBad = ({ outcome }: RunRow) => outcome === 'failed' || outcome === 'error';
 
-/** Kiểm tra từng dòng. Trả về `null` khi dòng nào cũng qua, để khỏi đi hết mấy vạn dòng. */
+/** Checks row by row. Returns `null` when all pass, to avoid walking tens of thousands of rows. */
 function picker(items: RunItemInfo[], { filter, query, comparison }: View) {
   const words = fold(query.trim());
   if (filter === 'all' && !words) return null;
@@ -53,12 +53,12 @@ interface Lap {
   bad: number;
 }
 
-/** Các dòng qua bộ lọc, gom theo vòng. Nhiều vòng chạy cùng lúc thì dòng của chúng tới xen nhau. */
+/** The filtered rows grouped by iteration. Iterations run together, so their rows arrive interleaved. */
 export function lapsOf(rows: RunRow[], items: RunItemInfo[], view: View): Map<number, Lap> {
   const picks = picker(items, view);
   const laps = new Map<number, Lap>();
   for (const row of rows) {
-    // Chỗ trống là dòng chưa tới.
+    // A gap is a row not yet arrived.
     if (!row || (picks && !picks(row))) continue;
     let lap = laps.get(row.iteration);
     if (!lap) {
@@ -71,21 +71,21 @@ export function lapsOf(rows: RunRow[], items: RunItemInfo[], view: View): Map<nu
   return new Map([...laps].sort(([a], [b]) => a - b));
 }
 
-/** Vòng nào đang mở khi người dùng chưa tự gập hay mở. */
+/** Which iterations are open before the user folds or opens any. */
 export function openByDefault(laps: Map<number, Lap>): (iteration: number) => boolean {
   if (laps.size <= OPEN_LAPS) return () => true;
   const [first] = [...laps].find(([, { bad }]) => bad > 0) ?? [...laps.keys()].map((lap) => [lap]);
   return (iteration) => iteration === first;
 }
 
-/** `hasLaps` là lần chạy có hơn một vòng, dù bộ lọc có thể chỉ còn một. */
+/** `hasLaps` means the run has more than one iteration, even if the filter leaves only one. */
 export function linesOf(
   laps: Map<number, Lap>,
   items: RunItemInfo[],
   hasLaps: boolean,
   isOpen: (iteration: number) => boolean,
 ): Line[] {
-  // Chạy một collection thì tên nó đã nằm ở đầu tab.
+  // Running one collection, its name is already at the top of the tab.
   const hasRoots = new Set(items.map(({ path }) => path[0])).size > 1;
   const places = items.map(({ path }) =>
     path
@@ -120,7 +120,7 @@ export function linesOf(
   return lines;
 }
 
-/** Dòng hỏng kế tiếp sau `from`, hết thì quay lại từ đầu. Tìm cả trong những vòng đang gập. */
+/** The next failed row after `from`, wrapping around. Looks inside folded iterations too. */
 export function nextBad(laps: Map<number, Lap>, from: number | null, step: 1 | -1): RunRow | null {
   const all = [...laps.values()].flatMap(({ rows }) => rows);
   const at = all.findIndex(({ seq }) => seq === from);

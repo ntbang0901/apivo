@@ -8,8 +8,8 @@ import { type Ending, LoginDialog } from './LoginDialog';
 import { cancelLogin, follow, forget, openLogin, showLogin, useLogins } from './logins';
 
 /**
- * Lấy token mới. Kiểu cần người đăng nhập thì mở trình duyệt và một hộp thoại chờ. Không bao giờ ném
- * lỗi: lý do nằm trong `error`.
+ * Gets a new token. Methods needing a person open the browser and a waiting dialog. Never throws: the reason
+ * is in `error`.
  */
 export async function logIn(
   request: Compose,
@@ -25,7 +25,7 @@ export async function logIn(
     const ending = await openDialog<Ending>((close) => <LoginDialog id={id} close={close} />);
     if (ending === 'again') return logIn(request);
     if (ending) return ending;
-    // Hộp đã đóng nên không cần báo: quá giờ thì phần ruột cũng tự thôi.
+    // The dialog is closed so nothing needs reporting: on timeout the engine stops by itself too.
     await cancelLogin(id).catch(() => {});
     return ended(id, 'cancelled');
   } catch (error) {
@@ -46,7 +46,7 @@ const ended = (id: string, state: LoginView['state'], error: string | null = nul
   token: null,
 });
 
-/** Cho nơi không có chỗ hiện lỗi. Trả về `true` khi đã có token. */
+/** For places with nowhere to show errors. Returns `true` once there is a token. */
 export async function logInOrTell(request: Compose): Promise<boolean> {
   const { state, error } = await logIn(request);
   if (state === 'failed') {

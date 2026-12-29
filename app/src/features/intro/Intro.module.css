@@ -1,4 +1,4 @@
-/* Phủ cả cửa sổ: lúc làm quen thì không có gì khác để nhìn. */
+/* Covers the whole window: while onboarding there is nothing else to see. */
 .screen {
   position: fixed;
   z-index: var(--z-dialog);
@@ -32,7 +32,7 @@
   container-type: inline-size;
 }
 
-/* Căn giữa bằng lề, để cửa sổ thấp vẫn cuộn được tới đầu. */
+/* Centered with margins, so a short window can still scroll to the top. */
 .page {
   display: flex;
   flex-direction: column;

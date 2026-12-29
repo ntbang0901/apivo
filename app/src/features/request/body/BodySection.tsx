@@ -51,8 +51,8 @@ const RAW_TYPES: Partial<Record<BodyKind, string>> = {
 };
 
 /**
- * `Content-Type` gõ tay đang ghi một kiểu raw thì đổi theo ngôn ngữ mới, không thì server nhận sai
- * kiểu. Kiểu riêng người dùng tự viết thì giữ.
+ * A hand-typed `Content-Type` naming a raw type changes with the new language, or the server gets the wrong
+ * type. A custom one the user wrote is kept.
  */
 function retyped(headers: Field[], from: BodyKind, to: BodyKind): Field[] {
   const next = RAW_TYPES[to];
@@ -65,7 +65,7 @@ function retyped(headers: Field[], from: BodyKind, to: BodyKind): Field[] {
   );
 }
 
-/** Nhiều app lặng lẽ bỏ body của GET. Ở đây người dùng được báo và có cách gửi. */
+/** Many apps silently drop a GET body. Here the user is told and can send it. */
 function Dropped({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const levels = useLevels(id);

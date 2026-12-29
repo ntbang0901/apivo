@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 
-/** Mỗi màu đủ rõ trên cả nền sáng lẫn nền tối, vì nó được ghi vào file và dùng cho cả hai. */
+/** Each color reads clearly on light and dark, because it is written to the file and used in both. */
 export const COLORS: { value: string; name: () => string }[] = [
   { value: '#e5484d', name: () => t('Red') },
   { value: '#d9680f', name: () => t('Orange') },

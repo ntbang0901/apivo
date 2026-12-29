@@ -3,13 +3,13 @@ import type { Line } from './plan';
 
 type DivProps = ComponentProps<'div'>;
 
-/** Chỗ sẽ thả: ngay trên dòng này, hoặc dưới cùng khi `key` trống. */
+/** Where it will drop: right above this row, or at the bottom when `key` is empty. */
 interface Spot {
   key: string;
   before: string | null;
 }
 
-/** Kéo một request hay cả đoạn cùng folder tới chỗ khác trong danh sách. */
+/** Drags a request or a whole folder stretch elsewhere in the list. */
 export function useRowDrag(
   lines: Line[],
   idsOf: (line: Line) => string[],
@@ -36,7 +36,7 @@ export function useRowDrag(
       ...(spot?.key === line.key ? { 'data-drop': true } : {}),
       onDragStart: (event) => {
         event.dataTransfer.effectAllowed = 'move';
-        // Firefox không bắt đầu kéo khi không có dữ liệu nào.
+        // Firefox does not start a drag without any data.
         event.dataTransfer.setData('text/plain', '');
         setDragged(idsOf(line));
       },

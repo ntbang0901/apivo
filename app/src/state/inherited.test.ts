@@ -17,8 +17,8 @@ const level = (name: string, extra: Partial<ParentLevel> = {}): ParentLevel => (
 const header = (name: string, value: string, enabled = true) =>
   blankField({ name, value, enabled });
 
-describe('những gì nhận từ cấp trên', () => {
-  it('xác thực lấy ở cấp gần nhất có đặt, kể cả khi cấp đó chọn không xác thực', () => {
+describe('what is inherited from parents', () => {
+  it('authorization comes from the nearest level setting it, even one choosing no authorization', () => {
     const levels = [
       level('a'),
       level('b', { auth: { type: 'none' } }),
@@ -28,7 +28,7 @@ describe('những gì nhận từ cấp trên', () => {
     expect(inheritedAuth([level('a')])).toBeNull();
   });
 
-  it('header của cấp dưới thay cho cấp trên, và dòng đang tắt cũng chặn header của cấp trên', () => {
+  it("a child's header replaces the parent's, and a disabled row also blocks it", () => {
     const levels = [
       level('folder', { headers: [header('X-A', 'folder'), header('X-B', '', false)] }),
       level('collection', {
@@ -40,7 +40,7 @@ describe('những gì nhận từ cấp trên', () => {
     expect(found.map(({ value, from }) => [value.name, from.name])).toEqual([['X-A', 'folder']]);
   });
 
-  it('cài đặt lấy ở cấp gần nhất, rồi tới cài đặt chung', () => {
+  it('settings come from the nearest level, then the global ones', () => {
     const app = { ...blankSettings(), verifyTls: true, maxRedirects: 10 };
     const levels = [level('a'), level('b', { settings: { ...blankSettings(), verifyTls: false } })];
     expect(inheritedSetting(levels, app, 'verifyTls')).toMatchObject({

@@ -5,7 +5,7 @@ import { Field, NumberField, TextField } from '@/ui/TextField';
 import { Switch } from '@/ui/Toggle';
 import styles from './OptionFields.module.css';
 
-/** Tên và lời giải thích của các lựa chọn, theo `id` mà phần ruột đặt. */
+/** Names and explanations of options, by the `id` the engine gives. */
 export type OptionTexts = Record<
   string,
   { title: () => string; hint?: () => string; values?: Record<string, () => string> }
@@ -18,7 +18,7 @@ interface Props {
   onChange: (id: string, value: JsonValue) => void;
 }
 
-/** Vẽ các lựa chọn mà phần ruột mô tả, ví dụ cách sinh code hay cách nhập một định dạng. */
+/** Draws the options the engine describes, for example how to generate code or import a format. */
 export function OptionFields({ specs, texts, values, onChange }: Props) {
   return (
     <div className={styles.fields}>

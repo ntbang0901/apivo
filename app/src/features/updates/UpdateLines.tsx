@@ -4,7 +4,7 @@ import { canUpdate } from './state';
 import styles from './UpdateLines.module.css';
 import { UpdatePanel } from './UpdatePanel';
 
-/** Phần cập nhật trong trang Giới thiệu. */
+/** The update part of the About page. */
 export function UpdateLines() {
   if (!canUpdate()) return null;
   return (

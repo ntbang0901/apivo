@@ -42,7 +42,7 @@
   color: var(--text);
 }
 
-/* Viền dày thay vì chấm giữa, để chấm không bị lệch nửa điểm ảnh khi phóng. */
+/* A thick border instead of a centered dot, so the dot is not half a pixel off when zoomed. */
 .radio[aria-checked='true'] .dot {
   border: 4.5px solid var(--highlight);
   background: var(--on-highlight);

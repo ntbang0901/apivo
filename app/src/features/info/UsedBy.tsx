@@ -7,7 +7,7 @@ import { ItemName } from '@/ui/ItemName';
 import { Group } from './InfoPanel';
 import styles from './InfoPanel.module.css';
 
-/** Collection ghim môi trường này, và những môi trường khác lấy thêm biến từ nó. */
+/** Collections pinning this environment, and other environments taking variables from it. */
 export function UsedBy({ id }: { id: string }) {
   const { collections, environments, nodes } = useTree();
   const isPreset = useSession(({ workspace }) => workspace?.environment === id);

@@ -28,21 +28,21 @@ import styles from './VirtualTable.module.css';
 export type { TableSource } from './useTable';
 
 const ROW = 28;
-/** WebKit không cuộn được khung cao hơn khoảng 33 triệu điểm ảnh. */
+/** WebKit cannot scroll a box taller than about 33 million pixels. */
 const MOST_ROWS = 1_000_000;
 const TYPING = 150;
 
 interface Props {
   source: TableSource;
-  /** Đổi khi nguồn vừa có thêm dòng. */
+  /** Changes when the source just got more rows. */
   grown?: number;
-  /** Hiện khi nội dung không có dạng bảng. */
+  /** Shown when the content is not tabular. */
   notTable?: ReactNode;
-  /** Nút nằm cuối hàng lọc. */
+  /** A button at the end of the filter row. */
   tools?: ReactNode;
 }
 
-/** Bảng rất lớn: chỉ vẽ những ô đang thấy, xếp và lọc ở phần ruột. */
+/** A very large table: only visible cells are drawn; sorting and filtering happen in the engine. */
 export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useHeld('table filter', '', source.key);
@@ -87,11 +87,11 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
     estimateSize: (index) => widths[index] ?? 160,
     overscan: 3,
   });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: bề ngang đổi thì phải tính lại chỗ đặt
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a width change means positions must be recomputed
   useEffect(() => cells.measure(), [widths]);
   const seen = rows.getVirtualItems();
   const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` changes every render
   useEffect(() => {
     if (count) pages.want(firstSeen, lastSeen);
   }, [firstSeen, lastSeen, count, key, grown]);
@@ -117,7 +117,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
   };
   const copyRow = async (at: number) => {
     const all = await readRow(at, source.row);
-    // Dán vào bảng tính thì mỗi ô vào đúng một cột.
+    // Pasting into a spreadsheet puts each cell in one column.
     if (all) {
       await copyText(all.map((cell) => (cell ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t'));
     }
@@ -189,7 +189,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
       <ContextMenu
         items={(target) => {
           const cell = target.closest<HTMLElement>('[data-row]')?.dataset;
-          // Mở bằng bàn phím thì chỗ được chỉ là cả bảng, còn ô là ô đang chọn.
+          // Opened by keyboard, the pointed place is the whole table, while the cell is the selected one.
           if (!cell && (target !== box.current || !count)) return [];
           const { row, column } = cell
             ? { row: Number(cell.row), column: Number(cell.column) }
@@ -221,7 +221,9 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
           ];
         }}
       >
-        {/* biome-ignore lint/a11y/useSemanticElements: bảng cuộn ảo hai chiều không dựng được bằng thẻ table */}
+        {/*
+         * biome-ignore lint/a11y/useSemanticElements: a two-way virtual table cannot be built with table tags
+         */}
         <div
           ref={attach}
           role="grid"

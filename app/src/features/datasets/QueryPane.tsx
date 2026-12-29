@@ -33,7 +33,7 @@ interface Props {
   part: Extract<Picked, { kind: 'view' | 'draft' }>;
 }
 
-/** Ô SQL ở trên, kết quả ở dưới. */
+/** The SQL box on top, results below. */
 export function QueryPane({ id, doc, part }: Props) {
   const view = part.kind === 'view' ? doc.views.find((one) => one.id === part.id) : undefined;
   const draft = useDraft(id);
@@ -48,7 +48,7 @@ export function QueryPane({ id, doc, part }: Props) {
       : undefined;
   });
   const visible = useVariables(id);
-  // SQL chỉ thay biến, không thay tên dataset và không đọc thẳng từ két.
+  // SQL only substitutes variables, not dataset names, and does not read the vault directly.
   const variables = useMemo(
     () =>
       visible.filter(({ origin, name }) => origin !== 'dataset' && !name.startsWith(`${VAULT}:`)),
@@ -94,9 +94,9 @@ export function QueryPane({ id, doc, part }: Props) {
     [],
   );
 
-  // Gạch chân chỗ sai trong lúc gõ, không đợi bấm chạy.
+  // Underlines the error while typing, without waiting for Run.
   const [trouble, setTrouble] = useState<{ sql: string; found: DatasetTrouble | null }>();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ hỏi lại khi câu hoặc nguồn đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ask again only when the query or sources change
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(() => {
@@ -116,7 +116,7 @@ export function QueryPane({ id, doc, part }: Props) {
   const at = shown?.at;
   const message = shown?.message;
   const current = run?.trouble ? asked === sql : true;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chữ đổi thì chỗ gạch phải tính lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a text change means the underline must be recomputed
   useEffect(() => {
     const now = editor.current;
     if (!now) return;

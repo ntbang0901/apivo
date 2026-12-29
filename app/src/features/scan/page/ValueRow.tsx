@@ -14,7 +14,7 @@ import { confidenceName, needsAction, statusName } from './rows';
 import styles from './ScanTab.module.css';
 import { closePlaces, readPlaces, useScanPage } from './state';
 
-/** Những cách xử lý dùng được cho các giá trị này. */
+/** The ways of handling these values. */
 export function actionsFor(values: ScanValue[]): MenuEntry[] {
   const written = values.filter(({ places, status }) => places > 0 && status !== 'ignored');
   const [only] = values.length === 1 ? written : [];
@@ -43,7 +43,7 @@ export function actionsFor(values: ScanValue[]): MenuEntry[] {
 
 interface Props {
   value: ScanValue;
-  /** Tên những workspace đang viết giá trị này. */
+  /** Names of the workspaces writing this value. */
   workspaces: string;
   picked: boolean;
   onPick: (on: boolean) => void;

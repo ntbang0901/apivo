@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { showArea } from '@/shell/areas';
 
-/** Lệnh đang chờ được gõ vào terminal. */
+/** The command waiting to be typed into the terminal. */
 export const useTyping = create<{ command: string }>(() => ({ command: '' }));
 
-/** Mở terminal với lệnh đã gõ sẵn. Người dùng xem lại rồi tự bấm Enter. */
+/** Opens the terminal with the command prefilled. The user reviews it and presses Enter. */
 export function typeInTerminal(command: string): void {
   showArea('drawer', 'terminal');
-  // Lệnh ngắt dòng bằng dấu \ được nối lại, để không shell nào chạy nửa đầu của nó.
+  // A command broken with \ is joined, so no shell runs only its first half.
   useTyping.setState({ command: command.replace(/\s*\\\r?\n\s*/g, ' ').trim() });
 }

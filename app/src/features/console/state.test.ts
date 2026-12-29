@@ -15,7 +15,7 @@ const printed = (id: number, text: string, masked: string | null = null): Consol
 });
 const shown = () => useConsole.getState().entries.map(textOf);
 
-test('dòng đã hiện mà app gửi lại thì thay đúng chỗ, không thêm dòng mới', async () => {
+test('a shown line sent again by the app is replaced in place, not added', async () => {
   const engine = fakeEngine();
   engine.emit({ type: 'console', entries: [printed(1, 'một'), printed(2, 'rat-kin')] });
   await vi.waitFor(() => expect(shown()).toEqual(['một', 'rat-kin']));
@@ -25,7 +25,7 @@ test('dòng đã hiện mà app gửi lại thì thay đúng chỗ, không thêm
   await vi.waitFor(() => expect(shown()).toEqual(['một', '****', '****']));
 });
 
-test('dòng của workspace cũ về muộn thì bị bỏ', async () => {
+test('lines of the previous workspace arriving late are dropped', async () => {
   const answers: ((entries: ConsoleEntry[]) => void)[] = [];
   fakeEngine({ 'console.list': () => new Promise((done) => answers.push(done)) });
   moveTo('a');

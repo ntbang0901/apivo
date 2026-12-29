@@ -1,6 +1,6 @@
 import type { Dictionary } from '@/i18n';
 
-/** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
+/** Text of tabs, window layout and the save and close dialogs. */
 export const vietnamese: Dictionary = {
   'New…': 'Tạo mới…',
   'Search…': 'Tìm thứ muốn tạo…',

@@ -13,8 +13,8 @@ const sent = hop({
   body: { text: 'pin=1234', masked: 'pin=****', bytes: 8, truncated: false },
 });
 
-describe('request nguyên văn', () => {
-  it('che bí mật cho tới khi được mở', () => {
+describe('the raw request', () => {
+  it('masks secrets until opened', () => {
     expect(hasSecret(sent)).toBe(true);
     expect(rawRequest(sent, false)).toBe(
       'POST /đơn?token=****&q=1 HTTP/1.1\nHost: a.vn\nAuthorization: ****\n\npin=****',
@@ -24,12 +24,12 @@ describe('request nguyên văn', () => {
     );
   });
 
-  it('không có đường dẫn thì vẫn gửi dấu gạch chéo', () => {
+  it('without a path it still sends a slash', () => {
     expect(rawRequest(hop({ url: 'http://a.vn' }), false)).toMatch(/^GET \/ HTTP/);
     expect(rawRequest(hop({ url: 'http://a.vn?a=1' }), false)).toMatch(/^GET \/\?a=1 HTTP/);
   });
 
-  it('gửi thẳng cho proxy thì dòng đầu có cả địa chỉ, còn https thì đi trong đường hầm', () => {
+  it('sent straight to a proxy the first line has the full address, while https goes through a tunnel', () => {
     const connection = {
       local: null,
       remote: null,
@@ -44,7 +44,7 @@ describe('request nguyên văn', () => {
     expect(rawRequest(hop({ url: 'https://a.vn/x', connection }), false)).toMatch(/^GET \/x HTTP/);
   });
 
-  it('HTTP/2 thì viết các trường giả thay cho dòng đầu', () => {
+  it('HTTP/2 writes pseudo-fields instead of a first line', () => {
     const second = hop({ version: 'HTTP/2', response: hopResponse({ version: 'HTTP/2' }) });
     expect(rawRequest(second, false)).toMatch(
       /^:method: GET\n:scheme: https\n:authority: a.test\n:path: \/x\n/,
@@ -53,8 +53,8 @@ describe('request nguyên văn', () => {
   });
 });
 
-describe('response nguyên văn', () => {
-  it('body không phải chữ hoặc bị cắt thì nói rõ', () => {
+describe('the raw response', () => {
+  it('says when the body is not text or is truncated', () => {
     const body = { text: null, masked: null, bytes: 2048, truncated: false };
     expect(rawResponse(hop({ response: hopResponse({ body }) }), false)).toContain(
       '<2 KB that is not text>',
@@ -65,7 +65,7 @@ describe('response nguyên văn', () => {
     );
   });
 
-  it('chưa có response thì trống', () => {
+  it('empty without a response', () => {
     expect(rawResponse(hop({ response: null }), true)).toBe('');
   });
 });

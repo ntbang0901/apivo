@@ -16,18 +16,18 @@ import { useCursor } from './useCursor';
 import { ROW, useMessages } from './useMessages';
 
 interface Props {
-  /** Tên phiên mà kho tin được ghi. */
+  /** The session name the message store records. */
   log: string;
-  /** Những nhãn để lọc. Trống thì không có ô lọc theo nhãn. */
+  /** Labels to filter by. Empty means no label filter. */
   labels?: string[];
-  /** Những nhãn đang được giấu. */
+  /** Labels being hidden. */
   hidden?: string[];
   tags?: (tags: [string, string][]) => ReactNode;
-  /** Việc thêm trong menu của danh sách. */
+  /** Extra items in the list menu. */
   more?: MenuEntry[];
 }
 
-/** Tin nhắn của một kết nối: lọc, tìm, đọc từng tin, xóa và lưu ra file. */
+/** A connection's messages: filter, search, read each, delete and save to a file. */
 export function MessageList(props: Props) {
   return (
     <Safe place="danh sách tin" of={props.log}>
@@ -152,7 +152,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
                   const row = messages.at(position);
                   const isChosen = cursor?.position === position || second?.position === position;
                   return (
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: phím do cả danh sách nhận
+                    // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the whole list
                     <div
                       key={position}
                       id={`${rowId}-${position}`}

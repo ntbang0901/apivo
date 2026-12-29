@@ -21,7 +21,7 @@ import { WorkspacePreview } from './WorkspacePreview';
 import styles from './WorkspaceSwitcher.module.css';
 import { openApart, troubleOf, visit, workspaceMenu } from './workspaceActions';
 
-/** Mở được cả bằng nút lẫn bằng phím tắt. */
+/** Opens by button or shortcut. */
 export const useSwitcher = create<{ open: boolean }>(() => ({ open: false }));
 const setOpen = (open: boolean) => useSwitcher.setState({ open });
 
@@ -71,13 +71,13 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
   const [query, setQuery] = useState('');
   const [pointed, setPointed] = useState<string | null>(null);
   const preview = useRef<HTMLDivElement>(null);
-  // Nhánh Git và chỗ của thư mục có thể vừa đổi ở ngoài app.
+  // The Git branch and folder location may have changed outside the app.
   useEffect(() => {
     void loadKnown().catch(() => {});
     void loadScratch().catch(() => {});
   }, []);
   const list = useMemo(() => find(inUse(known), query), [known, query]);
-  // Mở hộp rồi Enter ngay là sang workspace khác, không phải mở lại chính cái đang mở.
+  // Opening the switcher then pressing Enter goes to another workspace, not reopen the current one.
   const start = query ? 0 : list.findIndex(({ id }) => id !== current);
   const found = list.findIndex(({ id }) => id === pointed);
   const index = found >= 0 ? found : Math.max(0, start);
@@ -137,7 +137,7 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
             />
           ))}
           {list.length === 0 && (
-            // Khu nháp không nằm trong danh sách, nên máy mới đứng ở đó thì danh sách trống.
+            // The scratch area is not in the list, so a new machine standing there has an empty list.
             <p className={styles.none}>
               {query ? t('No matching workspace') : t('No other workspace yet')}
             </p>
@@ -161,7 +161,7 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
   );
 }
 
-/** Khu nháp đứng riêng dưới các workspace, và chỉ khi trong đó có gì. */
+/** The scratch area stands apart below the workspaces, only when it holds something. */
 function ScratchRow() {
   const contents = useScratch((state) => state.contents);
   if (!contents?.something) return null;
@@ -215,7 +215,7 @@ function Row({ known, current, pointed, onPoint, onChoose }: RowProps) {
   const trouble = troubleOf(known);
   return (
     <ContextMenu items={() => workspaceMenu(known)}>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do ô tìm phía trên nhận */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: arrows and Enter are handled by the search box above */}
       <div
         ref={(row) => {
           if (pointed) row?.scrollIntoView({ block: 'nearest' });

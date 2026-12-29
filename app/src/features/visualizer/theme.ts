@@ -15,7 +15,7 @@ function read(): PageTheme {
   };
 }
 
-/** Màu đang dùng của app, đọc lại khi đổi theme hay đổi màu của workspace. */
+/** The app's current colors, read again when the theme or workspace color changes. */
 export function usePageTheme(): PageTheme {
   const [theme, setTheme] = useState(read);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function usePageTheme(): PageTheme {
         return JSON.stringify(next) === JSON.stringify(old) ? old : next;
       });
     update();
-    // Xem thử theme thì không dựng lại trang, vì người dùng sẽ mất chỗ đang xem trong đó.
+    // Previewing a theme does not rebuild the page, since the user would lose their place in it.
     return onRepaint((isPreview) => {
       if (!isPreview) update();
     });

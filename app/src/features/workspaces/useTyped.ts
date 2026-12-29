@@ -5,17 +5,17 @@ import { toastError } from '@/ui/toast';
 const DELAY = 500;
 
 interface Options {
-  /** Khác nhau với mỗi workspace và mỗi ô. */
+  /** Different per workspace and per field. */
   key: string;
   saved: string;
-  /** Câu báo khi không ghi được. */
+  /** The message when writing fails. */
   problem: string;
-  /** Trả về chữ đã ghi, có thể khác chữ vừa gõ vì khoảng trắng ở hai đầu bị bỏ. */
+  /** Returns the text written, which may differ from what was typed since surrounding spaces are removed. */
   save: (text: string) => Promise<string>;
   isValid?: (text: string) => boolean;
 }
 
-/** Chữ đang gõ, tự ghi khi người dùng ngừng tay. Chữ chưa dùng được thì nằm lại trong ô. */
+/** The text being typed, written when the user pauses. Unusable text stays in the field. */
 export function useTyped({ key, saved, problem, save, isValid = () => true }: Options) {
   const [typed, setTyped] = useState<string | null>(null);
   const change = (text: string) => {

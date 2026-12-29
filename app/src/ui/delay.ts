@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Việc xong trong chừng này ms thì người dùng không thấy gì. */
+/** Work done within this many ms is not noticed by the user. */
 export const BEFORE = 200;
-/** Thứ báo đang chờ đã hiện thì đứng ít nhất chừng này ms, để không nháy. */
+/** A waiting indicator once shown stays at least this many ms, to avoid flashing. */
 export const AT_LEAST = 300;
 
 /**
- * `true` khi `busy` đã kéo dài quá `before`, và từ đó giữ ít nhất `hold` ms. Cho thứ nằm chồng lên nội
- * dung. Nội dung thật tới thì vẽ ngay, không đợi thứ này tắt.
+ * `true` once `busy` has lasted longer than `before`, then held at least `hold` ms. For things overlaid on
+ * content. Real content draws at once without waiting for this to go.
  */
 export function useBusy(busy: boolean, hold = AT_LEAST, before = BEFORE): boolean {
   const [shown, setShown] = useState(false);
@@ -25,8 +25,8 @@ export function useBusy(busy: boolean, hold = AT_LEAST, before = BEFORE): boolea
 }
 
 /**
- * Như `useBusy` nhưng xong là tắt ngay, cho nút bấm và cho thứ đứng thế chỗ nội dung: giữ lại là mời bấm
- * một việc đã xong, hoặc che mất thứ vừa tới.
+ * Like `useBusy` but off as soon as done, for buttons and for things standing in for content: holding it
+ * invites pressing something already done, or hides what just arrived.
  */
 export function useSlow(busy: boolean): boolean {
   return useBusy(busy, 0) && busy;

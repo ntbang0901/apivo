@@ -13,14 +13,14 @@ import { showStatus } from '../reasons';
 import { shownExample, useShown } from '../show';
 
 export const COMPARE = 'compare';
-/** Đang sửa dở một ví dụ thì đợi ngừng gõ chừng này ms rồi mới so lại. */
+/** While an example is half edited, wait this many ms after typing before comparing again. */
 export const TYPING = 400;
-/** Tab so hai lần gửi của hai request khác nhau, không thuộc request nào. */
+/** A tab comparing sends of two different requests belongs to no request. */
 export const ANY = 'history';
 
 export type Sent = Pick<HistoryEntry, 'id' | 'at' | 'status' | 'name'>;
 
-/** Một bên của khung so. */
+/** One side of the comparison. */
 export type Choice =
   { type: 'shown' } | { type: 'sent'; sent: Sent } | { type: 'example'; id: string };
 
@@ -39,19 +39,22 @@ export const choiceKey = (choice: Choice): string => {
   return choice.type === 'example' ? `example ${choice.id}` : 'shown';
 };
 
-/** Mở khung so của một request. Mở lại thì đổi hai bên ngay trong khung cũ. */
+/** Opens a request's comparison pane. Opening again changes the sides in the existing pane. */
 export function openCompare(id: string, choices: Choices): void {
   remember(keyOf(id), choices);
   openTab({ type: COMPARE, id });
 }
 
-/** Kết quả đang hiện ở khung response, không tính ví dụ được hiện ra để xem trước. */
+/** The result shown in the response pane, not counting an example shown as a preview. */
 const reportOf = (id: string): SendReport | null => {
   const report = useSends.getState().reports[id];
   return report?.response && !shownExample(id) ? report : null;
 };
 
-/** Hai bên hợp lý nhất khi người dùng chưa chọn gì: thứ làm chuẩn ở bên trái, thứ mới ở bên phải. */
+/**
+ * The most sensible sides when the user has chosen nothing: the reference on the left, the new one on the
+ * right.
+ */
 export function suggestChoices(id: string, sends: HistoryEntry[], given: Choices = EMPTY): Choices {
   const examples = examplesIn(docOf(id));
   const report = reportOf(id);
@@ -73,7 +76,7 @@ export const sentOf = ({ id, at, status, name }: Sent): Sent => ({ id, at, statu
 const tokens = new WeakMap<object, number>();
 let nextToken = 0;
 
-/** Số riêng của mỗi bản, thay cho việc so nội dung có thể dài hàng MB. */
+/** A number of its own per version, instead of comparing content that may be many MB. */
 export function tokenOf(value: object): number {
   const token = tokens.get(value) ?? nextToken++;
   tokens.set(value, token);
@@ -81,17 +84,17 @@ export function tokenOf(value: object): number {
 }
 
 export interface Loadable {
-  /** `null` khi bên này chưa có gì để so. */
+  /** `null` when this side has nothing to compare yet. */
   side: CompareSide | null;
   title: string;
-  /** Đổi khi nội dung của bên này đổi. */
+  /** Changes when this side's content changes. */
   key: string;
   example: ExampleDoc | null;
-  /** Ví dụ được chọn không còn request nào giữ. */
+  /** The chosen example is held by no request any more. */
   isGone?: boolean;
 }
 
-/** `other` là bên kia, để hai lần gửi sát nhau không mang cùng một tên. */
+/** `other` is the other side, so two sends close together do not get the same name. */
 export function useSide(tab: TabData, choice: Choice | null, other: Choice | null): Loadable {
   const example = useExample(choice?.type === 'example' ? choice.id : '')?.example ?? null;
   const report = useSends(({ reports }) => reports[tab.id]);
@@ -133,9 +136,9 @@ export function useSide(tab: TabData, choice: Choice | null, other: Choice | nul
 }
 
 interface Naming {
-  /** Kèm tên request, khi các lần gửi không cùng một request. */
+  /** Includes the request name when the sends are not of one request. */
   isNamed: boolean;
-  /** Những lần gửi được kể ra cùng chỗ. */
+  /** The sends listed in the same place. */
   among: Sent[];
 }
 

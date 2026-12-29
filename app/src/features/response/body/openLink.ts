@@ -21,8 +21,8 @@ const originOf = (url: string | undefined): string | null => {
 };
 
 /**
- * Mở link trong response đang hiện dưới tên `key` thành một request GET mới, cùng collection. Link sang máy
- * chủ khác thì không được mang theo header hay cách xác thực nào, kể cả của collection.
+ * Opens a link in the response shown as `key` as a new GET request, same collection. A link to another server
+ * gets no headers or authorization, not even the collection's.
  */
 export async function openLink(key: string, link: string): Promise<void> {
   const id = requestOf(key);
@@ -54,14 +54,14 @@ export async function openLink(key: string, link: string): Promise<void> {
   }
 }
 
-/** Header và cách xác thực của request cũ, nếu người dùng muốn giữ. Biến `{{…}}` còn nguyên. */
+/** The old request's headers and authorization, if the user wants to keep them. `{{…}}` variables stay. */
 function keptFrom(id: string): Partial<RequestDoc> {
   const doc = docOf(id)?.doc;
   if (doc?.kind !== 'request' || !useSettings.getState().response.keepLinkHeaders) return {};
   return { headers: doc.headers.filter(({ enabled }) => enabled), auth: doc.auth };
 }
 
-/** Dòng cùng tên đang tắt sẽ chặn header của cấp trên. */
+/** A disabled row of the same name would block the parent's header. */
 const off = ({ name, value }: Field): Field => blankField({ name, value, enabled: false });
 
 function nameOf(link: string): string {

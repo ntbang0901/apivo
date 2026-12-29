@@ -4,13 +4,13 @@ import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 
 interface Props {
-  /** Chỗ hỏng nằm ở đâu, khi có nhiều dòng. */
+  /** Where the flaw is, when there are many lines. */
   place?: string;
   flaw: Flaw;
   onFix: (fixed: string) => void;
 }
 
-/** Nói rõ chỗ hỏng và sửa hộ được. Vẫn gửi được bình thường, vì có khi người dùng cố ý. */
+/** States the flaw and can fix it. Sending still works, since it is sometimes intended. */
 export function FlawNote({ place, flaw: { text, fixed }, onFix }: Props) {
   return (
     <Banner

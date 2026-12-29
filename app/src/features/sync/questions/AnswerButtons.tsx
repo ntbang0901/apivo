@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 
 interface Props {
-  /** Có từ hai chỗ đụng nhau nên chọn được từng chỗ. */
+  /** With two or more clashing places each can be chosen. */
   canPick: boolean;
   canCopy: boolean;
   busy: boolean;

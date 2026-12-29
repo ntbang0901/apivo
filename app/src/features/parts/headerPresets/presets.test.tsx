@@ -42,7 +42,7 @@ function start(presets: HeaderPreset[], rows: Field[]) {
   return { engine, table };
 }
 
-it('lưu các header đang có thành mẫu, nhắc khi token ghi thẳng', async () => {
+it('saves the current headers as a preset, warning about literal tokens', async () => {
   const rows = [row('Authorization', 'Bearer abc'), row('Accept', 'application/json')];
   const { engine } = start([], rows);
   await userEvent.click(screen.getByRole('button', { name: 'Save as preset…' }));
@@ -58,7 +58,7 @@ it('lưu các header đang có thành mẫu, nhắc khi token ghi thẳng', asyn
   ]);
 });
 
-it('chèn mẫu thì nói trước header nào đổi, và hoàn tác được', async () => {
+it('inserting a preset says beforehand which headers change, and can be undone', async () => {
   const preset = {
     id: 'a',
     name: 'Kênh web',
@@ -78,7 +78,7 @@ it('chèn mẫu thì nói trước header nào đổi, và hoàn tác được',
   expect(table.rows).toEqual(before);
 });
 
-it('đọc mẫu hỏng thì nói rõ và cho thử lại, không nói là chưa có mẫu', async () => {
+it('a failed preset read says so and offers to retry, without claiming there are none', async () => {
   let isLost = true;
   fakeEngine({
     'presets.list': () => {

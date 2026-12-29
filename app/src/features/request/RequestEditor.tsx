@@ -15,7 +15,7 @@ import { turnInto } from './otherKinds';
 import styles from './RequestEditor.module.css';
 import { UrlBar } from './UrlBar';
 
-/** Khung soạn một request, kèm response của nó. */
+/** The editor of a request, with its response. */
 export function RequestEditor({ id }: { id: string }) {
   const isSending = useSends(({ sending }) => id in sending);
   return (
@@ -49,7 +49,7 @@ function UrlFlaw({ id }: { id: string }) {
   );
 }
 
-/** Địa chỉ gõ vào là của loại mục khác, nên mời đổi loại. */
+/** The typed address belongs to another item kind, so offer switching. */
 function OtherKind({ id, kind, says }: { id: string; kind: ItemKind; says: string }) {
   return (
     <div className={styles.other} role="status">

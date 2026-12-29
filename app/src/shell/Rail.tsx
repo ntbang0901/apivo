@@ -8,10 +8,10 @@ import { barMenu, sidebarViews, useBar } from './bars';
 import { isSection } from './openSections';
 import styles from './Rail.module.css';
 
-/** Giữ thứ đang kéo trên một biểu tượng chừng này thì mục đó mở ra, để thả được vào trong. */
+/** Holding something dragged over an icon this long opens that section, to drop inside. */
 export const OPEN_DELAY = 500;
 
-/** Nhớ mục gập mở sau cùng, để bấm tab Mục là quay lại đúng chỗ. */
+/** Remembers the last opened collapsible section, so pressing the Items tab returns there. */
 let lastSection = 'collections';
 
 export function Rail() {

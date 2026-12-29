@@ -1,7 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import type { FocusedText } from './focused';
 
-/** Một việc làm được với chữ đang bôi chọn trong ô nhập, như cất nó vào biến hay vào két. */
+/**
+ * Something that can be done with the text selected in an input, like storing it in a variable or the vault.
+ */
 export interface TextAction {
   id: string;
   order: number;
@@ -18,18 +20,18 @@ export function addTextActions(more: TextAction[]): void {
 
 export const textActions = (): TextAction[] => actions;
 
-/** Ngắn hơn thì chưa thành bí mật hay giá trị nào đáng đặt tên. */
+/** Anything shorter is not yet a secret or a value worth naming. */
 const SHORTEST = 4;
-/** Đợi người dùng chọn xong hẳn, để thanh nút không nháy theo con trỏ. */
+/** Waits until the user finishes selecting, so the button bar does not flicker with the cursor. */
 export const SETTLE = 400;
 
-/** Đoạn đã có biến bên trong thì không cất nguyên vào một chỗ được. */
+/** A stretch already containing a variable cannot be stored whole in one place. */
 export const isWorthy = (text: string): boolean =>
   text.trim().length >= SHORTEST && !/\{\{|\}\}/.test(text);
 
 /**
- * Thay đoạn `value` vừa cất bằng chỗ lấy `name`. `false` khi script không nhận được ở chỗ đó,
- * `undefined` khi ô chỉ để đọc hoặc đã sang nội dung khác trong lúc hộp thoại mở.
+ * Replaces the stretch `value` just stored with a reference to `name`. `false` when the script cannot take it
+ * there, `undefined` when the field is read only or moved on to other content while the dialog was open.
  */
 export const putBack = (field: FocusedText, value: string, name: string): boolean | undefined =>
   field.element.isConnected && field.selected() === value ? field.use?.(name) : undefined;

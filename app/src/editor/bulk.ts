@@ -1,9 +1,9 @@
 import type { Field } from '@/engine/api';
 
-/** Cách viết một bảng thành chữ rồi đọc lại. Đi và về không mất gì, trừ khoảng trắng ở hai đầu. */
+/** Writes a table as text and reads it back. The round trip loses nothing except spaces at both ends. */
 export interface TextFormat<R> {
   write(rows: R[]): string;
-  /** `old` là bảng trước khi sửa, để giữ những thứ không hiện trong chữ như mô tả. */
+  /** `old` is the table before editing, to keep what the text does not show, such as descriptions. */
   read(text: string, old: R[]): R[];
 }
 
@@ -12,7 +12,7 @@ interface Named {
   enabled: boolean;
 }
 
-/** Mỗi dòng một cặp `tên: giá trị`, dòng đang tắt có `//` ở đầu. */
+/** One `name: value` pair per line, disabled rows start with `//`. */
 export function asLines<R extends Named>(
   valueIn: (row: R) => string | null,
   build: (value: string | null, known: R | undefined) => Omit<R, keyof Named>,
@@ -49,23 +49,23 @@ export const fieldsAsText = asLines<Field>(
 );
 
 function splitLine(line: string): { name: string; value: string | null } {
-  // Tên kiểu `:authority` có dấu hai chấm ở ngay đầu.
+  // Names like `:authority` start with a colon.
   const at = line.indexOf(':', 1);
   if (at < 0) return { name: line.trim(), value: null };
   return { name: line.slice(0, at).trim(), value: unescapeLine(line.slice(at + 1).trim()) };
 }
 
-/** Dấu `\` chỉ phải viết đôi ở chỗ sẽ bị đọc nhầm, để đường dẫn và biểu thức chính quy còn dễ đọc. */
+/** `\` is only doubled where it would be misread, so paths and regular expressions stay readable. */
 const escapeLine = (text: string) => text.replace(/\\(?=[\\n\n])/g, '\\\\').replace(/\n/g, '\\n');
 const unescapeLine = (text: string) =>
   text.replace(/\\([\\n])/g, (_, char: string) => (char === 'n' ? '\n' : char));
 
 /**
- * Chữ dán vào ô tên có phải là cả một bảng không: nhiều dòng `tên: giá trị`, hoặc hai cột chép từ
- * bảng tính.
+ * Whether text pasted into a name cell is a whole table: several `name: value` lines, or two columns copied
+ * from a spreadsheet.
  */
 export function rowsFromPaste(text: string): Field[] | null {
-  // Cả một khối JSON hay XML là nội dung, không phải bảng.
+  // A whole JSON or XML block is content, not a table.
   if (/^\s*[{[<]/.test(text)) return null;
   const query = rowsFromQuery(text.trim());
   if (query) return query;
@@ -82,17 +82,19 @@ export function rowsFromPaste(text: string): Field[] | null {
 }
 
 interface PasteInto {
-  /** Thay chỗ ô đang đứng bằng những dòng này. */
+  /** Replaces the current cell with these rows. */
   insert: (rows: Field[]) => void;
-  /** Đặt nguyên văn vào ô tên. */
+  /** Puts the text into the name cell verbatim. */
   keep: (text: string) => void;
 }
 
-/** Dán vào ô tên đang trống. Trả về `false` khi đó là chữ thường, để ô tự nhận như mọi khi. */
+/**
+ * Pasting into an empty name cell. Returns `false` when it is ordinary text, so the cell takes it as usual.
+ */
 export function pasteIntoName(text: string, { insert, keep }: PasteInto): boolean {
   const pasted = rowsFromPaste(text);
   if (pasted) insert(pasted);
-  // Ô một dòng bỏ mất dấu xuống dòng khi dán; giữ nguyên văn để còn chuyển sang raw được.
+  // A one-line input drops line breaks when pasting; keep the text verbatim so it can still be moved to raw.
   else if (text.includes('\n')) keep(text);
   else return false;
   return true;
@@ -100,7 +102,7 @@ export function pasteIntoName(text: string, { insert, keep }: PasteInto): boolea
 
 const QUERY = /^[^=&\s?]+=[^&\s]*(&[^=&\s]+(=[^&\s]*)?)+$/;
 
-/** `a=1&b=2`, có khi còn cả phần địa chỉ đứng trước dấu `?`. */
+/** `a=1&b=2`, sometimes with the address before the `?` as well. */
 function rowsFromQuery(text: string): Field[] | null {
   const query = text.replace(/^[^?\s]*\?/, '');
   if (!QUERY.test(query)) return null;

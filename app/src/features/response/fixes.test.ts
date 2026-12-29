@@ -29,18 +29,18 @@ const fixes = (kind: FailureKind, code = '') =>
   );
 const sent = () => engine.paramsOf('request.send').map(({ request }) => request.doc);
 
-it('bỏ kiểm tra chứng chỉ chỉ đổi cho request này, rồi gửi lại', async () => {
+it('turning off certificate checks only changes this request, then sends again', async () => {
   fixes('certificate')[0]?.run();
   await expect.poll(sent).toMatchObject([{ settings: { verifyTls: false } }]);
   expect(useSettings.getState().send.verifyTls).toBe(true);
 });
 
-it('server không dùng TLS thì đổi đúng phần đầu của URL', async () => {
+it('a server without TLS changes only the start of the URL', async () => {
   fixes('notTls')[0]?.run();
   await expect.poll(sent).toMatchObject([{ url: 'http://a.test/b?https:' }]);
 });
 
-it('URL mở đầu bằng biến thì không có gì để đổi hộ', () => {
+it('a URL starting with a variable has nothing to fix on its behalf', () => {
   start('{{gốc}}/b');
   expect(fixes('notTls')).toEqual([]);
 });
@@ -49,12 +49,12 @@ it.each([
   ['timeout', { timeoutMs: 0 }],
   ['redirects', { followRedirects: false }],
   ['protocol', { lenientParsing: true }],
-] as const)('%s sửa được bằng một nút', async (kind, settings) => {
+] as const)('%s is fixed with one button', async (kind, settings) => {
   fixes(kind)[0]?.run();
   await expect.poll(sent).toMatchObject([{ settings }]);
 });
 
-it('cho phép file ở ngoài thì phải lưu cài đặt xong rồi mới gửi', async () => {
+it('allowing outside files must save the setting before sending', async () => {
   fixes('outsideFile')[0]?.run();
   await expect.poll(sent).toHaveLength(1);
   const methods = engine.calls.map(({ method }) => method);
@@ -62,7 +62,7 @@ it('cho phép file ở ngoài thì phải lưu cài đặt xong rồi mới gử
   expect(methods.indexOf('settings.change')).toBeLessThan(methods.indexOf('request.send'));
 });
 
-it('request nằm trong collection có proxy riêng thì mở đúng cài đặt của collection đó', async () => {
+it("a request in a collection with its own proxy opens that collection's settings", async () => {
   const settings = { ...blankSettings(), proxy: { mode: 'custom' as const, url: 'p.test:1' } };
   engine = fakeEngine({
     'item.lineage': () => [{ id: 'kho', name: 'Kho', settings }] as never,
@@ -83,7 +83,7 @@ it('request nằm trong collection có proxy riêng thì mở đúng cài đặt
   expect(engine.paramsOf('item.lineage')).toEqual([{ id: 'kho' }]);
 });
 
-it('server từ chối nối thì không đổ cho proxy', () => {
+it('a refused connection is not blamed on the proxy', () => {
   expect(fixes('connect', 'ECONNREFUSED')).toEqual([]);
   expect(fixes('connect', 'ETIMEDOUT')).toHaveLength(1);
   expect(docOf('a')?.dirty).toBe(false);

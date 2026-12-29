@@ -1,7 +1,7 @@
 import type { Kind } from '@/engine/api';
 import { type ItemKind, itemKindOf } from './registry';
 
-/** Loại mục mà chưa tính năng nào soạn được, nhưng file của nó vẫn hiện trong cây. */
+/** An item kind no feature can edit yet, though its file still shows in the tree. */
 const UNCOMPOSED: Partial<Record<Kind, Pick<ItemKind, 'title' | 'label'>>> = {
   websocket: { title: () => 'WebSocket', label: 'WS' },
 };

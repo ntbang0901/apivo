@@ -13,7 +13,7 @@
   white-space: pre;
 }
 
-/* Server viết lời giải thích dài mấy cũng được, không để nó đẩy các mục khác vào menu. */
+/* However long the server's reason phrase, it must not push other sections into a menu. */
 .pill > span {
   max-width: 34ch;
   overflow: hidden;
@@ -35,7 +35,7 @@ button.pill:hover,
   color: var(--info);
 }
 
-/* `--error` trên nền lỗi không đủ tương phản ở vài theme, màu của DELETE thì đủ. */
+/* `--error` on an error background lacks contrast in some themes; the DELETE color has enough. */
 .error {
   background: var(--error-soft);
   color: var(--method-delete);

@@ -18,11 +18,11 @@ export function roleAt(doc: Text, from: number, to: number): Exclude<Role, 'all'
 export interface Hit {
   from: number;
   to: number;
-  /** Các nhóm của biểu thức, khi tìm bằng biểu thức. */
+  /** Groups of the expression, when searching by regular expression. */
   match?: RegExpExecArray;
 }
 
-/** Đếm quá số này thì chỉ nói "nhiều hơn", để gõ phím không khựng trên văn bản lớn. */
+/** Past this count it only says "more", so typing does not stall on large text. */
 export const MOST = 9999;
 
 export function hits(state: EditorState, query: SearchQuery, most = MOST): Hit[] {
@@ -35,7 +35,7 @@ export function hits(state: EditorState, query: SearchQuery, most = MOST): Hit[]
   return list;
 }
 
-/** Giữ kiểu hoa thường của chữ bị thay; phần sau của camelCase thì để nguyên. */
+/** Keeps the casing of the replaced text; the rest of a camelCase word is left alone. */
 export function likeCase(old: string, next: string): string {
   const [first] = next;
   if (!old || !first) return next;

@@ -4,7 +4,7 @@ import { isGroup } from '@/state/tree';
 
 type Nodes = Record<string, TreeNode>;
 
-/** Đường từ collection ngoài cùng tới phần tử này, kể cả nó. */
+/** The path from the top collection to this item, itself included. */
 export function pathTo(id: string | null, nodes: Nodes): TreeNode[] {
   const path: TreeNode[] = [];
   for (let at = id ? nodes[id] : undefined; at; at = at.parent ? nodes[at.parent] : undefined) {
@@ -13,10 +13,10 @@ export function pathTo(id: string | null, nodes: Nodes): TreeNode[] {
   return path;
 }
 
-/** Folder đọc hỏng thì không đặt gì vào được. */
+/** Nothing can be put into a folder that failed to read. */
 export const canHold = (node: TreeNode): boolean => isGroup(node.kind) && !node.problem;
 
-/** Các collection và folder ở mọi cấp có tên khớp chữ đang tìm, theo thứ tự trong cây. */
+/** Collections and folders at every level whose names match the search, in tree order. */
 export function findPlaces(query: string, collections: string[], nodes: Nodes): TreeNode[] {
   const inside = (id: string): TreeNode[] => {
     const node = nodes[id];

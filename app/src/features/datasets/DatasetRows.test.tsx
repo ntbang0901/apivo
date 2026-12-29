@@ -41,7 +41,7 @@ function start(preview: () => Promise<RunRowsPreview>, first: RunRows | null = n
   return { engine, seen };
 }
 
-test('ID viết tay có dấu cách vẫn chọn đúng view', async () => {
+test('a hand-written ID with spaces still picks the right view', async () => {
   const { seen } = start(async () => answer('An'));
 
   await userEvent.click(screen.getByRole('combobox', { name: 'View used as data' }));
@@ -50,7 +50,7 @@ test('ID viết tay có dấu cách vẫn chọn đúng view', async () => {
   expect(seen).toEqual([{ dataset: 'd 1', view: 'view của Huế', params: [] }]);
 });
 
-test('sửa câu của view thì xem trước theo câu đang sửa, và dòng cũ ở lại tới khi có dòng mới', async () => {
+test("editing a view's query previews the edited query, and old rows stay until new ones arrive", async () => {
   let finish = (_: RunRowsPreview) => {};
   let asked = 0;
   const { engine } = start(
@@ -77,7 +77,7 @@ test('sửa câu của view thì xem trước theo câu đang sửa, và dòng c
   expect(await screen.findByRole('cell', { name: 'Bình' })).toBeInTheDocument();
 });
 
-test('view có tham số chưa điền thì mời điền, chứ chưa báo lỗi', async () => {
+test('a view with unfilled parameters asks for them rather than reporting an error', async () => {
   const { engine, seen } = start(async () => answer('An'), {
     dataset: 'd 1',
     view: 'v2',

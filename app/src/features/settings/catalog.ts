@@ -5,7 +5,7 @@ import { formatNumber, t } from '@/i18n';
 import { equal } from '@/state/equal';
 import { themeById, themeName } from '@/styles/themes';
 
-/** Tên của từng cài đặt. Dấu chấm là mục nằm trong một nhóm của `AppSettings`. */
+/** The name of each setting. A dot means an entry inside a group of `AppSettings`. */
 const TITLES = {
   theme: () => t('Theme mode'),
   fixedTheme: () => t('Theme'),
@@ -83,7 +83,7 @@ export function valueAt(settings: AppSettings, path: string): unknown {
   return key ? (value as Group | undefined)?.[key] : value;
 }
 
-/** Phần cần đổi của `AppSettings` để mục này có giá trị mới. */
+/** The part of `AppSettings` to change to give this entry a new value. */
 export function withValue(
   settings: AppSettings,
   path: string,
@@ -97,12 +97,12 @@ export function withValue(
 export interface Difference {
   path: string;
   title: string;
-  /** Cả hai đều trống khi giá trị không tự nói lên điều gì, ví dụ một bộ phím. */
+  /** Both are empty when the value says nothing by itself, such as a keymap. */
   before: string;
   after: string;
 }
 
-/** Hai bộ cài đặt khác nhau ở những mục nào, theo thứ tự trong trang cài đặt. */
+/** Which entries two sets of settings differ in, in settings page order. */
 export function differences(before: AppSettings, after: AppSettings): Difference[] {
   const send = SETTING_GROUPS.flatMap(({ rows }) => rows).map((row): [string, string] => [
     `send.${fieldOf(row)}`,
@@ -116,14 +116,14 @@ export function differences(before: AppSettings, after: AppSettings): Difference
   });
 }
 
-/** Tên theme là chữ tự do trong file cài đặt, có thể tới từ một bản app mới hơn. */
+/** A theme name is free text in the settings file and may come from a newer app version. */
 function nameOfTheme(id: string): string {
   if (!id) return t('Default');
   const theme = themeById(id);
   return theme ? themeName(theme) : t('{name} (not in this version)', { name: id });
 }
 
-/** Tên hiện trong trang cài đặt của những giá trị mà app gọi bằng một mã ngắn. */
+/** Names shown in settings for values the app calls by short codes. */
 const NAMES: Partial<Record<string, Record<string, () => string>>> = {
   theme: {
     system: () => t('Match system'),
@@ -155,7 +155,7 @@ function describe(path: string, value: unknown): string {
   return '';
 }
 
-/** Chứng chỉ thì nói file nào, dùng cho địa chỉ nào. */
+/** A certificate says which file, for which address. */
 function nameOfEntry(entry: string | ClientCertificate): string {
   if (typeof entry === 'string') return entry;
   return entry.host ? `${entry.cert} (${entry.host})` : entry.cert;

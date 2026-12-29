@@ -2,13 +2,13 @@ import { splitTemplate } from './template';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
-/** Đổi phần chữ thường, giữ nguyên các chỗ `{{biến}}` vì chưa biết giá trị của chúng. */
+/** Transforms plain text and keeps `{{variables}}` as they are, since their values are not known. */
 const aroundVariables = (text: string, change: (part: string) => string): string =>
   splitTemplate(text)
     .map((piece) => (piece.name === undefined ? change(piece.text) : piece.text))
     .join('');
 
-/** Cả đoạn là đúng một biến, nên đổi bằng một hàm chạy lúc gửi. */
+/** The whole stretch is exactly one variable, so it is transformed by a function run at send time. */
 const alone = (text: string, call: string): string | null => {
   const [first, second] = splitTemplate(text);
   return first?.name !== undefined && !second ? `{{${first.name.trim()} | ${call}}}` : null;
@@ -18,13 +18,13 @@ export function encodeUrl(text: string): string {
   return (
     alone(text, 'url') ??
     aroundVariables(text, (part) =>
-      // Nửa của một cặp ký tự thì `encodeURIComponent` ném lỗi.
+      // Half of a surrogate pair makes `encodeURIComponent` throw.
       encodeURIComponent(part.toWellFormed?.() ?? part),
     )
   );
 }
 
-/** `null` khi chữ này không phải là URL đã mã hóa, hoặc giải mã ra vẫn y như cũ. */
+/** `null` when the text is not an encoded URL, or decoding gives the same text. */
 export function decodeUrl(text: string): string | null {
   try {
     const decoded = decodeURIComponent(text);
@@ -34,7 +34,7 @@ export function decodeUrl(text: string): string | null {
   }
 }
 
-/** `null` khi trong đoạn có biến lẫn với chữ: chưa biết giá trị thì không tính được Base64. */
+/** `null` when the stretch mixes variables and text: without the values Base64 cannot be computed. */
 export function encodeBase64(text: string): string | null {
   const whole = alone(text, 'base64');
   if (whole) return whole;
@@ -42,7 +42,7 @@ export function encodeBase64(text: string): string | null {
   return btoa(Array.from(bytes(text), (byte) => String.fromCharCode(byte)).join(''));
 }
 
-/** Nhận cả kiểu dùng trong URL và kiểu thiếu dấu `=`. `null` khi không ra được chữ. */
+/** Accepts the URL-safe variant and missing `=`. `null` when no text comes out. */
 export function decodeBase64(text: string): string | null {
   const plain = text.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
   if (!plain || plain.length % 4 === 1 || /[^A-Za-z0-9+/]/.test(plain)) return null;
@@ -59,7 +59,7 @@ export interface Jwt {
   payload: Record<string, unknown>;
 }
 
-/** Đọc phần đầu và phần nội dung của một JWT. Không kiểm chữ ký. */
+/** Reads the header and payload of a JWT. The signature is not verified. */
 export function readJwt(text: string): Jwt | null {
   const parts = text
     .trim()
@@ -82,7 +82,7 @@ function object(text: string | null | undefined): Record<string, unknown> | null
   }
 }
 
-/** Số dài quá mức JavaScript giữ được thì hiện đúng từng chữ số như trong token. */
+/** A number too long for JavaScript shows digit for digit as in the token. */
 function exactly(_: string, value: unknown, context?: { source?: string }): unknown {
   const isRounded = typeof value === 'number' && Math.abs(value) > Number.MAX_SAFE_INTEGER;
   return isRounded && context?.source ? context.source : value;

@@ -14,7 +14,7 @@ const PAGE = 12;
 
 interface Options {
   rows: Row[];
-  /** Vị trí của dòng hiện tại, -1 khi chưa có. */
+  /** Position of the current row, -1 when none. */
   at: number;
   choose: (row: Row) => Chosen;
   activate: (row: Row, preview: boolean) => void;
@@ -23,7 +23,7 @@ interface Options {
   order: RootOrder;
 }
 
-/** Xóa những dòng đang chọn, rồi đứng ở dòng kế tiếp để bấm phím tiếp được. */
+/** Deletes the selected rows, then lands on the next one so keys keep working. */
 export async function removeChosen({ type, ids, row }: Chosen, rows: Row[] = []): Promise<void> {
   const keys = new Set(useTreeView.getState().selected.concat(row.key));
   const last = rows.findLastIndex(({ key }) => keys.has(key));
@@ -43,7 +43,7 @@ function duplicateChosen({ type, ids, row }: Chosen): unknown {
   if (type === 'example') return duplicateExamples(row.node.id, ids);
 }
 
-/** Mọi việc làm được bằng phím khi cây đang giữ focus. */
+/** Everything that can be done by key while the tree has focus. */
 export function useTreeKeys({ rows, at, choose, activate, isFiltering, nodes, order }: Options) {
   const row = rows[at];
   const near = (by: number) => rows[Math.max(0, Math.min(rows.length - 1, at + by))];
@@ -82,7 +82,7 @@ export function useTreeKeys({ rows, at, choose, activate, isFiltering, nodes, or
       .findLast(({ depth }) => depth < (row?.depth ?? 0));
     if (parent) select([parent.key]);
   };
-  /** Mở menu của dòng hiện tại như khi bấm chuột phải vào nó. */
+  /** Opens the current row's menu as if right-clicked. */
   const openMenu = () => openContextMenu(document.getElementById(`tree-${row?.key}`));
   const items = () => (row?.type === 'item' ? choose(row).ids : []);
   const canRename = row?.type === 'item' || row?.type === 'draft' || row?.type === 'example';

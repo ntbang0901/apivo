@@ -15,7 +15,7 @@ import { openDialog } from '@/ui/dialogs';
 import { Segmented } from '@/ui/Toggle';
 import styles from './Merge.module.css';
 
-/** Người dùng chọn từng đoạn của bản mới. `undefined` khi đóng hộp mà không lưu. */
+/** The user picks each chunk of the new version. `undefined` when closed without saving. */
 export const mergeCode = (files: SyncFile[]): Promise<SyncChoice | undefined> =>
   openDialog<SyncChoice>((close) => <MergeDialog files={files} close={close} />);
 
@@ -25,14 +25,14 @@ function control(type: 'accept' | 'reject', action: (event: MouseEvent) => void)
   button.name = type;
   button.textContent = type === 'accept' ? t('Use new') : t('Keep mine');
   button.onmousedown = action;
-  // Enter và phím cách trên nút chỉ sinh ra `click`.
+  // Enter and Space on a button only produce `click`.
   button.onclick = (event) => event.detail === 0 && action(event);
   return button;
 }
 
 /**
- * Bản gốc của khung là code đang có, chữ trong khung là bản mới. Lấy một đoạn thì đoạn đó vào bản gốc,
- * nên kết quả là bản gốc: đoạn chưa chọn gì vẫn là của người dùng.
+ * The pane's original is the current code, its text the new version. Taking a chunk puts it into the
+ * original, so the result is the original: unchosen chunks stay the user's.
  */
 function HunkView({ file, state }: { file: SyncFile; state: Map<string, EditorState> }) {
   const box = useRef<HTMLDivElement>(null);
@@ -78,7 +78,7 @@ function MergeDialog({
 
   const take = () => {
     const result = (file: SyncFile) => {
-      // Khung đang mở chưa kịp cất trạng thái của nó.
+      // The open pane has not saved its state yet.
       const open = view.current?.querySelector<HTMLElement>('.cm-editor');
       const live = file.name === name && open ? EditorView.findFromDOM(open)?.state : undefined;
       const known = live ?? state.get(file.name);

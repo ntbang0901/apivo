@@ -11,7 +11,7 @@ import { endTour, move, useTour } from './state';
 import { STOPS, type Stop } from './stops';
 import styles from './Tour.module.css';
 
-/** Vừa mở một vùng ra thì đợi chừng này ms cho nó vẽ xong rồi mới kết luận là không có. */
+/** After opening a region, wait this many ms for it to draw before concluding it is absent. */
 const DRAWING = 500;
 
 export function Tour() {
@@ -21,7 +21,7 @@ export function Tour() {
   return <Card key={stop.id} stop={stop} at={at} />;
 }
 
-/** Chỗ đang chỉ, tìm lại mỗi khi trang đổi: chuyển tab, đóng khung, đổi cỡ cửa sổ. */
+/** The target, found again whenever the page changes: tab switch, panel closed, window resized. */
 function useTarget(find: Stop['find']): HTMLElement | null {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -44,8 +44,8 @@ function useTarget(find: Stop['find']): HTMLElement | null {
 }
 
 /**
- * Viền quanh chỗ đang chỉ, đi theo từng khung hình vì người dùng có thể đang kéo thanh chia. Phải là một
- * lớp riêng: `outline` của chính chỗ đó bị những phần cuộn được ở trong che mất.
+ * The outline around the target, following every frame since the user may be dragging a divider. It must be
+ * its own layer: the target's own `outline` is covered by scrollable children.
  */
 function Ring({ target }: { target: HTMLElement }) {
   const ring = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ function Ring({ target }: { target: HTMLElement }) {
       const box = ring.current;
       if (box) {
         const { left, top, width, height } = target.getBoundingClientRect();
-        // Trong trình duyệt thì cỡ giao diện là `zoom` của CSS, số đo ra đã nhân sẵn với nó.
+        // In a browser the interface size is CSS `zoom`, and measurements come out already multiplied by it.
         const scale = box.getBoundingClientRect().width / box.offsetWidth || 1;
         const [x, y, w, h] = [left, top, width, height].map((side) => `${side / scale}px`);
         const next = `left:${x};top:${y};width:${w};height:${h}`;
@@ -86,7 +86,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
       seen.current = true;
       return;
     }
-    // Chưa từng có thì sang điểm sau; đang chỉ mà người dùng đóng mất thì thôi dạo.
+    // If it never existed, go to the next stop; if it was there and the user closed it, end the tour.
     const timer = setTimeout(
       () => (seen.current ? endTour() : move(useTour.getState().step)),
       DRAWING,
@@ -102,7 +102,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
   return (
     <Base.Root
       open
-      // Bấm ra ngoài là đang thử chính thứ được chỉ, nên chỉ Escape mới đóng.
+      // Clicking outside is trying the very thing pointed at, so only Escape closes.
       onOpenChange={(open, { reason }) => !open && reason === 'escape-key' && leave()}
     >
       <Ring target={target} />

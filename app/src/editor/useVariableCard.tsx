@@ -11,17 +11,17 @@ interface Opened {
 }
 
 interface CardControl {
-  /** Gọi khi chuột đi trên chữ. */
+  /** Called as the mouse moves over the text. */
   hover: (event: MouseEvent) => void;
-  /** Gọi khi chuột rời ô. */
+  /** Called when the mouse leaves the field. */
   leave: () => void;
   open: (place: HTMLElement, editNow: boolean) => void;
   card: ReactNode;
 }
 
 /**
- * Thẻ của biến cho một ô nhập. `marksIn` trả về phần tử chứa các chữ `{{biến}}` đã tô màu; mỗi chữ
- * mang `data-variable`.
+ * The variable card of an input. `marksIn` returns the element holding the colored `{{variable}}` text; each
+ * carries `data-variable`.
  */
 export function useVariableCard(
   marksIn: () => HTMLElement | null,
@@ -30,7 +30,7 @@ export function useVariableCard(
   const [opened, setOpened] = useState<Opened | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  /** Mở bằng phím thì đóng xong con trỏ về lại chỗ đang gõ. */
+  /** Opened by key, so closing returns the cursor to where you were typing. */
   const before = useRef<HTMLElement | null>(null);
   const open = (place: HTMLElement, editNow: boolean) => {
     before.current = document.activeElement as HTMLElement | null;
@@ -38,26 +38,26 @@ export function useVariableCard(
   };
   const close = () => {
     const at = document.activeElement;
-    // Đi ra bằng phím Tab thì con trỏ đã ở chỗ mới, đừng kéo nó về.
+    // Tabbing out means the cursor is already somewhere new; do not pull it back.
     const isInside = !at || at === document.body || at.closest('[popover]') !== null;
     if (opened?.editNow && isInside) before.current?.focus();
     setOpened(null);
   };
-  /** Chữ biến đang nằm dưới chuột. */
+  /** The variable text under the mouse. */
   const under = useRef<HTMLElement | null>(null);
   const mark = (chip: HTMLElement | null) => {
     if (under.current === chip) return;
     under.current?.removeAttribute('data-hover');
     under.current = chip;
-    // Lớp chữ nằm dưới ô gõ nên `:hover` không tới được. CodeMirror thì tự nhận `:hover`, và vẽ
-    // lại những phần tử bị sửa từ ngoài.
+    // The text layer is under the input, so `:hover` cannot reach it. CodeMirror gets `:hover` itself, and
+    // redraws elements changed from outside.
     if (chip && !chip.closest('.cm-content')) chip.setAttribute('data-hover', '');
   };
   const hover = ({ clientX, clientY, buttons }: MouseEvent) => {
     clearTimeout(timer.current);
-    // Đang gõ trong một thẻ thì rê chuột qua biến khác không được làm mất chữ.
+    // While typing in one card, hovering another variable must not lose the text.
     if (buttons || !variables || document.activeElement?.closest('[popover]')) return mark(null);
-    // Lớp chữ màu có thể nằm dưới ô nhập nên phải tự dò xem chuột đang ở trên biến nào.
+    // The colored layer may be under the input, so which variable the mouse is on has to be measured.
     const found = document
       .elementsFromPoint?.(clientX, clientY)
       .map((one) => one.closest<HTMLElement>('[data-variable], [data-from]'))

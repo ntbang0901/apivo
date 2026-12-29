@@ -17,7 +17,7 @@ import { editValue, isMasked } from './EditValue';
 import styles from './State.module.css';
 import { Values } from './Values';
 
-/** `pm.state` của mock: xem, sửa, xóa. */
+/** The mock's `pm.state`: view, edit, delete. */
 export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
   const run = useMocks(({ stateRuns }) => stateRuns[id]);
   const running = useRunningMock(id);
@@ -68,7 +68,7 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
     if (next !== undefined) await set(key, next.value);
   };
   const remove = async (key: string, old: JsonValue) => {
-    // Hoàn tác chỉ trả lại được chữ đang hiện, mà chữ đó đã che mất giá trị thật.
+    // Undo could only restore the shown text, and that text has masked the real value.
     if (isMasked(old)) {
       const sure = await confirm({
         title: t('Delete key {key}?', { key }),
@@ -97,7 +97,7 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
     await attempt(t("Couldn't delete it"), async () => {
       await call('mock.clearState', { mock: id });
       if (!andLog) return;
-      // Lần chạy mà mục Log đang hiện: đang chọn, đang chạy, hoặc gần nhất.
+      // The run the Log section shows: selected, running, or latest.
       const chosen = useMocks.getState().looking[id]?.run ?? running?.run;
       const shown = chosen ?? (await call('mock.runs', { mock: id }))[0]?.id;
       if (shown !== undefined) await call('mock.clear', { run: shown });
@@ -155,7 +155,7 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
 
 const NONE: Record<string, string> = {};
 
-/** Chỉ hỏi phiên nào khi có hơn phiên chung. */
+/** Only ask which session when there is more than the shared one. */
 function Sessions({
   doc,
   value,

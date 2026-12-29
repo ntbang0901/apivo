@@ -28,10 +28,10 @@ interface Typed {
   revision: string;
 }
 
-/** Chữ đang sửa dở của từng file, để chuyển tab không mất. */
+/** Half-edited text per file, so switching tabs does not lose it. */
 const useTexts = create<Record<string, Typed>>(() => ({}));
 
-// Hai workspace chép từ nhau có cùng ID.
+// Two workspaces copied from each other have the same IDs.
 keepApart(
   () => useTexts.getState(),
   (texts) => useTexts.setState(texts, true),
@@ -47,7 +47,7 @@ const isDirty = (id: string): boolean => {
   return file !== undefined && file.text !== file.saved;
 };
 
-/** Chữ chưa lưu được ghi lại, để tải lại hay tắt app không mất. */
+/** Unsaved text is recorded, so reloading or closing the app does not lose it. */
 function put(id: string, file: Typed | undefined): void {
   useTexts.setState({ [id]: file as Typed });
   const dirty = file !== undefined && file.text !== file.saved;
@@ -68,7 +68,7 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
     if (!kept) read(id).catch((error) => setProblem(errorMessage(error)));
     else {
       useTexts.setState({ [id]: kept });
-      // Đóng rồi mở lại phải thấy đúng file, trừ khi còn chữ chưa lưu.
+      // Closing and reopening has to show the file as is, unless there is unsaved text.
       if (!isDirty(id)) void read(id).catch(() => {});
     }
   }, [id]);
@@ -159,14 +159,14 @@ export async function leaveYaml(tabs: TabData[]): Promise<boolean> {
 }
 
 onEngine('itemsChanged', ({ added, changed, removed }) => {
-  // Còn chữ chưa lưu thì tab ở lại, để hoàn tác việc xóa là lưu tiếp được.
+  // With unsaved text the tab stays, so undoing the delete lets you keep saving.
   for (const tab of allTabs()) {
     if (tab.type !== TEXT_TAB || !removed.includes(tab.id) || isDirty(tab.id)) continue;
     removeTab(tab);
     forgetClosed(tab);
     put(tab.id, undefined);
   }
-  // File đổi ở ngoài mà chưa gõ gì thì hiện bản mới luôn.
+  // If the file changed outside and nothing was typed, show the new version at once.
   for (const id of [...added, ...changed]) {
     if (useTexts.getState()[id] && !isDirty(id)) void read(id).catch(() => {});
   }

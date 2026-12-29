@@ -22,14 +22,14 @@ import { compareRows } from './rows';
 
 const NONE: string[] = [];
 
-/** Mọi môi trường cạnh nhau, để thấy ngay biến nào có ở nơi này mà thiếu ở nơi kia. */
+/** All environments side by side, to see at once which variables exist in one and not another. */
 export function CompareTab() {
   const { environments, nodes } = useTree();
   const [hidden, setHidden] = useMemory('compareHidden', NONE);
   const [query, setQuery] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [added, setAdded] = useState<string[]>([]);
-  // Cột đang ẩn vẫn có thể là nơi mà cột đang hiện lấy thêm biến.
+  // A hidden column can still be where a shown column takes variables from.
   const docs = useEnvironments(environments);
   const columns = environments.filter((id) => !hidden.includes(id));
   const localOf = useAllLocalValues(environments);

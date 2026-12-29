@@ -8,7 +8,7 @@
   color: var(--text-2);
 }
 
-/* Ô giá trị phải co lại để chừa chỗ, không thì lời nhắc bị đẩy ra ngoài bảng. */
+/* The value cell has to shrink to leave room, otherwise the hint is pushed out of the table. */
 .missing {
   display: flex;
   flex: none;

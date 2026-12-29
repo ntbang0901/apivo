@@ -52,8 +52,8 @@ async function toHttp(id: string): Promise<void> {
   await userEvent.click(await screen.findByRole('menuitem', { name: 'HTTP' }));
 }
 
-describe('đổi giữa HTTP và gRPC khi chưa lưu', () => {
-  it('giữ địa chỉ, header, xác thực và body JSON', () => {
+describe('switching between HTTP and gRPC before saving', () => {
+  it('keeps the address, headers, authorization and JSON body', () => {
     const id = newRequest({
       url: 'https://api.shop.test:443',
       headers: [{ name: 'x-id', value: '1', enabled: true, description: '' }],
@@ -73,7 +73,7 @@ describe('đổi giữa HTTP và gRPC khi chưa lưu', () => {
     });
   });
 
-  it('nháp gRPC còn trống đổi sang HTTP vẫn là nháp trống', async () => {
+  it('an empty gRPC draft switched to HTTP stays an empty draft', async () => {
     const id = newDraft(blankGrpc(), null, { blank: true });
     await toHttp(id);
     const open = docOf(id);
@@ -81,7 +81,7 @@ describe('đổi giữa HTTP và gRPC khi chưa lưu', () => {
     expect(open && isUntouched(open)).toBe(true);
   });
 
-  it('scheme của gRPC đổi theo, và hoàn tác giữ chữ gõ sau khi đổi', async () => {
+  it('the gRPC scheme changes along, and undo keeps text typed after switching', async () => {
     const id = newDraft(blankGrpc({ url: 'grpcs://shop.test', method: 'a.B/C' }));
     await toHttp(id);
     expect(http(id).url).toBe('https://shop.test');
@@ -97,8 +97,8 @@ function Metadata({ id }: { id: string }) {
 
 const row = (name: string, value: string) => ({ name, value, enabled: true, description: '' });
 
-describe('bảng metadata', () => {
-  it('báo dòng gRPC tự đặt, chữ có dấu, và đổi giá trị -bin sang base64', async () => {
+describe('the metadata table', () => {
+  it('flags rows gRPC sets itself and accented names, and turns -bin values into base64', async () => {
     const id = newDraft(
       blankGrpc({
         metadata: [row('grpc-timeout', '1'), row('x-ghi-chu', 'đơn'), row('x-raw-bin', 'đơn')],
@@ -115,7 +115,7 @@ describe('bảng metadata', () => {
     expect(now(id).metadata[1]).toMatchObject({ name: 'x-ghi-chu-bin', value: 'xJHGoW4=' });
   });
 
-  it('tên viết thường, trừ tên biến nằm trong đó', async () => {
+  it('names are lowercased, except variable names inside them', async () => {
     const id = newDraft(blankGrpc({ metadata: [row('', '1')] }));
     render(<Metadata id={id} />);
     const [name] = screen.getAllByRole('combobox', { name: /Name/ });
@@ -128,14 +128,14 @@ describe('bảng metadata', () => {
     ['aGVsbG8', true],
     ['aGVsbG8=', true],
     ['hello', false],
-  ])('giá trị -bin %s đúng hay sai như phần ruột đọc', (value, right) => {
+  ])('a -bin value %s is judged right or wrong as the engine reads it', (value, right) => {
     const id = newDraft(blankGrpc({ metadata: [row('x-raw-bin', value)] }));
     render(<Metadata id={id} />);
     const fix = screen.queryByRole('button', { name: 'Convert this text to base64' });
     expect(fix === null).toBe(right);
   });
 
-  it('tên có dấu thì nói tên sai, không mời đổi sang một tên vẫn sai', () => {
+  it('an accented name is said wrong, without offering a change to a still-wrong name', () => {
     const id = newDraft(blankGrpc({ metadata: [row('x-người-dùng', 'Lan có dấu')] }));
     render(<Metadata id={id} />);
     expect(
@@ -152,8 +152,8 @@ function Settings({ id }: { id: string }) {
   return useDoc(id) ? <SettingsSection id={id} /> : null;
 }
 
-describe('cài đặt', () => {
-  it('số quá lớn dừng ở mức phần ruột đọc được', async () => {
+describe('settings', () => {
+  it('a too large number stops at what the engine can read', async () => {
     const id = newDraft(blankGrpc());
     render(<Settings id={id} />);
     for (const name of ['Deadline', 'Largest received message']) {
@@ -166,8 +166,8 @@ describe('cài đặt', () => {
   });
 });
 
-describe('message mẫu', () => {
-  it('đổi method thì mẫu chưa sửa đổi theo, chữ đã soạn thì để nguyên', async () => {
+describe('sample message', () => {
+  it('changing the method changes an untouched sample, and leaves composed text alone', async () => {
     let sample = '{"order_id": ""}';
     fakeEngine({ 'grpc.sample': () => sample });
     const id = newDraft(blankGrpc());
@@ -181,7 +181,7 @@ describe('message mẫu', () => {
     expect(now(id).messages[0]?.text).toBe('{"limit": 5}');
   });
 
-  it('method một-một thì điền vào tin đang hiện, không đụng tin đã ẩn của luồng', async () => {
+  it('a unary method fills the shown message and leaves hidden stream messages alone', async () => {
     fakeEngine({ 'grpc.sample': () => '{"order_id": ""}' });
     const text = (value: string) => ({ name: '', text: value });
     const id = newDraft(blankGrpc({ messages: [text('một'), text('hai'), text('ba')] }));
@@ -200,8 +200,8 @@ function Composed({ id }: { id: string }) {
   return useDoc(id) ? <ComposedList id={id} chosen={0} /> : null;
 }
 
-describe('tin đã soạn', () => {
-  it('hoàn tác xóa chỉ đưa tin đã xóa về, giữ chữ sửa sau đó', async () => {
+describe('composed messages', () => {
+  it('undoing a delete only brings back the deleted message and keeps later edits', async () => {
     const id = newDraft(
       blankGrpc({
         messages: [
@@ -226,8 +226,8 @@ describe('tin đã soạn', () => {
   });
 });
 
-describe('hoàn tác trong ô soạn', () => {
-  it('xóa tin đang soạn rồi hoàn tác trong ô không chép chữ của tin đã xóa đè tin khác', async () => {
+describe('undo in the editor', () => {
+  it('deleting the edited message then undoing in the editor does not copy its text over another', async () => {
     const id = newDraft(
       blankGrpc({
         messages: [
@@ -246,8 +246,8 @@ describe('hoàn tác trong ô soạn', () => {
   });
 });
 
-describe('dùng định nghĩa cho cả collection', () => {
-  it('hoàn tác được, trả lại định nghĩa collection đang có', async () => {
+describe('using the definition for the whole collection', () => {
+  it('can be undone, restoring the definition the collection had', async () => {
     const files = (name: string) => ({
       definition: { reflection: false, files: [name], importPaths: [] },
     });
@@ -290,8 +290,8 @@ describe('dùng định nghĩa cho cả collection', () => {
   });
 });
 
-describe('định nghĩa protobuf', () => {
-  it('collection không có cấp trên để theo, folder thì có', async () => {
+describe('protobuf definition', () => {
+  it('a collection has no parent to follow, a folder does', async () => {
     fakeEngine({ 'grpc.definition': () => definitionView() });
     fillWorld([
       { id: 'shop', doc: { kind: 'collection', ...blankCollection('Cửa hàng') }, open: true },
@@ -305,7 +305,7 @@ describe('định nghĩa protobuf', () => {
     expect(source()).toHaveTextContent('Inherit');
   });
 
-  it('file thiếu import thì có nút chọn thư mục chứa nó, chỉ chép phần cần', async () => {
+  it('a file missing an import offers to choose its folder, copying only what is needed', async () => {
     const engine = fakeEngine({
       'grpc.add': () => ({
         files: [],
@@ -346,7 +346,7 @@ describe('định nghĩa protobuf', () => {
   });
 });
 
-it('mẫu header chèn được vào metadata và hoàn tác được, tên viết thường như dòng gõ tay', async () => {
+it('a header preset inserts into metadata and can be undone, lowercased like a typed row', async () => {
   const row = (name: string, value: string) => ({ name, value, enabled: true, description: '' });
   const before = row('x-ma', '1');
   const headers = [row('X-Ma', '2'), row('X-Nguon', '{{nguon}}')];

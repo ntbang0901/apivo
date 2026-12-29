@@ -9,7 +9,7 @@ import { Unreadable } from './Unreadable';
 const SMALLEST = 0.1;
 const LARGEST = 16;
 
-/** Ảnh trên nền ca rô để thấy phần trong suốt. Mặc định vừa khung, không phóng to ảnh nhỏ. */
+/** The image on a checkerboard to show transparency. Fits the pane by default, small images not enlarged. */
 export function ImageView({ url }: { url: string }) {
   const [size, setSize] = useHeld<{ width: number; height: number } | null>(
     'image size',

@@ -40,7 +40,7 @@ function menuFor(id: string, entry: HistoryEntry): MenuEntry[] {
   ];
 }
 
-/** Khung phải: mọi lần gửi của request đang mở. Chọn một lần thì khung response hiện lần đó. */
+/** The side panel: every send of the open request. Choosing one shows it in the response pane. */
 export function SendsPanel({ tab: { id } }: { tab: TabData }) {
   const owner = useOwner(id);
   const feed = useFeeds((feeds) => feeds[owner]);
@@ -127,7 +127,7 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
         )}
       </div>
       {feed.problem && <LoadProblem feed={owner} problem={feed.problem} />}
-      {/* Mục Lịch sử đang mở thì đã có dòng này ở đó. */}
+      {/* The History section, when open, already has this row. */}
       {sidebar !== 'history' && <ResendingBar />}
     </>
   );
@@ -146,8 +146,8 @@ function Row({ entry, isShown, menu, onOpen }: RowProps) {
   const size = entry.size === null ? '' : formatBytes(entry.size);
   const words = [time, statusWords(entry), elapsed, size, entry.kept && t('Pinned')];
   return (
-    // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
-    // biome-ignore lint/a11y/useKeyWithClickEvents: phím do danh sách nhận
+    // biome-ignore lint/a11y/useFocusableInteractive: the list holds focus and reports the current row with aria-activedescendant
+    // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the list
     <div
       id={optionId(entry.id)}
       role="option"

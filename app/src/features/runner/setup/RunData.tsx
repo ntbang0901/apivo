@@ -10,12 +10,12 @@ import { Choice } from './Options';
 const NONE = 'none';
 const FILE = 'file';
 
-/** Mỗi vòng lấy dữ liệu ở đâu, chạy mấy vòng, và hết dòng thì làm gì. */
+/** Where each iteration takes data, how many iterations, and what happens when rows run out. */
 export function RunData({ tab }: { tab: string }) {
   const { config } = useRunTab(tab);
   const sources = contributions('runSources');
   const used = sources.find((source) => source.uses(config))?.id ?? (config.data ? FILE : null);
-  // Vừa đổi sang một nơi nhưng chưa chọn gì ở đó thì cấu hình chưa nói được.
+  // Just switched to a source with nothing chosen yet, so the configuration cannot say.
   const [wanted, setWanted] = useState(NONE);
   const [rows, setRows] = useState<number | null>(null);
   const mode = used ?? wanted;
@@ -67,7 +67,7 @@ export function RunData({ tab }: { tab: string }) {
   );
 }
 
-/** Nói rõ số vòng sẽ chạy, vì nó đến từ cả ô này lẫn dữ liệu. */
+/** States how many iterations will run, since it comes from both this field and the data. */
 export function lapsHint(rows: number, iterations: number | null, beyond: RunBeyond): string {
   if (iterations !== null && iterations < rows) {
     return t('Uses only the first {count} of {total} rows.', { count: iterations, total: rows });

@@ -20,7 +20,7 @@ const report = (extra: object = {}) =>
     },
   });
 
-it('cho phép máy đó xong rồi mới gửi lại', async () => {
+it('allow the host, then send again', async () => {
   const engine = fakeEngine({ 'request.send': () => sendReport() });
   fillWorld([
     { id: 'a', open: true, doc: { kind: 'request', ...blankRequest({ url: 'a.test' }) } },
@@ -34,7 +34,7 @@ it('cho phép máy đó xong rồi mới gửi lại', async () => {
   expect(methods.indexOf('vault.allow')).toBeLessThan(methods.indexOf('request.send'));
 });
 
-it('chưa đổi được danh sách thì không gửi, và lỗi khác thì không mời cho phép', async () => {
+it('while the list cannot be changed it does not send, and other errors offer no permission', async () => {
   const engine = fakeEngine({
     'vault.allow': () => {
       throw new EngineError({ code: 'invalid', message: 'hỏng', detail: null });
@@ -56,7 +56,7 @@ const row = () => {
   };
 };
 
-it('dòng bị chặn thì cho phép từng máy xong mới chạy lại đúng dòng đó', async () => {
+it('a blocked row allows each host before rerunning that row', async () => {
   const engine = fakeEngine();
   fillWorld();
   const redo = row();
@@ -72,7 +72,7 @@ it('dòng bị chặn thì cho phép từng máy xong mới chạy lại đúng 
   expect(engine.paramsOf('vault.allow')).toEqual([{ name: 'Token', host: 'b.test' }]);
 });
 
-it('két khóa thì mở khóa rồi chạy lại, lỗi khác không mời gì', async () => {
+it('a locked vault unlocks then reruns; other errors offer nothing', async () => {
   const locked = report({ kind: 'vaultLocked', barred: null });
   const [unlock] = barredRowFixes(locked, row());
   expect(unlock?.label).toBe('Unlock the vault and rerun this row');

@@ -1,17 +1,17 @@
 import { formatNumber, t } from '@/i18n';
 
-/** Một chỗ trong ô nhập sẽ làm request hỏng, hoặc mắt không thấy được. */
+/** A spot in an input that will break the request, or that the eye cannot see. */
 export interface Flaw {
   from: number;
   to: number;
   text: string;
-  /** Cả ô sau khi sửa hộ. `null` khi không đoán được người dùng muốn viết gì. */
+  /** The whole field after fixing. `null` when what the user meant cannot be guessed. */
   fixed: string | null;
 }
 
-/** Không chiếm chỗ nào trên màn hình. Hai ký tự nối của emoji và chữ Ba Tư không nằm ở đây. */
+/** Takes no room on screen. The two joiners used by emoji and Persian are not here. */
 export const INVISIBLE = '\\u00ad\\u200b\\u2060\\ufeff';
-/** Trông y hệt dấu cách thường. */
+/** Looks exactly like an ordinary space. */
 export const ODD_SPACE = '\\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000';
 const CONTROL = '\\u0000-\\u0008\\u000a-\\u001f\\u007f';
 
@@ -27,7 +27,7 @@ export function charName(char: string): string {
   return `“${char}”`;
 }
 
-/** Bỏ ký tự vô hình, đổi khoảng trắng đặc biệt và chỗ xuống dòng thành dấu cách thường. */
+/** Removes invisible characters and turns special spaces and line breaks into ordinary spaces. */
 const cleaned = (text: string) =>
   text
     .replace(/\s*[\r\n]+\s*/g, ' ')
@@ -36,7 +36,7 @@ const cleaned = (text: string) =>
     .trim();
 
 function find(text: string, wanted: RegExp): { at: number; char: string } | null {
-  // Tên biến không đi ra ngoài, nên những gì nằm trong `{{…}}` không tính.
+  // Variable names are not sent, so what is inside `{{…}}` does not count.
   const outside = text.replace(/\{\{[^{}]*\}\}/g, (place) => 'x'.repeat(place.length));
   const at = outside.search(wanted);
   return at < 0 ? null : { at, char: String.fromCodePoint(text.codePointAt(at) ?? 0) };
@@ -51,14 +51,14 @@ function flawAt(
   return { from: at, to: at + char.length, text, fixed };
 }
 
-/** Ký tự mắt không phân biệt được, thường lọt vào khi chép từ trang web hay file Word. */
+/** Characters the eye cannot tell apart, usually slipped in by copying from a web page or a Word file. */
 export function hiddenFlaw(value: string): Flaw | null {
   const found = find(value, all(INVISIBLE + ODD_SPACE + CONTROL));
   if (!found) return null;
   return flawAt(found, (values) => t('There is {what} at position {at}.', values), cleaned(value));
 }
 
-/** Mọi thứ ngoài những ký tự mà HTTP cho phép trong tên header. */
+/** Everything outside the characters HTTP allows in a header name. */
 const NOT_TOKEN = /[^!#$%&'*+\-.^_`|~\w]/u;
 
 export function headerNameFlaw(name: string): Flaw | null {
@@ -71,12 +71,12 @@ export function headerNameFlaw(name: string): Flaw | null {
   return flawAt(
     { ...found, at: start + found.at },
     (values) => t("A header name can't contain {what}, at position {at}.", values),
-    // Tên có `{{biến}}` thì sửa hộ có thể đụng tới tên biến.
+    // In a name with `{{variables}}` a fix could touch the variable name.
     fixed && !/[{}]/.test(name) && !NOT_TOKEN.test(fixed) ? fixed : null,
   );
 }
 
-/** Ngoài khoảng này thì mỗi server đọc một kiểu, ví dụ chữ tiếng Việt có dấu chồng. */
+/** Outside this range each server reads it differently, for example Vietnamese with stacked accents. */
 const UNREADABLE = /[^\t\x20-\x7e\x80-\xff]/u;
 
 export function headerValueFlaw(value: string): Flaw | null {

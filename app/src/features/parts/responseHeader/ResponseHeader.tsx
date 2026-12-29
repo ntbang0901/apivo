@@ -12,22 +12,22 @@ import styles from './ResponseHeader.module.css';
 
 interface Props {
   id: string;
-  /** Tên của hàng mục, cho trình đọc màn hình. */
+  /** The section row's name, for screen readers. */
   label: string;
   sections: EditorSection[];
   current: string;
   onChange: (section: string) => void;
-  /** Công cụ đứng ngay sau tên các mục. */
+  /** Tools right after the section names. */
   tools?: ReactNode;
-  /** Trạng thái và công cụ ở đầu bên kia của hàng. */
+  /** Status and tools at the other end of the row. */
   children?: ReactNode;
-  /** Mở được từng mục bằng phím số khi phần tử này đang được dùng. */
+  /** Each section can be opened by number key while this item is in use. */
   row?: SectionRow;
-  /** Trạng thái là cả câu kèm nút, nên được xuống hàng thay vì bị bớt. */
+  /** The status is a whole sentence with a button, so it wraps instead of being dropped. */
   wraps?: boolean;
 }
 
-/** Hàng đầu của khung trả lời: tên các mục bên trái, kết quả lần gửi bên phải. */
+/** The first row of the response pane: section names on the left, the send result on the right. */
 export function ResponseHeader(props: Props) {
   const { id, label, sections, current, onChange, tools, children, wraps, row: keys } = props;
   const states = useSectionStates(id, sections);
@@ -44,7 +44,7 @@ export function ResponseHeader(props: Props) {
     shown.map((section) => section.id),
     onChange,
   );
-  // Đang xem phần nằm dưới một mục thì mục đó vẫn là mục đang chọn.
+  // While viewing a part nested under a section, that section stays selected.
   const opened = sections.find((section) => section.id === current)?.under ?? current;
   const open = shown.find((section) => section.id === opened);
   return (

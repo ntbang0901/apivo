@@ -14,21 +14,24 @@ beforeEach(() => {
   });
 });
 
-describe('server cho request đầu tiên', () => {
-  it('nhớ cổng, và lần gửi lại sau khi mở app thì dựng server ở đúng cổng đó', async () => {
+describe('the server for the first request', () => {
+  it('remembers the port, and resending after reopening starts the server on that port', async () => {
     expect(await openSample()).toBe('http://127.0.0.1:52011');
     expect(recall('introSample', null, 'app')).toBe(52011);
     await sending('http://127.0.0.1:52011/xin-chao?ten=ban');
     expect(engine.paramsOf('intro.sample')).toEqual([{}, { port: 52011 }]);
   });
 
-  it.each(['', '?ten=ban', '/'])('đường dẫn bị xóa còn "%s" vẫn dựng server', async (rest) => {
-    await openSample();
-    await sending(`http://127.0.0.1:52011${rest}`);
-    expect(engine.paramsOf('intro.sample')).toHaveLength(2);
-  });
+  it.each(['', '?ten=ban', '/'])(
+    'still starts the server when the path is trimmed to "%s"',
+    async (rest) => {
+      await openSample();
+      await sending(`http://127.0.0.1:52011${rest}`);
+      expect(engine.paramsOf('intro.sample')).toHaveLength(2);
+    },
+  );
 
-  it('gửi đi nơi khác thì không mở gì trên máy', async () => {
+  it('sending elsewhere opens nothing on the machine', async () => {
     await sending('http://127.0.0.1:52011/xin-chao');
     await openSample();
     await sending('https://api.test/xin-chao');

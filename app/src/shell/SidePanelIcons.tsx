@@ -10,8 +10,8 @@ import { contributions } from './registry';
 import styles from './SidePanelIcons.module.css';
 
 /**
- * Hàng biểu tượng chọn khung bên phải, chỉ hiện những khung dùng được với tab đang mở. Khung mở thì
- * hàng này là đầu khung, khung đóng thì nó nằm cuối hàng tab.
+ * The icon row choosing the right panel, only those usable with the open tab. Open, this row is the panel
+ * header; closed, it sits at the end of the tab row.
  */
 export function SidePanelIcons({ inPanel = false }: { inPanel?: boolean }) {
   const [current, choose] = useSidePanel();

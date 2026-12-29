@@ -4,7 +4,7 @@ import { follows } from '@/state/linked';
 import { nameOf } from '@/state/tree';
 import { pickRequest } from './PickRequest';
 
-/** Hỏi request nào sẽ làm bản gốc của `node`. */
+/** Asks which request becomes the original of `node`. */
 export const pickOrigin = (node: TreeNode): Promise<string | undefined> =>
   pickRequest({
     title: t('Choose an original for “{name}”', { name: nameOf(node) }),
@@ -13,6 +13,6 @@ export const pickOrigin = (node: TreeNode): Promise<string | undefined> =>
     ),
     submitLabel: t('Follow this request'),
     label: t('Original'),
-    // Bản nào đang theo chính request này mà làm gốc của nó thì thành một vòng.
+    // Choosing a copy already following this request as its original would make a loop.
     accepts: (one) => !follows(one.id, node.id),
   });

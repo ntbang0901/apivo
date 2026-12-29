@@ -25,7 +25,7 @@ const activeRequest = () => {
   return id && docOf(id)?.doc.kind === 'request' ? id : null;
 };
 
-/** Request đang mở có một response vừa nhận, chứ không phải đang xem một ví dụ. */
+/** The open request has a response just received, not an example being viewed. */
 const savable = () => {
   const id = activeRequest();
   return id && useSends.getState().reports[id]?.response && !shownExample(id) ? id : null;

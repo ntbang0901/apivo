@@ -25,7 +25,7 @@ export function ShortcutsPage() {
   const isSearching = useIsSearching();
   const [query, setQuery] = useState('');
   const [pressed, setPressed] = useState<string | null>(null);
-  // Đổi phím là đổi cài đặt; đọc ở đây để cả danh sách được tính lại.
+  // Changing a key changes settings; read it here so the whole list is recomputed.
   useSettings(({ shortcuts }) => shortcuts);
   const commands = contributions('commands').filter((command) => {
     const keys = assignedTo(command) ?? '';
@@ -137,13 +137,13 @@ function CommandLine({ command }: { command: Command }) {
   );
 }
 
-/** Phím một mình thì để gõ chữ, nên phải kèm phím phụ, trừ các phím F. */
+/** A lone key is for typing, so it needs a modifier, except F keys. */
 const canUse = (keys: string) => /^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys);
 
 function PressBox({ onPress, children }: { onPress: (keys: string) => void; children: ReactNode }) {
   const press = (event: KeyboardEvent) => {
     const { key } = event;
-    // Tab để tới các nút, Esc để đóng, Enter để nhận: những phím này giữ việc của chúng.
+    // Tab reaches the buttons, Esc closes, Enter accepts: these keys keep their jobs.
     const isPlain = !event.metaKey && !event.ctrlKey && !event.altKey;
     if (['Tab', 'Escape', 'Enter'].includes(key) && isPlain) return;
     event.preventDefault();
@@ -151,7 +151,7 @@ function PressBox({ onPress, children }: { onPress: (keys: string) => void; chil
     if (pressed) onPress(pressed);
   };
   return (
-    // biome-ignore lint/a11y/useSemanticElements: ô này nhận tổ hợp phím chứ không nhận chữ
+    // biome-ignore lint/a11y/useSemanticElements: this field takes key combinations, not text
     <div
       role="textbox"
       tabIndex={0}

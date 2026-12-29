@@ -29,8 +29,8 @@ beforeEach(() => {
   });
 });
 
-describe('hộp tạo workspace', () => {
-  it('thư mục đi theo tên cho tới khi người dùng tự gõ', async () => {
+describe('the create workspace dialog', () => {
+  it('the folder follows the name until the user types their own', async () => {
     render(<CreateWorkspace initial="project" close={close} />);
     await userEvent.type(field('Name'), 'kho');
     await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/kho'));
@@ -43,7 +43,7 @@ describe('hộp tạo workspace', () => {
     await vi.waitFor(() => expect(close).toHaveBeenCalled());
   });
 
-  it('gõ tên rồi Enter ngay thì thư mục vẫn đúng theo tên vừa gõ', async () => {
+  it('typing a name then Enter at once still uses a folder matching it', async () => {
     let answer: (path: string) => void = () => {};
     engine = fakeEngine({
       'workspace.suggest': ({ name }) =>
@@ -61,12 +61,12 @@ describe('hộp tạo workspace', () => {
     );
   });
 
-  it('chưa có tên thì chưa tạo được', () => {
+  it('cannot create without a name', () => {
     render(<CreateWorkspace initial="empty" close={close} />);
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
   });
 
-  it('thư mục đã là workspace thì mở, không tạo đè lên', async () => {
+  it('a folder that is already a workspace is opened, not overwritten', async () => {
     folder = { isWorkspace: true };
     render(<CreateWorkspace initial="empty" close={close} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
@@ -74,7 +74,7 @@ describe('hộp tạo workspace', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('chuyển từ app khác: tạo xong thì mở luôn chỗ nhập', async () => {
+  it('moving from another app opens the import right after creating', async () => {
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<CreateWorkspace initial="import" close={close} />);
     await userEvent.type(field('Name'), 'kho');
@@ -84,7 +84,7 @@ describe('hộp tạo workspace', () => {
     expect(close.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0] ?? 0);
   });
 
-  it('đã chuyển khu nháp mà mở không xong thì đóng hộp, không bày đồ của khu nháp ra chỗ khác', async () => {
+  it('if the scratch area was moved but opening fails, close the dialog rather than show its things elsewhere', async () => {
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     const restore = vi.spyOn(scratch, 'bringBack');
     run.mockClear();
@@ -114,7 +114,7 @@ describe('hộp tạo workspace', () => {
     useSession.setState({ workspace: null });
   });
 
-  it('tạo hỏng thì nói vì sao và giữ nguyên chữ đã gõ', async () => {
+  it('a failed creation says why and keeps the typed text', async () => {
     create.mockRejectedValueOnce(new Error('Ổ đĩa đầy'));
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<CreateWorkspace initial="import" close={close} />);
@@ -128,7 +128,7 @@ describe('hộp tạo workspace', () => {
     expect(screen.queryByText(/Ổ đĩa đầy/)).not.toBeInTheDocument();
   });
 
-  it('lấy từ Git: thấy tiến độ, và bấm Dừng là dừng đúng lần đang chạy', async () => {
+  it('cloning from Git shows progress, and Stop stops that very run', async () => {
     engine = fakeEngine({
       'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
       'workspace.clone': () => new Promise(() => {}),
@@ -147,7 +147,7 @@ describe('hộp tạo workspace', () => {
     expect(engine.paramsOf('workspace.stopClone')).toEqual([{ job }]);
   });
 
-  it('đang tạo ở ổ không trả lời mà bấm Hủy thì bỏ lượt tạo, không mở chỗ nhập', async () => {
+  it('cancelling while creating on an unresponsive drive abandons it, without opening the import', async () => {
     let made: (isMade: boolean) => void = () => {};
     create.mockReturnValue(new Promise((resolve) => (made = resolve)));
     const abandon = vi.spyOn(session, 'abandonOpening').mockImplementation(() => made(false));

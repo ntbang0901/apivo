@@ -12,7 +12,7 @@ import type { Line } from './rows';
 export const lapName = ({ iteration }: { iteration: number }) =>
   t('Iteration {number}', { number: iteration + 1 });
 
-/** Dòng tên của một vòng. */
+/** The name row of an iteration. */
 export function Lap({ line }: { line: Extract<Line, { type: 'lap' }> }) {
   return (
     <>
@@ -32,7 +32,7 @@ export function Lap({ line }: { line: Extract<Line, { type: 'lap' }> }) {
   );
 }
 
-/** Một request đã chạy. */
+/** One request that ran. */
 export function Row({ row, item }: { row: RunRow; item: RunItemInfo | undefined }) {
   const { outcome, status, elapsed, size, passed, tests, attempt, problem, warnings } = row;
   const { icon: Icon, label, tone } = outcomeWords(outcome);

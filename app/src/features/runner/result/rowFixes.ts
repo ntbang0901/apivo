@@ -8,7 +8,7 @@ import type { Loaded } from '../runs';
 import { canRunAgain, runAgain } from '../start';
 import { openRequest } from './rowActions';
 
-/** Những cách sửa ngay được cho một dòng lỗi. Sửa xong thì chạy lại đúng dòng đó. */
+/** What can be fixed at once for a failed row. After fixing, rerun that very row. */
 export function rowFixes(tab: string, loaded: Loaded, row: RunRow, report: SendReport): FixStep[] {
   const id = loaded.items[row.item]?.id;
   if (!id || !nodeOf(id) || !canRunAgain(loaded)) return [];
@@ -29,7 +29,7 @@ function ownFixes(
   { run }: RowRedo,
   id: string,
 ): FixStep[] {
-  // Chạy lại là đi qua đúng các bước hỏi trước khi chạy.
+  // Rerunning goes through the same confirmations as running.
   if (error?.kind === 'unanswered') {
     const label = t('Answer and rerun this row');
     return [{ label, primary: true, run: () => void run() }];

@@ -20,7 +20,7 @@ async function editYaml(id: string): Promise<void> {
   if (found) openFile(found.path);
 }
 
-/** Đóng tab còn chữ chưa lưu thì hỏi trước. */
+/** Closing a tab with unsaved text asks first. */
 async function leave(tabs: TabData[]): Promise<boolean> {
   const open = useFiles.getState().open;
   const dirty = tabs.filter(({ id }) => isDirty(open[id]));

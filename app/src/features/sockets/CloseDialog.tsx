@@ -5,7 +5,7 @@ import { openDialog } from '@/ui/dialogs';
 import { NumberField, TextField } from '@/ui/TextField';
 import { disconnect } from './live';
 
-/** RFC 6455: khung đóng mang nhiều nhất 123 byte lý do. */
+/** RFC 6455: a close frame carries at most 123 bytes of reason. */
 const MOST_REASON = 123;
 
 interface Goodbye {
@@ -21,7 +21,7 @@ export async function closeWithCode(id: string): Promise<void> {
 function CloseDialog({ close }: { close: (goodbye?: Goodbye) => void }) {
   const [code, setCode] = useState<number | null>(1000);
   const [reason, setReason] = useState('');
-  // Những mã còn lại dành cho thư viện tự dùng, app không được gửi.
+  // The other codes are for libraries' own use; an app must not send them.
   const sendable = code !== null && (code === 1000 || (code >= 3000 && code <= 4999));
   const long = new TextEncoder().encode(reason).length > MOST_REASON;
   return (

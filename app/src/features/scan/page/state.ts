@@ -8,17 +8,17 @@ import { toast, toastError } from '@/ui/toast';
 interface Page {
   report: ScanReport | null;
   problem: string | null;
-  /** Lần quét đang chạy. */
+  /** The running scan. */
   job: string | null;
-  /** Đang xem lịch sử Git chứ không phải file. */
+  /** Looking at Git history rather than files. */
   isHistory: boolean;
-  /** `workspace` là ID. */
+  /** `workspace` is the ID. */
   progress: { done: number; total: number; workspace: string } | null;
-  /** Những workspace lần quét vừa rồi không mở được. */
+  /** Workspaces the last scan could not open. */
   failed: string[];
-  /** Chỗ của những giá trị đang mở ra xem. */
+  /** Places of values opened for viewing. */
   places: Record<string, ScanPlace[]>;
-  /** Đang cất, có thể lâu khi chọn hàng trăm giá trị. */
+  /** Storing, which can take long with hundreds of values selected. */
   isKeeping: boolean;
 }
 
@@ -33,11 +33,11 @@ export const useScanPage = create<Page>(() => ({
   isKeeping: false,
 }));
 
-/** Tên để hiện của một workspace trong kết quả quét. */
+/** A workspace's display name in scan results. */
 export const nameOfWorkspace = (id: string): string =>
   useScanPage.getState().report?.workspaces.find((one) => one.id === id)?.name ?? '';
 
-/** Mọi chỗ đang giữ giá trị này. Khu nháp mang tên theo ngôn ngữ đang chọn. */
+/** Every place holding this value. The scratch area is named in the current language. */
 export async function placesOf(key: string): Promise<ScanPlace[]> {
   const places = await call('scan.places', { key });
   return places.map((place) => ({
@@ -72,7 +72,7 @@ export async function readReport(): Promise<void> {
   }
 }
 
-/** Mỗi lúc một việc quét. */
+/** One scan at a time. */
 async function running(isHistory: boolean, work: (job: string) => Promise<void>): Promise<void> {
   if (useScanPage.getState().job) return;
   const job = crypto.randomUUID();
@@ -121,7 +121,7 @@ export function watchScanPage(): void {
     }
   });
   onEngine('scanChanged', () => {
-    // Trang chưa mở lần nào thì chưa cần đọc.
+    // A page never opened need not be read.
     if (useScanPage.getState().report) void readReport();
   });
 }

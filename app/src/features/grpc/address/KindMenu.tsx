@@ -9,7 +9,7 @@ import { undoable } from '../../parts/undo';
 import { blankGrpc, requestFromGrpc } from '../blank';
 import styles from './AddressBar.module.css';
 
-/** Request trống đổi loại vẫn là nháp trống, đóng lại thì không phải hỏi. */
+/** An empty request switching kind is still an empty draft, so closing it asks nothing. */
 function change(open: OpenDoc, next: Doc): void {
   const { id } = open;
   const before = open.doc as GrpcDoc & { kind: 'grpc' };
@@ -36,7 +36,7 @@ function change(open: OpenDoc, next: Doc): void {
   });
 }
 
-/** Nhãn loại của request, kèm đường đổi sang HTTP. */
+/** The request's kind label, with the way to switch to HTTP. */
 export function KindMenu({ id }: { id: string }) {
   return (
     <Menu
@@ -49,7 +49,7 @@ export function KindMenu({ id }: { id: string }) {
           '-',
           { heading: t('Other kinds') },
           {
-            // Request đã có file thì không đổi tại chỗ, vì phần gRPC sẽ mất theo.
+            // A request already in a file cannot switch in place, because the gRPC part would be lost.
             label: open.saved ? t('New {name} from this request', { name: 'HTTP' }) : 'HTTP',
             onSelect: () => {
               if (open.saved) {

@@ -5,7 +5,7 @@ import { describeFunction } from './jsdoc/view';
 
 interface Entry {
   name: string;
-  /** Tham số của hàm. Thiếu nghĩa là thuộc tính. */
+  /** The function's parameters. Missing means a property. */
   args?: string;
   about?: () => string;
 }
@@ -52,7 +52,7 @@ const cookie = () => t('cookie');
 
 const words = (...names: string[]): Entry[] => names.map((name) => ({ name }));
 
-/** Các từ nối của Chai và những phép so sánh hay dùng. */
+/** Chai's chain words and common assertions. */
 const ASSERTIONS: Entry[] = [
   { name: 'equal', args: 'value', about: () => t('Equal, compared like ===') },
   { name: 'eql', args: 'value', about: () => t('Same content') },
@@ -236,7 +236,7 @@ const API: Record<string, Entry[]> = {
   ],
 };
 
-/** Code của mock chỉ có những thứ này, khác script của request. */
+/** Mock code only has these, unlike request scripts. */
 const MOCK: Record<string, Entry[]> = {
   '': [
     { name: 'req', about: () => t('The incoming call') },
@@ -323,7 +323,7 @@ function toCompletion({ name, args, about }: Entry): Completion {
   };
 }
 
-/** Gợi ý cho những gì nằm ngay dưới `prefix`, lấy từ hàm mà script khai. */
+/** Suggestions for what is right under `prefix`, taken from the functions the script declares. */
 function ownCompletions(functions: Documented[], prefix: string): Completion[] {
   const found = new Map<string, Completion>();
   for (const one of functions) {
@@ -372,8 +372,11 @@ const completionOf =
     return { from: found.from + dot + 1, options, validFor: /^[\w$]*$/ };
   };
 
-/** Gợi ý `pm.*`, các phép so sánh sau `pm.expect(…)`, hàm và tên biến của script. */
+/** Suggests `pm.*`, assertions after `pm.expect(…)`, and the script's functions and variable names. */
 export const scriptCompletion = completionOf(API, ASSERTIONS);
 
-/** Gợi ý cho code của mock: `req`, `res`, `pm.mock`, `pm.state`, hàm và tên biến trong file. */
+/**
+ * Suggestions for mock code: `req`, `res`, `pm.mock`, `pm.state`, and the file's functions and variable
+ * names.
+ */
 export const mockCompletion = completionOf(MOCK, []);

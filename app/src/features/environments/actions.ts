@@ -7,13 +7,13 @@ import { openItem, openTab } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { activeEnvironment, chooseEnvironment } from '@/state/variables';
 
-/** Dòng đang đổi tên trong thanh bên, và menu chọn môi trường ở thanh tiêu đề. */
+/** The row being renamed in the sidebar, and the environment menu in the title bar. */
 export const useEnvironmentsView = create<{ renaming: string | null; picking: boolean }>(() => ({
   renaming: null,
   picking: false,
 }));
 
-/** Tạo xong thì mở ra để điền biến, và cho đặt tên ngay trong thanh bên. */
+/** After creating, opens it to fill in variables and lets the user name it in the sidebar. */
 export async function addEnvironment(): Promise<void> {
   const doc = { kind: 'environment' as const, ...blankEnvironment(t('New environment')) };
   const id = await createItem(doc, {});
@@ -34,10 +34,11 @@ export async function duplicateEnvironment(id: string): Promise<void> {
 export const COMPARE = 'compare-environments';
 export const openCompare = (): void => openTab({ type: COMPARE, id: COMPARE });
 
-/** `step` tính trên danh sách đang thấy: -1 là lên một dòng. */
+/** `step` is counted on the visible list: -1 is one row up. */
 export async function shiftEnvironment(id: string, step: 1 | -1): Promise<void> {
   const { environments } = useTree.getState();
   const index = environments.indexOf(id);
-  // Chỗ đặt được đếm khi phần tử còn đứng ở chỗ cũ, nên đi xuống phải qua mặt cả dòng kế tiếp.
+  // The drop position is counted while the item is still in its old place, so going down has to pass the next
+  // row entirely.
   await moveItems([id], { index: step < 0 ? index - 1 : index + 2 });
 }

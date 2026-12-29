@@ -8,12 +8,12 @@ import { isItem } from '@/state/tree';
 import { changeIntro, useReplay } from '../state';
 import { STOPS } from './stops';
 
-/** Điểm đang chỉ và chiều đang đi, `null` là không dạo. */
+/** The stop shown and the direction, `null` when not touring. */
 export const useTour = create<{ at: number | null; step: 1 | -1 }>(() => ({ at: null, step: 1 }));
 
 export const endTour = (): void => useTour.setState({ at: null });
 
-/** Đi tới điểm liền kề. Đi quá điểm cuối hay trước điểm đầu là xong. */
+/** Goes to the adjacent stop. Past the last or before the first ends the tour. */
 export function move(step: 1 | -1): void {
   useTour.setState(({ at }) => {
     const next = at === null ? null : at + step;
@@ -21,7 +21,7 @@ export function move(step: 1 | -1): void {
   });
 }
 
-/** Dạo trên màn hình thật, nên cần một workspace và một mục có địa chỉ đang mở. */
+/** The tour runs on the real screen, so it needs a workspace and an item with an address open. */
 export async function startTour(): Promise<void> {
   if (useSession.getState().phase !== 'open' && !(await openScratch())) return;
   await whenTabsReady();
@@ -31,6 +31,6 @@ export async function startTour(): Promise<void> {
   const kind = id ? docOf(id)?.doc.kind : undefined;
   if (!kind || !isItem(kind)) openNewRequest();
   useTour.setState({ at: 0, step: 1 });
-  // Đã tự dạo rồi thì không mời nữa.
+  // Having taken the tour, it is not offered again.
   if (useSettings.getState().intro?.tourDue) changeIntro({ tourDue: false });
 }

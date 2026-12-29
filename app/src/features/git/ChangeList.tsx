@@ -23,7 +23,7 @@ const flip = (keys: string[]) =>
     return { toggled: [...flipped] };
   });
 
-/** Tên dưới tên mục: folder chứa nó, rồi những phần đã đổi. */
+/** The name under the item name: the folder holding it, then what changed. */
 function detail(change: FileChange): string {
   if (change.action === 'conflict') return t('Changed on both sides, needs your choice');
   if (change.broken) return t('The file is broken, so it cannot be compared by item');

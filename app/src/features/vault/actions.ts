@@ -8,7 +8,7 @@ import { attempt } from '../parts/items';
 import { undoable } from '../parts/undo';
 import { readValue } from '../parts/vaultValue';
 
-/** `false` khi hỏng, hoặc khi két khóa mà người dùng không mở. */
+/** `false` on failure, or when the vault is locked and the user does not unlock it. */
 async function did(problem: string, work: () => Promise<unknown>): Promise<boolean> {
   const done = await attempt(problem, () =>
     withVault(async () => {

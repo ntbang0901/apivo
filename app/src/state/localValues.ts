@@ -15,17 +15,17 @@ const refresh = () => useCache.setState(({ version }) => ({ version: version + 1
 onEngine('valuesChanged', refresh);
 onEngine('resync', refresh);
 
-/** Giá trị riêng của máy này trong một collection, một môi trường hoặc `globals`. */
+/** This machine's own values in a collection, an environment or `globals`. */
 export function useLocalValues(scope: string): LocalValue[] {
   return useAllLocalValues([scope])(scope);
 }
 
-/** Như `useLocalValues`, cho nhiều nơi. Trả về hàm nhận ID của nơi giữ biến. */
+/** Like `useLocalValues`, for several places. Returns a function taking the holder's ID. */
 export function useAllLocalValues(scopes: string[]): (scope: string) => LocalValue[] {
   const wanted = JSON.stringify(scopes);
   const workspace = currentWorkspace();
   const version = useCache((state) => state.version);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means read again
   useEffect(() => {
     for (const scope of JSON.parse(wanted) as string[]) {
       const key = `${workspace} ${scope}`;
@@ -38,7 +38,7 @@ export function useAllLocalValues(scopes: string[]): (scope: string) => LocalVal
   return (scope) => lists[`${workspace} ${scope}`] ?? NONE;
 }
 
-/** Giá trị bất kỳ dưới dạng chữ, như khi nó được thay vào request. */
+/** Any value as text, as when substituted into a request. */
 export function valueText(value: JsonValue | null): string {
   if (value === null) return '';
   return typeof value === 'string' ? value : JSON.stringify(value);

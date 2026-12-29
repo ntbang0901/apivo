@@ -16,7 +16,7 @@ interface Props {
   found: MockEndpoints | null;
 }
 
-/** Những điều cần biết về mock đang mở, đứng trên mọi mục của nó. */
+/** Things to know about the open mock, above all its sections. */
 export function Banners({ id, doc, found }: Props) {
   const running = useRunningMock(id);
   const collections = useTree((state) => state.collections);
@@ -121,7 +121,7 @@ export function Banners({ id, doc, found }: Props) {
   );
 }
 
-/** Mock đọc từ file, nên mọi bản đang sửa dở mà nó dùng tới đều chưa có tác dụng. */
+/** A mock reads from files, so unsaved edits it depends on have no effect yet. */
 function useUnsaved(id: string, { collection, environment }: MockDoc): string[] {
   const docs = useDocs((state) => state.docs);
   return Object.values(docs)

@@ -20,14 +20,14 @@ interface Props {
   onChange: (choice: Choice) => void;
 }
 
-/** Chọn một bên: response đang xem, một lần gửi trước đó, hoặc một ví dụ. */
+/** Chooses one side: the response shown, an earlier send, or an example. */
 export function SidePicker({ tab, label, title, choice, choices, sends, onChange }: Props) {
   const now = useToday();
   const examples = useDoc<'request'>(tab.id)?.examples ?? [];
   const report = useSends(({ reports }) => reports[tab.id]);
   const isPreview = useShown(tab.id) !== null;
   const hasReport = Boolean(report?.response) && !isPreview;
-  // Lần gửi đã chọn có thể cũ hơn những lần đang liệt kê.
+  // The chosen send may be older than those listed.
   const chosen = [choices.left, choices.right].flatMap((one) =>
     one?.type === 'sent' ? [one.sent] : [],
   );

@@ -23,30 +23,32 @@ import { editorTheme } from './theme';
 export interface Side {
   title: string;
   text: string;
-  /** Những đoạn dòng có khác cũng không tính, kể cả hai đầu, đếm từ 1. */
+  /** Line ranges whose differences do not count, ends included, counted from 1. */
   skipped?: LineRange[];
 }
 
 export type CompareLayout = 'columns' | 'lines';
 
 export interface CompareHandle {
-  /** Tới chỗ khác kế tiếp (`1`) hoặc trước đó (`-1`), hết thì vòng lại. */
+  /** Goes to the next difference (`1`) or the previous one (`-1`), wrapping around. */
   step(by: 1 | -1): void;
-  /** Tới một dòng. `null` khi bên đó không có dòng nào ứng với chỗ này. */
+  /** Goes to a line. `null` when that side has no line for this place. */
   goTo(left: number | null, right: number | null): void;
-  /** Đưa một dòng của bản bên phải vào giữa khung. Chỉ cuộn khung này, không cuộn trang chứa nó. */
+  /**
+   * Scrolls a line of the right-hand version to the middle. Only this pane scrolls, not the page holding it.
+   */
   bring(line: number): void;
 }
 
 interface Props {
   left: Side;
   right: Side;
-  /** Hai cột cạnh nhau, hoặc một cột với dòng cũ nằm trên dòng mới. */
+  /** Two columns side by side, or one column with the old line above the new one. */
   layout?: CompareLayout;
   language?: CodeLanguage;
-  /** Không khung viền, cho nơi mà khung chứa đã có viền. */
+  /** No border, for places whose container already has one. */
   bare?: boolean;
-  /** Nơi chứa đã tự ghi tên hai bản ở trên. */
+  /** The container already names the two versions above. */
   untitled?: boolean;
   ref?: Ref<CompareHandle | null>;
 }
@@ -58,11 +60,14 @@ interface Shown {
   destroy: () => void;
 }
 
-/** Hai bản quá khác nhau thì so từng ký tự rất lâu, nên bỏ cuộc sớm và tô cả đoạn. */
+/**
+ * Comparing character by character takes very long for very different texts, so it gives up early and colors
+ * the whole stretch.
+ */
 const EFFORT = { scanLimit: 1_000, timeout: 400 };
 const FOLD = { margin: 3, minSize: 6 };
 
-/** Hai bản chữ đặt cạnh nhau, những dòng khác nhau được tô màu. Chỉ để đọc. */
+/** Two texts side by side with the differing lines colored. Read only. */
 export function CompareView(props: Props) {
   const { left, right, layout = 'columns', language = 'yaml', bare = false, ref } = props;
   const box = useRef<HTMLDivElement>(null);
@@ -115,12 +120,12 @@ export function CompareView(props: Props) {
       if (!editor || !frame) return;
       const { doc } = editor.state;
       const at = doc.line(Math.min(line, doc.lines)).from;
-      // Dòng cũ nằm chung khối với dòng mới và đứng trên nó, nên phải canh theo đáy khối.
+      // The old line shares a block with the new one and sits above it, so align to the bottom of the block.
       const scroll = () => {
         frame.scrollTop = editor.lineBlockAt(at).bottom - frame.clientHeight * 0.75;
       };
       scroll();
-      // Chiều cao của những dòng chưa vẽ mới chỉ là số đoán, vẽ xong thì canh lại.
+      // Heights of lines not drawn yet are only estimates, so align again once drawn.
       requestAnimationFrame(() => editor.dom.isConnected && scroll());
     },
   }));
@@ -151,7 +156,7 @@ export function CompareView(props: Props) {
 
 const YAML = yaml();
 
-/** Tô màu tới sau cũng được, hai bản chữ thì phải thấy ngay. */
+/** Coloring may arrive later; the two texts must show at once. */
 function useLanguage(language: CodeLanguage): Extension {
   const ready = language === 'yaml' ? YAML : readyLanguage(language);
   const [loaded, setLoaded] = useState<{ language: CodeLanguage; colors: Extension } | null>(null);
@@ -230,7 +235,7 @@ const lineOf = (text: string, at: number): number => {
   return line;
 };
 
-/** Cả đoạn này là những dòng được bỏ qua, nên đi tới nó chỉ làm mất công. */
+/** This whole stretch is skipped lines, so going there only wastes effort. */
 function isSkipped({ right: view }: Shown, chunk: Chunk, left: Side, right: Side): boolean {
   const covers = (ranges: LineRange[] = [], from: number, to: number) =>
     ranges.some(([first, last]) => first <= from && to <= last);
@@ -261,7 +266,7 @@ function reveal(view: Shown, a: number, b: number): void {
       selection: { anchor },
       effects: EditorView.scrollIntoView(anchor, { y: 'center' }),
     });
-    // Khung soạn vẽ dòng mới sau khi cuộn tới.
+    // The editor draws the new lines after scrolling there.
     requestAnimationFrame(() => {
       if (!editor.dom.isConnected) return;
       const { node } = editor.domAtPos(anchor);

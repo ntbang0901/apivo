@@ -6,7 +6,7 @@ import { pick } from './state';
 export const isInView = (kind: Kind, pointer: string): boolean =>
   kind === 'dataset' && /^\/views\/\d+\/query$/.test(pointer);
 
-/** Mở dataset ở view chứa câu SQL này. */
+/** Opens the dataset at the view holding this SQL. */
 export function openInView(
   id: string,
   pointer: string,

@@ -1,6 +1,6 @@
 import { isDialogOpen } from '@/ui/dialogs';
 
-/** Mỗi khung tab là một vùng riêng, nên hai request cạnh nhau thì đi qua lại được. */
+/** Each tab group is its own region, so two requests side by side can be moved between. */
 export const REGIONS = '[data-region], [data-tabset]';
 const EDITOR = '[data-tabset]';
 const FOCUSABLE = [
@@ -9,7 +9,7 @@ const FOCUSABLE = [
   'button:not(:disabled, [tabindex="-1"]), input:not(:disabled), textarea, a[href], .cm-content',
 ];
 
-/** Chỗ đứng cuối cùng trong từng vùng, để quay lại là làm tiếp được ngay. */
+/** The last position in each region, to resume there at once. */
 const last = new WeakMap<Element, HTMLElement>();
 
 const isShown = (element: Element) => element.getClientRects().length > 0;
@@ -34,7 +34,7 @@ export function focusRegion(step: 1 | -1): void {
   if (next) targetIn(next)?.focus();
 }
 
-/** Đưa con trỏ tới nửa soạn hoặc nửa trả lời của tab đang dùng. */
+/** Focuses the editor or response half of the tab in use. */
 export function focusHalf(half: 'request' | 'response'): void {
   const tabset = document.querySelector('[data-tabset-active]') ?? document.querySelector(EDITOR);
   const region = [...(tabset?.querySelectorAll(`[data-half="${half}"]`) ?? [])].find(isShown);
@@ -50,8 +50,8 @@ export function focusEditor(): void {
 const SKIPPED = 'button:not([tabindex]), a[href]:not([tabindex])';
 
 /**
- * WebKit trên macOS bỏ qua nút và link khi bấm Tab, trừ khi người dùng bật Keyboard navigation
- * trong System Settings. Phần tử có `tabindex` ghi rõ thì không bị bỏ qua.
+ * WebKit on macOS skips buttons and links with Tab unless the user turns on Keyboard navigation in System
+ * Settings. Elements with an explicit `tabindex` are not skipped.
  */
 export function reachButtonsByTab(): () => void {
   const mark = ({ key }: KeyboardEvent) => {
@@ -62,7 +62,7 @@ export function reachButtonsByTab(): () => void {
   return () => window.removeEventListener('keydown', mark, { capture: true });
 }
 
-/** Đang ở ngoài phần soạn thảo mà bấm Esc thì về lại đó. */
+/** Esc outside the editor returns there. */
 export function watchRegions(): () => void {
   const note = ({ target }: FocusEvent) => {
     const region = regionOf(target as Element);
@@ -73,10 +73,10 @@ export function watchRegions(): () => void {
   const leave = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
     const { activeElement } = document;
-    // Nơi nhận phím đã tự đưa con trỏ đi chỗ khác, ví dụ từ ô tìm về lại terminal.
+    // The key's receiver already moved focus elsewhere, for example from a find box back to the terminal.
     if (activeElement !== event.target) return;
     const region = regionOf(activeElement);
-    // Ô đang có chữ thì Esc là việc của ô đó, ví dụ xóa chữ đang lọc.
+    // A field with text keeps Esc, for example to clear the filter.
     const isTyping = activeElement instanceof HTMLInputElement && activeElement.value !== '';
     if (!region || region.matches(EDITOR) || isTyping || isDialogOpen()) return;
     event.preventDefault();

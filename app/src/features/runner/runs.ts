@@ -4,30 +4,30 @@ import { call, currentWorkspace, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
-/** Một lần chạy đang mở để xem. */
+/** A run open for viewing. */
 export interface Loaded extends OpenedRun {
   /**
-   * Mọi dòng theo `seq`. Mảng này lớn dần tại chỗ, vì chép lại 50.000 dòng sau mỗi 100 ms là quá
-   * nhiều; `version` đổi mỗi khi nó đổi.
+   * Every row by `seq`. The array grows in place, since copying 50,000 rows every 100 ms is too much;
+   * `version` changes when it does.
    */
   rows: RunRow[];
   version: number;
-  /** Request đang chạy, là vị trí trong `items`. */
+  /** The running request, as a position in `items`. */
   now: number | null;
 }
 
 interface Runs {
   opened: Record<number, Loaded>;
-  /** Các lần đang chạy, cái bắt đầu trước đứng trước. */
+  /** The runs in progress, earliest first. */
   active: RunEntry[];
-  /** Mọi lần đã chạy của workspace, mới đứng trước. `null` khi chưa đọc. */
+  /** Every past run of the workspace, newest first. `null` until read. */
   list: RunEntry[] | null;
 }
 
 const NOTHING: Runs = { opened: {}, active: [], list: null };
 export const useRuns = create<Runs>(() => NOTHING);
 
-// Tin của workspace không còn xem thì không tới đây, nên quay lại phải đọc từ đầu.
+// Events of a workspace not being viewed do not arrive here, so coming back has to read from the start.
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
   early.clear();
@@ -37,11 +37,11 @@ useSession.subscribe(({ workspace }, before) => {
 
 const PAGE = 5000;
 
-/** Tin về lần chạy tới trước khi đọc xong nó. */
+/** News of a run arriving before it was read. */
 const early = new Map<number, RunRow[]>();
 const reading = new Map<string, Promise<void>>();
 
-/** Đọc một lần chạy để xem. Gọi lại khi đã có thì không đọc nữa. */
+/** Reads a run for viewing. Calling again once read does not read again. */
 export function openRun(run: number): Promise<void> {
   if (useRuns.getState().opened[run]) return Promise.resolve();
   const key = `${currentWorkspace()} ${run}`;
@@ -57,7 +57,7 @@ export function openRun(run: number): Promise<void> {
 
 async function read(run: number): Promise<void> {
   const isHere = whileHere();
-  // Từ đây các dòng mới tới qua tin báo được giữ lại, nên không có dòng nào lọt giữa hai lượt đọc.
+  // From here rows arriving by event are kept, so none slips between two reads.
   early.set(run, []);
   const opened = await call('run.open', { run });
   const rows = await readRows(run, 0);
@@ -70,11 +70,11 @@ async function read(run: number): Promise<void> {
       [run]: { ...opened, entry: live ?? opened.entry, rows, version: 0, now: null },
     },
   }));
-  // Lần chạy có thể vừa xong trong lúc đọc, lúc đó bản vừa đọc còn thiếu phần tổng kết.
+  // The run may finish during the read, and then what was read lacks the summary.
   if (opened.entry.state === 'running' && !live) await refresh(run);
 }
 
-/** Các dòng từ `from`, mỗi dòng nằm ở đúng `seq` của nó. */
+/** Rows from `from`, each at its own `seq`. */
 async function readRows(run: number, from: number): Promise<RunRow[]> {
   const rows: RunRow[] = [];
   for (let next = from; ; ) {
@@ -95,7 +95,7 @@ const change = (run: number, next: (loaded: Loaded) => Partial<Loaded>) =>
     return loaded ? { opened: { ...opened, [run]: { ...loaded, ...next(loaded) } } } : {};
   });
 
-/** Đọc lại phần tổng kết và những dòng còn thiếu. */
+/** Reads the summary and the missing rows again. */
 async function refresh(run: number): Promise<void> {
   const isHere = whileHere();
   const opened = await call('run.open', { run }).catch(() => null);
@@ -105,7 +105,7 @@ async function refresh(run: number): Promise<void> {
   const rest = await readRows(run, from).catch(() => []);
   if (!isHere()) return;
   change(run, ({ rows, version }) => {
-    // Mảng này trống ở những `seq` đã có, và `forEach` bỏ qua chỗ trống.
+    // This array has holes at `seq` not yet present, and `forEach` skips holes.
     rest.forEach((row) => {
       rows[row.seq] = row;
     });
@@ -113,7 +113,7 @@ async function refresh(run: number): Promise<void> {
   });
 }
 
-/** Bỏ những gì đã đọc của lần chạy này, để bộ nhớ không lớn mãi. */
+/** Drops what was read of this run, so memory does not grow forever. */
 export function closeRun(run: number): void {
   useRuns.setState(({ opened }) => {
     const { [run]: _, ...rest } = opened;
@@ -136,7 +136,7 @@ const update = (list: RunEntry[], entry: RunEntry) =>
   list.map((one) => (one.id === entry.id ? entry : one));
 
 onEngine('runStarted', ({ entry }) => {
-  // Lần chạy của monitor xem ở monitor của nó, không lẫn vào những lần người dùng tự chạy.
+  // Monitor runs are viewed in their monitor, not mixed with the user's own.
   if (entry.monitor) return;
   useRuns.setState(({ active, list }) => ({
     active: [...active.filter(({ id }) => id !== entry.id), entry],

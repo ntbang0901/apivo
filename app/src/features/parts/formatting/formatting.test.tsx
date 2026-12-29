@@ -32,7 +32,7 @@ beforeEach(() => {
   });
 });
 
-/** Dấu `«` và `»` là hai đầu của vùng chọn. */
+/** `«` and `»` mark the two ends of the selection. */
 function open(kind: FormatKind, marked: string): EditorView {
   render(<Composer kind={kind} initial={marked.replace(/[«»]/g, '')} />);
   const editor = EditorView.findFromDOM(
@@ -46,15 +46,15 @@ function open(kind: FormatKind, marked: string): EditorView {
 }
 const textOf = (view: EditorView) => view.state.doc.toString();
 
-describe('làm đẹp khung đang soạn', () => {
-  it('không chọn gì thì làm cả khung, con trỏ ở yên cạnh chữ cũ', async () => {
+describe('formatting the editor', () => {
+  it('with nothing selected it formats all, the cursor staying beside the same text', async () => {
     const view = open('json', '{"a":1,"b«":[2]}');
     await format('a');
     expect(textOf(view)).toBe('{\n    "a": 1,\n    "b": [\n        2\n    ]\n}');
     expect(view.state.sliceDoc(view.state.selection.main.head)).toMatch(/^": \[/);
   });
 
-  it('có chọn thì chỉ đụng tới phần đó, một lần hoàn tác là về như cũ', async () => {
+  it('with a selection only that part is touched, and one undo restores it', async () => {
     const start = '{\n  "a":[1,2],\n  "b":«{"c":3}»\n}';
     const view = open('json', start);
     await format('a');
@@ -63,26 +63,26 @@ describe('làm đẹp khung đang soạn', () => {
     expect(textOf(view)).toBe(start.replace(/[«»]/g, ''));
   });
 
-  it('HTML được thụt lại mà không đổi chữ nào', async () => {
+  it('HTML is indented without changing any text', async () => {
     const view = open('html', '<ul><li>Sách</li><li>Vở</li></ul>');
     await format('a');
     expect(textOf(view)).toBe('<ul>\n    <li>Sách</li>\n    <li>Vở</li>\n</ul>');
   });
 
-  it('chọn vài dòng của một object cũng làm được', async () => {
+  it('formats a few selected lines of an object', async () => {
     const view = open('json', '{\n«  "a":1,"b":{"c":2},»\n  "d":3\n}');
     await format('a');
     expect(textOf(view)).toBe('{\n  "a": 1,\n  "b": {\n      "c": 2\n  },\n  "d":3\n}');
   });
 
-  it('sai cú pháp thì giữ nguyên và đưa con trỏ tới chỗ sai', async () => {
+  it('on a syntax error nothing changes and the cursor goes to the error', async () => {
     const view = open('json', '{\n"🙂" 1\n}');
     await format('a');
     expect(textOf(view)).toBe('{\n"🙂" 1\n}');
     expect(view.state.sliceDoc(view.state.selection.main.head)).toBe(' 1\n}');
   });
 
-  it('truy vấn GraphQL làm được cả khung lẫn vài trường được chọn', async () => {
+  it('GraphQL queries format whole or by selected fields', async () => {
     const view = open('graphql', 'query{a{b c}}');
     await format('a');
     expect(textOf(view)).toBe('query {\n    a {\n        b\n        c\n    }\n}');
@@ -102,21 +102,24 @@ describe('làm đẹp khung đang soạn', () => {
     ['javascript', '// ghi  «chú   này»\nx()'],
     ['javascript', 'const a = /x «  y»/'],
     ['javascript', 'const a = `x «  y»`'],
-  ] as const)('chọn một phần của chuỗi hay ghi chú thì không đụng: %s %s', async (kind, marked) => {
-    const view = open(kind, marked);
-    await vi.waitFor(() => expect(syntaxTree(view.state).topNode.firstChild).not.toBeNull());
-    await format('a');
-    expect(textOf(view)).toBe(marked.replace(/[«»]/g, ''));
-  });
+  ] as const)(
+    'selecting part of a string or comment is left alone: %s %s',
+    async (kind, marked) => {
+      const view = open(kind, marked);
+      await vi.waitFor(() => expect(syntaxTree(view.state).topNode.firstChild).not.toBeNull());
+      await format('a');
+      expect(textOf(view)).toBe(marked.replace(/[«»]/g, ''));
+    },
+  );
 
-  it('code bên trong chuỗi mẫu vẫn làm đẹp được', async () => {
+  it('code inside a template literal still formats', async () => {
     const view = open('javascript', `const s = \`x  \${«a   +   b»}\``);
     await vi.waitFor(() => expect(syntaxTree(view.state).topNode.firstChild).not.toBeNull());
     await format('a');
     expect(textOf(view)).toBe(`const s = \`x  \${a + b}\``);
   });
 
-  it('script giữ nguyên mọi chữ, chỉ đổi cách trình bày', async () => {
+  it('scripts keep every character, only the layout changes', async () => {
     const code = "pm.test('x',()=>{const a=b?.c??1;\nlet s=`a  b`;return a})";
     const view = open('javascript', code);
     await format('a');

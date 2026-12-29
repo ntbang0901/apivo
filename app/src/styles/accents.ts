@@ -1,8 +1,7 @@
 import { t } from '@/i18n';
 
 /**
- * Màu nhấn có sẵn cho workspace. Không có đỏ, vì đỏ dành cho môi trường chạy thật và cho lỗi; không
- * có cam, vì đó là màu của app.
+ * Ready accent colors for workspaces. No red, reserved for production and errors; no orange, the app's color.
  */
 export const ACCENTS: { value: string; name: () => string }[] = [
   { value: '#1f74d1', name: () => t('Blue') },

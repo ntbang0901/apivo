@@ -15,10 +15,10 @@ import { type NewLink, named, type Reading, readPicked } from './bulk';
 import { type Level, StoreBrowser } from './StoreBrowser';
 import styles from './stores.module.css';
 
-/** Bằng `MOST` trong phần ruột. */
+/** Equal to `MOST` in the engine. */
 const MOST = 500;
 
-/** Chọn nhiều secret trong kho rồi tạo mục cho chúng một lượt. */
+/** Pick several secrets in the store and create items for them at once. */
 export async function addMany(store: KeystoreView): Promise<void> {
   if (!useVault.getState().items) await readVault();
   await openDialog((close) => <Bulk store={store} close={close} />);
@@ -45,7 +45,7 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
 
   const pick = (entries: KeystoreEntry[], on: boolean) => {
     const next = new Map(picked);
-    // Trường của 1Password thì tên trường một mình không nói được gì, nên kèm tên mục.
+    // With a 1Password field the field name alone says nothing, so include the item name.
     const item = store.config.kind === 'onePassword' ? `${path.at(-1)?.name}.` : '';
     for (const { place, name } of entries) {
       if (on) next.set(place, `${item}${name}`);
@@ -71,7 +71,7 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
       setBusy(false);
     }
   };
-  // Giá trị bỏ ở phần ruột, chỉ tên các trường tới đây. Hộp đã đóng thì thôi đọc.
+  // Values are discarded in the engine; only field names reach here. A closed dialog stops reading.
   const readFields = async (at: string) => {
     if (isGone.current) return undefined;
     return (await withStore(() => call('keystore.browse', { id: store.id, at })))?.entries;

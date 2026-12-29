@@ -1,9 +1,9 @@
 /**
- * Đường nét các chữ của tên app, lấy từ JetBrains Mono Bold.
- * Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono),
- * giấy phép SIL Open Font License 1.1 (https://openfontlicense.org).
+ * Outlines of the letters of the app name, taken from JetBrains Mono Bold. Copyright 2020 The JetBrains Mono
+ * Project Authors (https://github.com/JetBrains/JetBrainsMono), SIL Open Font License 1.1
+ * (https://openfontlicense.org).
  *
- * Gốc ở chân chữ, chữ rộng 60, cao x là 55.
+ * The origin is at the foot of the letter, a letter is 60 wide and the x height is 55.
  */
 export const GLYPHS = {
   a: 'M23.90 1.00Q15.50 1.00 10.65 -3.75Q5.80 -8.50 5.80 -16.20Q5.80 -24.20 11.30 -28.95Q16.80 -33.70 26.40 -33.70L39.80 -33.70L39.80 -37.60Q39.80 -45.90 30.10 -45.90Q25.70 -45.90 23.10 -44.20Q20.50 -42.50 20.20 -39.40L8.20 -39.40Q8.60 -46.80 14.45 -51.40Q20.30 -56.00 30.20 -56.00Q40.70 -56.00 46.50 -51.10Q52.30 -46.20 52.30 -37.30L52.30 -0.00L40.10 -0.00L40.10 -10.30Q39.40 -5.00 35.10 -2.00Q30.80 1.00 23.90 1.00ZM27.90 -9.20Q33.40 -9.20 36.60 -11.90Q39.80 -14.60 39.80 -19.10L39.80 -25.60L27.00 -25.60Q22.90 -25.60 20.50 -23.30Q18.10 -21.00 18.10 -17.40Q18.10 -13.70 20.65 -11.45Q23.20 -9.20 27.90 -9.20Z',

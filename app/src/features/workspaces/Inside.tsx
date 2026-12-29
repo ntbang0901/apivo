@@ -9,7 +9,7 @@ import { Checkbox } from '@/ui/Toggle';
 import styles from './TakeDialog.module.css';
 import { nodesIn, requestsIn } from './taking';
 
-/** Bung một collection lớn chỉ để nhận ra nó, không cần xem hết. */
+/** Expanding a large collection is only to recognize it, not to see everything. */
 const SHOWN_INSIDE = 60;
 
 interface InsideProps {
@@ -18,7 +18,7 @@ interface InsideProps {
   onToggle: (id: string, on: boolean) => void;
 }
 
-/** Những thứ lấy được từ một workspace khác. */
+/** What can be taken from another workspace. */
 export function Inside({ tree, chosen, onToggle }: InsideProps) {
   if (tree.collections.length + tree.environments.length === 0) {
     return (

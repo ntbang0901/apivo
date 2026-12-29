@@ -19,16 +19,16 @@ const found = (query: string, chosen = '') => {
   return { paths: methods.map(({ path }) => path), best: methods[best]?.path };
 };
 
-describe('danh sách method', () => {
-  it('có method khớp rõ thì không lẫn method khớp rải rác', () => {
+describe('the method list', () => {
+  it('with a clear match, scattered matches are not mixed in', () => {
     expect(found('s199').paths).toEqual(['big.S199/M0', 'big.S199/M1']);
   });
 
-  it('chọn sẵn method khớp nhất, không phải method đứng đầu', () => {
+  it('preselects the best match, not the first method', () => {
     expect(found('m1')).toMatchObject({ best: 'big.S199/M1' });
   });
 
-  it('chưa tìm gì thì chọn sẵn method của request', () => {
+  it("with no search it preselects the request's method", () => {
     expect(found('', 'shop.Orders/Create')).toMatchObject({ best: 'shop.Orders/Create' });
     expect(found('', 'khong.Co/Gi')).toMatchObject({ best: 'big.S1/M9' });
   });

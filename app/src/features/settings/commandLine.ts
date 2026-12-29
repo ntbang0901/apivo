@@ -6,20 +6,20 @@ import { t } from '@/i18n';
 import { toast, toastError } from '@/ui/toast';
 
 interface State {
-  /** `undefined` khi chưa hỏi xong, `null` khi bản này không kèm lệnh. */
+  /** `undefined` until asked, `null` when this build ships no command. */
   info: CommandLineInfo | null | undefined;
   isBusy: boolean;
 }
 
 /**
- * Lệnh `s1post` của terminal. Mỗi lần hỏi là một lần khởi động shell của người dùng, nên câu trả lời
- * được giữ lại tới khi họ bấm hỏi lại.
+ * The terminal's `s1post` command. Each query starts the user's shell, so the answer is kept until they ask
+ * again.
  */
 export const useCommandLine = create<State>(() => ({ info: undefined, isBusy: false }));
 
 type Method = 'commandLine.info' | 'commandLine.install' | 'commandLine.remove';
 
-/** `false` khi không làm được, và đã báo lý do. */
+/** `false` when it could not be done and the reason was reported. */
 async function work(method: Method, problem: string): Promise<boolean> {
   useCommandLine.setState({ isBusy: true });
   try {

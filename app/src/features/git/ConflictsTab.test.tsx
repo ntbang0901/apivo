@@ -22,7 +22,7 @@ const status: GitStatus = {
   remotes: [],
 };
 
-it('còn xung đột ngoài workspace thì không nói là đã giải quyết hết', async () => {
+it('with conflicts left outside the workspace it does not claim everything is resolved', async () => {
   let now = status;
   fakeEngine({ 'git.status': () => now, 'git.conflicts': () => [] });
   fillWorld([]);

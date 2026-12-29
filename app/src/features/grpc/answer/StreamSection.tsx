@@ -4,7 +4,7 @@ import { MessageList } from '../../parts/messages/MessageList';
 import { useCalls } from '../calls';
 import styles from './Answer.module.css';
 
-/** Gộp metadata của một mốc vào một thẻ, để câu trạng thái đứng sau nó không bị đẩy mất. */
+/** Gathers one milestone's metadata into a tag, so the status sentence after it is not pushed out. */
 const metadataCount = (tags: [string, string][]) =>
   tags.length > 0 && (
     <span
@@ -15,7 +15,7 @@ const metadataCount = (tags: [string, string][]) =>
     </span>
   );
 
-/** Tin gửi, tin nhận và các mốc của lời gọi, mới nhất ở trên. */
+/** Sent messages, received messages and call milestones, newest on top. */
 export function StreamSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]?.id);
   const log = useCalls((state) => state.running[id]?.log ?? (report && state.logs[report]));

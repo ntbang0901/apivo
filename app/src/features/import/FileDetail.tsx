@@ -92,7 +92,7 @@ export function FileDetail({ file, choice }: Props) {
       )}
       {choice.dotenv ? (
         <DotenvFields
-          // File khác thì không còn đang cho xem dòng nào.
+          // Another file has no row being shown.
           key={file.id}
           choice={choice.dotenv}
           path={file.path}
@@ -127,7 +127,7 @@ export function FileDetail({ file, choice }: Props) {
   );
 }
 
-/** Đặc tả lớn mất vài giây, không báo gì thì tưởng là lựa chọn vừa đổi không có tác dụng. */
+/** A large spec takes a few seconds; with no sign it looks like the changed option had no effect. */
 function Rereading() {
   return (
     <BusyLine size={11} className={styles.rereading}>
@@ -169,7 +169,7 @@ interface FoundProps {
   children: ReactNode;
 }
 
-/** Một collection hay môi trường tìm thấy trong file, và cách xử lý khi workspace đã có nó. */
+/** A collection or environment found in the file, and what to do when the workspace already has it. */
 function Found({ kind, clash, take, canSkip, onTake, children, ...found }: FoundProps) {
   const name = namedOr(found.name);
   return (

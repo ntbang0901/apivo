@@ -10,15 +10,15 @@ import { WorkspaceMark } from './WorkspaceMark';
 import styles from './WorkspacePreview.module.css';
 import { forget, isCurrent, locate, setStar } from './workspaceActions';
 
-/** Lướt nhanh qua cả danh sách thì không đọc từng thư mục. */
+/** Skimming fast through the list does not read every folder. */
 const PAUSE = 120;
 
 interface Props {
   known: KnownWorkspace;
   onOpen: (apart: boolean) => void;
-  /** Phím mũi tên trái đưa người dùng về ô tìm. */
+  /** The left arrow takes the user back to the search box. */
   onBack: () => void;
-  /** Việc vừa chọn cần thấy cửa sổ, nên khung này phải đóng. */
+  /** What was just chosen needs the window visible, so this panel has to close. */
   onLeave: () => void;
 }
 

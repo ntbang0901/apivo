@@ -55,7 +55,7 @@ export function DatasetsView() {
   const query = useSidebarQuery((state) => state.query);
   const nodes = useTree((state) => state.nodes);
   const shown = query ? datasets.filter((id) => score(query, nodes[id]?.name ?? '') > 0) : datasets;
-  // Nội dung dataset đổi là phiên bản của nó trong cây đổi.
+  // A change of dataset content is a change of its version in the tree.
   const known = useTree((state) =>
     state.datasets.map((id) => `${id} ${state.nodes[id]?.revision}`).join(),
   );

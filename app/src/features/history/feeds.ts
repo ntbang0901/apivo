@@ -5,24 +5,24 @@ import { equal } from '@/state/equal';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
-/** Một danh sách lần gửi đang xem: của cả workspace, hoặc của một request. */
+/** One list of sends being viewed: the whole workspace's, or one request's. */
 export interface Feed {
   filter: HistoryFilter;
-  /** Mới nhất đứng đầu. */
+  /** Newest first. */
   entries: HistoryEntry[];
-  /** Còn dòng cũ hơn chưa tải. */
+  /** There are older rows not loaded. */
   more: boolean;
   busy: boolean;
-  /** Đã đọc xong ít nhất một lần với bộ lọc này. */
+  /** Read at least once with this filter. */
   ready: boolean;
   problem: string | null;
 }
 
 export const PAGE = 200;
-/** Danh sách của cả workspace. Danh sách của một request thì lấy ID của request làm khóa. */
+/** The whole workspace's list. A request's list is keyed by the request ID. */
 export const EVERYTHING = '';
 
-/** Chạy cả collection thì mỗi giây có hàng chục tin, đọc lại từng lần là quá nhiều. */
+/** Running a collection sends dozens of messages a second; rereading each time is too much. */
 const REFRESH_DELAY = 120;
 
 export const useFeeds = create<Record<string, Feed>>(() => ({}));
@@ -57,7 +57,7 @@ async function read(key: string, page: { limit: number; before?: number }): Prom
   }
 }
 
-/** Đọc danh sách nếu chưa có. Đổi bộ lọc thì nội dung cũ còn đó cho tới khi có nội dung mới. */
+/** Reads the list if absent. Changing the filter keeps the old content until the new arrives. */
 export async function openFeed(key: string, filter: HistoryFilter): Promise<void> {
   const known = feedOf(key);
   if (known && equal(known.filter, filter) && (known.ready || known.busy)) return;
@@ -78,13 +78,13 @@ export async function readMore(key: string): Promise<void> {
   await read(key, { limit: PAGE, before: last.id });
 }
 
-/** Đọc lại đúng số dòng đang có, để người đang xem ở dưới sâu không bị kéo lên đầu. */
+/** Rereads exactly as many rows as held, so someone deep down is not pulled to the top. */
 export function refreshFeed(key: string): Promise<void> {
   const count = feedOf(key)?.entries.length ?? 0;
   return read(key, { limit: Math.max(PAGE, count) });
 }
 
-/** Bỏ ngay các dòng vừa xóa, không đợi đọc lại. */
+/** Drops deleted rows at once without waiting for a reread. */
 export function dropEntries(ids: number[]): void {
   const gone = new Set(ids);
   for (const [key, { entries }] of Object.entries(useFeeds.getState())) {
@@ -108,7 +108,7 @@ onEngine('historyAdded', ({ entry }) => {
   for (const [key, { filter, entries, busy }] of Object.entries(useFeeds.getState())) {
     const { item, ...rest } = filter;
     if (item && item !== entry.item) continue;
-    // Phần ruột mới biết dòng này có khớp bộ lọc không, và lần đọc đang dở có thể chưa thấy nó.
+    // Only the engine knows whether a row matches the filter, and a read in flight may not see it.
     if (busy || Object.keys(rest).length) refreshSoon(key);
     else if (!entries.some(({ id }) => id === entry.id)) put(key, { entries: [entry, ...entries] });
   }

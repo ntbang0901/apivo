@@ -5,10 +5,10 @@ import { NumberField, TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './Sections.module.css';
 
-/** Số lớn nhất phần ruột đọc được cho hai ô này. */
+/** The largest number the engine reads for these two fields. */
 const MOST = 4_294_967_295;
 
-/** TLS, hạn chờ và cỡ tin của một lời gọi gRPC. */
+/** TLS, deadline and message size of a gRPC call. */
 export function SettingsSection({ id }: { id: string }) {
   const doc = useDoc<'grpc'>(id);
   if (!doc) return null;

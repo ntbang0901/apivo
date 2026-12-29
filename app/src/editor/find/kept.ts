@@ -9,18 +9,18 @@ export interface Kept {
   regexp: boolean;
   keepCase: boolean;
   role: Role;
-  /** Đang mở hàng thay. */
+  /** The replace row is open. */
   open: boolean;
-  /** Vừa mở bằng phím của ô thay, nên con trỏ vào ô thay chứ không vào ô tìm. */
+  /** Just opened with the replace key, so focus goes to the replace field rather than search. */
   toReplace: boolean;
   width: number;
-  /** Những chữ đã tìm, mới nhất ở đầu. */
+  /** Earlier searches, newest first. */
   past: string[];
 }
 
 export const WIDTH = 400;
 
-/** Sang khung khác rồi tìm tiếp thì vẫn chữ đó, kiểu đó, cỡ ô đó. */
+/** Moving to another pane and searching again keeps the same text, options and box size. */
 export const useKept = create<Kept>(() => ({
   search: '',
   replace: '',

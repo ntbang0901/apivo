@@ -1,16 +1,14 @@
 /**
- * Chữ nằm quanh hàng phím giữa, bỏ những chữ mà bộ gõ Telex dùng để đánh dấu hay ghép nguyên âm
- * (a, d, e, o, w, s, f, r, x, j, z), để không có nhãn nào bị gõ thành chữ khác.
+ * Letters around the home row, leaving out those the Telex input method uses for tone marks or vowel
+ * combinations (a, d, e, o, w, s, f, r, x, j, z), so no label gets typed as another letter.
  */
 const LETTERS = [...'HKLNGTBVCPIYM'];
 
-/**
- * `count` nhãn, không nhãn nào là phần đầu của nhãn khác nên gõ đủ là đi ngay. Nhãn ngắn nằm trước.
- */
+/** `count` labels, none a prefix of another, so typing one fully goes at once. Short labels first. */
 export function makeLabels(count: number): string[] {
   let labels = [''];
   while (labels.length < count) {
-    // Kéo dài một nhãn thì mất một và thêm được cả bộ chữ, nên chỉ kéo dài vừa đủ, từ cuối lên.
+    // Lengthening a label loses one and gains a whole alphabet, so lengthen only as needed, from the end.
     const [short = '', ...rest] = labels.toReversed().sort((a, b) => a.length - b.length);
     labels = [...rest, ...LETTERS.map((letter) => short + letter)];
   }
@@ -20,6 +18,6 @@ export function makeLabels(count: number): string[] {
 const order = (label: string) =>
   [...label].reduce((sum, letter) => sum * LETTERS.length + LETTERS.indexOf(letter), 0);
 
-/** Phím vật lý của một chữ cái, nên bộ gõ và bàn phím nước nào cũng gõ được nhãn. */
+/** The physical key of a letter, so labels can be typed with any input method and keyboard layout. */
 export const letterOf = ({ code }: Pick<KeyboardEvent, 'code'>): string | null =>
   /^Key([A-Z])$/.exec(code)?.[1] ?? null;

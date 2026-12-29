@@ -1,6 +1,6 @@
 import type { EditorSettings } from '@/engine/api';
 
-/** Phần thụt vào của mỗi cấp, theo cài đặt của khung soạn. */
+/** The indent of each level, from the editor setting. */
 export const indentOf = ({
   useTabs,
   indent,

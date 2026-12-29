@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { recall, useMemory } from '@/state/memory';
 
-/** Mục đang mở không thấp hơn chừng này, không thì chẳng xem được gì. */
+/** An open section is no shorter than this, or nothing can be seen. */
 export const LEAST_SECTION = 96;
 
 export const sectionKey = (id: string): string => `size section ${id}`;
@@ -10,11 +10,11 @@ const storedSize = (id: string): number | null =>
   recall<number | null>(sectionKey(id), null, 'app');
 
 /**
- * Phần chỗ trống mỗi mục mở được chia, tính theo tỉ lệ. Mục chưa từng được kéo thì lấy trung bình của
- * những mục đã kéo.
+ * The share of free room each open section gets, as ratios. Sections never dragged take the average of
+ * dragged ones.
  */
 export function useSectionSizes(open: string[]): (id: string) => number {
-  // Đọc để vẽ lại khi người dùng kéo vạch giữa hai mục.
+  // Read to redraw while the user drags the divider between two sections.
   const [version] = useMemory('size sections', 0, 'app');
   const key = open.join(' ');
   return useMemo(() => {

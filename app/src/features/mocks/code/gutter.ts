@@ -26,7 +26,10 @@ class Send extends GutterMarker {
   }
 }
 
-/** Nút gọi thử ở lề trái của mỗi dòng `// @endpoint`. Bàn phím thì dùng nút ở mục Địa chỉ. */
+/**
+ * The try button in the left margin of each `// @endpoint` line. Keyboard users have the button in the
+ * Addresses section.
+ */
 export function sendGutter(
   label: (address: string) => string,
   send: (method: string, path: string) => void,

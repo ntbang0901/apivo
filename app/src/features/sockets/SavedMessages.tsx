@@ -34,7 +34,7 @@ interface NameProps extends ComponentProps<'button'> {
   onFollowed: () => void;
 }
 
-/** Tên một tin đã lưu, nhận con trỏ khi vừa được xếp lại hay khi kết quả tìm mở tới nó. */
+/** The name of a saved message, focused when just reordered or when a search result opens it. */
 function NameButton({ index, isMoved, onFollowed, ...rest }: NameProps) {
   const button = useRef<HTMLButtonElement>(null);
   const show = ({ focus }: Target) => {
@@ -45,7 +45,7 @@ function NameButton({ index, isMoved, onFollowed, ...rest }: NameProps) {
   useReveal(`/messages/${index}/name`, show);
   useReveal(`/messages/${index}/text`, show);
   useEffect(() => {
-    // Xếp lại bằng phím thì React dời dòng đi, nên phải đưa con trỏ theo nó.
+    // Reordering by key moves the row in React, so focus has to follow.
     if (!isMoved) return;
     button.current?.focus();
     onFollowed();
@@ -53,7 +53,7 @@ function NameButton({ index, isMoved, onFollowed, ...rest }: NameProps) {
   return <button ref={button} type="button" className={styles.name} {...rest} />;
 }
 
-/** Các tin đã đặt tên: nạp vào khung soạn, gửi ngay, đổi tên, kéo để xếp lại. */
+/** Named messages: load into the editor, send at once, rename, drag to reorder. */
 export function SavedMessages({ id, messages }: Props) {
   const renaming = useRenaming((state) => state.message);
   const loaded = useLoadedMessage((all) => all[id]);

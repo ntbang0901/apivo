@@ -4,15 +4,15 @@ import styles from './LongText.module.css';
 
 interface Props {
   text: string;
-  /** Dài hơn số ký tự này thì gấp lại. */
+  /** Longer than this many characters is folded. */
   limit?: number;
 }
 
-/** Đoạn chữ dài hiện phần đầu, bấm một nút là thấy hết. */
+/** Long text shows its start; one press shows all. */
 export function LongText({ text, limit = 160 }: Props) {
   const [open, setOpen] = useState(false);
   if (text.length <= limit) return text;
-  // Cắt giữa một emoji thì hiện ra ký tự hỏng.
+  // Cutting in the middle of an emoji shows a broken character.
   const start = text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '');
   return (
     <>

@@ -42,7 +42,7 @@ beforeEach(() => {
   render(<DialogHost />);
 });
 
-/** Khung tab thật, cho những ca cần biết tab đứng ở đâu. */
+/** The real tab frame, for cases that need to know where a tab is. */
 function mount() {
   render(
     <Workspace<TabData>
@@ -56,12 +56,12 @@ function mount() {
 }
 
 describe('closeTabs', () => {
-  it('đóng ngay khi không có gì để mất', async () => {
+  it('closes at once when there is nothing to lose', async () => {
     expect(await closeTabs([{ type: 'item', id: 'saved' }])).toBe(true);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('nháp thì không hỏi gì, và vẫn còn nguyên sau khi đóng', async () => {
+  it('a draft asks nothing and stays whole after closing', async () => {
     const id = newRequest();
     editDoc<'request'>(id, { url: 'https://a.test/books' });
     expect(await closeTabs([{ type: 'item', id }])).toBe(true);
@@ -69,13 +69,13 @@ describe('closeTabs', () => {
     expect(useDocs.getState().docs[id]?.doc).toMatchObject({ url: 'https://a.test/books' });
   });
 
-  it('nháp chưa gõ gì thì đóng là hết', async () => {
+  it('closing an untouched draft removes it', async () => {
     const id = newRequest();
     await closeTabs([{ type: 'item', id }]);
     expect(useDocs.getState().docs[id]).toBeUndefined();
   });
 
-  it('nói đúng tên của request còn thay đổi chưa lưu', async () => {
+  it('names the request that still has unsaved changes', async () => {
     editDoc<'request'>('saved', { name: 'Danh sách sách' });
     const closed = closeTabs([{ type: 'item', id: 'saved' }]);
     expect(
@@ -85,7 +85,7 @@ describe('closeTabs', () => {
     expect(await closed).toBe(true);
   });
 
-  it('đóng tab ví dụ khi request của nó còn mở thì chữ chưa lưu vẫn nằm ở đó, không hỏi', async () => {
+  it('closing an example tab while its request is open leaves the unsaved text there, without asking', async () => {
     const tabs = [
       { type: 'item', id: 'saved' },
       { type: 'example', id: 'ok' },
@@ -96,7 +96,7 @@ describe('closeTabs', () => {
     expect(useDocs.getState().docs.saved?.dirty).toBe(true);
   });
 
-  it('đóng cả tab ví dụ lẫn request thì chỉ hỏi một lần, bằng tên của request', async () => {
+  it("closing both the example tab and the request asks once, with the request's name", async () => {
     const tabs = [
       { type: 'item', id: 'saved' },
       { type: 'example', id: 'ok' },
@@ -113,7 +113,7 @@ describe('closeTabs', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('giữ nguyên tab khi người dùng đổi ý', async () => {
+  it('keeps the tab when the user changes their mind', async () => {
     editDoc<'request'>('saved', { url: 'https://b.test' });
     const closed = closeTabs([{ type: 'item', id: 'saved' }]);
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
@@ -122,7 +122,7 @@ describe('closeTabs', () => {
   });
 });
 
-describe('Hoàn tác khi đóng tab', () => {
+describe('Undo after closing a tab', () => {
   const item = (id: string): TabData => ({ type: 'item', id });
   const ids = () => allTabs().map(({ id }) => id);
   const open = (...list: string[]) =>
@@ -136,7 +136,7 @@ describe('Hoàn tác khi đóng tab', () => {
     await closed;
   }
 
-  it('trả lại đúng chữ đang gõ dở, đúng chỗ, vẫn còn dấu chưa lưu', async () => {
+  it('brings back the half-typed text in its place, still marked unsaved', async () => {
     mount();
     open('saved', 'other');
     act(() => editDoc<'request'>('saved', { url: 'https://a.test/dang-go' }));
@@ -150,7 +150,7 @@ describe('Hoàn tác khi đóng tab', () => {
     });
   });
 
-  it('bỏ ba tab nằm rời nhau rồi hoàn tác thì hàng tab y như trước', async () => {
+  it('discarding three scattered tabs then undoing restores the tab row as before', async () => {
     mount();
     const all = ['a', 'b', 'c', 'd', 'e'];
     open(...all);
@@ -164,7 +164,7 @@ describe('Hoàn tác khi đóng tab', () => {
     expect(useDocs.getState().docs.c?.doc).toMatchObject({ url: '/c' });
   });
 
-  it('bỏ hết tab của một nửa khung rồi hoàn tác thì cách chia khung về lại', async () => {
+  it('discarding all tabs of one group then undoing restores the split', async () => {
     mount();
     open('a', 'b');
     act(() => splitTab(item('b'), 'right'));
@@ -176,7 +176,7 @@ describe('Hoàn tác khi đóng tab', () => {
     expect(sets.map(({ tabs }) => tabs.map((tab) => tab.data.id))).toEqual([['a'], ['b']]);
   });
 
-  it('sang workspace khác thì không trả lại tab của workspace cũ', async () => {
+  it("switching workspaces does not bring back the old workspace's tabs", async () => {
     mount();
     open('a');
     act(() => editDoc<'request'>('a', { url: '/a' }));
@@ -186,7 +186,7 @@ describe('Hoàn tác khi đóng tab', () => {
     expect(ids()).toEqual([]);
   });
 
-  it('request mới có chữ mà bị bỏ thì hoàn tác lấy lại được', async () => {
+  it('a new request with text, discarded, can be brought back with undo', async () => {
     mount();
     let id = '';
     act(() => {

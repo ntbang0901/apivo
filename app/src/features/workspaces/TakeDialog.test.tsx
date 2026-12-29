@@ -23,7 +23,7 @@ const inside: TreeView = {
   },
 };
 
-it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn được', async () => {
+it('view inside, choose several things, and broken ones cannot be chosen', async () => {
   const close = vi.fn();
   const engine = fakeEngine({
     'workspace.peek': () => inside,

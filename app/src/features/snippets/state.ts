@@ -3,13 +3,13 @@ import type { JsonValue, SnippetTarget } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { recall, useMemory } from '@/state/memory';
 
-/** Cách viết người dùng đã chọn cho từng đích, chỉ gồm những mục khác mặc định. */
+/** The style chosen per target, only entries differing from default. */
 type Styles = Record<string, Record<string, JsonValue>>;
 
 const NO_STYLES: Styles = {};
 export const CURL = 'curl';
 
-/** Đổi từ một lệnh cURL thì ngôn ngữ cần là ngôn ngữ khác, nên nhớ riêng. */
+/** Converting from a cURL command wants another language, so it is remembered separately. */
 export const useTarget = (fromCurl: boolean) =>
   useMemory(
     fromCurl ? 'curl target' : 'snippet target',
@@ -19,10 +19,10 @@ export const useTarget = (fromCurl: boolean) =>
 export const useStyles = () => useMemory('snippet styles', NO_STYLES, 'app');
 export const useResolve = () => useMemory('snippet resolve', true, 'app');
 
-/** Khung mã vừa được mở bằng phím thì đứng sẵn ở nút chép. */
+/** The code pane just opened by key starts at the copy button. */
 export const focusCopy = { wanted: false };
 
-/** Lựa chọn đang dùng, cho nơi cần code mà không mở khung. */
+/** The choice in use, for places needing code without opening the panel. */
 export const choicesFor = (target: string) => ({
   target,
   options: recall('snippet styles', NO_STYLES, 'app')[target] ?? {},
@@ -31,7 +31,7 @@ export const choicesFor = (target: string) => ({
 
 let known: SnippetTarget[] = [];
 
-/** Danh sách nằm trong phần ruột và không đổi, nên chỉ hỏi tới khi có. */
+/** The list is in the engine and does not change, so ask only until there is one. */
 export function useTargets() {
   const [targets, setTargets] = useState(known);
   const [problem, setProblem] = useState<string | null>(null);

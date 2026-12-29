@@ -11,7 +11,7 @@
   gap: 8px;
 }
 
-/* Cột flex chứ không phải grid, để thẻ token dính được vào đáy khung khi cuộn. */
+/* A flex column rather than a grid, so the token card can stick to the pane bottom while scrolling. */
 .params {
   display: flex;
   flex-direction: column;
@@ -23,7 +23,7 @@
   color: var(--text-2);
 }
 
-/* Ngang hàng với chữ trong ô chọn kiểu ở cột bên. */
+/* Level with the text of the type picker in the side column. */
 .params > .about {
   padding-top: 5px;
 }

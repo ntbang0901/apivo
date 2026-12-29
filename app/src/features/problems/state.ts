@@ -7,7 +7,7 @@ import { useSession } from '@/state/session';
 import { toastError } from '@/ui/toast';
 
 export const useProblems = create<{
-  /** `null` khi chưa soát xong lần đầu. */
+  /** `null` until the first check finishes. */
   list: Finding[] | null;
   problem: string | null;
   checking: boolean;
@@ -39,7 +39,7 @@ export async function applyFix(path: string, fix: Fix): Promise<void> {
   await checkAll();
 }
 
-/** Soát cả thư mục tốn công hơn đọc một file, nên đợi lâu hơn một chút. */
+/** Checking the whole folder costs more than reading one file, so it waits a bit longer. */
 const SETTLE = 1500;
 let timer: ReturnType<typeof setTimeout> | undefined;
 

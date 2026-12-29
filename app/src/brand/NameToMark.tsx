@@ -5,15 +5,15 @@ import { HOLD, MORPH, namingMarkup, playNaming, stageSize, VIEW_BOX } from './na
 export { HOLD, MORPH };
 
 /**
- * Tên app biến thành dấu, chạy một lần. `settled` là đã xem rồi, đứng yên ở dấu. Chỉ để nhìn: chỗ dùng
- * nó đã có chữ nhắc tên.
+ * The app name turns into the mark, once. `settled` means it was already seen and stays on the mark.
+ * Decorative: whoever uses it has text naming the app.
  */
 export function NameToMark({ size = 72, settled = false }: { size?: number; settled?: boolean }) {
   const own = useId().replace(/\W/g, '');
-  // Đổi giữa chừng thì không chạy lại, và không được ghi đè lên khung đang vẽ.
+  // A change midway does not restart it, and must not overwrite the frame being drawn.
   const [first] = useState(() => ({
     settled,
-    // Hình vẽ là hằng của app, không lấy từ đâu vào.
+    // The shape is a constant of the app and comes from no input.
     markup: { __html: namingMarkup((part) => `${own}-${part}`, { t: settled ? 1 : 0 }) },
   }));
   const stage = useRef<SVGSVGElement>(null);

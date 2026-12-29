@@ -35,7 +35,7 @@ beforeEach(() => {
   useFolding.setState({ floating: { sidebar: false, sidePanel: false }, peek: null });
 });
 
-test('mở một khung trong lúc tập trung thì thôi tập trung, để thấy được nó', () => {
+test('opening a panel in focus mode leaves focus mode so it can be seen', () => {
   toggleView('sidePanel', 'info');
   toggleFocusMode();
   act(() => toggleView('sidePanel', 'info'));
@@ -43,7 +43,7 @@ test('mở một khung trong lúc tập trung thì thôi tập trung, để th�
   expect(shown()).toBe('info');
 });
 
-test('cửa sổ hẹp đang cất khung đi thì bấm phím là hiện nó ra, bấm nữa mới cất', () => {
+test('with a panel put away in a narrow window, the key shows it, and pressing again hides it', () => {
   showArea('sidePanel', 'info');
   act(() => useFolding.setState({ floating: { sidebar: true, sidePanel: true }, peek: null }));
   expect(shown()).toBeNull();
@@ -53,7 +53,7 @@ test('cửa sổ hẹp đang cất khung đi thì bấm phím là hiện nó ra,
   expect(shown()).toBeNull();
 });
 
-test('tab không có gì cho khung phải thì khung coi như đóng, quay lại tab cũ thì hiện lại', () => {
+test('on a tab with nothing for the right panel it counts as closed, and returns on the old tab', () => {
   showArea('sidePanel', 'info');
   act(() => useTabs.setState({ active: settings }));
   expect(shown()).toBeNull();
@@ -63,7 +63,7 @@ test('tab không có gì cho khung phải thì khung coi như đóng, quay lại
   expect(shown()).toBe('info');
 });
 
-test('mở khung phải lần đầu thì thấy các biến, sau đó thì thấy khung xem gần nhất', () => {
+test('the first opening of the right panel shows variables, later the last viewed panel', () => {
   const panel = { icon: Info, order: 2, accepts: () => true, component };
   register({ id: 'biến', sidePanels: [{ ...panel, id: 'variables', title: () => 'Biến' }] });
   toggleArea('sidePanel');

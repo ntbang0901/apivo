@@ -10,7 +10,7 @@ import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../../tests/engine';
 import { PartsTable } from './PartsTable';
 
-it('file có sẵn nội dung trong collection thì hiện tên và dung lượng, bỏ đi được', async () => {
+it('a file whose content is in the collection shows its name and size, and can be removed', async () => {
   const part = blankPart({ name: 'f', type: 'file', content: btoa('xin'), fileName: 'x.txt' });
   const onChange = vi.fn();
   render(
@@ -25,7 +25,7 @@ it('file có sẵn nội dung trong collection thì hiện tên và dung lượn
   expect(onChange).toHaveBeenLastCalledWith([{ ...part, content: '' }]);
 });
 
-it('file có sẵn nội dung trong collection thì lưu ra máy được', async () => {
+it('a file whose content is in the collection can be saved to the machine', async () => {
   const engine = fakeEngine({ 'request.saveFile': () => null });
   const pick = vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/thẻ.png');
   const content = btoa('xin');
@@ -43,7 +43,7 @@ it('file có sẵn nội dung trong collection thì lưu ra máy được', asyn
   expect(pick).toHaveBeenCalledWith(expect.objectContaining({ name: 'thẻ.png' }));
   expect(engine.paramsOf('request.saveFile')).toEqual([{ path: '/tmp/thẻ.png', content }]);
 
-  // Đóng hộp chọn mà không chọn gì thì thôi.
+  // Closing the picker without choosing does nothing.
   pick.mockResolvedValue(null);
   await userEvent.click(
     screen.getByRole('button', { name: 'Save file anh/thẻ.png to this machine' }),
@@ -51,7 +51,7 @@ it('file có sẵn nội dung trong collection thì lưu ra máy được', asyn
   expect(engine.paramsOf('request.saveFile')).toHaveLength(1);
 });
 
-it('dán nhiều cặp vào ô tên thành nhiều dòng, khối JSON thì giữ nguyên chỗ xuống dòng', async () => {
+it('pasting several pairs into a name makes several rows, a JSON block keeps its line breaks', async () => {
   fakeEngine({ 'variables.dynamic': () => [] });
   let parts: PartDoc[] = [];
   function Form() {
@@ -67,7 +67,7 @@ it('dán nhiều cặp vào ô tên thành nhiều dòng, khối JSON thì giữ
   const name = (row: number) => screen.getByRole('combobox', { name: `Name, row ${row}` });
   await userEvent.click(name(1));
   await userEvent.paste('tên: Số đỏ\ngiá: 45000');
-  // Dòng trống đang đứng được thế chỗ, không nằm lại thành một dòng rỗng.
+  // The blank row being used is replaced, not left behind as an empty one.
   expect(parts).toEqual([
     blankPart({ name: 'tên', value: 'Số đỏ' }),
     blankPart({ name: 'giá', value: '45000' }),

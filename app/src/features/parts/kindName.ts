@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { kindTitle } from '@/shell/kinds';
 import { isItem } from '@/state/tree';
 
-/** Loại của một phần tử, như người dùng gọi nó. */
+/** An item's kind, as users call it. */
 export function kindName(kind: Kind): string {
   if (kind === 'collection') return 'Collection';
   if (kind === 'folder') return 'Folder';

@@ -23,7 +23,7 @@ export function Log({ mock }: { mock: string }) {
   const looking = useMocks(({ looking }) => looking[mock]);
   const running = useRunningMock(mock);
   const version = useVersion('mocksChanged', 'resync');
-  // Mock của dòng lệnh bật hay tắt thì chỉ thấy qua cổng đang nghe.
+  // A command line mock starting or stopping is only seen through the listening port.
   const { value: runs } = useRefreshed(`${mock} ${version} ${running?.port}`, () =>
     call('mock.runs', { mock }),
   );
@@ -48,7 +48,7 @@ export function Log({ mock }: { mock: string }) {
   const idOf = (seq: number) => `${own}-${seq}`;
   const isShown = items.some(({ index }) => rows[index]?.seq === selected);
   const lastShown = items.at(-1)?.index ?? 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ đọc thêm khi cuộn tới gần cuối
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only read more when scrolled near the end
   useEffect(() => {
     if (more && lastShown >= rows.length - 20) older();
   }, [lastShown, more, rows.length]);

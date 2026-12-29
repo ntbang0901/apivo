@@ -21,11 +21,11 @@ type Source = 'above' | 'server' | 'files';
 interface Props {
   value: GrpcDefinition | null;
   onChange: (value: GrpcDefinition | null) => void;
-  /** Tên của lựa chọn không đặt gì ở cấp này. */
+  /** The name of the choice that sets nothing at this level. */
   unset?: string;
-  /** Câu nói cấp trên đang đặt gì, hiện khi chọn theo cấp trên. */
+  /** The sentence saying what the parent level sets, shown when inheriting. */
   above: string;
-  /** Chỗ sai tìm thấy khi đọc những file này. */
+  /** Problems found while reading these files. */
   problems: GrpcProblem[];
 }
 
@@ -36,7 +36,7 @@ const sourceOf = (value: GrpcDefinition | null): Source => {
 
 const merged = (old: string[], more: string[]) => [...new Set([...old, ...more])];
 
-/** Định nghĩa protobuf lấy ở đâu: cấp trên, hỏi server, hay file. */
+/** Where the protobuf definition comes from: the parent, the server, or files. */
 export function DefinitionEditor({ value, onChange, unset, above, problems }: Props) {
   const [isOver, setOver] = useState(false);
   const files = value?.files ?? [];
@@ -111,11 +111,11 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
           <span className={styles.hint}>{t('or drag files and folders here')}</span>
         </div>
       )}
-      {/* Chỗ hỏng đứng trên danh sách file, để nút sửa không tụt xuống dưới mép khung. */}
+      {/* Problems sit above the file list, so the fix button does not drop below the edge. */}
       {!!problems.length && (
         <ul className={styles.problems} aria-label={t('Problems in the definition')}>
           {problems.map((problem, index) => (
-            // Chỗ hỏng không có gì riêng để làm khóa.
+            // Problems have nothing of their own to key on.
             <li key={index}>
               <TriangleAlert size={13} aria-hidden />
               <span className="selectable">
@@ -127,7 +127,7 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
           ))}
         </ul>
       )}
-      {/* Chỗ thiếu của file cấp trên thì sửa ở cấp đó, thêm ở đây là đè mất định nghĩa của nó. */}
+      {/* A missing file of a parent level is fixed there; adding it here would override its definition. */}
       {source === 'files' && missing.length > 0 && (
         <div className={styles.tools}>
           <Button size="sm" variant="primary" onClick={() => void add(pickMissing(missing))}>

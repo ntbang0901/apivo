@@ -5,7 +5,7 @@
   background: var(--border);
 }
 
-/* Lề âm để nét kẻ không ăn vào bề ngang của các khung: cỡ tính ra là cỡ vẽ ra. */
+/* Negative margin so the divider takes nothing from the panels' width: computed size is drawn size. */
 .divider[aria-orientation='vertical'] {
   width: 1px;
   margin-right: -1px;

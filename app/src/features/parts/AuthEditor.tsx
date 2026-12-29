@@ -14,15 +14,15 @@ interface Props {
   auth: AuthDoc | null;
   onChange: (auth: AuthDoc | null) => void;
   variables: VisibleVariable[];
-  /** Nơi giữ biến bí mật tạo từ khung này. */
+  /** Where secret variables created from this pane are kept. */
   place: string | null;
-  /** Xác thực nhận từ cấp trên. Thiếu nghĩa là phần tử này không có cấp trên. */
+  /** Authorization inherited from a parent. Missing means this item has no parent. */
   inherited?: Inherited<AuthDoc> | null | undefined;
 }
 
 const INHERIT = 'inherit';
 
-/** Chọn kiểu xác thực và điền tham số. Dùng cho request, folder và collection. */
+/** Chooses the authorization type and fills its parameters. For requests, folders and collections. */
 export function AuthEditor({ auth, onChange, variables, place, inherited }: Props) {
   const canInherit = inherited !== undefined;
   const type = auth?.type ?? (canInherit ? INHERIT : NO_AUTH);
@@ -31,7 +31,7 @@ export function AuthEditor({ auth, onChange, variables, place, inherited }: Prop
   const choose = (next: string) => {
     if (next === INHERIT) return onChange(null);
     if (next === NO_AUTH) return onChange(canInherit ? { type: NO_AUTH } : null);
-    // Những tham số trùng tên, như username, đi theo sang kiểu mới.
+    // Parameters of the same name, like username, carry over to the new type.
     const start = AUTH_KINDS.find((one) => one.type === next)?.start?.(auth ?? {});
     onChange({ ...start, ...(auth ?? {}), type: next });
   };

@@ -9,13 +9,13 @@ import { showSetting } from './SettingsSection';
 import styles from './Status.module.css';
 import type { Live } from './store';
 
-/** Kết nối đang ở đâu, và việc làm được ngay với nó. */
+/** Where the connection stands, and what can be done with it at once. */
 export function Status({ id, live }: { id: string; live: Live }) {
   const { view } = live;
   const store = live.stores?.[0];
   return (
     <div className={styles.status} data-state={view.state} role="status">
-      {/* Đã nối thì viên chữ xanh đã nói. */}
+      {/* Once connected the green pill already says so. */}
       {view.state !== 'open' && (
         <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
       )}
@@ -32,7 +32,7 @@ export function Status({ id, live }: { id: string; live: Live }) {
   );
 }
 
-/** Giờ hiện tại, đổi mỗi giây. */
+/** The current time, changing every second. */
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -42,7 +42,7 @@ function useNow(): number {
   return now;
 }
 
-/** `4:05`, hoặc `1:02:03` khi đã hơn một giờ. */
+/** `4:05`, or `1:02:03` past an hour. */
 function duration(ms: number): string {
   const all = Math.max(0, Math.floor(ms / 1000));
   const two = (value: number) => String(value).padStart(2, '0');
@@ -57,7 +57,7 @@ function Connected({ live: { view, isClosing } }: { live: Live }) {
       <b className={pillClass(isClosing ? 'plain' : 'ok')}>
         {isClosing ? t('Disconnecting…') : t('Connected')}
       </b>
-      {/* Đồng hồ đổi từng giây thì không đọc lại cho người dùng trình đọc màn hình. */}
+      {/* A clock ticking every second is not read out to screen reader users. */}
       <span className={styles.quiet} aria-hidden>
         {duration(now - (view.since ?? now))}
       </span>
@@ -78,7 +78,7 @@ function Waiting({ id, live: { view } }: { id: string; live: Live }) {
   const seconds = formatNumber(Math.max(0, Math.ceil((next.at - now) / 1000)));
   return (
     <>
-      {/* Như đồng hồ ở trên: chỉ đọc một lần cho mỗi lần thử. */}
+      {/* Like the clock above: read once per attempt. */}
       <span aria-hidden>
         {t('Reconnecting in {seconds} s, attempt {attempt} of {of}', {
           seconds,

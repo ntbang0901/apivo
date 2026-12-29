@@ -5,13 +5,13 @@ import { onEngine } from '@/state/events';
 import { type LogFilter, NO_FILTER } from './Filters';
 
 const PAGE = 200;
-/** Nhịp đọc lại nhật ký của mock không báo tin được cho app. */
+/** How often the log of a mock that cannot notify the app is reread. */
 const POLL = 1000;
 const MINUTE = 60_000;
-/** Danh sách mở cả ngày chỉ giữ chừng này dòng, dòng cũ hơn đọc lại khi cuộn tới. */
+/** A list open all day keeps only this many rows; older ones are read again when scrolled to. */
 const KEPT = 5000;
 
-/** Mới nhất đứng trước, mỗi lời gọi một dòng. Lời gọi chậm xong sau lời gọi tới sau nó. */
+/** Newest first, one row per call. A slow call finishes after calls that arrived later. */
 function merged(some: CallRecord[], others: CallRecord[]): CallRecord[] {
   const bySeq = new Map([...others, ...some].map((row) => [row.seq, row]));
   return [...bySeq.values()].sort((a, b) => b.seq - a.seq);
@@ -21,17 +21,17 @@ interface Calls {
   rows: CallRecord[];
   more: boolean;
   problem: string | null;
-  /** Đã đọc xong lần đầu. */
+  /** The first read is done. */
   isReady: boolean;
-  /** Số lời gọi tới trong lúc người dùng đang xem dòng cũ. */
+  /** Calls that arrived while the user was looking at older rows. */
   waiting: number;
   older: () => void;
   latest: () => void;
 }
 
 /**
- * Nhật ký của một lần chạy, mới nhất đứng trước. Đang đọc dòng cũ (`holding`) thì dòng mới không chen
- * vào, để danh sách không trôi dưới tay. `polled` là lần chạy của chương trình khác, phải tự hỏi lại.
+ * A run's log, newest first. While reading older rows (`holding`) new rows do not push in, so the list does
+ * not drift underhand. `polled` is another program's run, which has to be asked again.
  */
 export function useCalls(
   run: number | null,
@@ -45,7 +45,7 @@ export function useCalls(
   const [isReady, setReady] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const latestAsk = useRef(0);
-  /** Dòng tới trong lúc đang đọc, trang đang đọc có thể chưa có chúng. */
+  /** Rows that arrive during a read may not be on the page being read. */
   const arrived = useRef<CallRecord[]>([]);
   const key = JSON.stringify([run, filter]);
   const state = useRef({ holding, rows });
@@ -86,7 +86,7 @@ export function useCalls(
     void read(null);
   }, [read]);
 
-  // Tự cuộn về đầu chứ không bấm nút thì các dòng đã giữ lại vẫn phải hiện ra.
+  // Scrolling to the top without pressing the button still has to show the held rows.
   useEffect(() => {
     if (!holding && waiting > 0) void read(null);
   }, [holding, waiting, read]);
@@ -98,7 +98,7 @@ export function useCalls(
       if (state.current.holding) {
         setWaiting((old) => old + Math.max(event.rows.length, 1));
       } else if (filter !== NO_FILTER || !event.rows.length) {
-        // Có lọc hay quá nhiều dòng thì đọc lại, gom vài đợt làm một.
+        // With filters or too many rows, reread, merging several batches into one.
         timer ??= setTimeout(() => {
           timer = undefined;
           void read(null);

@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe('trang Workspace', () => {
-  it('mới dùng đứng trước, bấm đầu cột thì đổi cách xếp', async () => {
+  it('recently used first, clicking a column head changes the sort', async () => {
     expect(names()).toEqual(['Star Đang mở', 'Star Có Git', 'Star Mất']);
     await userEvent.click(screen.getByRole('button', { name: 'Size' }));
     expect(names()[0]).toBe('Star Có Git');
@@ -42,13 +42,13 @@ describe('trang Workspace', () => {
     );
   });
 
-  it('nói rõ cái nào còn file chưa commit và cái nào mất thư mục', () => {
+  it('says which have uncommitted files and which lost their folder', () => {
     expect(screen.getByText('Uncommitted files: 4')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Locate…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mất' })).not.toBeInTheDocument();
   });
 
-  it('cái đã lưu trữ nằm riêng, tìm không thấy thì xóa ô tìm được ngay', async () => {
+  it('archived ones are separate, and a search finding nothing can be cleared at once', async () => {
     await userEvent.click(screen.getByRole('tab', { name: /Archived/ }));
     expect(names()).toEqual(['Star Cũ']);
     await userEvent.type(screen.getByRole('searchbox'), 'zzz');
@@ -56,7 +56,7 @@ describe('trang Workspace', () => {
     expect(names()).toEqual(['Star Cũ']);
   });
 
-  it('gắn sao ngay trong bảng', async () => {
+  it('star right in the table', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Star Có Git' }));
     expect(engine.paramsOf('workspace.star')).toEqual([{ id: 'Có Git', starred: true }]);
   });

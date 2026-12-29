@@ -23,15 +23,15 @@ type Incoming = NonNullable<Api['response.incoming']['result']>;
 
 interface Props {
   id: string;
-  /** Các mục khi đã nhận xong. */
+  /** The sections once everything has arrived. */
   sections: EditorSection[];
 }
 
-/** Response đang về. Nhận xong thì khung response thường hiện thay. */
+/** The response still arriving. Once done the normal response pane replaces it. */
 export function LiveResponse({ id, sections }: Props) {
   const receiving = useSends((state) => state.receiving[id]);
   const head = useHead(receiving);
-  // Chung với khung response thường, để nhận xong vẫn ở đúng mục đang xem.
+  // Shared with the normal pane, so finishing stays on the same section.
   const [wanted, choose] = useSection('response', id, 'body');
   const section = wanted === 'headers' ? 'headers' : 'body';
   if (!receiving || !head) return <Spinner size={18} />;
@@ -78,8 +78,8 @@ export function LiveResponse({ id, sections }: Props) {
 }
 
 /**
- * Vẫn đủ các mục, để hàng mục đứng yên từ lúc nhận tới lúc xong. Số của lần gửi trước thì bỏ, chỉ giữ số
- * đã biết của lần này.
+ * All sections are there, so the row holds still from start to finish. Numbers of the previous send are
+ * dropped, keeping only known ones.
  */
 function liveSections(sections: EditorSection[], headers: Incoming['response']['headers']) {
   const known: Record<string, number> = {
@@ -134,20 +134,20 @@ function Body({ id, receiving, isEvents }: BodyProps) {
   );
 }
 
-/** Trạng thái và header của lượt đang về. */
+/** Status and headers of the incoming round trip. */
 function useHead(receiving: Receiving | undefined): Incoming | null {
   const [head, setHead] = useState<Incoming | null>(null);
   const id = receiving?.id;
   const turn = receiving?.turn;
-  // Server không khai loại nội dung thì tới đoạn đầu tiên mới đoán được đó là chữ hay không.
+  // With no declared content type, only the first chunk tells whether it is text.
   const hasBody = Boolean(receiving?.bytes);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `turn` và `hasBody` báo là có gì mới
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `turn` and `hasBody` announce something new
   useEffect(() => {
     if (id === undefined) return;
     let stale = false;
     call('response.incoming', { id }).then(
       (found) => !stale && found && setHead(found),
-      // Vừa nhận xong thì response thường sắp hiện ra thay.
+      // Just finished, so the normal response is about to replace this.
       () => {},
     );
     return () => {

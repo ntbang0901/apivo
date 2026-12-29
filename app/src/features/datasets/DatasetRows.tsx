@@ -24,14 +24,14 @@ interface Props {
   onRows: (rows: number | null) => void;
 }
 
-/** ID của dataset và của phần được chọn, ghép thành giá trị của một mục. */
+/** The dataset ID and the chosen part, joined into one option value. */
 const keyOf = (dataset: string, part: string) => JSON.stringify([dataset, part]);
 
 const partOf = (doc: DatasetDoc | undefined, wanted: string) =>
   doc?.views.find(({ id, name }) => id === wanted || name === wanted) ??
   doc?.sources.find(({ id, name }) => id === wanted || name === wanted);
 
-/** Chọn view hay nguồn của dataset làm dữ liệu cho các vòng chạy. */
+/** Chooses a view or source of a dataset as data for the iterations. */
 export function DatasetRows({ config, change, onRows }: Props) {
   const ids = useTree((state) => state.datasets);
   useEffect(() => {
@@ -141,7 +141,7 @@ function Preview({
   onRows,
 }: {
   rows: RunRows;
-  /** Bản đang sửa: bấm chạy thì nó được lưu trước, nên đây mới là thứ sẽ chạy. */
+  /** The version being edited: pressing run saves it first, so this is what will actually run. */
   doc: DatasetDoc | undefined;
   onRows: (rows: number | null) => void;
 }) {
@@ -177,9 +177,11 @@ function Preview({
 function Table({ data: { columns, rows, total } }: { data: RunRowsPreview }) {
   return (
     <>
-      {/* Lưới tính chiều cao thiếu mất thanh cuộn ngang, nên khung cuộn phải nằm trong một khối. */}
+      {/* The grid's height misses the horizontal scroll bar, so the scroll pane has to be in a block. */}
       <div>
-        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: bảng cuộn được thì bàn phím phải tới được */}
+        {/*
+         * biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable table has to be reachable by keyboard
+         */}
         <section className={styles.scroll} aria-label={t('First rows of the view')} tabIndex={0}>
           <table className={styles.table}>
             <thead>

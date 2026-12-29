@@ -1,8 +1,8 @@
 import type { SendReport } from '@/engine/api';
 
 /**
- * Cỡ header cộng body như đã đi qua mạng, tức là trước khi giải nén. Ví dụ hiện ra để xem thì chưa
- * đi đâu cả, nên lấy cỡ của body.
+ * Header plus body size as on the wire, before decompression. An example shown for viewing went nowhere, so
+ * it uses the body size.
  */
 export function receivedBytes({ hops, response }: SendReport): number {
   if (!response) return 0;

@@ -1,15 +1,17 @@
 import { create } from 'zustand';
 import { openTab } from '@/state/tabs';
 
-/** Tên miền đang xem trong kho cookie. `null` là tên miền đầu danh sách. */
+/** The domain shown in the cookie store. `null` is the first in the list. */
 export const useCookieDomain = create<{ domain: string | null }>(() => ({ domain: null }));
 
-/** Tên miền viết như trong kho: chữ thường, chữ có dấu thành `xn--`, IPv6 không có ngoặc vuông. */
+/**
+ * The domain as written in the store: lowercase, accented letters as `xn--`, IPv6 without square brackets.
+ */
 export function domainOf(url: string): string | null {
   return URL.canParse(url) ? new URL(url).hostname.replace(/^\[|\]$/g, '') : null;
 }
 
-/** Mở kho cookie, tới thẳng tên miền của `host` nếu có. */
+/** Opens the cookie store, straight to the domain of `host` if it has one. */
 export function openCookies(host?: string): void {
   if (host) useCookieDomain.setState({ domain: host });
   openTab({ type: 'cookies', id: 'jar' });

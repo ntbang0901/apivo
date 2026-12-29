@@ -1,13 +1,13 @@
 import { useBusy } from './delay';
 import styles from './ProgressBar.module.css';
 
-/** Đủ để mắt kịp thấy vạch chạy, kể cả khi server trả lời ngay. */
+/** Enough for the eye to catch the progress line, even when the server answers at once. */
 const SEEN = 500;
 
 /**
- * Vạch chạy ở mép trên của vùng chứa nó (vùng đó cần `position: relative`). Hiện ngay khi bắt đầu để
- * người dùng biết cú bấm đã được nhận, nằm đè lên nên không đẩy gì xuống. Chỉ để nhìn: nơi dùng phải nói
- * bằng chữ cho trình đọc màn hình là đang làm gì.
+ * A progress line at the top edge of its container (which needs `position: relative`). Shown at once so users
+ * know the press registered, laid over so nothing moves down. Visual only: the caller must tell screen
+ * readers in words what is happening.
  */
 export function ProgressBar({ busy }: { busy: boolean }) {
   return useBusy(busy, SEEN, 0) && <div className={styles.bar} data-waiting="bar" aria-hidden />;

@@ -8,7 +8,7 @@ import { IconButton } from '@/ui/Button';
 import { Checkbox } from '@/ui/Toggle';
 import styles from './DotenvFields.module.css';
 
-/** Một dòng của bảng cùng đường kẻ trên nó. */
+/** One table row with the line above it. */
 const ROW = 29;
 
 interface Props {
@@ -17,12 +17,12 @@ interface Props {
 }
 
 /**
- * Các dòng của bảng biến. File `.env` có thể dài hàng nghìn dòng, nên chỉ vẽ những dòng gần chỗ
- * đang xem trong khung cuộn chứa bảng.
+ * The variable table rows. A `.env` file can have thousands of lines, so only rows near the view are drawn in
+ * the scroll pane holding the table.
  */
 export function EnvRows({ variables, onChange }: Props) {
   const top = useRef<HTMLDivElement>(null);
-  // Dòng đang cho xem giá trị. Giữ ở đây để cuộn đi không quên, và bỏ một dòng thì dời theo.
+  // The row showing its value. Kept here so scrolling away does not forget it, and removing a row shifts it.
   const [shownAt, setShownAt] = useState<number[]>([]);
   const remove = (index: number) => {
     setShownAt(shownAt.filter((at) => at !== index).map((at) => (at > index ? at - 1 : at)));
@@ -33,7 +33,7 @@ export function EnvRows({ variables, onChange }: Props) {
       shownAt.includes(index) ? shownAt.filter((at) => at !== index) : [...shownAt, index],
     );
   const [place, setPlace] = useState<{ scroll: Element; margin: number } | null>(null);
-  // Đo lại mỗi lần vẽ: phần đứng trên bảng, như danh sách lời chú, có thể dài ra.
+  // Measured again on every render: what is above the table, such as the notes list, can grow.
   useLayoutEffect(() => {
     const scroll = top.current?.closest('[data-scroll]');
     if (!top.current || !scroll) return;
@@ -46,7 +46,7 @@ export function EnvRows({ variables, onChange }: Props) {
     getScrollElement: () => place?.scroll ?? null,
     estimateSize: () => ROW,
     scrollMargin: place?.margin ?? 0,
-    // Trước khi biết khung cuộn thì vẫn vẽ sẵn vài dòng đầu.
+    // Before the scroll pane is known, the first few rows are drawn anyway.
     initialRect: { width: 0, height: 600 },
     overscan: 20,
   });

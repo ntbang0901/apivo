@@ -10,7 +10,7 @@ const treeOf = (...collections: string[]): TreeView => ({
   nodes: {},
 });
 
-/** Phần ruột mà mỗi câu trả lời chờ tới khi test cho đi. */
+/** An engine whose every answer waits until the test releases it. */
 function slowEngine() {
   const answers: ((tree: TreeView) => void)[] = [];
   const engine = fakeEngine({
@@ -19,7 +19,7 @@ function slowEngine() {
   return { ...engine, answers };
 }
 
-test('nhiều tin tới cùng lúc thì đọc lại cây đúng hai lần, lần sau luôn mới hơn', async () => {
+test('news arriving together rereads the tree exactly twice, the second always newer', async () => {
   const { answers, emit } = slowEngine();
   for (const id of ['a', 'b', 'c', 'd']) {
     emit({ type: 'itemsChanged', added: [id], changed: [], removed: [], moved: false });
@@ -32,7 +32,7 @@ test('nhiều tin tới cùng lúc thì đọc lại cây đúng hai lần, lầ
   expect(answers).toHaveLength(2);
 });
 
-test('câu trả lời về muộn không đè lên cây của workspace vừa mở', async () => {
+test("an answer arriving late does not overwrite the newly opened workspace's tree", async () => {
   const { answers } = slowEngine();
   const late = reloadTree();
   await vi.waitFor(() => expect(answers).toHaveLength(1));
@@ -42,7 +42,7 @@ test('câu trả lời về muộn không đè lên cây của workspace vừa m
   expect(useTree.getState().collections).toEqual(['moi']);
 });
 
-test('không đọc được cây một lần thì lần sau vẫn đọc', async () => {
+test('failing to read the tree once still reads next time', async () => {
   let isDown = true;
   fakeEngine({
     'workspace.tree': () => {
@@ -74,7 +74,7 @@ test('news arriving just as the folder was moved away raises no second error', a
   expect(unheard).not.toHaveBeenCalled();
 });
 
-test('đợi cây tới khi thấy phần tử vừa tạo', async () => {
+test('waits for the tree to show the just created item', async () => {
   fillTree(treeOf('a'));
   const seen = vi.fn();
   void whenTree(() => useTree.getState().collections.includes('b')).then(seen);
@@ -85,7 +85,7 @@ test('đợi cây tới khi thấy phần tử vừa tạo', async () => {
   await vi.waitFor(() => expect(seen).toHaveBeenCalledWith(true));
 });
 
-test('tin báo cây đổi mà lạc thì không đợi mãi', async () => {
+test('a lost tree change event does not mean waiting forever', async () => {
   vi.useFakeTimers();
   const waiting = whenTree(() => false);
   await vi.advanceTimersByTimeAsync(2000);

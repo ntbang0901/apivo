@@ -27,7 +27,7 @@ const titles = (): Record<SendState, string> => ({
   cancelled: t('This send was canceled'),
 });
 
-/** Vì sao không có response, và cách sửa ngay tại chỗ. */
+/** Why there is no response, and how to fix it right here. */
 export function Failed({ id, report }: { id: string; report: SendReport }) {
   const { error, state, hops } = report;
   const fromFeatures = contributions('sendFixes').flatMap(({ steps }) => steps(id, report));
@@ -45,7 +45,7 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
           <Button icon={RotateCw} onClick={() => void send(id)}>
             {t('Send again')}
           </Button>
-          {/* Header đã về rồi mới hỏng thì phần nhận được nằm ở mục Mạng. */}
+          {/* If it failed after the headers arrived, what was received is in the Network section. */}
           {hops.at(-1)?.response && (
             <Button onClick={() => showSection('response', id, 'network')}>
               {t('View Network')}
@@ -67,7 +67,7 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
       {error && (
         <div className={styles.why}>
           <p className="selectable">
-            {/* Mã đã có nhãn riêng ở dưới. */}
+            {/* The code already has its own label below. */}
             {sentence(error.message.replace(` (${error.code})`, ''))}
           </p>
           {error.hint && <p className={styles.hint}>{sentence(error.hint)}</p>}

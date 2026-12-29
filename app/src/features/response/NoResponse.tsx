@@ -12,7 +12,7 @@ import { useCleared } from './clear';
 import styles from './NoResponse.module.css';
 import { Waiting } from './Waiting';
 
-/** Khung response khi request này chưa có kết quả nào đang hiện. */
+/** The response pane while this request has no result to show. */
 export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
   const places = contributions('responsePlaceholders');
   const shown = places.map(({ useShown }) => useShown(id));
@@ -45,11 +45,11 @@ export function NoResponse({ id, isSlow }: { id: string; isSlow: boolean }) {
 }
 
 interface Next {
-  /** Lệnh chạy trên response vừa nhận. */
+  /** The command run on the response just received. */
   command: string;
   icon: LucideIcon;
   title: () => string;
-  /** Lệnh tự gửi rồi mới làm, nên không gửi trước. */
+  /** The command sends by itself before acting, so do not send first. */
   sends?: boolean;
 }
 
@@ -72,7 +72,7 @@ async function sendThen(id: string, command: string): Promise<void> {
   const isHere = whileHere();
   try {
     const report = await sendRequest(id);
-    // Lệnh làm việc với tab đang mở, nên đã sang tab hay workspace khác thì thôi.
+    // The command works on the open tab, so switching tab or workspace drops it.
     if (report?.response && isHere() && activeItem() === id) runCommand(command);
   } catch (error) {
     toastError(t("Couldn't send"), error);

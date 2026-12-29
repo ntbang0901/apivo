@@ -2,20 +2,20 @@ import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { fitting } from './fit';
 
 interface Fit {
-  /** Khung giới hạn chỗ đứng. */
+  /** The box limiting the room. */
   room: RefObject<HTMLDivElement | null>;
-  /** Một hàng ẩn: mỗi mục một phần tử con, phần tử cuối là nút gom. */
+  /** A hidden row: one child per section, the last being the overflow button. */
   ruler: RefObject<HTMLDivElement | null>;
   shown: number[];
 }
 
-/** Đo xem trong `count` mục, mục nào còn đứng được trên hàng. */
+/** Measures which of `count` sections still fit on the row. */
 export function useFit(count: number, current: number): Fit {
   const room = useRef<HTMLDivElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
   const [fitted, setFitted] = useState('');
   const measure = () => {
-    // Khoảng cách giữa các mục cũng chiếm chỗ, mà `offsetWidth` không tính.
+    // Gaps between sections take room too, which `offsetWidth` does not count.
     const gap = ruler.current ? Number.parseFloat(getComputedStyle(ruler.current).columnGap) : 0;
     const widths = Array.from(
       ruler.current?.children ?? [],
@@ -26,9 +26,9 @@ export function useFit(count: number, current: number): Fit {
   };
   const latest = useRef(measure);
   latest.current = measure;
-  // Chỉ đo lại khi số mục hay mục đang mở đổi. Bề rộng và chữ đổi thì bộ quan sát bên dưới lo, nên
-  // gõ phím không làm hàng này đo lại.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
+  // Only measures again when the number of sections or the open one changes. Width and text changes are
+  // handled by the observer below, so typing does not remeasure this row.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the latest value is read through `latest`
   useLayoutEffect(() => latest.current(), [count, current]);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(() => latest.current());

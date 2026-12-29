@@ -53,7 +53,7 @@ const PARTS: Choice[] = [
   },
 ];
 
-/** Chọn workspace nhận và những thứ trong khu nháp sẽ chuyển sang đó. */
+/** Choose the receiving workspace and what in the scratch area moves there. */
 export function AbsorbDialog({ close }: { close: () => void }) {
   const known = useOtherWorkspaces();
   const [picked, setPicked] = useState<string | null>(null);
@@ -76,7 +76,8 @@ export function AbsorbDialog({ close }: { close: () => void }) {
   };
   const moves = (part: Part) => !off.includes(part);
   const filled = PARTS.filter(({ count }) => contents !== null && count(contents) > 0);
-  // Khu nháp chỉ có biến toàn cục, cookie hay mẫu header thì vẫn chuyển được, vì chúng luôn đi theo.
+  // A scratch area with only global variables, cookies or header presets can still be moved, since they
+  // always go along.
   const hasNone = filled.length > 0 && filled.every(({ id }) => off.includes(id));
   const submit = () => {
     close();

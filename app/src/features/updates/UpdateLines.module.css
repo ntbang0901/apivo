@@ -1,4 +1,4 @@
-/* Khung ở trên đã có viền, thêm đường kẻ của dòng nữa là thành hai nét sát nhau. */
+/* The panel above already has a border; a row line too would be two strokes side by side. */
 .after > * {
   border-top: 0;
 }

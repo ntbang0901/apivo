@@ -5,16 +5,16 @@ import { t } from '@/i18n';
 import { openPlace } from '@/shell/openPlace';
 import { onEngine } from '@/state/events';
 
-/** Các chỗ trong workspace đang mở có nhắc tới một mục, theo bản đã lưu. */
+/** Places in the open workspace mentioning an item, by the saved version. */
 export function useVaultUses(isShown: boolean): VaultUse[] {
   const [uses, setUses] = useState<VaultUse[]>([]);
   useEffect(() => {
-    // Mỗi lần đọc là đi qua cả workspace, nên tab đang khuất thì để tới lúc quay lại.
+    // Each read walks the whole workspace, so a hidden tab waits until it is shown again.
     if (!isShown) return;
     let isGone = false;
     const read = () => {
       const isHere = whileHere();
-      // Không đếm được chỗ dùng thì trang két vẫn làm được mọi việc khác.
+      // If usage cannot be counted the vault page still does everything else.
       call('vault.uses').then(
         (uses) => !isGone && isHere() && setUses(uses ?? []),
         () => {},

@@ -41,7 +41,7 @@ const draw = (id: string) => {
   return engine;
 };
 
-test('request nhận kiểu đăng nhập của collection thấy token đang dùng và bỏ được nó', async () => {
+test("a request inheriting the collection's sign-in sees the token in use and can remove it", async () => {
   const engine = draw('don-hang');
   await userEvent.click(
     await screen.findByRole('button', { name: 'Drop token and sign in again' }),
@@ -49,7 +49,7 @@ test('request nhận kiểu đăng nhập của collection thấy token đang d�
   expect(engine.paramsOf('token.remove')).toEqual([{ ids: ['t1'] }]);
 });
 
-test('chính request đăng nhập được gửi không kèm token nên không hiện gì', () => {
+test('the sign-in request itself is sent without a token, so nothing shows', () => {
   draw('dang-nhap');
   expect(screen.queryByRole('region', { name: 'Token' })).toBeNull();
 });

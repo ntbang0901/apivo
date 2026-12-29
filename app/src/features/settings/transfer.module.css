@@ -22,7 +22,7 @@
   flex: 1 1 45%;
 }
 
-/* Đường dẫn và danh sách địa chỉ có thể dài hơn cả hộp thoại. */
+/* Paths and address lists can be longer than the whole dialog. */
 .values {
   flex: 0 1 auto;
   text-align: right;

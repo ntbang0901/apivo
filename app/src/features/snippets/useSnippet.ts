@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Compose, JsonValue, SnippetView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 
-/** Đợi người dùng ngừng gõ. Đổi ngôn ngữ hay cách viết thì không cần đợi. */
+/** Waits for the user to stop typing. Changing language or style needs no wait. */
 const DELAY = 200;
 
 export interface Wanted {
@@ -28,14 +28,14 @@ async function write(request: Compose, wanted: Wanted): Promise<Shown> {
   return { ...(await call('snippet.create', params)), request, wanted };
 }
 
-/** Code của `request`. Trong lúc đợi bản mới thì giữ bản cũ. */
+/** The code of `request`. While waiting for the new version keep the old. */
 export function useSnippet(request: Compose | null, wanted: Wanted) {
   const { target, options, resolve, secrets } = wanted;
   const [shown, setShown] = useState<Shown | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const last = useRef<Compose | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` đổi nghĩa là phải thử lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `attempt` means retry
   useEffect(() => {
     if (!request) return;
     let stale = false;
@@ -58,11 +58,11 @@ export function useSnippet(request: Compose | null, wanted: Wanted) {
     };
   }, [request, target, options, resolve, secrets, attempt]);
   return {
-    // Vừa tắt bí mật thì không để bản cũ còn bí mật nằm lại dù chỉ một lúc.
+    // Right after turning secrets off, an old version with secrets must not stay even briefly.
     shown: shown?.wanted.secrets && !secrets ? null : shown,
     problem,
     retry: () => setAttempt((count) => count + 1),
-    /** Bản đúng với lựa chọn lúc gọi, kể cả khi bản đang hiện còn cũ. */
+    /** The version matching the choices at call time, even when the shown one is older. */
     latest: async (): Promise<SnippetView | null> => {
       if (shown && shown.request === request && isSame(shown.wanted, wanted)) return shown;
       return request && write(request, wanted);

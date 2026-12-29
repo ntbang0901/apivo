@@ -3,7 +3,7 @@ import { openItem } from '@/state/tabs';
 import { openHit } from '../parts/openHit';
 import type { Row } from './rows';
 
-/** `focus` là `false` khi người dùng đang đi trong danh sách bằng phím. */
+/** `focus` is `false` while the user walks the list by keyboard. */
 export async function openRow(row: Row, focus: boolean): Promise<void> {
   const { item } = row;
   if (row.type === 'hit') await openHit(item, row.hit, focus);

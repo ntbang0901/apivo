@@ -19,7 +19,7 @@ import type { Domain } from './domains';
 import { askForText } from './PasteCookies';
 import { copyHeader, exportCookies, removeDomain } from './state';
 
-/** Gõ ở ô tìm thì bảng này không phải vẽ lại, nên kho có cả nghìn cookie vẫn gõ được liền tay. */
+/** Typing in the search box does not redraw this table, so typing stays fluid with thousands of cookies. */
 export const DomainPane = memo(function DomainPane({ domain }: { domain: Domain }) {
   const { name, cookies } = domain;
   return (

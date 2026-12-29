@@ -1,16 +1,16 @@
 import type { MockDoc, MockScenario } from '@/engine/api';
 import { t } from '@/i18n';
 
-/** Phần ruột nhận tên dài tới 100, trừ chỗ cho số thêm vào khi trùng. */
+/** The engine takes names up to 100, less room for the number added on clashes. */
 const LONGEST = 90;
 
-/** Kịch bản mà mock đang dùng, hoặc sẽ dùng khi chạy. */
+/** The scenario the mock is using, or will use when run. */
 export const activeScenario = (doc: MockDoc, running?: string): MockScenario | undefined =>
   doc.scenarios.find((one) => one.name === running) ??
   doc.scenarios.find((one) => one.default) ??
   doc.scenarios[0];
 
-/** Tên kịch bản đi được trong header: "Kho chậm" thành "kho-cham". */
+/** A scenario name that can travel in a header: "Slow store" becomes "slow-store". */
 export const scenarioName = (typed: string): string =>
   typed
     .normalize('NFD')
@@ -21,7 +21,7 @@ export const scenarioName = (typed: string): string =>
     .slice(0, LONGEST)
     .replace(/^-+|-+$/g, '');
 
-/** Lời dưới ô gõ tên: tên trên đĩa khác với chữ người dùng gõ. */
+/** The note under the name field: the name on disk differs from what was typed. */
 export const nameHint = (typed: string, file?: (name: string) => string): string => {
   const name = scenarioName(typed);
   if (!name) return t('Lowercase letters, digits, - and _. Anything else is converted for you.');

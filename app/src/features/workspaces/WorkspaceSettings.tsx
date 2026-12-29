@@ -20,7 +20,7 @@ import { LookPicker } from './LookPicker';
 import { useTyped } from './useTyped';
 import styles from './WorkspaceSettings.module.css';
 
-/** Tab của workspace đang mở. */
+/** The open workspace's tab. */
 export function WorkspaceSettings() {
   const workspace = useSession((state) => state.workspace);
   if (!workspace) return null;

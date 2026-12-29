@@ -10,7 +10,7 @@ import { send } from './UrlBar';
 
 const MOST_LINES = 6;
 
-/** Gửi thử một địa chỉ hay lệnh cURL ngay ở màn chào, không cần tạo gì trước. */
+/** Tries an address or cURL command right on the welcome screen, with nothing to create first. */
 export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: () => void }) {
   const [text, setText] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
@@ -24,7 +24,7 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
     if (failed === null) onSent?.();
     if (!form.current?.isConnected) return;
     setProblem(failed);
-    // Đã nói ngay dưới ô vừa gõ thì màn chào không phải nói lại lần nữa.
+    // Already said right under the field just typed, so the welcome screen need not repeat it.
     if (failed) useSession.setState({ problem: null });
   };
   return (
@@ -37,7 +37,7 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
       }}
     >
       <textarea
-        // biome-ignore lint/a11y/noAutofocus: việc đầu tiên người mới mở app muốn làm
+        // biome-ignore lint/a11y/noAutofocus: the first thing a newcomer wants to do
         autoFocus
         data-first-focus
         className={styles.text}
@@ -70,8 +70,8 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
 }
 
 /**
- * Mở thứ vừa dán trong workspace đang mở, chưa mở cái nào thì trong khu nháp, rồi gửi ngay. Trả về vì
- * sao chưa làm được, khi đó không mở gì; chuỗi trống là người dùng đã bỏ giữa chừng.
+ * Opens what was pasted in the open workspace, or in the scratch area if none, and sends at once. Returns why
+ * it could not, in which case nothing opens; an empty string means the user gave up midway.
  */
 async function tryNow(text: string): Promise<string | null> {
   let read = null;
@@ -88,7 +88,7 @@ async function tryNow(text: string): Promise<string | null> {
   await whenTabsReady();
   if (read) {
     await openCurl(read.requests, read.notes, text);
-    // Nhiều lệnh thì chỉ mở ra, người dùng chọn lệnh nào gửi.
+    // With several commands it only opens them, and the user picks which to send.
     const id = activeItem();
     if (id && read.requests.length === 1) void send(id);
   } else {

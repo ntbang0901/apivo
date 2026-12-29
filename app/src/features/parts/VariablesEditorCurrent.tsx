@@ -20,8 +20,8 @@ interface Props {
 }
 
 /**
- * Ô Current: giá trị chỉ nằm trên máy này, được cất khi rời ô. Chưa đặt thì hiện mờ Initial, là giá
- * trị đang được gửi đi.
+ * The Current field: a value only on this machine, stored on leaving the field. Unset, it shows Initial
+ * faded, which is what is being sent.
  */
 export function CurrentCell({ scope, row, rows, index, local, variables }: Props) {
   const has = local !== undefined && !local.removed;
@@ -29,7 +29,7 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
 
   const save = async (text: string) => {
     if (!row.name) return;
-    // Ô chưa có giá trị riêng mà gõ rồi xóa hết thì người dùng chưa đặt gì cả.
+    // Typing and then erasing in a field with no own value means the user set nothing.
     if (text === saved && (has || text === '')) {
       setDraft(null);
       return;
@@ -49,7 +49,7 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
   };
   return (
     <div className={styles.current}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe ô nhập bên trong */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: only listens to the inner input */}
       <div
         onBlur={({ currentTarget, relatedTarget }) => {
           if (!currentTarget.contains(relatedTarget)) keep();

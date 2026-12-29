@@ -7,8 +7,8 @@ export const isSection = (id: string | null): boolean =>
   contributions('sidebar').some((view) => view.id === id && view.place === 'section');
 
 /**
- * Mục đang mở trong tab Mục, mục đụng tới sau cùng đứng cuối. Chưa từng bấm thì suy từ mục thanh bên
- * đang chọn, gồm cả Collections.
+ * The sections open in the Items tab, the most recently used last. Never clicked, derived from the selected
+ * sidebar section, Collections included.
  */
 function sections(stored: string[] | null, sidebar: string | null): string[] {
   if (stored) return stored;
@@ -34,7 +34,7 @@ export function openSection(id: string): void {
   if (now.at(-1) !== id) remember(OPEN_SECTIONS, [...now.filter((other) => other !== id), id]);
 }
 
-/** Người dùng đang làm việc trong mục này: tab Mục đang hiện và đây là mục đụng tới sau cùng. */
+/** The user is working in this section: the Items tab is shown and this is the most recently used. */
 export const isInUse = (id: string): boolean =>
   isSection(recall<string | null>('sidebar', 'collections')) && current().at(-1) === id;
 

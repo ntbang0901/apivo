@@ -6,14 +6,17 @@ import styles from './AddSourceDialog.module.css';
 import { PreviewTable } from './PreviewTable';
 import { readOptionsOf } from './ReadDialog';
 
-/** Đọc vài chục dòng đầu nhanh hơn nạp cả file nhiều lần, nên file lớn vẫn thấy dữ liệu ngay. */
+/**
+ * Reading the first few dozen rows is many times faster than loading the whole file, so large files show data
+ * at once.
+ */
 export function EarlyRows({ source }: { source: SourceDoc }) {
   const [look, setLook] = useState<DatasetLook | null>(null);
   useEffect(() => {
     let stale = false;
     call('dataset.look', { path: source.path, options: readOptionsOf(source) }).then(
       (found) => !stale && setLook(found),
-      // Câu đang chạy sẽ báo lỗi của chính nó.
+      // The running query will report its own error.
       () => {},
     );
     return () => {

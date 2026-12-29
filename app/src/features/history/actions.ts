@@ -10,7 +10,7 @@ import { ownerOf } from './owners';
 import { select, useHistoryView } from './view';
 import { forgetSend, shownEntry, showSendOrSay, viewingOf } from './viewing';
 
-/** Các dòng đang có trong bộ nhớ, dù nằm ở danh sách nào. */
+/** The rows held in memory, whichever list they are in. */
 export function entriesOf(ids: Iterable<number>): HistoryEntry[] {
   const known = new Map(
     Object.values(useFeeds.getState()).flatMap(({ entries }) =>
@@ -21,8 +21,8 @@ export function entriesOf(ids: Iterable<number>): HistoryEntry[] {
 }
 
 /**
- * Những lần gửi mà lệnh trong bảng lệnh và phím tắt tác động tới: các dòng đang chọn khi mục Lịch sử
- * đang mở, không thì là lần gửi đang hiện trong khung response.
+ * The sends that command palette actions and shortcuts act on: the selected rows when History is open,
+ * otherwise the send shown in the response pane.
  */
 export function targets(): HistoryEntry[] {
   const { selected } = useHistoryView.getState();
@@ -36,7 +36,7 @@ export function targets(): HistoryEntry[] {
   return known.length || !old ? known : [old];
 }
 
-/** Xóa xong thì đứng ở dòng ngay dưới, để xóa tiếp được bằng bàn phím. */
+/** After deleting, lands on the next row so deleting can continue by keyboard. */
 function moveCursorPast(ids: number[]): void {
   const { selected } = useHistoryView.getState();
   if (!ids.some((id) => selected.has(id))) return;
@@ -49,7 +49,7 @@ function moveCursorPast(ids: number[]): void {
   select(target ? [target.id] : []);
 }
 
-/** Không hỏi lại mà cho hoàn tác. Trả về đã xóa được hay chưa. */
+/** Offers undo instead of asking. Returns whether it was deleted. */
 export async function removeSends(ids: number[]): Promise<boolean> {
   if (!ids.length) return false;
   const isDone = await attempt(t("Couldn't delete it"), async () => {
@@ -68,7 +68,10 @@ export async function removeSends(ids: number[]): Promise<boolean> {
   return true;
 }
 
-/** Xóa một lần gửi của tab `id`. Đang xem nó thì sang lần ngay dưới, để xóa tiếp được bằng bàn phím. */
+/**
+ * Deletes one send of tab `id`. If it was being viewed, moves to the next one, so deleting can continue by
+ * keyboard.
+ */
 export async function removeSendOf(id: string, entry: number): Promise<void> {
   const entries = feedOf(ownerOf(id))?.entries ?? [];
   const at = entries.findIndex((one) => one.id === entry);
@@ -80,7 +83,7 @@ export async function removeSendOf(id: string, entry: number): Promise<void> {
   forgetSend(id, entry);
 }
 
-/** Lần gửi đã ghim không bị dọn đi khi lịch sử đầy, và còn lại khi xóa hết. */
+/** Pinned sends are not evicted when history is full, and stay when clearing all. */
 export async function keepSends(ids: number[], kept: boolean): Promise<void> {
   await attempt(t("Couldn't pin"), () => call('history.keep', { ids, kept }));
 }

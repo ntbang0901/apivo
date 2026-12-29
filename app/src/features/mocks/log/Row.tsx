@@ -16,14 +16,14 @@ interface Props {
   onSelect: () => void;
 }
 
-/** Một lời gọi trong log. */
+/** One call in the log. */
 export function Row({ id, row, top, isSelected, onSelect }: Props) {
   const used =
     (row.example ? namedOr(row.example.name) : null) ??
     (row.note ? sentence(row.note) : null) ??
     (row.kind === 'system' ? t('Answered by the mock itself') : '');
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nhận ở cả danh sách
+    // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the whole list
     <div
       id={id}
       role="option"

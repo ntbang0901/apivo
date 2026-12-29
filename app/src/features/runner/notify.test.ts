@@ -22,7 +22,7 @@ beforeEach(() => {
 
 const settled = () => new Promise((done) => setTimeout(done));
 
-test('đang nhìn đúng lần chạy đó thì không báo, kể cả khi nó xong ngay lập tức', async () => {
+test('looking right at that run it says nothing, even if it finishes at once', async () => {
   const engine = fakeEngine({
     'run.start': async () => {
       await Promise.resolve();
@@ -35,7 +35,7 @@ test('đang nhìn đúng lần chạy đó thì không báo, kể cả khi nó x
   expect(toast).not.toHaveBeenCalled();
 });
 
-test('đang ở tab khác thì báo ở góc màn hình, app nằm nền thì nhờ hệ điều hành', async () => {
+test('on another tab it notifies at the corner; with the app in the background it asks the operating system', async () => {
   const engine = fakeEngine();
   useTabs.setState({ active: null });
   const entry = runEntry(8, { counts: runCounts({ planned: 5, done: 5, failed: 2 }) });
@@ -55,14 +55,14 @@ test('đang ở tab khác thì báo ở góc màn hình, app nằm nền thì nh
   expect(notify).toHaveBeenCalledOnce();
 });
 
-test('người dùng tự dừng thì không cần báo', async () => {
+test('stopped by the user, no notice needed', async () => {
   useTabs.setState({ active: null });
   fakeEngine().emit({ type: 'runEnded', entry: runEntry(9, { state: 'stopped' }) });
   await settled();
   expect(toast).not.toHaveBeenCalled();
 });
 
-test('monitor chạy theo giờ không báo "Chạy xong" mỗi lượt', async () => {
+test('scheduled monitor runs do not say "Run finished" every time', async () => {
   useTabs.setState({ active: null });
   fakeEngine().emit({ type: 'runEnded', entry: runEntry(10, { monitor: 'm1' }) });
   await settled();

@@ -4,7 +4,7 @@ import { answerAsk, presentAsks } from '@/state/asks';
 import { ScriptAsk } from './ScriptAsk';
 import { askToUnlock, stopAsking } from './unlock';
 
-/** Những lần gửi đang đứng đợi két mở. */
+/** The sends waiting for the vault to open. */
 const locked = new Set<number>();
 
 async function waitToUnlock({ id, run, about }: Ask): Promise<void> {
@@ -15,12 +15,12 @@ async function waitToUnlock({ id, run, about }: Ask): Promise<void> {
     locked.delete(id);
     return;
   }
-  // Thường thì phần ruột đã tự cho đi tiếp. Két mở ra đúng lúc câu hỏi đang trên đường tới đây thì
-  // không ai trả lời thay, nên vẫn phải trả lời.
+  // The engine usually lets them go itself. If the vault opens while the question is on its way, nobody
+  // answers for it, so it still has to be answered.
   if (locked.delete(id)) await answerAsk(id, opened ? 'once' : 'deny');
 }
 
-/** Phải gọi trước khi có lần gửi nào, nếu không câu hỏi tới mà không ai nghe. */
+/** Must be called before any send, or questions arrive with nobody listening. */
 export function listenForAsks(): void {
   presentAsks('unlock', {
     show: (ask) => void waitToUnlock(ask),

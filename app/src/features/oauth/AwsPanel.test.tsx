@@ -47,7 +47,7 @@ beforeEach(() => {
   fillWorld();
 });
 
-test('chỉ đọc ~/.aws khi người dùng chọn lấy khóa từ profile', async () => {
+test('only reads ~/.aws when the user chooses to take keys from a profile', async () => {
   draw({ accessKey: 'AK', secretKey: '{{khóa}}', region: 'us-east-1' });
   expect(engine.paramsOf('login.profiles')).toEqual([]);
 
@@ -58,7 +58,7 @@ test('chỉ đọc ~/.aws khi người dùng chọn lấy khóa từ profile', a
   expect(field('Access key')).toBeNull();
 });
 
-test('đổi qua lại thì khóa đã gõ và tên profile vẫn còn', async () => {
+test('switching back and forth keeps the typed keys and profile name', async () => {
   draw({ accessKey: 'AK', secretKey: '{{khóa}}' });
   await from(/A profile on this machine/);
   expect(latest).toEqual({ type: 'awsv4', profile: '' });
@@ -69,7 +69,7 @@ test('đổi qua lại thì khóa đã gõ và tên profile vẫn còn', async (
   expect(latest).toEqual({ type: 'awsv4', profile: 'thử' });
 });
 
-test('mỗi loại profile nói đúng tình trạng của nó', async () => {
+test('each profile type states its situation', async () => {
   status = { ...EMPTY, profile: { needsLogin: false, region: 'eu-west-1', cliUntil: null } };
   const { unmount } = draw({ profile: 'default' });
   expect(await screen.findByText(/This profile has its own keys/)).toBeVisible();
@@ -89,7 +89,7 @@ test('mỗi loại profile nói đúng tình trạng của nó', async () => {
   expect(screen.queryByRole('button', { name: 'Sign in to AWS' })).toBeNull();
 });
 
-test('không đọc được ~/.aws thì nói vì sao và cho đọc lại', async () => {
+test('a ~/.aws that cannot be read says why and offers to read again', async () => {
   profiles = () => {
     throw new Error('không có file credentials hay config');
   };

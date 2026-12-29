@@ -28,7 +28,7 @@ const wayOfKey = ({ metaKey, ctrlKey, altKey }: KeyboardEvent): Way => {
   return altKey ? 'beside' : 'open';
 };
 
-/** `initial` có thể là một ký tự thu hẹp như `>`, xem `PREFIXES`. */
+/** `initial` can be a narrowing character like `>`, see `PREFIXES`. */
 export async function openPalette(initial = ''): Promise<void> {
   await openDialog((close) => <CommandPalette initial={initial} close={close} />);
 }
@@ -44,7 +44,7 @@ async function follow(entry: Entry, way: Way): Promise<void> {
   } else await run?.();
 }
 
-/** Ô nhập một dòng nuốt mất dấu xuống dòng, nên giữ riêng bản gốc của lệnh vừa dán. */
+/** A one-line input swallows line breaks, so keep the pasted command's original separately. */
 interface Pasted {
   shown: string;
   text: string;
@@ -77,13 +77,13 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
     entries.findIndex(({ key }) => key === chosen),
   );
   const entry = entries[current];
-  // Chỉ xem thử khi người dùng đã gõ hay đã chỉ vào dòng: mở bảng lệnh ra thôi thì không đổi gì.
+  // Only previews once the user typed or pointed at a row: merely opening the palette changes nothing.
   const preview = text || chosen ? entry?.preview : undefined;
   useEffect(() => preview?.(), [preview]);
-  // Ô tìm tự nhận con trỏ sớm hơn lúc Base UI ghi lại chỗ cũ, nên phải tự nhớ chỗ để quay về.
+  // The search box takes focus before Base UI records the old place, so remember where to return ourselves.
   const [before] = useState(() => {
     const { activeElement, body } = document;
-    // Trả về `body` thì Base UI đưa con trỏ tới nút đầu tiên của cả trang.
+    // Returning `body` makes Base UI focus the first button of the whole page.
     return activeElement === body ? null : activeElement;
   });
 
@@ -93,14 +93,14 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
   };
   const choose = (entry: Entry | undefined, way: Way) => {
     if (!entry?.run) return;
-    // Đang xem thử thì đổi thật trước rồi mới đóng, không thì cái cũ lóe lên một nhịp ở giữa.
+    // While previewing, apply for real before closing, or the old one flashes in between.
     if (entry.preview) {
       void follow(entry, way);
       close();
       return;
     }
     close();
-    // Lệnh có thể mở một hộp thoại khác, nên đợi hộp này đóng xong.
+    // A command may open another dialog, so wait for this one to close.
     setTimeout(() => void follow(entry, way));
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -141,10 +141,10 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
         >
           <div className={styles.search}>
             <Search size={16} aria-hidden />
-            {/* Nhận con trỏ ngay khi hiện ra, vì nhiều người gõ liền sau phím mở. */}
+            {/* Takes focus as soon as it appears, since many type right after the opening key. */}
             <input
               ref={input}
-              // biome-ignore lint/a11y/noAutofocus: chữ gõ liền sau phím tắt phải vào đây, không rơi vào cây phía sau
+              // biome-ignore lint/a11y/noAutofocus: text typed right after the shortcut must land here, not in the tree behind
               autoFocus
               role="combobox"
               aria-expanded

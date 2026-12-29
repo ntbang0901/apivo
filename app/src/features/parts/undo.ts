@@ -1,2 +1,2 @@
-/** Hoàn tác nằm ở `state`, vì khung cửa sổ cũng cần khi đóng tab. */
+/** Undo lives in `state`, because the window frame also needs it when closing tabs. */
 export { undoable, undoLast } from '@/state/undo';

@@ -20,7 +20,7 @@
   max-width: 280px;
 }
 
-/* Cao bằng cả danh sách dù chỉ vẽ một đoạn, nên không được co lại trong cột. */
+/* As tall as the whole list although only a slice is drawn, so it must not shrink in the column. */
 .list {
   flex: none;
   margin: 4px 0;
@@ -39,7 +39,7 @@
   background: color-mix(in srgb, var(--hover) 33%, var(--surface));
 }
 
-/* Đạt hay hỏng đọc được bằng chữ, màu chỉ giúp quét nhanh. */
+/* Pass or fail reads as words; color only helps scanning. */
 .state {
   align-self: start;
   justify-self: stretch;

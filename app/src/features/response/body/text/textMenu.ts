@@ -28,7 +28,7 @@ export interface Pointed {
   selection: string;
 }
 
-/** Thứ đang nằm dưới chuột. Bấm ra ngoài vùng chọn thì con trỏ tới chỗ vừa bấm. */
+/** What is under the mouse. Clicking outside the selection moves the cursor there. */
 export function pointAt(view: EditorView | null, event: MouseEvent): Pointed | null {
   const at = view?.posAtCoords({ x: event.clientX, y: event.clientY }, false);
   if (!view || at === undefined) return null;
@@ -38,7 +38,7 @@ export function pointAt(view: EditorView | null, event: MouseEvent): Pointed | n
   return pointedAt(view, at);
 }
 
-/** Thứ ở một chỗ trong chữ, mặc định là chỗ con trỏ, kèm chữ đang chọn. */
+/** What is at a place in the text, by default the cursor, with the selected text. */
 export function pointedAt(view: EditorView, at = view.state.selection.main.head): Pointed {
   const { doc, selection } = view.state;
   const line = doc.lineAt(at);
@@ -49,14 +49,14 @@ export function pointedAt(view: EditorView, at = view.state.selection.main.head)
   };
 }
 
-/** Chỉ request HTTP có script để thêm phép kiểm, và response để request khác lấy giá trị. */
+/** Only HTTP requests have scripts to add checks, and responses for other requests to take values from. */
 function isHttp(id: string): boolean {
   const item = requestOf(id);
   const kind = docOf(item)?.doc.kind ?? nodeOf(item)?.kind;
   return kind === undefined || kind === 'request';
 }
 
-/** Đọc giá trị ở một chỗ rồi làm một việc với nó, báo cho người dùng khi không đọc được. */
+/** Reads the value at a place and acts on it, telling the user when it cannot be read. */
 export function valueWork(id: string, body: Body, place: Place) {
   const withValue = (run: (value: Value) => unknown) => async () => {
     try {
@@ -84,10 +84,10 @@ export function valueWork(id: string, body: Body, place: Place) {
   };
 }
 
-/** Những việc làm được với một giá trị JSON. */
+/** Actions on a JSON value. */
 function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   const { hasPaths, kind } = body.info;
-  // Chỉ request đã nằm trong cây mới gọi tên được từ request khác.
+  // Only requests already in the tree can be referred to by name from other requests.
   const saved = kind === 'json' && isHttp(id) ? nodeOf(requestOf(id)) : undefined;
   const work = valueWork(id, body, place);
   const { withValue, withPath } = work;
@@ -126,7 +126,7 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
         keepInVault({ name: lastName(path ?? []), value: text }),
       ),
     },
-    // Bảng kiểm tra đọc body bằng JSONPath, nên chỉ có ở body JSON.
+    // The Checks table reads the body by JSONPath, so only for JSON bodies.
     hasPaths && kind === 'json' && '-',
     hasPaths &&
       kind === 'json' &&
@@ -152,7 +152,7 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   ];
 }
 
-/** Chọn một phần của giá trị JSON thì tên của giá trị đó cũng là tên hợp lý cho phần ấy. */
+/** Selecting part of a JSON value, the value's name is also a sensible name for that part. */
 async function nameOfSelection(body: Body, isJson: boolean, { place }: Pointed): Promise<string> {
   const value = isJson ? await readValue(body.wanted.view, place).catch(() => null) : null;
   return lastName(value?.path ?? []);

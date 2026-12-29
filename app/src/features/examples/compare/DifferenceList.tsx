@@ -14,18 +14,18 @@ const ICONS: Record<DifferenceKind, LucideIcon> = {
   order: ArrowDownUp,
 };
 
-/** Hiện hết một nghìn dòng cùng lúc thì khung giật, mà cũng không ai đọc tới. */
+/** Showing a thousand lines at once would stutter, and nobody reads that far. */
 const PAGE = 100;
 
 interface Props {
   list: Difference[];
-  /** Tổng số chỗ khác, có thể nhiều hơn số dòng được liệt kê. */
+  /** The total number of differences, possibly more than the lines listed. */
   count: number;
   onOpen: (difference: Difference) => void;
   onIgnore: (place: string) => void;
 }
 
-/** Từng chỗ khác nhau thành một câu ngắn. Bấm vào thì tới chỗ đó. */
+/** Each difference as one short sentence. Clicking goes there. */
 export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
   const [shown, setShown] = useState(PAGE);
   const rest = Math.min(list.length - shown, PAGE);
@@ -34,7 +34,7 @@ export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
       {list.slice(0, shown).map((one, index) => {
         const Icon = ICONS[one.kind];
         return (
-          // Đánh số theo chỗ đứng, để bỏ qua một chỗ thì con trỏ ở lại dòng đó, giờ là chỗ kế tiếp.
+          // Numbered by position, so ignoring one keeps the cursor on that line, now the next difference.
           <li key={index} className={styles.difference}>
             <button type="button" className={styles.open} onClick={() => onOpen(one)}>
               <Icon size={13} aria-hidden className={styles[one.kind]} />
@@ -69,7 +69,7 @@ export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
   );
 }
 
-/** Chỗ nằm trong mảng thì hỏi thêm: chỉ phần tử này, hay cùng chỗ đó ở mọi phần tử. */
+/** For a difference inside an array it also asks: only this element, or the same place in every element. */
 function Ignore({ places, onIgnore }: { places: string[]; onIgnore: Props['onIgnore'] }) {
   const [first, ...rest] = places;
   if (!first) return null;

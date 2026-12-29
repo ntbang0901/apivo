@@ -25,7 +25,9 @@
     padding: 6px 0;
   }
 
-  /* Cổng chiếm nốt dòng đầu, để số lời gọi không rơi vào cột của nút xóa. */
+  /*
+   * The port takes the rest of the first row, so the call count does not fall into the delete button column.
+   */
   .row > :nth-child(3) {
     grid-column: 3 / -1;
   }

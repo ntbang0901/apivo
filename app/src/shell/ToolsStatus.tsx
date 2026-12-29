@@ -4,7 +4,7 @@ import { contributions, findCommand, isUsable, runCommand, type ToolEntry } from
 import styles from './StatusBar.module.css';
 import { shortcutOf } from './shortcuts';
 
-/** Hẹp hơn chừng này thì thanh dưới giấu Biến toàn cục và Két (xem CSS), nên chúng vào đây. */
+/** Narrower than this the status bar hides Globals and Vault (see CSS), so they go here. */
 const NARROW = 640;
 const MOVED = ['environment.globals', 'vault.open'];
 

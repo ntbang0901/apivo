@@ -10,7 +10,7 @@ const ITEMS = [
   ['DELETE', 'cart'],
 ] as const;
 
-/** Cửa sổ thu nhỏ vẽ bằng màu của một theme, không theo theme đang dùng hay màu của workspace. */
+/** A miniature window drawn in a theme's colors, not the current theme or the workspace color. */
 export function ThemeSample({ theme }: { theme: Theme }) {
   const variables = Object.fromEntries(
     Object.entries(theme.colors).map(([name, color]) => [`--${name}`, color]),

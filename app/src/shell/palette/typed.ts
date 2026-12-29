@@ -20,7 +20,7 @@ const toEntry = ({ id, row }: Found): Entry & { first: boolean } => ({
 
 const NOTHING: { text: string; found: Found[] } = { text: '', found: [] };
 
-/** Những dòng dựng từ chính chữ đang gõ. Có cái phải đợi phần ruột đọc rồi mới hiện. */
+/** Rows built from the text being typed. Some wait for the engine to read them. */
 export function useTyped(text: string): (Entry & { first: boolean })[] {
   const [late, setLate] = useState(NOTHING);
   const answers = useMemo(
@@ -54,7 +54,7 @@ export function useTyped(text: string): (Entry & { first: boolean })[] {
   }, [answers, late, text]);
 }
 
-/** Lối đi tiếp khi không dòng nào đúng ý. */
+/** The way forward when no row is what was wanted. */
 export const fallbackEntries = (text: string): Entry[] =>
   contributions('paletteFallbacks').map(({ id, icon, title, run }) => {
     const name = title(text);

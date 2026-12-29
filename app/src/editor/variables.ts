@@ -15,7 +15,7 @@ import { pieceAt, variableState } from './template';
 import { variableTools } from './tools';
 import styles from './variables.module.css';
 
-/** Tô màu `{{biến}}` trong khung soạn nhiều dòng. Thẻ của biến tìm chữ này bằng `data-variable`. */
+/** Colors `{{variables}}` in multiline editors. The variable card finds this text by `data-variable`. */
 export function variableMarks(variables: VisibleVariable[]): Extension {
   const matcher = new MatchDecorator({
     regexp: /\{\{([^{}\n]*)\}\}/g,
@@ -39,7 +39,7 @@ export function variableMarks(variables: VisibleVariable[]): Extension {
   );
 }
 
-/** Chữ `{{biến}}` đã tô màu ở con trỏ. */
+/** The colored `{{variable}}` text at the cursor. */
 export function variableAtCaret(view: EditorView): HTMLElement | null {
   const { head } = view.state.selection.main;
   const line = view.state.doc.lineAt(head);
@@ -50,7 +50,7 @@ export function variableAtCaret(view: EditorView): HTMLElement | null {
   return element?.closest<HTMLElement>('[data-variable]') ?? null;
 }
 
-/** Gợi ý tên biến sau `{{`, và tên hàm sau dấu `|`. */
+/** Suggests variable names after `{{`, and function names after `|`. */
 export function variableCompletion(
   variables: VisibleVariable[],
   dynamic: DynamicVariable[],
@@ -67,7 +67,7 @@ export function variableCompletion(
       ...(one.detail === undefined ? {} : { detail: one.detail.slice(0, 60) }),
       ...(one.origin === undefined ? {} : { info: one.origin }),
     }));
-    // Chữ đang gõ gồm cả `{{` còn nhãn thì không, nên danh sách đã được lọc sẵn.
+    // The typed text includes `{{` but labels do not, so the list is prefiltered.
     return { from: line.from + first.from, to: line.from + first.to, options, filter: false };
   };
 }

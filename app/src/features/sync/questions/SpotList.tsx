@@ -11,7 +11,7 @@ import { mySide, otherName, spotTitle, theirSide } from './words';
 interface SpotProps {
   spot: SpotView;
   other: string;
-  /** `null` khi chỉ có một chỗ: hàng nút ở đáy hộp trả lời luôn. */
+  /** `null` when there is only one place: the button row at the bottom answers at once. */
   isOther: boolean | null;
   onPick: (isOther: boolean) => void;
 }
@@ -75,7 +75,7 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
           }
           const isChosen = isOther === takes;
           return (
-            // biome-ignore lint/a11y/useSemanticElements: ô chọn có cả chữ dài, input radio không chứa được
+            // biome-ignore lint/a11y/useSemanticElements: the option holds long text, which a radio input cannot
             <button
               key={whose}
               type="button"
@@ -98,7 +98,7 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
 
 interface Props {
   question: QuestionView;
-  /** Khóa của những chỗ đang chọn bản kia. */
+  /** Keys of the places set to the other version. */
   picks: string[];
   onPick: (key: string, isOther: boolean) => void;
 }

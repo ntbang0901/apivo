@@ -18,12 +18,12 @@ import { setNext, useSearch, usesMarks, want } from './state';
 
 interface Props {
   problem: string | null;
-  /** Dòng đang chọn trong danh sách kết quả. */
+  /** The selected row in the results list. */
   current: string | undefined;
   onKeyDown: (event: KeyboardEvent) => void;
 }
 
-/** Ô tìm, ô thay, các lựa chọn và bộ lọc. */
+/** Search box, replace box, options and filters. */
 export function Fields({ problem, current, onKeyDown }: Props) {
   const { wanted, next, asked } = useSearch();
   const input = useRef<HTMLInputElement>(null);
@@ -31,7 +31,7 @@ export function Fields({ problem, current, onKeyDown }: Props) {
   const [filtering, setFiltering] = useState(filtered > 0);
   const replacing = next !== null;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: mỗi lần được gọi tới là một lần nhận con trỏ
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each call is one more focus
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
@@ -123,7 +123,7 @@ export function Fields({ problem, current, onKeyDown }: Props) {
   );
 }
 
-/** Bấm một nút cạnh ô tìm thì vẫn gõ tiếp được vào ô đó. */
+/** Pressing a button beside the search box still lets you keep typing in it. */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 function PlainField(props: ComponentProps<typeof TextField>) {

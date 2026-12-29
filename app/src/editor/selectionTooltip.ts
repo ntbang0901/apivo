@@ -35,7 +35,7 @@ const watch = (read: () => FocusedText | null) =>
     },
   );
 
-/** Nút nổi cạnh đoạn đang bôi chọn trong khung soạn nhiều dòng. */
+/** The floating button beside the selection in a multiline editor. */
 export const selectionTooltip = (read: () => FocusedText | null): Extension =>
   textActions().length ? [shown, watch(read)] : [];
 
@@ -46,7 +46,7 @@ function tooltip(pos: number, field: FocusedText): Tooltip {
     create() {
       const dom = document.createElement('div');
       dom.className = styles.bar ?? '';
-      // Giữ con trỏ và đoạn chọn ở lại khung soạn.
+      // Keeps the cursor and selection in the editor.
       dom.onmousedown = (event) => event.preventDefault();
       for (const { title, run } of textActions()) {
         const button = dom.appendChild(document.createElement('button'));

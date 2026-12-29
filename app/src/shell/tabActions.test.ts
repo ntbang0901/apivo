@@ -7,7 +7,7 @@ import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { dropChanges } from './tabActions';
 
-test('bỏ thay đổi rồi hoàn tác thì chữ cũ về, kể cả khi tab vừa bị đóng', async () => {
+test('discarding changes then undoing brings the old text back, even after the tab was closed', async () => {
   const told = vi.spyOn(toasts, 'toast');
   const inFile: Doc = { kind: 'request', ...blankRequest({ url: 'https://a.test' }) };
   fakeEngine({ 'item.read': () => ({ doc: inFile, revision: '1' }) as never });

@@ -14,11 +14,11 @@ export interface Session {
   id: string;
   name: string;
   screen: Screen;
-  /** `null` khi shell đã chạy từ trước khi mở trang này. */
+  /** `null` when the shell was running before this page opened. */
   startedAt: number | null;
-  /** Đã có chữ người dùng gõ mà chưa bấm Enter. */
+  /** The user typed something without pressing Enter. */
   hasDraft: boolean;
-  /** Xong khi shell đã in dấu nhắc và ngồi đợi lệnh. */
+  /** Done once the shell printed its prompt and waits for a command. */
   ready: Promise<void>;
   heard: () => void;
 }
@@ -26,19 +26,21 @@ export interface Session {
 export const useTerminals = create<{
   sessions: Session[];
   active: string | null;
-  /** Vì sao không mở được terminal. */
+  /** Why the terminal could not open. */
   problem: string | null;
 }>(() => ({ sessions: [], active: null, problem: null }));
 
-/** Shell im lặng chừng này thì coi như đã in xong dấu nhắc. */
+/** A shell silent this long is taken to have finished its prompt. */
 const QUIET = 150;
-/** Shell chạy ngắn hơn chừng này mà báo lỗi thì là do cấu hình của nó, không phải do người dùng thoát. */
+/**
+ * A shell exiting with an error sooner than this failed from its configuration, not because the user exited.
+ */
 const STILLBORN = 2000;
 const RETRY = 1000;
 
-/** Lượt đọc đang chạy. Mở workspace khác hay đóng hết terminal thì lượt cũ tự dừng. */
+/** The running read loop. Opening another workspace or closing every terminal stops the old one. */
 let reading: { opened: Promise<void> } | null = null;
-/** Có trước khi có terminal đầu tiên. */
+/** Before the first terminal. */
 let draw!: typeof createScreen;
 let size: Size = { cols: 80, rows: 24 };
 
@@ -46,7 +48,7 @@ const list = () => useTerminals.getState().sessions;
 const find = (id: string | null) => list().find((session) => session.id === id);
 export const activeTerminal = (): Session | undefined => find(useTerminals.getState().active);
 
-/** Xong khi đã có ít nhất một terminal, hoặc khi đã biết vì sao không mở được. */
+/** Done once there is at least one terminal, or it is known why none can open. */
 export function openTerminals(): Promise<void> {
   if (reading) return reading.opened;
   const run = { opened: Promise.resolve() };
@@ -119,7 +121,7 @@ function add({ id, name }: Pick<TerminalInfo, 'id' | 'name'>, startedAt: number 
   return session;
 }
 
-/** Mỗi lúc chỉ gửi một lần, phần đến trong lúc chờ được gom lại, để không gì bị đảo thứ tự. */
+/** Sends one at a time, gathering what arrives meanwhile, so nothing is reordered. */
 function oneAtATime<T>(merge: (waiting: T, next: T) => T, send: (value: T) => Promise<unknown>) {
   let waiting: { value: T } | null = null;
   let isSending = false;
@@ -130,7 +132,7 @@ function oneAtATime<T>(merge: (waiting: T, next: T) => T, send: (value: T) => Pr
     while (waiting) {
       const { value } = waiting as { value: T };
       waiting = null;
-      // Shell vừa thoát thì không nhận gì nữa, và người dùng sẽ thấy điều đó trên màn hình.
+      // A shell just exited takes nothing more, and the screen shows that.
       await send(value).catch(() => {});
     }
     isSending = false;
@@ -150,7 +152,7 @@ async function follow(run: NonNullable<typeof reading>): Promise<void> {
       delete seen[id];
       remove(id);
     }
-    // Đợi vẽ xong mới hỏi tiếp: lệnh in nhanh hơn tốc độ vẽ sẽ phải chờ ở phần ruột.
+    // Asks again only after drawing: a command printing faster than drawing waits in the engine.
     await Promise.all(
       news.parts.map(async (part) => {
         const isFirst = !(part.id in seen);
@@ -227,7 +229,7 @@ useSession.subscribe(({ workspace }, before) => {
   useTerminals.setState({ sessions: [], active: null, problem: null });
 });
 
-/** Gõ lệnh đang chờ vào một shell đang rảnh, không có thì mở shell mới. */
+/** Types the waiting command into an idle shell, or opens a new one. */
 async function typeWaiting(): Promise<void> {
   if (!useTyping.getState().command) return;
   await openTerminals();

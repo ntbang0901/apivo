@@ -3,14 +3,14 @@ import { t } from '@/i18n';
 
 const writing = new Map<string, Promise<unknown>>();
 
-/** Workspace vừa mở có thể có phần tử cùng ID, nên không được ghi nhầm vào đó. */
+/** The newly opened workspace may have an item with the same ID, which must not be written into. */
 export function mustBeHere(isHere: () => boolean): void {
   if (!isHere()) throw new Error(t('You switched to another workspace before the app could save'));
 }
 
 /**
- * Các lần app ghi vào cùng một file phải lần lượt. Chen nhau thì lần sau thấy file khác với lúc nó
- * đọc, và tưởng có người sửa file từ ngoài.
+ * The app's writes to one file must go one at a time. Overlapping, the later sees a file different from what
+ * it read and thinks someone edited it outside.
  */
 export function inTurn<T>(id: string, work: (isHere: () => boolean) => Promise<T>): Promise<T> {
   const isHere = whileHere();

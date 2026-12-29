@@ -22,7 +22,7 @@ import { askToUnlock } from './unlock';
 import styles from './VaultTab.module.css';
 import { useVaultView } from './view';
 
-/** Dải đầu trang két: đang xem gì, két đang mở hay khóa, và những việc với mật khẩu. */
+/** The strip atop the vault page: what is shown, whether the vault is locked, and password actions. */
 export function LockBar() {
   const state = useVault((vault) => vault.state);
   const view = useVaultView(({ view }) => view);

@@ -77,8 +77,8 @@ interface ResultsProps {
 }
 
 /**
- * Mọi trang cùng được vẽ, từng dòng tự ẩn khi không khớp. Trang và nhóm không còn dòng nào thì CSS
- * giấu đi, nên không trang nào phải kê khai riêng những gì tìm được trong nó.
+ * All pages are drawn, each row hiding itself when it does not match. CSS hides pages and groups with no rows
+ * left, so no page has to declare what can be found in it.
  */
 function Results({ query, pages, onOpen, onClear }: ResultsProps) {
   return (
@@ -109,10 +109,10 @@ function Results({ query, pages, onOpen, onClear }: ResultsProps) {
   );
 }
 
-/** Nút đưa về mặc định cũng nằm trong dòng, đứng trước chỗ chỉnh. */
+/** The reset button is in the row too, before the control. */
 const CONTROLS = ':is(input, button, [tabindex="0"]):not([data-reset], [tabindex="-1"])';
 
-/** Người dùng chọn một dòng cài đặt trong bảng lệnh: cuộn tới đó và đặt con trỏ vào chỗ chỉnh. */
+/** The user picked a setting in the command palette: scroll there and focus its control. */
 function useWantedRow(
   box: RefObject<HTMLElement | null>,
   query: string,
@@ -121,7 +121,7 @@ function useWantedRow(
   const target = useTarget((state) => (state.target?.id === SETTINGS ? state.target : null));
   useEffect(() => {
     if (!target || !isFresh(target)) return;
-    // Đang tìm thì chỉ còn những dòng khớp, dòng cần tới có thể không có ở đó.
+    // While searching only matching rows remain, and the wanted one may not be among them.
     if (query) {
       setQuery('');
       return;

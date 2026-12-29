@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button';
 import { toast } from '@/ui/toast';
 import { keepFocus } from './focus';
 
-/** Nút đổi giá trị của một token đang có mà không cần ai đăng nhập. */
+/** A button that renews an existing token without anyone signing in. */
 export function RefreshToken({ id, onStart }: { id: string; onStart?: () => void }) {
   const [busy, setBusy] = useState(false);
   const refresh = async () => {

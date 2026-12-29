@@ -6,7 +6,7 @@ import { Button } from '@/ui/Button';
 import { saveAsExample, useSaves } from './save';
 import { useShown } from './show';
 
-/** Lưu response đang xem thành ví dụ. */
+/** Saves the response being viewed as an example. */
 export function SaveTool({ id }: { id: string }) {
   const canSave = useSends(({ reports }) => Boolean(reports[id]?.response));
   const isBusy = useSaves(({ busy }) => id in busy);
@@ -21,7 +21,7 @@ export function SaveTool({ id }: { id: string }) {
       shortcut={shortcut}
       busy={isBusy}
       aria-label={t('Save as example')}
-      // Hẹp quá thì còn trong menu "…".
+      // When too narrow it stays in the "…" menu.
       data-shed="8"
       onClick={() => void saveAsExample(id)}
     >

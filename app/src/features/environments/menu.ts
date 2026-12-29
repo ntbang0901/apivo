@@ -52,7 +52,7 @@ function colorMenu(id: string): MenuEntry {
   };
 }
 
-/** Ghim vào collection đang mở, để lần sau tới đó là có ngay môi trường nên dùng. */
+/** Pins to the open collection, so next time the right environment is there at once. */
 function pinMenu(id: string): MenuEntry[] {
   const active = useTabs.getState().active;
   const collection = active?.type === 'item' ? collectionOf(active.id) : null;
@@ -74,7 +74,7 @@ function pinMenu(id: string): MenuEntry[] {
   ];
 }
 
-/** Menu của một dòng trong bộ chọn ở thanh tiêu đề. */
+/** The menu of a row in the title bar picker. */
 export const pickerMenu = (id: string): MenuEntry[] => [
   { label: t('Open'), icon: Pencil, onSelect: () => leavePicker(() => openItem(id)) },
   {
@@ -86,13 +86,13 @@ export const pickerMenu = (id: string): MenuEntry[] => [
   ...pinMenu(id),
 ];
 
-/** Đóng bộ chọn trước, không thì con trỏ bị trả về nút của nó sau khi thứ khác đã mở. */
+/** Closes the picker first, otherwise focus returns to its button after something else opened. */
 export function leavePicker(work: () => void): void {
   useEnvironmentsView.setState({ picking: false });
   work();
 }
 
-/** Menu của một dòng trong thanh bên. */
+/** The menu of a row in the sidebar. */
 export function menuFor(id: string): MenuEntry[] {
   const node = nodeOf(id);
   if (!node) return [];

@@ -1,8 +1,8 @@
 import type { JsonValue } from '@/engine/api';
 
 /**
- * Script in lỗi, `Map` hay `Set` thì engine gửi sang một object mô tả nó. Trả về những phần cần hiện,
- * theo cách người viết script quen đọc.
+ * When a script prints an error, `Map` or `Set` the engine sends an object describing it. Returns the parts
+ * to show, the way script writers are used to reading them.
  */
 export function readable(value: JsonValue): JsonValue[] {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return [value];

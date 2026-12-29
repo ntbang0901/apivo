@@ -8,7 +8,7 @@ import { Popover } from '@/ui/Popover';
 import { useCalls } from '../calls';
 import styles from './Answer.module.css';
 
-/** Mã trạng thái, thời gian, số tin và dung lượng. */
+/** Status code, time, message count and size. */
 export function Status({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const isRunning = useCalls((state) => id in state.running);

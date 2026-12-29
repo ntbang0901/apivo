@@ -8,7 +8,7 @@ import { ask } from '@/ui/dialogs';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { toast } from '@/ui/toast';
 
-/** Nhiều body cho cùng một request, để thử các trường hợp mà không phải nhân bản request. */
+/** Several bodies for one request, to try cases without duplicating the request. */
 export function SavedBodies({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   if (!doc) return null;

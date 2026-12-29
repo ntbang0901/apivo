@@ -5,7 +5,7 @@ self.onmessage = ({ data: { kind, text, indent } }: MessageEvent<BeautifyJob>) =
   const options = {
     indent_size: indent === '\t' ? 1 : indent.length,
     indent_char: indent.charAt(0),
-    // Không tự ngắt dòng dài: chỗ ngắt có thể rơi vào giữa một câu.
+    // Does not wrap long lines itself: a break could fall in the middle of a sentence.
     wrap_line_length: 0,
     max_preserve_newlines: 2,
     end_with_newline: false,

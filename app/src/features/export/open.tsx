@@ -5,10 +5,10 @@ import { openDialog } from '@/ui/dialogs';
 import { ExportDialog } from './ExportDialog';
 
 export interface ExportRequest {
-  /** Bỏ trống là cả workspace. */
+  /** Empty means the whole workspace. */
   items?: string[];
   format?: string;
-  /** Cho đổi qua lại giữa `items` và cả workspace, khi người dùng chưa chỉ vào phần tử nào. */
+  /** Allows switching between `items` and the whole workspace when the user has not pointed at any item. */
   canWiden?: boolean;
 }
 
@@ -16,7 +16,7 @@ export function openExport(request: ExportRequest): void {
   void openDialog((close) => <ExportDialog {...request} close={() => close()} />);
 }
 
-/** Gọi từ bảng lệnh hay thanh menu: xuất collection hoặc môi trường đang mở. */
+/** Called from the command palette or menu bar: exports the open collection or environment. */
 export function openExportHere(): void {
   const active = activeItem();
   const home = active ? (collectionOf(active) ?? (nodeOf(active) ? active : null)) : null;

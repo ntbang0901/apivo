@@ -4,7 +4,10 @@ import { type StoreKind, TEMPLATES } from './kinds';
 
 export type VaultMethod = 'oidc' | 'token' | 'tokenFile' | 'appRole' | 'password' | 'jwt';
 
-/** Mọi ô của hộp nối kho. Ô của loại khác thì bỏ qua, nên đổi qua đổi lại không mất chữ đã gõ. */
+/**
+ * Every field of the store connection dialog. Fields of other types are ignored, so switching back and forth
+ * keeps what was typed.
+ */
 export interface Draft {
   kind: StoreKind;
   name: string;
@@ -33,11 +36,11 @@ export interface Draft {
   account: string;
   line: string;
   field: string;
-  /** Khóa đăng nhập vừa gõ, theo tên mà phần ruột dùng. Ô trống là giữ khóa đang có. */
+  /** The sign-in key just typed, by the name the engine uses. Empty keeps the current key. */
   secrets: Record<string, string>;
 }
 
-/** Tên chưa kho nào dùng. */
+/** Names no store uses yet. */
 export function freeStoreName(base: string, taken: string[]): string {
   if (!taken.includes(base)) return base;
   for (let count = 2; ; count++) {
@@ -71,7 +74,7 @@ const EMPTY: Omit<Draft, 'kind' | 'name' | 'method' | 'keySource' | 'line' | 'fi
   secrets: {},
 };
 
-/** Bản nháp của một kết nối mới, với cách ít việc nhất theo những gì máy đang có. */
+/** The draft of a new connection, with the least work way the machine allows. */
 export function blankDraft(kind: StoreKind, name: string, tools: KeystoreTools | null): Draft {
   const template = TEMPLATES.find(({ tool }) => tools?.found.includes(tool));
   return {
@@ -155,7 +158,7 @@ export function configOf(draft: Draft): Config {
   }
 }
 
-/** Nơi khóa đăng nhập được gửi tới. Đổi nơi này thì phần ruột bỏ khóa đang cất. */
+/** Where the sign-in key is sent. Changing it makes the engine drop the stored key. */
 export function destination(config: Config): string {
   switch (config.kind) {
     case 'hashiCorp':
@@ -169,7 +172,7 @@ export function destination(config: Config): string {
   }
 }
 
-/** Những khóa đăng nhập mà cách đang chọn cần tới. */
+/** The sign-in keys the chosen way needs. */
 export function secretNames(draft: Draft): string[] {
   switch (draft.kind) {
     case 'hashiCorp':
@@ -197,13 +200,13 @@ export function credentialsOf(draft: Draft): Record<string, string> {
   );
 }
 
-/** Kho có phiên đăng nhập để nhớ. */
+/** The store has a sign-in session to remember. */
 export const hasSession = (draft: Draft): boolean =>
   draft.kind === 'hashiCorp'
     ? !['token', 'tokenFile'].includes(draft.method)
     : draft.kind === 'aws';
 
-/** Vì sao chưa lưu được, hoặc `null`. */
+/** Why it cannot be saved yet, or `null`. */
 export function draftProblem(draft: Draft, taken: string[]): string | null {
   const name = draft.name.trim();
   if (!name) return t('The store has no name yet');
@@ -228,13 +231,13 @@ export function draftProblem(draft: Draft, taken: string[]): string | null {
   return null;
 }
 
-/** `http://` ra ngoài máy này thì token đi không mã hóa. */
+/** `http://` leaving this machine sends the token unencrypted. */
 export function sendsPlain(address: string): boolean {
   const host = /^http:\/\/([^/:]+|\[[^\]]+\])/i.exec(address.trim())?.[1];
   return host !== undefined && !/^(localhost|127(\.\d+){3}|\[::1\])$/i.test(host);
 }
 
-/** Một trường của secret. Tên rỗng hay mở đầu bằng `/` phải viết như JSON pointer mới đọc lại được. */
+/** One field of a secret. An empty name or one starting with `/` must be a JSON pointer to read back. */
 export function fieldPlace(place: string, field: string): string {
   const pointer = `/${field.replaceAll('~', '~0').replaceAll('/', '~1')}`;
   return `${place}#${field === '' || field.startsWith('/') ? pointer : field}`;

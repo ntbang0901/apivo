@@ -4,8 +4,8 @@ import { partsAsText } from './bulkParts';
 
 const { write, read } = partsAsText;
 
-describe('form-data dưới dạng chữ', () => {
-  it('chữ viết như mọi bảng khác, file có @ ở đầu', () => {
+describe('form-data as text', () => {
+  it('text written like other tables, files start with @', () => {
     const parts = [
       blankPart({ name: 'title', value: 'Số đỏ' }),
       blankPart({ name: 'cover', type: 'file', files: ['anh/bia.png', 'anh/sau.png'] }),
@@ -17,7 +17,7 @@ describe('form-data dưới dạng chữ', () => {
     expect(read(write(parts), [])).toEqual(parts);
   });
 
-  it('đi và về không mất gì, kể cả những thứ không hiện trong chữ', () => {
+  it('a round trip loses nothing, including what the text does not show', () => {
     const parts = [
       blankPart({ name: 'a', type: 'file', files: ['x, y.png', 'có "ngoặc".png', ' đầu trống'] }),
       blankPart({ name: 'b', type: 'file' }),
@@ -36,7 +36,7 @@ describe('form-data dưới dạng chữ', () => {
     expect(read(write(parts), parts)).toEqual(parts);
   });
 
-  it('đổi một dòng chữ thành file thì giữ mô tả và Content-Type', () => {
+  it('changing a text row into a file keeps the description and Content-Type', () => {
     const old = [blankPart({ name: 'a', value: '1', description: 'A', contentType: 'x/y' })];
     expect(read('a: @b.png', old)).toEqual([
       blankPart({

@@ -6,8 +6,8 @@ import { type SettingPath, titleOf } from './catalog';
 const named = (...paths: SettingPath[]): string[] => paths.map(titleOf);
 
 /**
- * Các dòng của từng trang mà bảng lệnh mở thẳng tới được. Dòng chỉ hiện ra khi bật một dòng khác
- * thì không kể, vì lúc mở trang có thể chưa thấy nó.
+ * Each page's rows the command palette can open directly. Rows that only appear when another is on are left
+ * out, since they may not show when the page opens.
  */
 export const ROWS = {
   general: () => [
@@ -15,7 +15,7 @@ export const ROWS = {
     t('Reset layout'),
     ...named('variableColumns', 'previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
-  // Kiểu dùng quyết định trang đang có lưới nào, mà bảng lệnh chỉ kể những dòng mở ra là thấy.
+  // The mode decides which grids the page has, and the palette only lists rows visible on opening.
   theme: () => [
     ...(useSettings.getState().theme === 'system'
       ? named('theme', 'dayTheme', 'nightTheme')

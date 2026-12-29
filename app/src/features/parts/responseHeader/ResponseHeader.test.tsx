@@ -36,7 +36,7 @@ function Row({ start = 'body' }: { start?: string }) {
   );
 }
 
-/** jsdom không đo được, nên giả một hàng chỉ vừa sau khi đã gom các mục. */
+/** jsdom cannot measure, so fake a row that only fits after items are collapsed. */
 const narrow = () => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
@@ -47,20 +47,20 @@ const narrow = () => {
 };
 afterEach(() => vi.restoreAllMocks());
 
-test('mục nằm dưới mục khác không đứng trên hàng, mục đó vẫn đang chọn', () => {
+test('a section nested under another is not on the row, and that other stays selected', () => {
   render(<Row start="vẽ" />);
   const tabs = screen.getAllByRole('tab');
   expect(tabs.map((tab) => tab.textContent)).toEqual(['Body', 'Kết quả test1/2']);
   expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
 });
 
-test('hàng rộng thì không bớt gì', () => {
+test('a wide row drops nothing', () => {
   render(<Row />);
   expect(screen.getByText('chữ của nút lưu')).not.toHaveAttribute('data-gone');
   expect(screen.getByText('12 KB')).not.toHaveAttribute('data-gone');
 });
 
-test('hàng hẹp thì bớt theo nấc, gom mục và vừa đủ thì dừng', async () => {
+test('a narrow row drops in steps, collapses sections and stops once it fits', async () => {
   narrow();
   const user = userEvent.setup();
   render(<Row />);
@@ -72,6 +72,6 @@ test('hàng hẹp thì bớt theo nấc, gom mục và vừa đủ thì dừng',
   await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Test1/2' }));
   expect(screen.getByRole('button', { name: 'Response section: Kết quả test' })).toBeVisible();
-  // Mục đang mở đã có tên trên nút gom, không nhắc lại bên cạnh.
+  // The open section already has its name on the collapse button, not repeated beside it.
   expect(screen.queryByRole('button', { name: 'Test1/2' })).toBeNull();
 });

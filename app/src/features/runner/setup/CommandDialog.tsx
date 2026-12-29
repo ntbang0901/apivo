@@ -20,7 +20,10 @@ export function openCommand(state: RunState): void {
   void openDialog((close) => <CommandDialog state={state} onClose={() => close()} />);
 }
 
-/** Lệnh chạy đúng những gì đang chọn từ dòng lệnh, và những điều nó làm khác với app. */
+/**
+ * The command running exactly what is selected from the command line, and what it does differently from the
+ * app.
+ */
 function CommandDialog({ state, onClose }: { state: RunState; onClose: () => void }) {
   const { targets, config } = state;
   const [junit, setJunit] = useState(false);

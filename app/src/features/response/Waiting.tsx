@@ -6,10 +6,10 @@ import { elapsed } from '../request/elapsed';
 import { cancel } from '../request/UrlBar';
 import styles from './NoResponse.module.css';
 
-/** Nối tới một máy đang chạy thì dù ở xa cũng xong trong chừng này. */
+/** Connecting to a running machine finishes within this even when far. */
 const USUAL = 5000;
 
-/** Khung response trong lúc chưa có gì về: nói đúng đang đợi điều gì, đã bao lâu, và cách ngừng. */
+/** The response pane while nothing has arrived: says exactly what it waits for, how long, and how to stop. */
 export function Waiting({ id }: { id: string }) {
   const sending = useSends((state) => state.sending[id]);
   const [now, setNow] = useState(Date.now);

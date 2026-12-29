@@ -5,7 +5,7 @@ import { useTree } from './tree';
 
 export const EXAMPLE = 'example';
 
-/** Danh sách ví dụ này do chính request giữ, không phải lấy từ bản gốc mà nó theo. */
+/** This example list is held by the request itself, not taken from the original it follows. */
 const isOwn = (doc: Doc): doc is Extract<Doc, { kind: 'request' }> =>
   doc.kind === 'request' && (!doc.link || doc.link.own.includes('examples'));
 
@@ -13,8 +13,8 @@ export const examplesIn = (open: OpenDoc | undefined): ExampleDoc[] =>
   open?.doc.kind === 'request' ? open.doc.examples : [];
 
 /**
- * Request chứa ví dụ này. Request theo một bản gốc hiện ra cùng những ví dụ đó, nhưng nơi sửa chúng là
- * bản gốc.
+ * The request holding this example. Requests following an original show the same examples, but the original
+ * is where they are edited.
  */
 export function ownerOf(example: string): string | null {
   const isIt = ({ id }: { id: string }) => id === example;
@@ -25,14 +25,14 @@ export function ownerOf(example: string): string | null {
   return holdersIn(useTree.getState().nodes).get(example) ?? null;
 }
 
-/** Tính một lần cho mỗi bản của cây, vì `ownerOf` chạy mỗi lần vẽ và mỗi lần gõ. */
+/** Computed once per tree version, since `ownerOf` runs on every render and keystroke. */
 const holders = new WeakMap<object, Map<string, string>>();
 
 function holdersIn(nodes: Record<string, TreeNode>): Map<string, string> {
   let found = holders.get(nodes);
   if (found) return found;
   found = new Map();
-  // Bản gốc đứng trước, vì ví dụ của một request theo nó là của nó.
+  // The original comes first, since the examples of a request following it are its.
   const ordered = Object.values(nodes).toSorted((a, b) => Number(!!a.link) - Number(!!b.link));
   for (const { id, examples } of ordered) {
     for (const one of examples) if (!found.has(one.id)) found.set(one.id, id);
@@ -41,7 +41,7 @@ function holdersIn(nodes: Record<string, TreeNode>): Map<string, string> {
   return found;
 }
 
-/** Phần tử mà tab này đang sửa. `null` khi tab không sửa phần tử nào. */
+/** The item this tab is editing. `null` when the tab edits none. */
 export function itemOf({ type, id }: TabData): string | null {
   if (type === 'item') return id;
   return type === EXAMPLE ? ownerOf(id) : null;
@@ -57,7 +57,7 @@ export const openOwner = async (example: string): Promise<void> => {
 export interface OwnedExample {
   request: string;
   example: ExampleDoc;
-  /** Đứng thứ mấy trong request, tính từ 0. */
+  /** Position in the request, counted from 0. */
   index: number;
 }
 
@@ -69,15 +69,15 @@ export function exampleOf(id: string): OwnedExample | null {
   return request && example ? { request, example, index } : null;
 }
 
-/** Ví dụ với chữ đang sửa của nó. `null` khi request chứa nó chưa đọc xong hoặc nó không còn. */
+/** The example with its edited text. `null` when the holding request is not read or it is gone. */
 export function useExample(id: string): OwnedExample | null {
   const example = useDocs(() => exampleOf(id)?.example ?? null);
-  // Kéo đổi thứ tự thì ví dụ vẫn vậy, chỉ chỗ đứng là khác.
+  // Dragging to reorder leaves the examples as they are, only their position differs.
   useDocs(() => exampleOf(id)?.index);
   return example && exampleOf(id);
 }
 
-/** Sửa ví dụ là sửa bản nháp của request chứa nó. */
+/** Editing an example edits the draft of the request holding it. */
 export function editExample(
   id: string,
   change: Partial<ExampleDoc> | ((example: ExampleDoc) => Partial<ExampleDoc>),

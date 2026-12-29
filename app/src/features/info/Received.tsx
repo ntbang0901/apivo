@@ -17,18 +17,17 @@ type Section = 'auth' | 'headers' | 'scripts' | 'settings';
 
 const isSet = (value: unknown) => value !== null && !equal(value, []);
 
-/** Request này gửi đi kèm những gì mà chính nó không ghi, và phải sửa ở đâu. */
+/** What this request sends that it does not record itself, and where to change it. */
 export function Received({ id }: { id: string }) {
   const doc = useDoc(id);
   const levels = useLevels(id);
   if (!doc || !('auth' in doc) || levels.length === 0) return null;
 
   const auth = doc.auth ? null : inheritedAuth(levels);
-  // Header cấp trên đi cùng lời gọi gRPC dưới dạng metadata.
+  // Parent headers travel with a gRPC call as metadata.
   const own = 'headers' in doc ? doc.headers : 'metadata' in doc ? doc.metadata : [];
   const headers = inheritedHeaders(levels, own);
-  // Script của cấp ngoài cùng chạy trước.
-  // Mục không nhận response thì chỉ có script chạy trước.
+  // The outermost level's script runs first. Items with no response only have pre-request scripts.
   const hasResponse = doc.kind === 'request' || doc.kind === 'folder';
   const scripts = levels
     .map((from) => ({

@@ -6,11 +6,11 @@ import { LongText } from '@/ui/LongText';
 import { Banner } from '@/ui/Notice';
 import { declare } from './declare';
 
-/** Số nút khai báo hiện cùng lúc. Khai báo xong rồi gửi lại thì tới lượt các biến còn lại. */
+/** The number of declare buttons shown at once. Declare and send again to get the rest. */
 const MOST = 3;
 const LONG = 240;
 
-/** Những điều nên biết về lần gửi, và nút khai báo từng biến còn thiếu. */
+/** Things to know about the send, and a button to declare each missing variable. */
 export function Warnings({ id, report }: { id: string; report: SendReport }) {
   const { warnings, missingVariables } = report;
   if (!warnings.length) return null;

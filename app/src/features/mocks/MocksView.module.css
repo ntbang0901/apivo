@@ -29,7 +29,7 @@
   background: var(--selected-hover);
 }
 
-/* Chữ phụ nhạt không đủ tương phản trên nền của dòng đang trỏ hay đang mở. */
+/* Muted secondary text lacks contrast on the background of a hovered or open row. */
 .row:hover .port,
 .current .port {
   color: var(--text-2);

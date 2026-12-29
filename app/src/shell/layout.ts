@@ -11,7 +11,7 @@ const SWAPPED = 'sides swapped';
 const FOCUS = 'focus mode';
 const PANE = 'request pane';
 
-/** Đang thấy cả hai nửa của request, hay chỉ một nửa được phóng to. */
+/** Showing both halves of the request, or one maximized. */
 export type Pane = 'both' | 'request' | 'response';
 
 export const useSwapped = (): boolean => useMemory(SWAPPED, false, 'app')[0];
@@ -26,11 +26,11 @@ export function leaveFocusMode(): void {
 
 export const usePane = (): Pane => useMemory<Pane>(PANE, 'both')[0];
 export const showPane = (pane: Pane): void => remember(PANE, pane);
-/** Phóng to một nửa, hoặc trả lại cả hai nếu nó đang được phóng to. */
+/** Maximizes one half, or restores both if it already is. */
 export const togglePane = (pane: Pane): void =>
   showPane(recall<Pane>(PANE, 'both') === pane ? 'both' : pane);
 
-/** Tăng lên thì các khung đọc lại cỡ của chúng. */
+/** Incrementing makes panels read their sizes again. */
 export const useLayoutVersion = create<{ version: number }>(() => ({ version: 0 }));
 const redraw = () => useLayoutVersion.setState(({ version }) => ({ version: version + 1 }));
 
@@ -41,7 +41,7 @@ const isLayout = {
     key.startsWith('last '),
 };
 
-/** Mọi khung về như lúc mới cài. Không đóng tab nào, chỉ dồn chúng về một khung. */
+/** Every panel as when newly installed. Closes no tab, only gathers them into one group. */
 export function resetLayout(): void {
   const before = {
     app: recallAll('app', isLayout.app),

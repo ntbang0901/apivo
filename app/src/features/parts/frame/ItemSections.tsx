@@ -15,10 +15,10 @@ interface Props {
   under?: ((section: string) => ReactNode) | undefined;
 }
 
-/** Các mục phải điền: Params, Xác thực, Headers… do từng tính năng góp vào. */
+/** The sections to fill in: Params, Authorization, Headers… each contributed by a feature. */
 export function ItemSections({ id, under }: Props) {
   const kind = useDocs(({ docs }) => docs[id]?.doc.kind);
-  // Mỗi mục gọi hook riêng, nên loại mục đổi thì phải dựng lại.
+  // Each section calls its own hook, so a change of item kind has to rebuild.
   return kind ? <Sections key={kind} id={id} kind={kind} under={under} /> : null;
 }
 

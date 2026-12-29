@@ -16,12 +16,12 @@ import { HeadersView } from './HeadersView';
 interface ResultProps {
   answers: ComparedAnswers;
   titles: [left: string, right: string];
-  /** Đang so lại, những gì hiện ra là của lần so trước. */
+  /** Comparing again; what shows is from the previous comparison. */
   isBusy: boolean;
   onIgnore: (place: string) => void;
 }
 
-/** Bên trái là những chỗ khác nhau, bên phải là hai bản đặt cạnh nhau. */
+/** Differences on the left, the two versions side by side on the right. */
 export function Result({ answers, titles: [left, right], isBusy, onIgnore }: ResultProps) {
   const [layout, setLayout] = useMemory<CompareLayout>('compare layout', 'columns', 'app');
   const [section, setSection] = useState('body');
@@ -45,7 +45,7 @@ export function Result({ answers, titles: [left, right], isBusy, onIgnore }: Res
       return;
     }
     setSection('body');
-    // Khung body có thể đang nằm sau mục khác, phải đợi nó hiện ra.
+    // The body pane may be behind another section, so wait for it to appear.
     requestAnimationFrame(() => view.current?.goTo(target.left, target.right));
   };
   const canStep = section === 'body' && sides !== null && bodyCount > 0;

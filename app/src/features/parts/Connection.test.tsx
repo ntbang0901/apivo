@@ -31,8 +31,8 @@ const connection = (extra: Partial<ConnectionView> = {}): ConnectionView => ({
   ...extra,
 });
 
-describe('thông tin kết nối', () => {
-  it('có đủ hai đầu, TLS và tên chứng chỉ', () => {
+describe('connection information', () => {
+  it('has both ends, TLS and the certificate name', () => {
     render(<Connection connection={connection()} version="HTTP/2" />);
     for (const text of ['10.0.0.2:51000', '10.0.0.9:443', 'HTTP/2', 'a.vn, *.a.vn']) {
       expect(screen.getByText(text)).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('thông tin kết nối', () => {
     expect(screen.queryByRole('img', { name: 'Warnings' })).not.toBeInTheDocument();
   });
 
-  it('chứng chỉ có vấn đề thì mở sẵn và nói từng điều', () => {
+  it('a certificate with problems is opened at once and each problem is stated', () => {
     const { tls } = connection();
     const certificates = [certificate({ problems: ['selfSigned', 'expired', 'wrongHost'] })];
     render(
@@ -54,7 +54,7 @@ describe('thông tin kết nối', () => {
     }
   });
 
-  it('đi qua proxy thì địa chỉ ở đầu kia là của proxy', () => {
+  it("through a proxy the far address is the proxy's", () => {
     render(
       <Connection
         connection={connection({ proxy: 'http://p:8080', tls: null })}
@@ -66,7 +66,7 @@ describe('thông tin kết nối', () => {
   });
 });
 
-it('chứng chỉ client đã gửi hiện cùng những điều đáng ngờ ở nó, thiếu thì nói rõ', () => {
+it('the client certificate sent shows with anything suspicious about it, and says when missing', () => {
   const own = certificate({ subject: 'CN=may-toi', problems: ['selfSigned', 'expired'] });
   const tls = { ...connection().tls, client: { certificate: own } } as NonNullable<
     ConnectionView['tls']

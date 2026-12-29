@@ -14,7 +14,7 @@ export const onMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
 
-/** Tổ hợp phím vừa bấm ở dạng `Mod+Shift+P`, hoặc `null` khi mới bấm phím phụ. */
+/** The key combination just pressed like `Mod+Shift+P`, or `null` when only modifiers are pressed. */
 export function pressedKeys(event: Pressed, isMac = onMac): string | null {
   const name = keyName(event);
   if (!name) return null;
@@ -28,7 +28,7 @@ export function pressedKeys(event: Pressed, isMac = onMac): string | null {
 function keyName({ key, code }: Pressed): string | null {
   if (['Shift', 'Control', 'Alt', 'Meta', 'Dead', 'Process'].includes(key)) return null;
   if (/^[a-z]$/i.test(key)) return key.toUpperCase();
-  // Giữ Option hay Shift làm `key` thành ký tự khác, còn `code` vẫn là phím vật lý.
+  // Holding Option or Shift turns `key` into another character, while `code` is still the physical key.
   if (/^(Key|Digit)./.test(code)) return code.replace(/^(Key|Digit)/, '');
   if (code === 'Comma') return ',';
   if (code === 'Slash') return '/';
@@ -42,7 +42,7 @@ function keyName({ key, code }: Pressed): string | null {
   return NAMES[key] ?? key;
 }
 
-/** Người dùng đã đưa phím gốc của lệnh này cho lệnh khác thì lệnh này không còn phím nào. */
+/** If the user gave this command's default key to another, this one has no key. */
 function keysOf(
   { id, shortcut }: Command,
   chosen: Record<string, string> | undefined,
@@ -52,12 +52,12 @@ function keysOf(
   return isTaken ? undefined : shortcut;
 }
 
-/** Phím đã gán cho lệnh, kể cả lúc người dùng đang tắt mọi phím tắt. */
+/** The key assigned to the command, even while all shortcuts are off. */
 export function assignedTo(command: Command): string | undefined {
   return keysOf(command, useSettings.getState().shortcuts);
 }
 
-/** Phím đang chạy được lệnh này. */
+/** The key that runs this command now. */
 export function shortcutOf(command: Command): string | undefined {
   return useSettings.getState().shortcutsOn === false ? undefined : assignedTo(command);
 }
@@ -75,14 +75,14 @@ export function commandFor(keys: string): Command | undefined {
   );
 }
 
-/** Lệnh khác đang giữ tổ hợp phím này. */
+/** The other command holding this combination. */
 export function ownerOf(keys: string, except: string): Command | undefined {
   return contributions('commands').find(
     (command) => command.id !== except && assignedTo(command) === keys,
   );
 }
 
-/** `null` là quay về phím gốc, chuỗi trống là tắt. Lệnh đang giữ phím này sẽ mất nó. */
+/** `null` returns to the default key, an empty string turns it off. A command holding the key loses it. */
 export function setShortcut(id: string, keys: string | null): void {
   const shortcuts = { ...useSettings.getState().shortcuts };
   const put = (command: Command | undefined, next: string | null) => {
@@ -98,7 +98,7 @@ export function setShortcut(id: string, keys: string | null): void {
   changeSettings({ shortcuts });
 }
 
-/** Khung nào ghi `data-own-keys="Mod+K Mod+F"` thì tự xử lý những phím đó khi con trỏ ở trong nó. */
+/** A pane marked `data-own-keys="Mod+K Mod+F"` handles those keys itself while focus is inside. */
 function isOwnedBy(target: Element, keys: string): boolean {
   const frame = target.closest?.<HTMLElement>('[data-own-keys]');
   if (!frame) return false;
@@ -108,14 +108,14 @@ function isOwnedBy(target: Element, keys: string): boolean {
 
 export function listenForShortcuts(): () => void {
   const handle = (event: KeyboardEvent) => {
-    // Bộ gõ tiếng Việt đang ghép chữ thì phím này là của nó.
+    // While an input method is composing, this key belongs to it.
     if (event.isComposing) return;
     const target = event.target as Element;
-    // Ngoài ô nhập, WebKit hiểu Backspace là quay lại trang trước, và app biến mất.
+    // Outside inputs, WebKit reads Backspace as going back a page, and the app disappears.
     const isTyping = target.closest?.('input, textarea, [contenteditable]');
     if (event.key === 'Backspace' && !isTyping) event.preventDefault();
     const keys = pressedKeys(event);
-    // Phím đơn là để gõ chữ, trừ các phím chức năng.
+    // A lone key is for typing, except function keys.
     if (!keys || !(/^(Mod|Ctrl|Alt)\+/.test(keys) || /^(Shift\+)?F\d+$/.test(keys))) return;
     if (isOwnedBy(target, keys)) return;
     const command = commandFor(keys);

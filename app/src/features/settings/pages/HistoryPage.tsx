@@ -13,7 +13,7 @@ import { titleOf } from '../catalog';
 import { FlagLine, Group, Line } from '../Line';
 import { useTypedNumber } from '../useTypedNumber';
 
-/** Số lần gửi đang giữ và dung lượng của chúng, luôn khớp với lúc đang xem. */
+/** The number of sends kept and their size, always current while viewed. */
 function useUsage(): HistoryUsage | null {
   const [usage, setUsage] = useState<HistoryUsage | null>(null);
   useEffect(() => {

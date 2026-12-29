@@ -8,7 +8,7 @@ import { methodsOf } from '../definitions';
 import styles from './Definition.module.css';
 import { DefinitionEditor } from './DefinitionEditor';
 
-/** Định nghĩa dùng chung cho mọi request gRPC trong một collection hay folder. */
+/** The definition shared by every gRPC request in a collection or folder. */
 export function GroupSection({ id }: { id: string }) {
   const doc = useDoc<'collection' | 'folder'>(id);
   const definition = doc?.grpc?.definition ?? null;
@@ -19,7 +19,7 @@ export function GroupSection({ id }: { id: string }) {
     reread();
   };
   const count = methodsOf(view).length;
-  // Collection là gốc, không có cấp trên để theo.
+  // A collection is the root and has no parent to follow.
   const isRoot = doc.kind === 'collection';
   return (
     <div className={styles.section}>
@@ -42,10 +42,10 @@ export function GroupSection({ id }: { id: string }) {
   );
 }
 
-/** Đọc thử định nghĩa của cấp này để báo chỗ hỏng ngay tại nơi đặt file. */
+/** Reads this level's definition to report problems right where the files are set. */
 function useGroupDefinition(id: string, definition: GrpcDefinition | null) {
   const [view, setView] = useState<GrpcDefinitionView | null>(null);
-  // Chép thêm file vào đường import đã có thì định nghĩa không đổi mà kết quả đọc thì đổi.
+  // Copying files into an existing import path does not change the definition but changes what it reads.
   const [turn, setTurn] = useState(0);
   const key = JSON.stringify(definition);
   const reread = () => setTurn((now) => now + 1);
@@ -53,13 +53,13 @@ function useGroupDefinition(id: string, definition: GrpcDefinition | null) {
     window.addEventListener('focus', reread);
     return () => window.removeEventListener('focus', reread);
   });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là định nghĩa, `turn` bắt đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the definition, `turn` forces a reread
   useEffect(() => {
     let stale = false;
     const { kind: _, ...doc } = blankGrpc({ definition }) as GrpcDoc & { kind: 'grpc' };
     call('grpc.definition', { request: { doc, parent: id }, refresh: turn > 0 }).then(
       (found) => !stale && setView(found),
-      // Không đọc được thì chỉ mất câu báo sớm, lúc gọi request vẫn báo lại.
+      // Failing to read only loses the early warning; calling the request still reports it.
       () => {},
     );
     return () => {

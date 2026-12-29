@@ -28,7 +28,7 @@ function show(...names: string[]) {
   );
 }
 
-test('khai báo được biến còn thiếu ngay từ lời nhắc', async () => {
+test('a missing variable can be declared right from the warning', async () => {
   show('địa_chỉ');
   await userEvent.click(screen.getByRole('button', { name: 'Set địa_chỉ' }));
   await userEvent.type(await screen.findByLabelText('Value in globals'), 'a.vn');
@@ -39,7 +39,7 @@ test('khai báo được biến còn thiếu ngay từ lời nhắc', async () =
     .toEqual([{ scope: 'globals', name: 'địa_chỉ', value: 'a.vn', secret: false }]);
 });
 
-test('biến có tên như bí mật thì mặc định giữ bí mật, giá trị đang gõ cũng được che', async () => {
+test('a variable named like a secret is kept secret by default, and what is typed is masked', async () => {
   show('api_key');
   await userEvent.click(screen.getByRole('button', { name: 'Set api_key' }));
   const field = await screen.findByLabelText('Value in globals');
@@ -50,7 +50,7 @@ test('biến có tên như bí mật thì mặc định giữ bí mật, giá tr
     .toEqual([{ scope: 'globals', name: 'api_key', value: 'k-1', secret: true }]);
 });
 
-test('thiếu mấy chục biến thì lời nhắc vẫn gọn', async () => {
+test('with dozens of missing variables the warning stays compact', async () => {
   show(...Array.from({ length: 60 }, (_, index) => `bien_${index}`));
   expect(screen.getAllByRole('button', { name: /^Set/ })).toHaveLength(3);
   expect(screen.queryByText(/bien_59/)).toBeNull();
@@ -58,7 +58,7 @@ test('thiếu mấy chục biến thì lời nhắc vẫn gọn', async () => {
   expect(screen.getByText(/bien_59/)).toBeVisible();
 });
 
-test('mục còn thiếu trong két thì điền được ngay, két đã có mà trống thì mở trang két', async () => {
+test('a missing vault item can be filled at once, and an empty existing one opens the vault page', async () => {
   const vault = fakeVault([vaultItem('Trống', { hasValue: false })]);
   setVaultPrompts({ unlock: async () => false, add: async ({ name = '' }) => name });
   show('vault:Khóa', 'vault:Trống');

@@ -8,7 +8,7 @@ const row = (name: string, value: string | null = '', extra: Partial<Field> = {}
 const empty = { url: '', params: [], pathParams: [] };
 const names = (rows: Field[]) => rows.map(({ name }) => name);
 
-describe('gõ vào ô địa chỉ', () => {
+describe('typing in the address bar', () => {
   it.each([
     'https://a.test',
     'https://a.test?',
@@ -22,21 +22,21 @@ describe('gõ vào ô địa chỉ', () => {
     '{{base}}/u?q={{a&b}}&{{c=d}}=1',
     '{{base?x}}/u',
     'a.test/x?a=1%26b',
-  ])('%s hiện lại đúng như đã gõ', (text) => {
+  ])('%s shows back exactly as typed', (text) => {
     expect(showUrl(readUrl(text, empty))).toBe(text);
   });
 
-  it('tách param ra khỏi địa chỉ', () => {
+  it('splits params out of the address', () => {
     const { url, params } = readUrl('https://a.test/x?a=1&b&c={{d}}#h', empty);
     expect(url).toBe('https://a.test/x#h');
     expect(params).toEqual([row('a', '1'), row('b', null), row('c', '{{d}}')]);
   });
 
-  it('bỏ khoảng trắng ở đầu khi dán', () => {
+  it('drops leading spaces on paste', () => {
     expect(readUrl('  https://a.test', empty).url).toBe('https://a.test');
   });
 
-  it('giữ dòng đang tắt ở đúng chỗ, và mô tả của các dòng khác', () => {
+  it("keeps disabled rows in place, and other rows' descriptions", () => {
     const params = [
       row('a', '1', { description: 'A' }),
       row('off', 'x', { enabled: false }),
@@ -48,39 +48,39 @@ describe('gõ vào ô địa chỉ', () => {
     expect(names(readUrl('https://a.test', { ...empty, params }).params)).toEqual(['off']);
   });
 
-  it('đổi tên param thì mô tả đi theo', () => {
+  it('renaming a param carries its description', () => {
     const params = [row('page', '1', { description: 'Trang' })];
     const [renamed] = readUrl('https://a.test?pages=1', { ...empty, params }).params;
     expect(renamed).toMatchObject({ name: 'pages', description: 'Trang' });
   });
 });
 
-describe('param sửa trong bảng', () => {
-  it('ký tự phân cách trong giá trị được mã hóa để không thành param khác', () => {
+describe('params edited in the table', () => {
+  it('separators in values are encoded so they do not become another param', () => {
     const params = [row('a&b', 'c&d=e#f'), row('{{x&y}}', '{{z#}}')];
     expect(showUrl({ url: 'https://a.test', params })).toBe(
       'https://a.test?a%26b=c%26d=e%23f&{{x&y}}={{z#}}',
     );
   });
 
-  it('dòng đang tắt không hiện trong URL', () => {
+  it('disabled rows do not show in the URL', () => {
     const params = [row('a', '1', { enabled: false })];
     expect(showUrl({ url: 'https://a.test', params })).toBe('https://a.test');
   });
 });
 
-describe('các đoạn :tên trong đường dẫn', () => {
+describe(':name segments in the path', () => {
   const read = (text: string, pathParams: Field[] = []) =>
     readUrl(text, { ...empty, pathParams }).pathParams;
 
-  it('mỗi tên một dòng, không nhầm với cổng và giao thức', () => {
+  it('one row per name, not mistaking the port or scheme', () => {
     expect(names(read('https://a.test:8080/:org/u/:id/:id?x=:y'))).toEqual(['org', 'id']);
     expect(names(read('{{base}}/u/:id'))).toEqual(['id']);
     expect(names(read('a.test/:'))).toEqual([]);
     expect(names(read('a.test/files/:id.json'))).toEqual(['id']);
   });
 
-  it('giữ giá trị khi sửa phần khác của URL, và khi đổi tên', () => {
+  it('keeps values while editing other parts of the URL, and on rename', () => {
     const old = [row('org', 'acme'), row('id', '7')];
     expect(read('https://a.test/v2/:org/:id', old)).toEqual(old);
     expect(read('https://a.test/:org/:userId', old)[1]).toMatchObject({
@@ -91,7 +91,7 @@ describe('các đoạn :tên trong đường dẫn', () => {
   });
 });
 
-it('query nằm sẵn trong url của file vẫn thành dòng của bảng, địa chỉ hiện ra không đổi', () => {
+it("a query already inside a file's url still becomes table rows, and the address shows unchanged", () => {
   const doc = { url: 'https://a.test/x?q=1&q={{a&b}}#h', params: [] };
   const split = splitQuery(doc);
   expect(split.url).toBe('https://a.test/x#h');

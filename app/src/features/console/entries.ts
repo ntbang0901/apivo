@@ -5,7 +5,7 @@ import { equal } from '@/state/equal';
 
 export type Filter = 'all' | 'error' | 'warn' | 'log' | 'network';
 
-/** Các loại mà một dòng thuộc về. Lần gửi hỏng vừa là mạng vừa là lỗi. */
+/** The types a line belongs to. A failed send is both network and error. */
 function kindsOf(body: ConsoleBody): Filter[] {
   switch (body.type) {
     case 'log':
@@ -27,7 +27,7 @@ export const isError = ({ body }: ConsoleEntry) => kindsOf(body).includes('error
 
 const valueText = (value: JsonValue) => (typeof value === 'string' ? value : JSON.stringify(value));
 
-/** Nội dung của dòng ở dạng chữ, để tìm, để chép và để lưu. Bí mật luôn được che. */
+/** The line's content as text, for searching, copying and saving. Secrets are always masked. */
 export function textOf({ body }: ConsoleEntry): string {
   switch (body.type) {
     case 'log':
@@ -57,7 +57,7 @@ export function textOf({ body }: ConsoleEntry): string {
   }
 }
 
-/** Tìm trong mấy nghìn dòng sau mỗi phím gõ thì không thể bỏ dấu lại từ đầu. */
+/** Searching thousands of lines after every keystroke cannot strip accents from scratch each time. */
 const folded = new WeakMap<ConsoleEntry, string>();
 
 function searchable(entry: ConsoleEntry): string {
@@ -75,12 +75,12 @@ export function isShown(entry: ConsoleEntry, filter: Filter, query: string): boo
 
 export interface Line {
   entry: ConsoleEntry;
-  /** Số lần dòng này lặp lại liền nhau. */
+  /** How many times this line repeats in a row. */
   count: number;
   lastAt: number;
 }
 
-/** Gộp những dòng y hệt đứng liền nhau. Mỗi lượt đi qua mạng vẫn là một dòng riêng. */
+/** Groups identical adjacent lines. Each network round trip stays its own line. */
 export function linesOf(entries: ConsoleEntry[]): Line[] {
   const lines: Line[] = [];
   for (const entry of entries) {

@@ -15,10 +15,13 @@ interface Props {
   busy: boolean;
 }
 
-/** Nghỉ gõ chừng này rồi mới mời, để nút không nhấp nháy theo từng chữ. */
+/** Waits this long after typing before offering, so the button does not flicker. */
 const RESTING = 700;
 
-/** Nút trong ô địa chỉ: đổi máy chủ viết cứng thành biến có cùng giá trị. Không bao giờ tự đổi. */
+/**
+ * A button in the address bar: replaces a hardcoded host with a variable of the same value. Never does it on
+ * its own.
+ */
 export function ReplaceHost({ id, url, host, busy }: Props) {
   const [typedAt, setTypedAt] = useState(url);
   useEffect(() => {
@@ -30,7 +33,7 @@ export function ReplaceHost({ id, url, host, busy }: Props) {
   const replace = ({ currentTarget }: MouseEvent<HTMLElement>) => {
     if (busy) return;
     change(swapped(url, host));
-    // Nút biến mất ngay sau đó, nên con trỏ về ô địa chỉ.
+    // The button vanishes right after, so focus returns to the address bar.
     currentTarget.closest('[data-address]')?.querySelector('textarea')?.focus();
     undoable(t('Host replaced with {name}', { name: token }), () => {
       const doc = docOf(id)?.doc;

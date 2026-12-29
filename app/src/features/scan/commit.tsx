@@ -17,14 +17,14 @@ import { isMockCode, kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 import { isInPreset, openPresetWith } from './presets';
 
-/** Nhiều hơn thì đẩy danh sách thay đổi ra khỏi màn hình. */
+/** More than this would push the change list off screen. */
 const SHOWN = 3;
 
 interface Commit {
   result: ScanCommit | null;
-  /** Những chỗ người dùng đã được cho xem. */
+  /** Places the user has been shown. */
   seen: string;
-  /** Tăng khi mức xử lý hay danh sách bỏ qua đổi. */
+  /** Increments when the handling level or ignore list changes. */
   changed: number;
 }
 
@@ -42,8 +42,8 @@ async function look(keys: string[]): Promise<ScanCommit | null> {
 }
 
 /**
- * Ở mức chặn thì không commit khi còn bí mật. Ở mức nhắc, người dùng phải được thấy trước đã: lần
- * đầu dừng lại, bấm lần nữa mới đi tiếp. Việc máy tự làm thì không có ai để xem, nên luôn dừng.
+ * In block mode there is no commit while secrets remain. In warn mode the user has to see them first: the
+ * first press stops, the next goes on. Automatic runs have nobody to look, so they always stop.
  */
 async function allows(keys: string[], quiet = false): Promise<boolean> {
   let result: ScanCommit | null;
@@ -75,9 +75,9 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
   const changed = useCommitScan((commit) => commit.changed);
   const [isWhole, setWhole] = useState(false);
   const picked = keys.join('\n');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `reads` và `changed` báo file đã đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reads` and `changed` say the file changed
   useEffect(() => {
-    // Lỗi thì lúc bấm Commit sẽ báo.
+    // A failure will be reported when Commit is pressed.
     void look(picked ? picked.split('\n') : []).catch(() => {});
   }, [picked, reads, changed]);
   const findings = result?.findings ?? [];
@@ -88,7 +88,7 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
   if (!result || !findings.length) return null;
   const shown = isWhole ? findings : findings.slice(0, SHOWN);
   const hidden = findings.length - shown.length;
-  // File không phải phần tử và code của mock thì app không sửa hộ được.
+  // Files that are not items and mock code cannot be fixed by the app.
   const movable = findings.filter((one) => one.pointer !== '' && !isMockCode(one));
   const keep = () =>
     attempt(t("Couldn't store it"), async () => {
@@ -142,7 +142,7 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
             {t('Move to a secret variable')}
           </Button>
         )}
-        {/* Nút này làm với mọi chỗ, nên phải cho xem hết đã. */}
+        {/* This button acts on every place, so all have to be shown first. */}
         {hidden === 0 && (
           <Button size="sm" onClick={() => void ignore(findings)}>
             {t('Not a secret')}

@@ -15,7 +15,7 @@ const finish = (go: boolean) => {
   if (go && key) goToTab(key);
 };
 
-/** Bấm một cái là sang tab vừa xem; còn giữ phím phụ thì đi tiếp trong danh sách. */
+/** One press goes to the last viewed tab; holding the modifier walks on through the list. */
 export function stepRecent(step: 1 | -1): void {
   const count = useTabs.getState().recent.length;
   if (count < 2) return;

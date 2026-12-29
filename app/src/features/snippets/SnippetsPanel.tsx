@@ -8,7 +8,7 @@ import type { TabData } from '@/state/tabs';
 import { useActiveEnvironment, useVariables } from '@/state/variables';
 import { SnippetView } from './SnippetView';
 
-/** Khung phải: request đang mở viết bằng ngôn ngữ khác. */
+/** The side panel: the open request written in other languages. */
 export function SnippetsPanel({ tab: { id } }: { tab: TabData }) {
   const doc = useDoc<'request'>(id);
   const parent = useParent(id);
@@ -18,8 +18,8 @@ export function SnippetsPanel({ tab: { id } }: { tab: TabData }) {
   const sending = useSettings(({ send }) => send);
   const [cookies, setCookies] = useState(0);
   useEffect(() => onEngine('cookiesChanged', () => setCookies((count) => count + 1)), []);
-  // Đổi một trong những thứ này thì code cũng đổi, nên cần một `Compose` mới để viết lại.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: như trên
+  // Changing any of these changes the code, so a new `Compose` is needed to rewrite.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as above
   const request = useMemo(
     () => composeOf(id),
     [id, doc, parent, levels, environment, variables, sending, cookies],

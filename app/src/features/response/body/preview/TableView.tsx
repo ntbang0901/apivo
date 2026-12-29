@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { EmptyState } from '@/ui/Notice';
 import { type TableSource, VirtualTable } from '../../../parts/table/VirtualTable';
 
-/** Bảng dựng từ JSON là mảng object, CSV hoặc TSV. */
+/** A table built from a JSON array of objects, CSV or TSV. */
 export function TableView({ view }: { view: ViewOf }) {
   const source = useMemo<TableSource>(
     () => ({

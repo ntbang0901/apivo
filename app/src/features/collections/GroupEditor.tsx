@@ -10,7 +10,7 @@ import styles from './GroupEditor.module.css';
 
 type GroupKind = 'collection' | 'folder';
 
-/** Khung sửa collection và folder. Những gì đặt ở đây được mọi request bên trong dùng chung. */
+/** The editor of collections and folders. What is set here is shared by every request inside. */
 export function GroupEditor({ id }: { id: string }) {
   const kind = useDoc<GroupKind>(id)?.kind;
   return kind ? <Editor key={kind} id={id} kind={kind} /> : null;

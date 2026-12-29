@@ -55,7 +55,7 @@ function open(answers: Parameters<typeof fakeEngine>[0], request: ExportRequest 
 
 const button = (name: string) => screen.getByRole('button', { name });
 
-test('ghi vào thư mục đang có file trùng tên thì hỏi trước khi thay', async () => {
+test('writing into a folder with a file of the same name asks before replacing', async () => {
   vi.spyOn(platform, 'pickFolder').mockResolvedValue('/ra');
   const engine = open({
     'export.plan': () => plan(),
@@ -74,7 +74,7 @@ test('ghi vào thư mục đang có file trùng tên thì hỏi trước khi tha
   });
 });
 
-test('mở được thư mục chứa file chỉ khi app có hộp chọn file của hệ điều hành', async () => {
+test('the containing folder can be opened only when the app has a system file dialog', async () => {
   platform.hasSystemDialogs = true;
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/ra/Kho.zip');
   const reveal = vi.spyOn(platform, 'reveal').mockResolvedValue();
@@ -85,11 +85,11 @@ test('mở được thư mục chứa file chỉ khi app có hộp chọn file c
   await userEvent.click(await screen.findByRole('button', { name: 'Export' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Open containing folder' }));
   expect(reveal).toHaveBeenCalledWith('/ra/Kho.zip');
-  // Hộp lưu của hệ điều hành đã hỏi trước khi đè.
+  // The system save dialog already asked before overwriting.
   expect(engine.paramsOf('export.write')[0]).toMatchObject({ asZip: true, overwrite: true });
 });
 
-test('chỗ không chuyển được và chỗ viết thẳng đều dẫn tới phần tử', async () => {
+test('places that cannot be carried over and literal secrets both lead to the item', async () => {
   const notes = Array.from({ length: 8 }, (_, at) => ({
     item: `r${at}`,
     name: `Kho / ${at}`,
@@ -102,14 +102,14 @@ test('chỗ không chuyển được và chỗ viết thẳng đều dẫn tới
       doc: { kind: 'request', ...blankRequest({ name }) },
     })),
   );
-  // Cùng một lý do chỉ nói một lần, và danh sách dài được gấp lại.
+  // The same reason is said once, and a long list is folded.
   expect(await screen.findByText(/^The link is not exported/)).toBeVisible();
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(4);
   await userEvent.click(button('Show 4 more'));
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(8);
 });
 
-test('thứ không nằm trong cây được gọi tên nhưng không phải là nút', async () => {
+test('things not in the tree are named but are not buttons', async () => {
   const note = { code: 'itemNotWritten' as const, kind: 'monitor' };
   open({ 'export.plan': () => plan({ omissions: [{ item: 'm', name: 'Còn sống', note }] }) });
   await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
@@ -118,7 +118,7 @@ test('thứ không nằm trong cây được gọi tên nhưng không phải là
   expect(dialog.queryByRole('button', { name: 'Còn sống' })).toBeNull();
 });
 
-test('không đọc được thì nói vì sao và thử lại được', async () => {
+test('a failed read says why and can be retried', async () => {
   let isBroken = true;
   open({
     'export.plan': () => {
@@ -134,7 +134,7 @@ test('không đọc được thì nói vì sao và thử lại được', async 
   expect(button('Export')).toBeEnabled();
 });
 
-test('mất liên lạc ngay từ đầu thì thử lại lấy được cả danh sách định dạng', async () => {
+test('losing the connection from the start, a retry also gets the format list', async () => {
   let isLost = true;
   const orLost = <T,>(value: T): T => {
     if (isLost) throw new Error('không liên lạc được');
@@ -159,7 +159,7 @@ test('mất liên lạc ngay từ đầu thì thử lại lấy được cả da
   expect(await screen.findByRole('option', { name: 'apivo ZIP' })).toBeVisible();
 });
 
-test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết file mới trông ra sao', async () => {
+test('right after a choice changes, export waits until the new file is known', async () => {
   let answer = (_: ExportPlan) => {};
   const engine = open({
     'export.plan': ({ secrets }) =>
@@ -180,7 +180,7 @@ test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết 
   expect(button('Copy with secrets')).toBeEnabled();
 });
 
-test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ viết thẳng cũng là tiếng Anh', async () => {
+test('in English the notes on things left behind and the labels of literal secrets are English too', async () => {
   addVietnamese(vietnamese);
   setLanguage('en');
   open({
@@ -193,7 +193,7 @@ test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ vi
         ],
       }),
   });
-  // Hộp thoại của những test trước còn mở, nên chỉ xét hộp mới nhất.
+  // Dialogs of earlier tests are still open, so only the newest one is considered.
   await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
   expect(await dialog.findByText('· auth: token')).toBeVisible();
@@ -201,7 +201,7 @@ test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ vi
   expect(dialog.getByText(/1 other saved body is left out/)).toBeVisible();
 });
 
-test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và chỗ không đi theo', async () => {
+test('global variables are called by their proper name among literal secrets and things left behind', async () => {
   open({
     'export.plan': () =>
       plan({
@@ -223,7 +223,7 @@ test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và
   expect(dialog.getByText('· variable token').parentElement).toHaveTextContent('Globals');
 });
 
-test('workspace chặn thì chưa xuất được, cất vào biến ngay tại đây rồi tính lại', async () => {
+test('a blocking workspace cannot export; store into a variable right here and recompute', async () => {
   const state = { isMoved: false };
   const engine = open({
     'export.plan': () =>
@@ -261,13 +261,13 @@ test('workspace chặn thì chưa xuất được, cất vào biến ngay tại 
   ]);
 });
 
-/** Hộp thoại của những test trước còn mở, nên chỉ xét hộp mới nhất. */
+/** Dialogs of earlier tests are still open, so only the newest one is considered. */
 async function latest() {
   await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
   return within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
 }
 
-test('nhiều nơi có bí mật cùng tên thì nói rõ của nơi nào, và quá nhiều thì chỉ kể vài tên', async () => {
+test('with secrets of the same name in several places it says where, and names only a few when there are many', async () => {
   const token = (item: string, name: string) => ({ item, name, variables: ['token'] });
   const many = Array.from({ length: 30 }, (_, at) => `khoa${at}`);
   let secrets = [token('a', 'Máy tôi'), token('b', 'Production'), token('globals', 'globals')];
@@ -281,7 +281,7 @@ test('nhiều nơi có bí mật cùng tên thì nói rõ của nơi nào, và q
   expect(await dialog.findByText(/khoa11 and 18 more/)).toHaveTextContent('30 secret values');
 });
 
-test('chuyển sang xuất toàn bộ thì tên hộp thoại đổi theo', async () => {
+test('switching to exporting everything renames the dialog', async () => {
   const engine = open({ 'export.plan': () => plan() }, { items: ['c'], canWiden: true });
   const dialog = await latest();
   expect(dialog.getByRole('heading', { name: 'Export “Kho”' })).toBeVisible();

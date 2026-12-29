@@ -14,7 +14,7 @@ import { vietnamese } from './vietnamese';
 
 watchSync();
 
-/** Link mời mà chủ server đưa. */
+/** The invite link the server owner hands out. */
 const INVITE = /^<?s1post:\/\/server\b/i;
 const invite = (text: string) => text.trim().replace(/^<|>$/g, '');
 

@@ -6,10 +6,10 @@ import { platform } from '@/platform';
 import { onEngine } from '@/state/events';
 import { toast, toastError } from '@/ui/toast';
 
-/** Các lần đăng nhập đang chờ mà cửa sổ này mở. */
+/** Sign-ins this window started that are still pending. */
 export const useLogins = create<{ views: Record<string, LoginView> }>(() => ({ views: {} }));
 
-/** Tin có thể tới trước cả câu trả lời của `login.begin`, nên phải ghi tên trước khi gọi. */
+/** The event can arrive before `login.begin` even answers, so the name is recorded before calling. */
 const mine = new Set<string>();
 
 export function follow(id: string): void {
@@ -27,7 +27,7 @@ export const showLogin = (view: LoginView): void =>
 onEngine('loginChanged', ({ login }) => {
   if (!mine.has(login.id)) return;
   const before = useLogins.getState().views[login.id];
-  // Bước sau không nhắc lại việc phải làm, mà hộp thoại vẫn cần nó để vẽ.
+  // The next step does not repeat what to do, while the dialog still needs it to draw.
   showLogin({ ...login, step: login.step ?? before?.step ?? null });
 });
 
@@ -36,7 +36,7 @@ export const cancelLogin = (login: string): Promise<unknown> => call('login.canc
 export const answerLogin = (login: string, address: string): Promise<null> =>
   call('login.answer', { login, address });
 
-/** Mở trang đăng nhập. Mã thiết bị thì để người dùng tự mở, vì họ hay dùng máy khác. */
+/** Opens the sign-in page. With a device code the user opens it, since they often use another device. */
 export function openLogin(id: string, step: LoginStep): void {
   if (step.type !== 'browser') return;
   const { url, callback, listens } = step;
@@ -45,7 +45,7 @@ export function openLogin(id: string, step: LoginStep): void {
     return;
   }
   platform.openAuthWindow({ url, callback }).then(
-    // Địa chỉ không dùng được thì phần ruột báo lý do vào chính lần đăng nhập này.
+    // An unusable address makes the engine report why on this very sign-in.
     (address) => {
       if (address) answerLogin(id, address).catch(() => {});
     },
@@ -53,7 +53,7 @@ export function openLogin(id: string, step: LoginStep): void {
   );
 }
 
-/** Địa chỉ có thể do server gửi tới, nên chỉ nhận trang web. */
+/** The address may come from a server, so only web pages are accepted. */
 export function openPage(url: string): void {
   if (!/^https?:\/\//i.test(url)) {
     toast(t("Couldn't open the browser"), { kind: 'error', description: url });

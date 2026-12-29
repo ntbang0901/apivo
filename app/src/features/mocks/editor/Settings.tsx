@@ -100,7 +100,7 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
   );
 }
 
-/** Ô giữ nguyên chữ đang gõ, vì dấu phẩy ở cuối chưa thành tên header nào. */
+/** The field keeps what is typed, since a trailing comma is not a header name yet. */
 function HeaderNames({
   headers,
   onChange,
@@ -129,7 +129,7 @@ function HeaderNames({
   );
 }
 
-/** Để request của collection gọi vào mock mà địa chỉ thật còn nguyên. */
+/** Lets the collection's requests call the mock while the real addresses stay. */
 function Point({ id, doc }: { id: string; doc: MockDoc }) {
   const [wanted, choose] = useState('');
   const revision = useDocs(({ docs }) => docs[id]?.saved?.revision ?? '');

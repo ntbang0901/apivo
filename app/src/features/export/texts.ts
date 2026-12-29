@@ -3,17 +3,22 @@ import { variableNames } from '@/features/parts/leftBehind';
 import { t } from '@/i18n';
 import { nameOf } from '@/state/tree';
 
-/** Đường đi tới phần tử. Biến toàn cục không có tên riêng nên gọi như mọi chỗ khác trong app. */
+/**
+ * The path to an item. Global variables have no name of their own, so they are called as elsewhere in the
+ * app.
+ */
 export const placeName = ({ item, name }: { item: string; name: string }) =>
   nameOf({ id: item, name });
 
 export const secretCount = ({ secrets }: ExportPlan): number =>
   secrets.reduce((sum, { variables }) => sum + variables.length, 0);
 
-/** Nhiều hơn thế thì không ai đọc hết, mà còn đẩy các phần khác khỏi màn hình. */
+/** Nobody reads more than this, and it pushes other parts off screen. */
 const NAMED = 12;
 
-/** Tên các biến bí mật. Có từ hai nơi trở lên thì kèm tên nơi, vì môi trường nào cũng có `token`. */
+/**
+ * Names of secret variables. From two places up, include the place, since every environment has a `token`.
+ */
 export function secretNames(plan: ExportPlan): string {
   let left = NAMED;
   const shown = [];
@@ -28,7 +33,7 @@ export function secretNames(plan: ExportPlan): string {
   return more > 0 ? t('{names} and {count} more', { names, count: more }) : names;
 }
 
-/** Vì sao một thứ không đi theo file, theo mã mà phần ruột đặt. */
+/** Why something did not go into the file, by the code the engine gives. */
 export function noteText(note: OmissionNote): string {
   switch (note.code) {
     case 'itemNotWritten':
@@ -178,7 +183,7 @@ function authText(kind: string): string {
   return t('Postman cannot get a token with a device code. Pick another way');
 }
 
-/** Loại ô có mật khẩu viết thẳng, ví dụ `header Authorization`. */
+/** The kind of field holding a literal secret, for example `header Authorization`. */
 export function plainLabel({ part, field }: PlainSecret): string {
   switch (part) {
     case 'header':

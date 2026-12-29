@@ -22,20 +22,20 @@ beforeEach(() => {
   fillWorld([{ id: TAB, open: true, doc: { kind: 'request', ...doc } }]);
 });
 
-describe('dải báo đang xem lần gửi cũ', () => {
-  it('có nút sang lần khác khi lần gửi là của chính request này', () => {
+describe('the bar saying an older send is being viewed', () => {
+  it('offers a button to another send when this send belongs to the same request', () => {
     show(TAB);
     expect(screen.getByRole('button', { name: 'Older send' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Restore request' })).toBeVisible();
   });
 
-  it('lần gửi không thuộc request nào thì không vẽ nút sang lần khác', () => {
+  it('a send belonging to no request draws no button to other sends', () => {
     show(null);
     expect(screen.getByText(/You're viewing the send at/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Older send' })).toBeNull();
   });
 
-  it('ghi giờ của chính kết quả đang hiện, kể cả khi vừa gửi lại một lần gửi cũ', () => {
+  it('shows the time of the result on screen, even just after resending an older send', () => {
     render(<ViewingNotice id={TAB} />);
     const [old, again] = [new Date(2024, 0, 2, 8, 15), new Date(2024, 0, 2, 16, 45)];
     const request = sentOf(entryOf(1, { item: TAB, at: old.getTime() }));
@@ -45,7 +45,7 @@ describe('dải báo đang xem lần gửi cũ', () => {
     expect(screen.queryByText(/08:15/)).toBeNull();
   });
 
-  it('thiếu body hay mật khẩu thì nói rõ, và không cho khôi phục bản đã bị che', () => {
+  it('missing body or password is stated, and a masked version cannot be restored', () => {
     show(TAB, false, false);
     expect(screen.getByText(/body wasn't kept/)).toBeVisible();
     expect(

@@ -12,7 +12,7 @@ interface Props {
   onClick: () => void;
 }
 
-/** Nút ẩn hiện thanh bên và khung phải ở hai đầu thanh dưới. */
+/** The sidebar and right panel toggle buttons at both ends of the status bar. */
 export function PanelToggle({ side, label, command, open, disabled, onClick }: Props) {
   return (
     <Tooltip content={label} shortcut={useShortcut(command)} side="top">

@@ -11,14 +11,14 @@ import { ThemeSample } from './ThemeSample';
 interface Props {
   label: string;
   themes: Theme[];
-  /** ID của theme đang được chọn ở chỗ này. */
+  /** ID of the theme currently chosen here. */
   selected: string;
   onChoose: (theme: Theme) => void;
 }
 
 /**
- * Lưới chọn một theme. Rê chuột hay đưa phím tới là xem thử cả app, rời ra là về như cũ; chỉ bấm,
- * Enter hay phím cách mới đổi cài đặt.
+ * A grid for choosing a theme. Hovering or keyboard focus previews the whole app, leaving restores it; only
+ * click, Enter or Space changes the setting.
  */
 export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
   useStopPreview();
@@ -36,8 +36,8 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
     cards[next]?.focus();
     previewTheme(themes[next]?.id ?? null);
   };
-  // Không xem thử theo `onFocus` hay `onPointerEnter`: đóng bảng lệnh hay quay lại cửa sổ cũng gây ra
-  // hai sự kiện đó, dù người dùng không đụng gì tới lưới.
+  // No preview on `onFocus` or `onPointerEnter`: closing the palette or returning to the window also fires
+  // them, although the user did not touch the grid.
   const onKeyUp = ({ key, target, metaKey, ctrlKey, altKey }: KeyboardEvent<HTMLDivElement>) => {
     if (key !== 'Tab' || metaKey || ctrlKey || altKey) return;
     previewTheme((target as HTMLElement).dataset.theme ?? null);
@@ -55,7 +55,7 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
       }}
     >
       {themes.map((theme, index) => (
-        // biome-ignore lint/a11y/useSemanticElements: thẻ có hình xem trước không vẽ được bằng input radio
+        // biome-ignore lint/a11y/useSemanticElements: a card with a preview cannot be drawn with a radio input
         <button
           key={theme.id}
           type="button"
@@ -83,13 +83,13 @@ export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
   );
 }
 
-/** Tên tiếng Anh của theme tương phản cao đã nói điều đó, thêm nhãn nữa là chật thẻ. */
+/** The high contrast themes' English names already say so; another label would crowd the card. */
 const isNamed = (theme: Theme, tag: string) =>
   themeName(theme).toLowerCase().includes(tag.toLowerCase());
 
-/** Tab cài đặt bị ẩn hay đóng thì không còn sự kiện chuột nào tới để trả theme về. */
+/** A hidden or closed settings tab gets no more mouse events to restore the theme. */
 function useStopPreview(): void {
   const active = useTabs((state) => state.active);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: đổi tab là phải thôi xem thử
+  // biome-ignore lint/correctness/useExhaustiveDependencies: changing tabs must end the preview
   useEffect(() => () => previewTheme(null), [active]);
 }

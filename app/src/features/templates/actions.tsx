@@ -45,7 +45,7 @@ const firstRequest = ({ id, doc, children }: ItemTree): string | null => {
   return null;
 };
 
-/** Tạo xong thì mở luôn request đầu tiên, vì việc kế tiếp của người dùng là gửi thử. */
+/** After creating, open the first request, since the user's next step is to try sending. */
 export async function createFrom(
   template: string,
   name: string,
@@ -59,7 +59,7 @@ export async function createFrom(
       language: currentLanguage(),
     });
     const left = leftBehind([], 0, kept);
-    // Người dùng phải đọc hết hai đường dẫn rồi mới biết kiểm cái gì.
+    // The user has to read both paths to know what to check.
     if (left) toast(left, { kind: 'warn', timeout: 12_000 });
     const tree = await call('item.tree', { id });
     await reloadTree();

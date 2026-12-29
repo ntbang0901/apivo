@@ -15,7 +15,7 @@ import styles from './Answer.module.css';
 import { Outcome } from './Outcome';
 import { Status } from './Status';
 
-/** Nửa trả lời: tin đang chảy, body, metadata, trailer và đường truyền. */
+/** The response half: streaming messages, body, metadata, trailers and network. */
 export function GrpcAnswer({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const running = useCalls((state) => state.running[id]);

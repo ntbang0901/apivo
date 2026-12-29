@@ -44,7 +44,7 @@ const move = async (parent: string) => {
   return { done: () => done };
 };
 
-test('chuyển sang collection thiếu biến đang dùng thì hỏi, đồng ý thì chép theo', async () => {
+test('moving to a collection lacking a used variable asks, and agreeing copies it', async () => {
   const { paramsOf } = engine();
   const { done } = await move('store');
 
@@ -61,7 +61,7 @@ test('chuyển sang collection thiếu biến đang dùng thì hỏi, đồng ý
   await waitFor(() => expect(paramsOf('item.putBack')).toEqual([{ places: [], brought }]));
 });
 
-test('bỏ chọn chép biến thì chỉ chuyển, và lời báo nhắc biến nào ở lại', async () => {
+test('with variable copying unchecked it only moves, and the message names what stays behind', async () => {
   const { paramsOf } = engine();
   const { done } = await move('store');
 
@@ -73,7 +73,7 @@ test('bỏ chọn chép biến thì chỉ chuyển, và lời báo nhắc biến
   expect(notes.length).toBeGreaterThan(0);
 });
 
-test('đổi ý thì không chuyển gì', async () => {
+test('changing your mind moves nothing', async () => {
   const { paramsOf } = engine();
   const { done } = await move('store');
 
@@ -82,7 +82,7 @@ test('đổi ý thì không chuyển gì', async () => {
   expect(paramsOf('item.move')).toEqual([]);
 });
 
-test('không mất biến nào hay vẫn trong collection cũ thì chuyển luôn', async () => {
+test('losing no variable or staying in the same collection moves at once', async () => {
   const { paramsOf } = engine([]);
   const inside = await move('list');
   expect(await inside.done()).toBe(true);
@@ -95,7 +95,7 @@ test('không mất biến nào hay vẫn trong collection cũ thì chuyển luô
   expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
 });
 
-test('đang hỏi mà sang workspace khác thì đồng ý cũng không chuyển gì ở đó', async () => {
+test('switching workspaces while asked, agreeing moves nothing there', async () => {
   const { paramsOf } = engine();
   fillKnown([known('cu')]);
   const { done } = await move('store');

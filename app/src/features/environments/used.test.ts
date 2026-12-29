@@ -4,8 +4,8 @@ import { blankBody, blankField, blankPart, blankRequest } from '@/state/blank';
 import { socket } from '../../../tests/kinds';
 import { usedNames } from './used';
 
-describe('tên biến mà một request dùng', () => {
-  it('lấy theo thứ tự gặp, mỗi tên một lần', () => {
+describe('variable names a request uses', () => {
+  it('in order of appearance, each name once', () => {
     const request = blankRequest({
       url: '{{host}}/users/:id',
       params: [blankField({ name: 'page', value: '{{page}}' })],
@@ -16,7 +16,7 @@ describe('tên biến mà một request dùng', () => {
     expect(usedNames(request)).toEqual(['host', 'page', 'user', 'header', 'token']);
   });
 
-  it('WebSocket: cả biến trong tin đang soạn', () => {
+  it('WebSocket: variables in the message being written too', () => {
     const doc = socket({
       url: 'wss://{{host}}/gia',
       message: { type: 'json', text: '{"ma": "{{ma}}"}' },
@@ -24,7 +24,7 @@ describe('tên biến mà một request dùng', () => {
     expect(usedNames(doc)).toEqual(['host', 'ma']);
   });
 
-  it('bỏ qua dòng đã tắt và biến có sẵn', () => {
+  it('skips disabled rows and built-in variables', () => {
     const request = blankRequest({
       url: 'https://a.test/{{$guid}}',
       headers: [blankField({ name: 'A', value: '{{off}}', enabled: false })],
@@ -32,7 +32,7 @@ describe('tên biến mà một request dùng', () => {
     expect(usedNames(request)).toEqual([]);
   });
 
-  it('chỉ xem phần body đang được gửi', () => {
+  it('looks only at the body being sent', () => {
     const body = {
       ...blankBody(),
       text: '{"a": {{raw}}}',
@@ -54,13 +54,13 @@ describe('tên biến mà một request dùng', () => {
     expect(names('graphql')).toEqual(['gql', 'id']);
   });
 
-  it('lấy tên biến bên trong hàm, còn câu hỏi lúc gửi thì không phải là biến', () => {
+  it('takes variable names inside functions, while send-time prompts are not variables', () => {
     const url =
       "{{host}}/{{ mã | hmacSha256(khóa, 'x') | hex }}?otp={{?Mã OTP}}&f={{$file('a.txt')}}";
     expect(usedNames(blankRequest({ url }))).toEqual(['host', 'mã', 'khóa']);
   });
 
-  it('đi tiếp vào giá trị của biến, kể cả khi chúng nhắc tới nhau', () => {
+  it('follows into variable values, even when they refer to each other', () => {
     const variable = (name: string, value: string): VisibleVariable => ({
       name,
       value,
@@ -80,7 +80,7 @@ describe('tên biến mà một request dùng', () => {
     ]);
   });
 
-  it('tính cả header và xác thực nhận từ cấp trên', () => {
+  it('includes headers and authorization inherited from parents', () => {
     const extra = [
       [blankField({ name: 'A', value: '{{shared}}' })],
       { type: 'basic', user: '{{me}}' },

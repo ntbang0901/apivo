@@ -12,10 +12,10 @@ const part = (extra: Partial<PartChange>): PartChange => ({
 });
 const told = (extra: Partial<PartChange>) => describePart(part(extra));
 
-describe('mô tả một phần đã đổi', () => {
+describe('describing a changed part', () => {
   beforeEach(() => useTree.setState(useTree.getInitialState(), true));
 
-  it('nói bằng tên người dùng thấy', () => {
+  it('speaks in names the user sees', () => {
     expect(told({ kind: 'added', name: 'X-Trace' })).toBe('Headers: added X-Trace');
     expect(told({ part: 'pathParams', kind: 'removed', name: 'ma' })).toBe(
       'Path variables: removed ma',
@@ -27,7 +27,7 @@ describe('mô tả một phần đã đổi', () => {
     expect(told({ part: 'x-la' })).toBe('x-la: changed');
   });
 
-  it('cài đặt và script gọi theo tên ở khung soạn, không theo khóa trong file', () => {
+  it('settings and scripts go by their names in the editor, not by file keys', () => {
     expect(told({ part: 'settings', name: 'timeoutMs' })).toBe('Settings: changed Wait at most');
     expect(told({ part: 'settings', name: 'disabledTls' })).toBe(
       'Settings: changed Allowed TLS versions',
@@ -43,7 +43,7 @@ describe('mô tả một phần đã đổi', () => {
     );
   });
 
-  it('kết nối WebSocket gọi theo tên ở khung soạn', () => {
+  it('WebSocket connections go by their names in the editor', () => {
     expect(told({ part: 'connection', kind: 'added', name: 'protocols' })).toBe(
       'Connection: added Subprotocol',
     );
@@ -58,7 +58,7 @@ describe('mô tả một phần đã đổi', () => {
     );
   });
 
-  it('mục gRPC gọi theo tên ở khung soạn', () => {
+  it('gRPC items go by their names in the editor', () => {
     expect(told({ part: 'metadata', kind: 'added', name: 'x-nguon' })).toBe(
       'Metadata: added x-nguon',
     );
@@ -68,13 +68,13 @@ describe('mô tả một phần đã đổi', () => {
     expect(told({ part: 'options', kind: 'added', name: 'deadlineMs' })).toBe(
       'Call settings: added Deadline',
     );
-    // Khóa con duy nhất của `grpc` ở collection là `definition`, nói ra chỉ lặp lại tên phần.
+    // The only child key of a collection's `grpc` is `definition`, and saying it only repeats the part name.
     expect(told({ part: 'grpc', kind: 'added', name: 'definition' })).toBe(
       'gRPC definition: added',
     );
   });
 
-  it('cài đặt của mock gọi theo tên ở khung soạn', () => {
+  it('mock settings go by their names in the editor', () => {
     expect(told({ part: 'match', kind: 'added', name: 'body' })).toBe(
       'Choose an example: added Compare the whole body',
     );
@@ -90,7 +90,7 @@ describe('mô tả một phần đã đổi', () => {
     );
   });
 
-  it('không đưa ID ra màn hình', () => {
+  it('no IDs on screen', () => {
     const node = { id: 'e-1', name: 'Chạy thật' } as never;
     useTree.setState({ nodes: { 'e-1': node } });
     expect(told({ part: 'environments', kind: 'added', name: 'e-1' })).toBe(

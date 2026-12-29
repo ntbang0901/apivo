@@ -27,7 +27,7 @@ import { closeTerminal, openTerminals, useTerminals } from './sessions';
 import { newTerminal } from './show';
 import styles from './TerminalView.module.css';
 
-/** Shell thật của người dùng, đứng sẵn ở thư mục workspace. */
+/** The user's real shell, starting in the workspace folder. */
 export function TerminalView() {
   const isScratch = useSession((state) => state.workspace?.scratch);
   return isScratch ? <ScratchOnly /> : <Terminals />;
@@ -43,7 +43,7 @@ function Terminals() {
   const [query, setQuery] = useState('');
   const [isFound, setFound] = useState(true);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: sang workspace khác thì mở terminal của workspace đó
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another workspace opens its own terminals
   useEffect(() => void openTerminals(), [workspace]);
   useLayoutEffect(() => {
     const box = panel.current;
@@ -80,7 +80,7 @@ function Terminals() {
   const actions = {
     [KEYS.find]: () => search.current?.select(),
     [KEYS.clear]: clear,
-    // Trên macOS menu Sửa của hệ thống đã lo chép và dán.
+    // On macOS the system Edit menu already handles copy and paste.
     ...(KEYS.copy === 'Mod+C' ? {} : { [KEYS.copy]: copy }),
   };
   const onKeyDownCapture = (event: KeyboardEvent) => {

@@ -34,7 +34,7 @@ const docs = {
   ),
 };
 
-it('mỗi môi trường có gì, lấy từ đâu và thiếu gì', () => {
+it('what each environment has, where it comes from and what is missing', () => {
   const rows = compareRows(['thử', 'thật'], docs, none, ['mới']);
   expect(rows.map(({ name }) => name)).toEqual(['host', 'mã 🚚', 'mới']);
   const [host, code] = rows;
@@ -45,7 +45,7 @@ it('mỗi môi trường có gì, lấy từ đâu và thiếu gì', () => {
   expect(rows[2]?.cells.map(({ state }) => state)).toEqual(['missing', 'missing']);
 });
 
-it('biến lấy từ môi trường khác không phải là thiếu, và bí mật thì bí mật ở mọi cột', () => {
+it('a variable taken from another environment is not missing, and a secret is secret in every column', () => {
   const [, , token] = compareRows(['thử', 'chung', 'thật'], docs, none);
   expect(token).toMatchObject({ name: 'token', secret: true, isMissing: true });
   expect(token?.cells).toMatchObject([
@@ -55,7 +55,7 @@ it('biến lấy từ môi trường khác không phải là thiếu, và bí m�
   ]);
 });
 
-it('biến chỉ có trên máy này vẫn hiện, và máy này không bị coi là thiếu', () => {
+it('variables only on this machine still show, and this machine is not counted as missing them', () => {
   const locals: Record<string, LocalValue[]> = {
     thử: [local('riêng'), local('đã xóa', { value: null, removed: true })],
     chung: [local('riêng', { value: null, secret: true })],
@@ -73,12 +73,12 @@ it('biến chỉ có trên máy này vẫn hiện, và máy này không bị coi
   });
 });
 
-it('hai môi trường lấy biến của nhau không làm treo app', () => {
+it('two environments taking variables from each other do not hang the app', () => {
   const loop = { a: environment([], { extends: 'b' }), b: environment([], { extends: 'a' }) };
   expect(compareRows(['a', 'b'], loop, none, ['x'])).toHaveLength(1);
 });
 
-it('đặt giá trị: sửa đúng dòng đang dùng, bật dòng đang tắt, hoặc thêm dòng', () => {
+it('setting a value: edits the row in use, turns on an off row, or adds a row', () => {
   expect(withValue(docs.thật, 'host', 'mới').variables.map(({ value }) => value)).toEqual([
     'sai',
     'mới',

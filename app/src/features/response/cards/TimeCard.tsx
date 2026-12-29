@@ -40,7 +40,7 @@ export function TimeCard({ report: { hops, elapsed } }: { report: SendReport }) 
   );
 }
 
-/** Mỗi chặng một dòng, thanh bắt đầu ở lúc chặng trước kết thúc. */
+/** One line per phase, its bar starting where the previous one ended. */
 function Phases({ hop: { timings } }: { hop: SendReport['hops'][number] }) {
   const phases = phasesOf(timings);
   const slowest = slowestOf(phases);

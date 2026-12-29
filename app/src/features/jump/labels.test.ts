@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { letterOf, makeLabels } from './labels';
 
-describe('nhãn để nhảy', () => {
+describe('jump labels', () => {
   it.each([1, 5, 13, 14, 40, 169, 170, 400])(
-    '%i nhãn: đủ, không trùng, không lẫn vào nhau',
+    '%i labels: enough, unique, none a prefix of another',
     (count) => {
       const labels = makeLabels(count);
       expect(labels).toHaveLength(count);
@@ -15,7 +15,7 @@ describe('nhãn để nhảy', () => {
     },
   );
 
-  it('ít thì một chữ, nhiều thì vẫn còn vài nhãn một chữ cho chỗ hay dùng', () => {
+  it('few get one letter, many still keep some one-letter labels for common places', () => {
     expect(makeLabels(13).every(({ length }) => length === 1)).toBe(true);
     expect(
       makeLabels(60)
@@ -25,11 +25,11 @@ describe('nhãn để nhảy', () => {
     expect(makeLabels(169).every(({ length }) => length <= 2)).toBe(true);
   });
 
-  it('không dùng chữ mà bộ gõ tiếng Việt bắt lấy', () => {
+  it('avoids letters the Vietnamese input method captures', () => {
     expect(makeLabels(400).join('')).not.toMatch(/[ADEOWSFRXJZ]/);
   });
 
-  it('đọc theo phím vật lý, dù bộ gõ trả về chữ khác', () => {
+  it('reads physical keys, whatever letter the input method produces', () => {
     expect(letterOf({ code: 'KeyH' })).toBe('H');
     expect(letterOf({ code: 'Digit1' })).toBeNull();
   });

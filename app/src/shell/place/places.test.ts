@@ -13,19 +13,19 @@ const nodes = {
   books: node('books', 'folder', 'shop'),
 };
 
-test('tìm nơi lưu ở mọi cấp, bỏ qua request', () => {
+test('searches for a place to save at every level, skipping requests', () => {
   expect(findPlaces('order', ['shop'], nodes).map(({ id }) => id)).toEqual([
     'orders',
     'old orders',
   ]);
 });
 
-test('folder đọc hỏng thì không đặt gì vào được, kể cả trong lòng nó', () => {
+test('nothing can be put into a folder that failed to read, nor inside it', () => {
   const broken = { ...nodes, orders: { ...nodes.orders, problem: 'hỏng' } as unknown as TreeNode };
   expect(findPlaces('order', ['shop'], broken)).toEqual([]);
 });
 
-test('đường tới một folder kể từ collection', () => {
+test('the path to a folder from the collection', () => {
   expect(pathTo('old orders', nodes).map(({ id }) => id)).toEqual(['shop', 'orders', 'old orders']);
   expect(pathTo(null, nodes)).toEqual([]);
   expect(pathTo('đã xóa', nodes)).toEqual([]);

@@ -10,11 +10,11 @@ interface Props {
   id: string;
   className?: string | undefined;
   disabled?: boolean;
-  /** Phần tử có nhiều khung soạn thì nút nằm cạnh khung nào làm đẹp khung đó. */
+  /** With several editors on an item, each button formats the editor beside it. */
   view?: RefObject<EditorView | null>;
 }
 
-/** Làm đẹp khung soạn của phần tử này. */
+/** Formats this item's editor. */
 export function FormatButton({ id, className, disabled, view }: Props) {
   return (
     <Button
@@ -24,7 +24,7 @@ export function FormatButton({ id, className, disabled, view }: Props) {
       shortcut={useShortcut('request.format')}
       className={className}
       disabled={disabled}
-      // Bấm nút không được làm khung soạn mất con trỏ và vùng đang chọn.
+      // Pressing the button must not take focus or the selection from the editor.
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => void format(id, view)}
     >

@@ -23,7 +23,7 @@
   white-space: nowrap;
 }
 
-/* Khung hẹp thì các nút xuống dòng, vì câu hỏi bị cắt thì không biết đang được hỏi gì. */
+/* In a narrow pane the buttons wrap, since a truncated question does not say what it asks. */
 .question {
   flex-wrap: wrap;
   height: auto;

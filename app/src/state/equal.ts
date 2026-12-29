@@ -1,4 +1,4 @@
-/** So sánh hai giá trị JSON theo nội dung. */
+/** Compares two JSON values by content. */
 export function equal(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;

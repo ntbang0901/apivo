@@ -12,16 +12,16 @@ import styles from './VariableCard.module.css';
 
 interface Props {
   name: string;
-  /** Giá trị đang gõ thử. `null` khi chưa thử. */
+  /** The value being tried. `null` before trying. */
   trial: string | null;
   where: Where;
   editNow: boolean;
-  /** Bấm Gửi ngay khi vừa gõ xong thì giá trị phải được dùng, không phải bấm "Dùng thử" trước. */
+  /** Pressing Send right after typing must use the value, without pressing "Try" first. */
   typed: Ref<Keep>;
   onDone: () => void;
 }
 
-/** Biến chưa khai báo ở đâu: thử một giá trị ngay, hoặc khai báo nó ở một nơi. */
+/** A variable declared nowhere: try a value right away, or declare it somewhere. */
 export function MissingForm({ name, trial, where, editNow, typed, onDone }: Props) {
   const [text, setText] = useState(trial ?? '');
   const [secret, setSecret] = useState(false);
@@ -77,7 +77,7 @@ export function MissingForm({ name, trial, where, editNow, typed, onDone }: Prop
       <p className={styles.about}>
         {t('A temporary value stays in memory and is gone when the app closes.')}
       </p>
-      {/* biome-ignore lint/a11y/useSemanticElements: fieldset kéo theo viền và khoảng cách riêng */}
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings its own border and spacing */}
       <div role="group" aria-label={t('Add to')} className={styles.places}>
         <span className={styles.about}>{t('Add to')}</span>
         {scopes.map((scope) => (

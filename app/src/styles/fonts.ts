@@ -1,4 +1,7 @@
-/** File nằm trong app nên gần như có ngay. Hỏng thì vẽ bằng font của máy, đừng giữ app lại. */
+/**
+ * The file is in the app so it arrives almost at once. If it fails, draw with the system font rather than
+ * hold the app.
+ */
 const PATIENCE = 400;
 
 const NEEDED = [
@@ -8,8 +11,9 @@ const NEEDED = [
 ];
 
 /**
- * Đợi font trước lần vẽ đầu. Vẽ rồi font mới tới thì mọi hàng chữ đổi bề rộng cùng lúc, còn khung soạn
- * và terminal thì đo sai cỡ chữ. Mỗi font có file riêng cho chữ có dấu, nên mẫu thử phải có cả hai.
+ * Waits for fonts before the first paint. A font arriving after painting changes every line's width at once,
+ * and the editor and terminal measure wrong sizes. Each font has a separate file for accented letters, so the
+ * sample text needs both.
  */
 export async function fontsReady(): Promise<void> {
   const loading = Promise.all(NEEDED.map((font) => document.fonts.load(font, 'a\u1ea1')));

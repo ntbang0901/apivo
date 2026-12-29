@@ -98,7 +98,7 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
   );
 }
 
-/** Phần đầu `kv2:` chỉ cho app biết cách đọc, bỏ đi để còn chỗ cho phần người dùng cần thấy. */
+/** The `kv2:` prefix only tells the app how to read it; drop it to leave room for what the user needs. */
 const shortPlace = (place: string) => place.replace(/^kv[12]:([^:]*):/, '$1/');
 
 function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {

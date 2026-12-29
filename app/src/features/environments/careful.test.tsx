@@ -39,7 +39,7 @@ function start(
   return engine;
 }
 
-it('chạy trong môi trường thật thì hỏi, nói rõ bao nhiêu request và môi trường nào', async () => {
+it('running in production asks, saying how many requests and which environment', async () => {
   start(true);
   const passed = passGates({ run });
   const dialog = await screen.findByRole('dialog', { name: 'Run in Thật?' });
@@ -48,7 +48,7 @@ it('chạy trong môi trường thật thì hỏi, nói rõ bao nhiêu request v
   expect(await passed).toBeNull();
 });
 
-it('vừa có câu hỏi vừa là môi trường thật thì chỉ một hộp thoại', async () => {
+it('with both a prompt and a production environment there is only one dialog', async () => {
   start(true, [otp]);
   const asking = newAsking();
   const passed = passGates({ run }, asking);
@@ -61,7 +61,7 @@ it('vừa có câu hỏi vừa là môi trường thật thì chỉ một hộp 
   expect(asking.isConfirmed).toBe(true);
 });
 
-it('môi trường thường thì chỉ hỏi câu hỏi, với nút ghi đúng việc sắp làm', async () => {
+it('an ordinary environment only asks the prompt, with a button named after the action', async () => {
   const engine = start(false, [otp]);
   const passed = passGates({ run });
   await waitFor(() => expect(screen.getByRole('textbox', { name: 'Mã OTP' })).toHaveFocus());
@@ -70,14 +70,14 @@ it('môi trường thường thì chỉ hỏi câu hỏi, với nút ghi đúng 
   expect(engine.paramsOf('run.size')).toEqual([]);
 });
 
-it('nối WebSocket ở môi trường thật thì không hỏi', async () => {
+it('connecting a WebSocket in production does not ask', async () => {
   start(true, [], true);
   const doc = { ...blankSocket(), url: 'wss://a.test' };
   expect(await passGates({ send: { doc, environment: 'that' } })).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('gửi một request chỉ đọc vào môi trường thật thì không hỏi', async () => {
+it('sending a read-only request into production does not ask', async () => {
   start(true);
   const doc = { kind: 'request' as const, ...blankRequest({ url: 'https://a.test' }) };
   const send = { doc, environment: 'that' };
@@ -85,7 +85,7 @@ it('gửi một request chỉ đọc vào môi trường thật thì không hỏ
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('gọi gRPC vào môi trường thật thì luôn hỏi, vì không biết method nào chỉ đọc', async () => {
+it('calling gRPC in production always asks, since no method is known to be read only', async () => {
   start(true, [], true);
   const doc = blankGrpc({ url: 'shop.test', method: 'shop.v1.Orders/Get' });
   const passed = passGates({ send: { doc, environment: 'that' } });

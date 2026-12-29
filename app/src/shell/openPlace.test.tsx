@@ -37,8 +37,8 @@ function Lines({ value }: { value: string }) {
   return <textarea ref={input} aria-label="nhiều dòng" defaultValue={value} />;
 }
 
-describe('mở đúng chỗ của một đoạn chữ', () => {
-  it('chuyển sang đúng mục rồi bôi chọn đoạn chữ trong đúng ô', async () => {
+describe('opening the right place of a stretch of text', () => {
+  it('switches to the right section and selects the text in the right field', async () => {
     render(
       <>
         <Field id="other" />
@@ -53,7 +53,7 @@ describe('mở đúng chỗ của một đoạn chữ', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([5, 7]);
   });
 
-  it('ô hiện ra sau vẫn nhận được, và không giành con trỏ khi đang đi bằng phím', async () => {
+  it('a field appearing later still receives it, without taking focus while moving by keyboard', async () => {
     await openPlace('books', { pointer: '/headers/0/value', from: 5, to: 7 }, false);
     render(<Field id="books" />);
     const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'books' });
@@ -61,7 +61,7 @@ describe('mở đúng chỗ của một đoạn chữ', () => {
     expect(field).not.toHaveFocus();
   });
 
-  it('xuống dòng kiểu Windows không làm lệch đoạn được bôi chọn', async () => {
+  it('Windows line endings do not shift the selected stretch', async () => {
     const value = 'một\r\nhai\r\nba /v1/';
     editDoc('books', { headers: [blankField({ name: 'X', value })] });
     render(
@@ -75,7 +75,7 @@ describe('mở đúng chỗ của một đoạn chữ', () => {
     expect(field.value.slice(field.selectionStart, field.selectionEnd)).toBe('/v1/');
   });
 
-  it('biết phần nào của tài liệu chưa có khung sửa', () => {
+  it('knows which parts of the document have no editor yet', () => {
     expect(hasPlace('request', '/headers/0/value')).toBe(true);
     expect(hasPlace('request', '/url')).toBe(true);
     expect(hasPlace('request', '/examples/0/response/body')).toBe(false);

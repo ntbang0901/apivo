@@ -9,7 +9,7 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-/** Ô vuông mang chữ đầu của tên, tô bằng màu riêng của workspace. */
+/** The square with the first letter of the name, filled with the workspace's own color. */
 export function WorkspaceMark({ name, look, size = 'sm' }: Props) {
   const accent = look?.accent;
   const [letter = '?'] = name.trim();

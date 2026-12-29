@@ -27,8 +27,8 @@ function shop() {
 
 const ids = (list: { node: { id: string } }[]) => list.map(({ node }) => node.id);
 
-describe('mục không chạy được cả bộ', () => {
-  it('được đếm theo loại, bỏ qua những mục đã bỏ chọn hoặc bị lọc theo nhãn', () => {
+describe('kinds that cannot be run as a whole', () => {
+  it('are counted by kind, leaving out unchecked or tag-filtered ones', () => {
     const chat = (id: string, tags: string[] = []) => ({
       id,
       parent: 'kho',
@@ -49,8 +49,8 @@ describe('mục không chạy được cả bộ', () => {
   });
 });
 
-describe('chọn request sẽ chạy', () => {
-  it('lấy request trong những phần tử được chọn, mỗi request một lần', () => {
+describe('choosing the requests to run', () => {
+  it('takes requests in the chosen items, each once', () => {
     const nodes = shop();
     expect(ids(candidatesIn(['kho'], nodes))).toEqual(['a', 'b', 'c']);
     expect(ids(candidatesIn(['c', 'nhập', 'a'], nodes))).toEqual(['a', 'b', 'c']);
@@ -58,7 +58,7 @@ describe('chọn request sẽ chạy', () => {
     expect(candidatesIn(['đã xóa'], nodes)).toEqual([]);
   });
 
-  it('nhãn của folder tính cho mọi request bên trong', () => {
+  it("a folder's tags apply to every request inside", () => {
     const all = candidatesIn(['kho', 'đơn'], shop());
     const picked = (change: object) => ids(planOf(all, blankConfig(change)));
     expect(picked({ tags: ['nhanh'] })).toEqual(['a', 'b', 'd']);
@@ -66,12 +66,12 @@ describe('chọn request sẽ chạy', () => {
     expect(picked({ skipTags: ['nhanh'] })).toEqual(['c']);
   });
 
-  it('đổi thứ tự không trộn hai collection vào nhau', () => {
+  it('reordering does not mix two collections', () => {
     const all = candidatesIn(['kho', 'đơn'], shop());
     expect(ids(planOf(all, blankConfig({ order: ['d', 'c', 'a'] })))).toEqual(['c', 'a', 'b', 'd']);
   });
 
-  it('mỗi đoạn cùng folder có một dòng tên', () => {
+  it('each run of the same folder has one name row', () => {
     const nodes = shop();
     const plan = planOf(candidatesIn(['kho'], nodes), blankConfig({ order: ['a', 'c', 'b'] }));
     const lines = linesOf(plan, nodes).map((line) =>
@@ -81,7 +81,7 @@ describe('chọn request sẽ chạy', () => {
   });
 });
 
-/** Cùng các ca với `a_new_request_follows_its_neighbour` ở phần ruột. */
+/** The same cases as `a_new_request_follows_its_neighbour` in the engine. */
 it.each([
   ['abc', '', 'abc'],
   ['abc', 'cab', 'cab'],
@@ -89,7 +89,7 @@ it.each([
   ['xab', 'ba', 'xba'],
   ['axyb', 'ba', 'baxy'],
   ['a', '-a', 'a'],
-])('cây %s, thứ tự đã xếp %s thì chạy %s', (tree, order, expected) => {
+])('tree %s, saved order %s, runs %s', (tree, order, expected) => {
   expect(inOrder([...tree], [...order], (id) => id).join('')).toBe(expected);
 });
 
@@ -98,6 +98,6 @@ it.each([
   ['abcd', 'ac', null, 'bdac'],
   ['abcd', 'a', 'a', 'abcd'],
   ['abcd', 'ad', 'c', 'badc'],
-])('%s: đưa %s tới trước %s', (all, ids, before, expected) => {
+])('"%s: moving %s before %s', (all, ids, before, expected) => {
   expect(moved([...all], [...ids], before).join('')).toBe(expected);
 });

@@ -6,16 +6,16 @@ import styles from './transfer.module.css';
 
 interface Props {
   needs: Needs;
-  /** ID của những môi trường sẽ được chép theo. */
+  /** IDs of the environments copied along. */
   chosen: string[];
   onChange: (ids: string[]) => void;
 }
 
-/** Những môi trường nơi nhận chưa có mà thứ sắp chuyển cần tới. */
+/** Environments the destination lacks that the moved things need. */
 export const missingEnvironments = ({ environments }: Needs) =>
   environments.filter(({ exists }) => !exists);
 
-/** Chọn mang theo môi trường nào, và nói trước giá trị nào sẽ phải nhập lại. */
+/** Chooses which environments to bring, and says up front which values will have to be entered again. */
 export function Environments({ needs, chosen, onChange }: Props) {
   const missing = missingEnvironments(needs);
   const going = missing.filter(({ id }) => chosen.includes(id));

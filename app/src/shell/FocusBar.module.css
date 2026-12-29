@@ -8,7 +8,7 @@
   color: var(--text-2);
 }
 
-/* Nút đóng của macOS không phóng to theo giao diện, nên chỗ dành cho nó phải tính ngược lại. */
+/* The macOS close button does not scale with the interface, so its room has to be computed the other way. */
 .bar[data-traffic-lights] {
   height: max(32px, calc(36px / var(--zoom, 1)));
   padding-left: calc(84px / var(--zoom, 1));

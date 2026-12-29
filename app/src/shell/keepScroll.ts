@@ -1,7 +1,7 @@
 /**
- * Chuyển tab sang khung khác là chuyển cả cây DOM của nó, và WebKit đưa mọi chỗ cuộn trong đó về đầu mà
- * không báo sự kiện cuộn nào. Danh sách ảo vẫn tưởng mình ở chỗ cũ nên trắng cho tới khi người dùng
- * cuộn. Ghi nhớ chỗ cuộn rồi đặt lại, việc đặt lại cũng báo cho danh sách biết.
+ * Moving a tab to another group moves its whole DOM tree, and WebKit resets every scroll position in it
+ * without a scroll event. Virtual lists think they are still at the old place, so they stay blank until
+ * scrolled. Remember and restore the position, which also tells the list.
  */
 export function keepScroll(area: HTMLElement): () => void {
   const places = new Map<Element, { top: number; left: number }>();
@@ -13,13 +13,14 @@ export function keepScroll(area: HTMLElement): () => void {
 
   const restore = (element: Element) => {
     const place = places.get(element);
-    // Đang ẩn thì đặt không ăn; lúc hiện ra, kích thước đổi sẽ gọi lại.
+    // Setting it while hidden does nothing; on showing, the size change calls again.
     if (!place || element.clientHeight === 0) return;
-    // Khác 0 là code vừa cuộn tới chỗ mới mà tin báo chưa kịp tới đây, đặt lại sẽ kéo nó về chỗ cũ.
+    // Non-zero means code just scrolled somewhere new and the event has not arrived here; restoring would
+    // drag it back.
     if (!element.scrollTop) element.scrollTop = place.top;
     if (!element.scrollLeft) element.scrollLeft = place.left;
-    // Cả khi chỗ cuộn đã đúng: danh sách ảo gắn lại lúc khung chưa hiện xong thì đọc ra 0, rồi WebKit tự
-    // đặt lại chỗ cũ mà không báo gì.
+    // Even when the position is right: a virtual list reattached before the pane finished showing reads 0,
+    // and WebKit then restores the old position silently.
     element.dispatchEvent(new Event('scroll'));
   };
   const shown = new ResizeObserver((entries) => {
@@ -44,7 +45,7 @@ export function keepScroll(area: HTMLElement): () => void {
     places.set(target, { top: target.scrollTop, left: target.scrollLeft });
   };
 
-  // Sự kiện cuộn không nổi lên, nên phải bắt ở lượt đi xuống.
+  // Scroll events do not bubble, so catch them on the capture phase.
   area.addEventListener('scroll', note, { capture: true, passive: true });
   moved.observe(area, { childList: true, subtree: true });
   return () => {

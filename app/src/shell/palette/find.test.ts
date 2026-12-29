@@ -26,26 +26,26 @@ const books = request('Danh sách sách', '{{host}}/v1/books', ['kho']);
 const book = request('Xem một cuốn', '{{host}}/v1/books/:id?full=1', ['kho', 'đọc']);
 const login = request('Đăng nhập', 'https://auth.test/login');
 
-describe('bảng lệnh tìm gì', () => {
-  it('gõ tắt và không dấu vẫn ra đúng tên', () => {
+describe('what the command palette finds', () => {
+  it('abbreviations without accents still find the right name', () => {
     expect(names('ds sach', [login, book, books])).toEqual(['Danh sách sách']);
     expect(names('dang nhap', [books, login])).toEqual(['Đăng nhập']);
   });
 
-  it('khớp tên đứng trước khớp đường dẫn, thứ vừa dùng đứng trước thứ khớp ngang nó', () => {
+  it('name matches come before path matches, and recently used before equal ones', () => {
     const named = entry('Sửa login', { key: 'a' });
     expect(names('login', [login, named])).toEqual(['Sửa login', 'Đăng nhập']);
     const other = entry('Tạo login', { key: 'b' });
     expect(names('login', [named, other], ['b'])).toEqual(['Tạo login', 'Sửa login']);
   });
 
-  it('dòng chỉ khớp rải rác không chen vào khi có dòng khớp rõ', () => {
+  it('scattered matches do not push in when there are clear ones', () => {
     const vague = entry('Báo cáo khác cho sổ');
     expect(names('bck', [vague])).toEqual([vague.title]);
     expect(names('kho', [vague, entry('Kho')])).toEqual(['Kho']);
   });
 
-  it('chưa gõ gì thì thứ vừa dùng đứng đầu và không lặp lại ở nhóm dưới', () => {
+  it('before typing, recently used comes first and is not repeated in groups below', () => {
     const groups = find('', [books, login], [login.key]);
     expect(groups.map(({ title, entries }) => [title, entries.length])).toEqual([
       ['Recent', 1],
@@ -53,25 +53,25 @@ describe('bảng lệnh tìm gì', () => {
     ]);
   });
 
-  it('dấu / tìm theo đường dẫn API, số thật cũng khớp với tham số', () => {
+  it('the / prefix searches by API path, real numbers matching parameters too', () => {
     expect(names('/v1/books', [book, books, login])).toEqual(['Danh sách sách', 'Xem một cuốn']);
     expect(names('/v1/books/42', [book, books])).toEqual(['Xem một cuốn']);
     expect(names('/books', [books, login])).toEqual(['Danh sách sách']);
     expect(names('/khong-co', [books, login])).toEqual([]);
   });
 
-  it('dấu # tìm theo nhãn, từ sau thu hẹp theo tên', () => {
+  it('the # prefix searches by tag, later words narrowing by name', () => {
     expect(names('#', [books, book, login])).toEqual(['Danh sách sách', 'Xem một cuốn']);
     expect(names('#doc', [books, book])).toEqual(['Xem một cuốn']);
     expect(names('#kho danh', [books, book])).toEqual(['Danh sách sách']);
   });
 
-  it('tách được ký tự thu hẹp ở đầu', () => {
+  it('splits off a leading narrowing prefix', () => {
     expect(split('> lưu ')).toEqual({ prefix: '>', text: 'lưu' });
     expect(split(' lưu')).toEqual({ prefix: null, text: 'lưu' });
   });
 
-  it('5.000 request vẫn trả lời trong một khung hình', () => {
+  it('5,000 requests still answer within one frame', () => {
     const pool = Array.from({ length: 5000 }, (_, index) =>
       request(`Đơn hàng số ${index} của khách`, `{{host}}/v1/orders/${index}/items`),
     );

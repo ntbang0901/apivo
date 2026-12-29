@@ -40,7 +40,7 @@ const feed = (id: number) =>
     }),
   );
 
-test('hiện đầu body của lần trước mà không tính đó là response đang xem', async () => {
+test('shows the start of the previous body without counting it as the response being viewed', async () => {
   const engine = fakeEngine({ 'history.peek': () => peekOf('{\n  "lỗi": "sai kiểu"\n}') });
   feed(7);
   render(<LastSend id="a" />);
@@ -51,7 +51,7 @@ test('hiện đầu body của lần trước mà không tính đó là response
   expect(engine.paramsOf('history.open')).toEqual([]);
 });
 
-test('câu trả lời của lần gửi cũ về trễ thì không hiện', async () => {
+test('a late answer for an older send is not shown', async () => {
   let release: (peek: PeekedSend) => void = () => {};
   fakeEngine({
     'history.peek': ({ id }) =>
@@ -65,7 +65,7 @@ test('câu trả lời của lần gửi cũ về trễ thì không hiện', asy
   expect(screen.queryByText('lần cũ')).toBeNull();
 });
 
-test('bấm Enter trên phần đọc lướt thì mở lại lần gửi đó', async () => {
+test('pressing Enter on the preview reopens that send', async () => {
   const engine = fakeEngine({ 'history.peek': () => peekOf('abc') });
   feed(3);
   render(<LastSend id="a" />);
@@ -75,7 +75,7 @@ test('bấm Enter trên phần đọc lướt thì mở lại lần gửi đó',
   await expect.poll(() => engine.paramsOf('history.open')).toEqual([{ id: 3 }]);
 });
 
-test('không đọc được thì nói lý do chứ không chờ mãi', async () => {
+test('a failed read says why instead of waiting forever', async () => {
   fakeEngine({
     'history.peek': () => {
       throw new Error('cơ sở dữ liệu đang khóa');
@@ -86,7 +86,7 @@ test('không đọc được thì nói lý do chứ không chờ mãi', async ()
   expect(await screen.findByText(/đang khóa/i)).toBeVisible();
 });
 
-test('lần gửi hỏng thì nói lý do thành một câu', async () => {
+test('a failed send states the reason in one sentence', async () => {
   const failed = { ...peekOf(''), status: null, error: 'server không nhận kết nối', text: null };
   fakeEngine({ 'history.peek': () => failed });
   feed(5);
@@ -94,7 +94,7 @@ test('lần gửi hỏng thì nói lý do thành một câu', async () => {
   expect(await screen.findByText('Server không nhận kết nối')).toBeVisible();
 });
 
-test('chưa đọc xong lịch sử thì chưa kết luận là có lần trước hay không', async () => {
+test('until history is read it does not conclude whether there was a previous send', async () => {
   let answer: (entries: HistoryEntry[]) => void = () => {};
   fakeEngine({ 'history.list': () => new Promise((done) => (answer = done)) });
   const Say = () => String(useHasLast('mới'));
@@ -104,7 +104,7 @@ test('chưa đọc xong lịch sử thì chưa kết luận là có lần trư�
   expect(screen.getByText('false')).toBeVisible();
 });
 
-test('không đọc được lịch sử thì không giữ khung trống mãi', async () => {
+test('when history cannot be read the empty pane is not held forever', async () => {
   fakeEngine({
     'history.list': () => {
       throw new Error('cơ sở dữ liệu đang khóa');

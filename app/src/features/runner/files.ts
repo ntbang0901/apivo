@@ -15,7 +15,7 @@ const ENDINGS: Record<RunFormat, string> = {
   har: 'har',
 };
 
-/** Bỏ những ký tự mà hệ điều hành không cho đặt trong tên file. */
+/** Drops characters the operating system does not allow in file names. */
 const fileName = (name: string) => name.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 80) || 'run';
 
 async function exportRun({ id, name }: RunEntry, format: RunFormat): Promise<void> {
@@ -48,7 +48,7 @@ export const exportMenu = (entry: RunEntry): MenuEntry[] => {
   ];
 };
 
-/** Mở lại kết quả đã xuất từ app này, hoặc file kết quả của Newman và Postman. */
+/** Reopens results exported from this app, or Newman and Postman result files. */
 export async function importRun(): Promise<void> {
   await attempt(t("Couldn't open the results file"), async () => {
     const [path] = await platform.pickFiles({

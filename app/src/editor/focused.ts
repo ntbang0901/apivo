@@ -1,19 +1,19 @@
-/** Ô chữ mà người dùng đang hoặc vừa đứng trong đó, để menu, lệnh và phím tắt làm việc với nó. */
+/** The text field the user is or was just in, so menus, commands and shortcuts act on it. */
 export interface FocusedText {
   element: HTMLElement;
-  /** Phần tử của cây hoặc bản nháp chứa ô này. */
+  /** The tree item or draft holding this field. */
   item: string | null;
   selected: () => string;
-  /** Thay chữ đang chọn. Thiếu khi ô chỉ để đọc. */
+  /** Replaces the selected text. Missing when the field is read only. */
   replace?: ((text: string) => void) | undefined;
   /**
-   * Đổi chữ đang chọn thành chỗ dùng biến. Trả về `false` khi chữ đang chọn không đổi được như vậy.
-   * Thiếu khi ô này không dùng được biến.
+   * Turns the selected text into a variable reference. Returns `false` when it cannot be turned into one.
+   * Missing when the field cannot use variables.
    */
   use?: ((name: string) => boolean) | undefined;
-  /** Tên nên đặt cho giá trị đang chọn, đoán từ chữ quanh nó. */
+  /** A name to suggest for the selected value, guessed from the text around it. */
   hint: () => string;
-  /** Chữ `{{biến}}` ở con trỏ. */
+  /** The `{{variable}}` text at the cursor. */
   variable: () => HTMLElement | null;
   openCard: (place: HTMLElement) => void;
 }
@@ -24,10 +24,10 @@ export const focusText = (text: FocusedText): void => {
   current = text;
 };
 
-/** Bảng lệnh lấy con trỏ đi, nên ô vẫn được nhớ cho tới khi nó biến mất hoặc ô khác được chọn. */
+/** The command palette takes focus, so the field is remembered until it disappears or another is chosen. */
 export const focusedText = (): FocusedText | null =>
   current?.element.isConnected && current.element.checkVisibility?.() !== false ? current : null;
 
-/** Tên trường đứng ngay trước một giá trị JSON: `"token": "` cho ra `token`. */
+/** The field name right before a JSON value: `"token": "` gives `token`. */
 export const fieldBefore = (text: string): string =>
   /["']?([^"'\s{},:]+)["']?\s*[:=]\s*["']?$/.exec(text.slice(-200))?.[1] ?? '';

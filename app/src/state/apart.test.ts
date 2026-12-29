@@ -12,7 +12,7 @@ const shown = () => useSends.getState().reports.xem?.id;
 
 const goTo = (id: string) => moveTo(id, [{ id: 'xem', doc, open: true }]);
 
-/** Lần gửi chỉ có trả lời khi test cho phép. */
+/** A send only gets an answer when the test allows it. */
 function slowEngine() {
   const answers: ((report: SendReport) => void)[] = [];
   fakeEngine({ 'request.send': () => new Promise((done) => answers.push(done)) });
@@ -21,7 +21,7 @@ function slowEngine() {
 
 beforeEach(() => goTo('chung'));
 
-test('response không hiện ở request cùng ID của workspace khác, và còn đó khi quay lại', async () => {
+test('a response does not show on a same-ID request of another workspace, and is there on return', async () => {
   const answers = slowEngine();
   goTo('a');
   const sent = sendRequest('xem');
@@ -35,7 +35,7 @@ test('response không hiện ở request cùng ID của workspace khác, và cò
   expect(shown()).toBe('của a');
 });
 
-test('trả lời tới trong lúc đang ở workspace khác thì vẫn nằm đúng chỗ', async () => {
+test('an answer arriving while in another workspace still lands in the right place', async () => {
   const answers = slowEngine();
   goTo('c');
   const sent = sendRequest('xem');
@@ -49,7 +49,7 @@ test('trả lời tới trong lúc đang ở workspace khác thì vẫn nằm đ
   expect(useSends.getState().sending).toEqual({});
 });
 
-test('đang nhận dần mà sang workspace khác thì quay lại vẫn thấy tới đâu và dừng nhận được', async () => {
+test('switching workspaces mid-stream, coming back shows progress and can stop it', async () => {
   const answers: ((report: SendReport) => void)[] = [];
   const engine = fakeEngine({
     'request.send': () => new Promise((done) => answers.push(done)),
@@ -70,7 +70,7 @@ test('đang nhận dần mà sang workspace khác thì quay lại vẫn thấy t
   await sent;
 });
 
-test('phần tử đọc xong sau khi đã đổi workspace thì bị bỏ', async () => {
+test('an item read after the workspace changed is dropped', async () => {
   let answer: (found: unknown) => void = () => {};
   fakeEngine({ 'item.read': () => new Promise((done) => (answer = done as never)) });
   const reading = openDoc('khac');
@@ -80,7 +80,7 @@ test('phần tử đọc xong sau khi đã đổi workspace thì bị bỏ', asy
   expect(docOf('khac')).toBeUndefined();
 });
 
-test('đọc hỏng sau khi đã đổi workspace thì không báo ở phần tử cùng ID', async () => {
+test('a read failing after the workspace changed is not reported on a same-ID item', async () => {
   let refuse: (why: Error) => void = () => {};
   fakeEngine({ 'item.read': () => new Promise((_, fail) => (refuse = fail)) });
   const reading = openDoc('khac');

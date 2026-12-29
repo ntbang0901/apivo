@@ -20,10 +20,10 @@ interface Words {
   icon: LucideIcon;
 }
 
-/** Số request không đạt. */
+/** The number of requests that did not pass. */
 export const badOf = ({ failed, errors }: RunCounts): number => failed + errors;
 
-/** Lần chạy ra sao, bằng vài chữ, biểu tượng và màu. */
+/** How a run went, in a few words, an icon and a color. */
 export function stateWords({ state, counts }: Pick<RunEntry, 'state' | 'counts'>): Words {
   const bad = badOf(counts);
   switch (state) {
@@ -64,11 +64,11 @@ export function outcomeWords(outcome: RowOutcome): Words {
   }
 }
 
-/** Lỗi của app viết thường chữ đầu, còn tên phép kiểm tra là chữ của người dùng nên giữ nguyên. */
+/** App errors start lowercase, while assertion names are the user's words and stay as they are. */
 export const problemText = ({ outcome, problem }: Pick<RunRow, 'outcome' | 'problem'>): string =>
   outcome === 'error' ? sentence(problem ?? '') : (problem ?? '');
 
-/** Đủ để lướt cả danh sách. Con số chính xác nằm trong chi tiết của dòng. */
+/** Enough to skim the whole list. Exact figures are in the row's details. */
 export const roughMs = (ms: number): string => (ms < 1 ? '< 1 ms' : formatMs(Math.round(ms)));
 
 export const sourceName = (source: RunSource): string =>

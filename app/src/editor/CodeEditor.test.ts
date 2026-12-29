@@ -15,11 +15,11 @@ describe('smallestChange', () => {
     ['aaaa', 'aa'],
     ['{"a":1}', '{\n  "a": 1\n}'],
     ['giống nhau', 'giống nhau'],
-  ])('biến %j thành %j', (old, next) => {
+  ])('turns %j into %j', (old, next) => {
     expect(apply(old, next)).toBe(next);
   });
 
-  it('chỉ đụng vào đoạn khác nhau', () => {
+  it('only the differing stretch is touched', () => {
     expect(smallestChange('một hai ba', 'một BA ba')).toEqual({ from: 4, to: 7, insert: 'BA' });
   });
 });

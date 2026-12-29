@@ -6,15 +6,15 @@ type Undo = () => Promise<unknown> | unknown;
 
 interface Done {
   undo: Undo;
-  /** Cất lời báo có nút hoàn tác, vì nút đó hết tác dụng. */
+  /** Puts away messages with an undo button, since the button no longer works. */
   hide?: () => void;
 }
 
-/** Những việc vừa làm với cây, mới nhất ở cuối. */
+/** Recent tree actions, newest last. */
 let done: Done[] = [];
 const KEPT = 50;
 
-// Việc của workspace này không làm ngược lại được trong workspace khác.
+// An action of one workspace cannot be reversed in another.
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
   for (const { hide } of done) hide?.();
@@ -23,13 +23,13 @@ useSession.subscribe(({ workspace }, before) => {
 
 interface Options {
   description?: string | undefined;
-  /** Không báo ở góc màn hình, nhưng phím hoàn tác vẫn làm ngược được. */
+  /** No corner notice, though the undo key still reverses it. */
   quiet?: boolean;
   /** How long the notice stays, in ms, when undo is the only way back. */
   timeout?: number | undefined;
 }
 
-/** Báo một việc vừa làm xong, kèm nút hoàn tác. Mỗi việc chỉ được làm ngược một lần. */
+/** Reports a finished action with an undo button. Each can be reversed once. */
 export function undoable(
   title: string,
   undo: Undo,
@@ -49,7 +49,7 @@ async function takeBack(one: Done): Promise<void> {
   await one.undo();
 }
 
-/** Làm ngược việc gần nhất. */
+/** Reverses the latest action. */
 export async function undoLast(): Promise<void> {
   const last = done.at(-1);
   if (last) await takeBack(last);

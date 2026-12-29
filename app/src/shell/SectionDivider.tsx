@@ -10,13 +10,13 @@ const openSectionsOf = (stack: HTMLElement) => [
   ...stack.querySelectorAll<HTMLElement>('[data-section][data-open]'),
 ];
 
-/** Ghi phần chỗ của mọi mục đang mở, rồi báo cho chúng vẽ lại. */
+/** Records the share of every open section, then tells them to redraw. */
 function keep(sizes: Map<string, number | null>): void {
   for (const [id, size] of sizes) remember(sectionKey(id), size, 'app');
   remember('size sections', recall('size sections', 0, 'app') + 1, 'app');
 }
 
-/** Đổi chỗ giữa mục `id` và mục đang mở ngay trên nó thêm `by` pixel. */
+/** Moves `by` pixels between section `id` and the open section right above it. */
 function resize(stack: HTMLElement, id: string, by: number, from: Map<string, number>): void {
   const ids = [...from.keys()];
   const above = ids[ids.indexOf(id) - 1];
@@ -35,11 +35,11 @@ const heights = (stack: HTMLElement) =>
 interface Props {
   id: string;
   stack: RefObject<HTMLDivElement | null>;
-  /** Phần trăm chỗ của mục ngay trên, trong hai mục mà vạch này chia. */
+  /** The percentage of the upper section, out of the two this divider separates. */
   share: number;
 }
 
-/** Vạch kéo được giữa hai mục đang mở. */
+/** The draggable divider between two open sections. */
 export function SectionDivider({ id, stack, share }: Props) {
   const drag = (event: PointerEvent<HTMLElement>) => {
     const box = stack.current;
@@ -62,7 +62,7 @@ export function SectionDivider({ id, stack, share }: Props) {
     handle.addEventListener(
       'lostpointercapture',
       () => {
-        // Thả nhanh thì nhịp cuối còn đang đợi khung hình, không được bỏ mất nó.
+        // Releasing fast, the last step is still waiting for a frame and must not be lost.
         if (frame) cancelAnimationFrame(frame);
         follow();
         handle.removeEventListener('pointermove', move);
@@ -83,7 +83,7 @@ export function SectionDivider({ id, stack, share }: Props) {
     event.preventDefault();
   };
   return (
-    // biome-ignore lint/a11y/useSemanticElements: thẻ hr không nhận phím và chuột
+    // biome-ignore lint/a11y/useSemanticElements: an hr takes no keys or mouse
     <div
       role="separator"
       tabIndex={0}

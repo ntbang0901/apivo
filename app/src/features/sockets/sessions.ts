@@ -1,4 +1,4 @@
-/** Giữ bảng phiên khớp với phần ruột, với các tab đang mở, và với workspace đang dùng. */
+/** Keeps the session table matching the engine, the open tabs and the current workspace. */
 
 import { call, currentWorkspace } from '@/engine/client';
 import { onEngine } from '@/state/events';
@@ -10,10 +10,10 @@ import { allTabs, type TabData, useTabs } from '@/state/tabs';
 import { release } from './live';
 import { changeTabs, liveOf, put, stored, useSockets, withView } from './store';
 
-/** RFC 6455: một bên đang rời đi. */
+/** RFC 6455: an endpoint is going away. */
 const GOING_AWAY = 1001;
 
-/** Mục vừa được lưu nên mang ID mới. */
+/** The item was just saved so it has a new ID. */
 export function moved(from: string, to: string): void {
   const live = liveOf(from);
   if (!live) return;
@@ -22,7 +22,7 @@ export function moved(from: string, to: string): void {
   noteSend(live.session, to);
 }
 
-/** Đọc lại mọi phiên của workspace, sau khi mở hay tải lại cửa sổ. */
+/** Reads every session of the workspace again, after opening or reloading the window. */
 export async function restore(): Promise<void> {
   const workspace = currentWorkspace();
   if (!workspace) return;
@@ -41,7 +41,7 @@ export async function restore(): Promise<void> {
         tabs[tab] = withView(live ?? { session, view }, view);
         noteSend(session, tab);
       } else if (live?.view.url) {
-        // Phần ruột đã khởi động lại nên kết nối này không còn. Phiên đang nối dở thì chưa có địa chỉ.
+        // The engine restarted so this connection is gone. A session still connecting has no address yet.
         delete tabs[tab];
       }
     }
@@ -52,7 +52,7 @@ export async function restore(): Promise<void> {
 const tabOf = (session: string) =>
   Object.entries(useSockets.getState().tabs).find(([, live]) => live.session === session);
 
-/** Câu trả lời của server, địa chỉ và giờ nối chỉ có khi hỏi lại. */
+/** The server's answer, address and connect time only come by asking again. */
 async function refetch(session: string): Promise<void> {
   const workspace = currentWorkspace();
   const views = await call('socket.sessions').catch(() => []);
@@ -87,7 +87,7 @@ useSession.subscribe(({ phase, workspace }, before) => {
   }
 });
 
-/** Cửa sổ khác có thể còn mở workspace này, nên cửa sổ này phải tự ngắt những gì nó đã nối. */
+/** Another window may still have this workspace open, so this window disconnects what it connected itself. */
 beforeLeaving(async () => {
   const mine = Object.values(useSockets.getState().tabs);
   if (!mine.length) return;
@@ -100,7 +100,7 @@ const itemsOf = (tabs: TabData[]) => tabs.flatMap((tab) => (tab.type === 'item' 
 
 useTabs.subscribe(({ model }, before) => {
   const { workspace, tabs } = useSockets.getState();
-  // Đổi workspace cũng làm mọi tab biến đi; những phiên đó đã được ngắt trước khi rời.
+  // Switching workspaces also closes every tab; those sessions were disconnected before leaving.
   if (model === before.model || workspace !== currentWorkspace()) return;
   if (useSession.getState().phase !== 'open') return;
   const open = new Set(itemsOf(allTabs(model)));

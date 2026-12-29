@@ -10,13 +10,13 @@ import { t } from '@/i18n';
 import { isItem } from '@/state/tree';
 
 export interface Choice extends Omit<FileChoice, 'place'> {
-  /** Có nhập file này không. */
+  /** Whether to import this file. */
   on: boolean;
-  /** Collection hay folder chứa những gì được nhập, `null` là ở ngoài cùng. */
+  /** The collection or folder that receives the import, `null` for the top level. */
   place: string | null;
 }
 
-/** Lựa chọn đặt sẵn khi vừa đọc xong: nhập hết, không đụng vào thứ đang có. */
+/** The choices preset right after reading: import everything, touch nothing that exists. */
 export function choiceFor(file: ImportFile, place: string | null): Choice {
   const environment = file.format === 'dotenv' ? file.environments[0] : undefined;
   return {
@@ -32,7 +32,9 @@ export function choiceFor(file: ImportFile, place: string | null): Choice {
   };
 }
 
-/** Lựa chọn sau khi đọc lại theo cách khác. Bên trong vẫn là những phần đó thì giữ những gì đã chọn. */
+/**
+ * The choices after rereading another way. If the contents are still the same parts, keep what was chosen.
+ */
 export function choiceAfter(before: ImportFile, after: ImportFile, old: Choice): Choice {
   const next = { ...choiceFor(after, old.place), group: old.group ?? t('Imported'), on: old.on };
   if (partsOf(before) !== partsOf(after)) return next;
@@ -62,19 +64,19 @@ function dotenvChoice({
   };
 }
 
-/** Những phần đang có trong workspace mà bản nhập trùng vào. */
+/** The parts in the workspace that the import clashes with. */
 export const clashesIn = (file: ImportFile): number =>
   [...file.collections, ...(file.format === 'dotenv' ? [] : file.environments)].filter(
     ({ clash }) => clash,
   ).length;
 
-/** Áp một cách xử lý cho mọi phần trùng của file, không đụng tới phần người dùng đã bỏ ra. */
+/** Applies one treatment to every clash of the file, leaving parts the user removed. */
 export function settleClashes(file: ImportFile, choice: Choice, take: Take): Choice {
   const settle = (found: { clash: unknown }[], takes: Take[]) =>
     takes.map((one, index) => (found[index]?.clash && one !== 'skip' ? take : one));
   return {
     ...choice,
-    // Đặt vào trong một collection khác thì không còn gì để thay.
+    // Placed inside another collection there is nothing left to replace.
     collections: choice.place ? choice.collections : settle(file.collections, choice.collections),
     environments: settle(file.environments, choice.environments),
   };
@@ -87,7 +89,7 @@ export interface Totals {
   globals: number;
 }
 
-/** Số thứ sẽ được nhập theo lựa chọn hiện tại. */
+/** The number of things to be imported with the current choices. */
 export function totalsOf(files: ImportFile[], choices: Record<string, Choice>): Totals {
   const totals = { collections: 0, environments: 0, requests: 0, globals: 0 };
   const taken = (takes: Take[]) => takes.filter((take) => take !== 'skip').length;
@@ -105,7 +107,7 @@ export function totalsOf(files: ImportFile[], choices: Record<string, Choice>): 
   return totals;
 }
 
-/** Một thứ thì gọi tên nó, nhiều thứ thì đếm. */
+/** One thing is named, several are counted. */
 export function describeDone({ items, globals, headerPresets }: ImportDone): string {
   const [only] = items;
   if (only && items.length === 1 && !globals && !headerPresets) return `“${only.name}”`;
@@ -119,7 +121,7 @@ export function describeDone({ items, globals, headerPresets }: ImportDone): str
   });
 }
 
-/** "3 collection, 2 môi trường". Trống khi không có gì. */
+/** "3 collections, 2 environments". Empty when there is nothing. */
 export function describe(totals: Totals & { headerPresets?: number }): string {
   const { collections, environments, requests, globals, headerPresets } = totals;
   return [
@@ -133,7 +135,7 @@ export function describe(totals: Totals & { headerPresets?: number }): string {
     .join(', ');
 }
 
-/** Bên trong một file có gì. */
+/** What a file holds. */
 export function describeCounts(counts: ImportCounts): string {
   return [
     counts.collections &&
@@ -151,7 +153,7 @@ export function describeCounts(counts: ImportCounts): string {
     .join(', ');
 }
 
-/** Những gì gửi cho phần ruột: chỉ các file còn được chọn. */
+/** What is sent to the engine: only files still chosen. */
 export function toApply(files: ImportFile[], choices: Record<string, Choice>): FileChoice[] {
   return files.flatMap(({ id }) => {
     const choice = choices[id];
@@ -170,7 +172,7 @@ export function toApply(files: ImportFile[], choices: Record<string, Choice>): F
   });
 }
 
-/** Vì sao chưa nhập được, `null` khi không có gì cản. */
+/** Why importing is not possible yet, `null` when nothing is in the way. */
 export function blockedBy(files: ImportFile[], choices: Record<string, Choice>): string | null {
   for (const { id } of files) {
     const choice = choices[id];

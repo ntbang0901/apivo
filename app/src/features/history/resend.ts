@@ -18,11 +18,11 @@ import { holdsNow, view } from './viewing';
 interface Resending {
   done: number;
   total: number;
-  /** Tên của lần gửi đang chạy, để hủy đúng lần này. */
+  /** Name of the send in flight, to cancel exactly this one. */
   send: string;
 }
 
-/** Các lần gửi đang được gửi lại lần lượt. */
+/** Sends being resent one by one. */
 export const useResending = create<{ now: Resending | null }>(() => ({ now: null }));
 
 let isStopped = false;
@@ -67,7 +67,7 @@ async function sendAgain(
   return call('request.send', { send, request });
 }
 
-/** Gửi lại đúng nội dung cũ, lần gửi trước đi trước, với môi trường đang chọn. */
+/** Resends the exact old content, oldest first, with the currently selected environment. */
 export async function resend(ids: number[]): Promise<void> {
   if (useResending.getState().now || !ids.length) return;
   isStopped = false;
@@ -83,7 +83,7 @@ export async function resend(ids: number[]): Promise<void> {
       try {
         const request = await call('history.request', { id });
         const report = await sendAgain(request, { done: index, total, asking });
-        // Người dùng đổi ý lúc được hỏi thì những cái còn lại cũng thôi.
+        // If the user changes their mind when asked, the rest stop too.
         if (!report) break;
         sent++;
         if (report.response) answered++;
@@ -99,7 +99,7 @@ export async function resend(ids: number[]): Promise<void> {
   if (total > 1) announce({ total, sent, answered, problem });
 }
 
-/** Gửi lại một cái thì người dùng muốn thấy ngay response của nó. */
+/** Resending one, the user wants to see its response at once. */
 async function showResult(sent: SentRequest, report: SendReport): Promise<void> {
   const isHere = whileHere();
   const { item } = sent.entry;
@@ -133,7 +133,7 @@ function announce({ total, sent, answered, problem }: Outcome): void {
   });
 }
 
-// Những lần còn lại là của workspace vừa rời đi.
+// The remaining sends belong to the workspace just left.
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id !== before.workspace?.id) isStopped = true;
 });

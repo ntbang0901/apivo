@@ -37,7 +37,7 @@ interface Editing {
   variables: VisibleVariable[];
 }
 
-/** Khung phải: request đang mở dùng biến nào, và mọi biến dùng được ở đây. */
+/** The side panel: which variables the open request uses, and every variable usable here. */
 export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
   const node = useTree(({ nodes }) => nodes[id]);
   const parent = useParent(id);
@@ -54,7 +54,7 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
     setEditing({ name, place: element, variables: from });
 
   const lacking = (name: string) => isLacking(name, findVariable(variables, name), items);
-  // Biến đang thiếu đứng trước, còn lại giữ thứ tự gặp trong request.
+  // Missing variables come first, the rest keep the order they appear in the request.
   const first = used.filter(isShown).toSorted((a, b) => Number(lacking(b)) - Number(lacking(a)));
   const needs = used.filter(lacking).length;
   const groups = byScope(
@@ -141,7 +141,7 @@ function useUsed(id: string, variables: VisibleVariable[]): string[] {
   const doc = useDoc(id);
   const levels = useLevels(id);
   if (!doc || !('url' in doc)) return [];
-  // gRPC gửi metadata thay cho header, và các tin thay cho body.
+  // gRPC sends metadata instead of headers, and messages instead of a body.
   const item =
     doc.kind === 'grpc'
       ? {
@@ -154,12 +154,12 @@ function useUsed(id: string, variables: VisibleVariable[]): string[] {
       : doc;
   const headers = inheritedHeaders(levels, item.headers).map(({ value }) => value);
   const auth = item.auth ? null : inheritedAuth(levels)?.value;
-  // Proxy riêng của cấp trên mà thiếu biến thì request cũng không gửi được.
+  // A parent's own proxy missing a variable also stops the request from sending.
   const proxy = [item, ...levels].find(({ settings }) => settings.proxy)?.settings.proxy;
   return usedNames(item, [headers, auth, proxy], variables);
 }
 
-/** Đổi môi trường và thêm biến ngay ở đây, không phải rời request đang soạn. */
+/** Switch environments and add variables right here, without leaving the request. */
 function Tools({ id }: { id: string }) {
   const { environments, nodes } = useTree();
   const active = useActiveEnvironment();
@@ -189,7 +189,7 @@ function Tools({ id }: { id: string }) {
   );
 }
 
-/** Danh sách đã theo thứ tự ưu tiên, nên các biến cùng nơi luôn đứng cạnh nhau. */
+/** The list is already in precedence order, so variables from one place sit together. */
 function byScope(variables: VisibleVariable[]): [VisibleVariable, VisibleVariable[]][] {
   const groups = new Map<string, [VisibleVariable, VisibleVariable[]]>();
   for (const variable of variables) {
@@ -211,7 +211,7 @@ const Badge = ({ letter, tone }: BadgeProps) => (
   </span>
 );
 
-/** Chữ cái nhận ra loại nơi giữ biến: E môi trường, C collection, G toàn cục. */
+/** A letter identifies the holder of a variable: E environment, C collection, G globals. */
 function badge({ scope, origin }: VisibleVariable): BadgeProps {
   if (scope === VAULT) return { letter: <Lock size={10} />, tone: 'vault' };
   if (scope === TRIAL) return { letter: 'T', tone: 'trial' };

@@ -26,8 +26,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('tên biến thành dấu', () => {
-  it('đứng ở tên một lúc, rồi thành dấu trong khoảng một giây', () => {
+describe('the name turns into the mark', () => {
+  it('it stays on the name for a moment, then becomes the mark in about a second', () => {
     const stage = drawn();
     const before = part(stage, 'v').getAttribute('d');
     expect([isShown(stage, 'moving'), isShown(stage, 'landed')]).toEqual([true, false]);
@@ -40,29 +40,29 @@ describe('tên biến thành dấu', () => {
     expect([isShown(stage, 'moving'), isShown(stage, 'landed')]).toEqual([false, true]);
   });
 
-  it('người muốn giảm chuyển động thì thấy thẳng dấu', () => {
+  it('people who prefer reduced motion see the mark at once', () => {
     stillness(true);
     const stage = drawn();
     expect([isShown(stage, 'moving'), isShown(stage, 'landed')]).toEqual([false, true]);
   });
 
-  it('đã xem rồi thì đứng yên ở dấu', () => {
+  it('once seen it stays on the mark', () => {
     const stage = drawn({ settled: true });
     vi.advanceTimersByTime(HOLD + MORPH);
     expect([isShown(stage, 'moving'), isShown(stage, 'landed')]).toEqual([false, true]);
   });
 
-  it('trình đọc màn hình bỏ qua, vì cạnh đó đã có chữ', () => {
+  it('screen readers skip it, because there is text beside it', () => {
     expect(drawn()).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('khung đầu tiên của trang là tên, và chỉ đọc tên một lần', () => {
+  it('the first frame of the page is the name, and the name is read only once', () => {
     const page = new DOMParser().parseFromString(
       fillPage('<body><!--boot--></body>', ''),
       'text/html',
     );
     const stage = page.querySelector('#boot svg') as SVGElement;
-    // Trang phân tích riêng không có cửa sổ, nên các phép so của jest-dom không nhận phần tử của nó.
+    // A separately parsed document has no window, so jest-dom matchers do not accept its elements.
     expect([stage.getAttribute('role'), stage.getAttribute('aria-label')]).toEqual([
       'img',
       'apivo',
@@ -71,7 +71,7 @@ describe('tên biến thành dấu', () => {
     expect(page.body.textContent?.trim()).toBe('');
   });
 
-  it('đường nét tính sẵn khớp với dấu và chữ đang dùng', () => {
+  it('the precomputed outlines match the mark and letters in use', () => {
     expect(SHAPES).toEqual(buildShapes());
   });
 });

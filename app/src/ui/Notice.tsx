@@ -18,7 +18,7 @@ interface BannerProps {
   actions?: ReactNode;
 }
 
-/** Dải nhắc nằm ngay trên phần nội dung mà nó nói tới. */
+/** A banner right above the content it talks about. */
 export function Banner({ kind = 'info', children, actions }: BannerProps) {
   const Icon = NOTICE_ICONS[kind];
   return (
@@ -37,7 +37,7 @@ interface EmptyProps {
   actions?: ReactNode;
 }
 
-/** Chỗ trống có lời chỉ cho người dùng biết làm gì tiếp. */
+/** An empty state that tells the user what to do next. */
 export function EmptyState({ icon: Icon, title, children, actions }: EmptyProps) {
   return (
     <div className={styles.empty}>

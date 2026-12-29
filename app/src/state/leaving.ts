@@ -3,12 +3,12 @@ import { sayGoodbye } from './farewell';
 import { writeAgain, writeNow } from './later';
 import { stopReceiving } from './send';
 
-/** Quá lâu thì vẫn tắt: không đóng được app còn tệ hơn mất vài chữ cuối. */
+/** After too long it quits anyway: an app that cannot close is worse than losing the last few words. */
 const LIMIT = 3000;
 
 const tidying: (() => Promise<unknown>)[] = [];
 
-/** Việc dọn dẹp phải xong trước khi cửa sổ đóng hay được vẽ lại. */
+/** Cleanup that must finish before the window closes or is redrawn. */
 export function beforeLeaving(task: () => Promise<unknown>): void {
   tidying.push(task);
 }
@@ -26,19 +26,19 @@ function hurry(): void {
   void tidy();
 }
 
-/** Vẽ lại từ đầu mà không mất gì: tab, bố cục và chữ chưa lưu đều được ghi trước. */
+/** Redraws from scratch without losing anything: tabs, layout and unsaved text are written first. */
 export async function reloadWindow(): Promise<void> {
   await saveAll();
   platform.reload();
 }
 
-/** Những gì vừa gõ còn chờ ghi thì được ghi hết trước khi app tắt. */
+/** What was just typed and still waiting is written before the app quits. */
 export function saveBeforeLeaving(): void {
   platform.onClosing(async () => {
     await Promise.all([saveAll(), sayGoodbye()]);
   });
-  // Tải lại trang hay đóng tab trình duyệt thì không ai đợi app ghi xong.
+  // Reloading or closing a browser tab, nobody waits for the app to finish writing.
   window.addEventListener('pagehide', hurry);
-  // Tắt từ Dock hay tắt máy không báo trước cho app, nên rời cửa sổ là ghi luôn.
+  // Quitting from the Dock or shutting down gives no warning, so leaving the window writes at once.
   window.addEventListener('blur', () => void writeNow());
 }

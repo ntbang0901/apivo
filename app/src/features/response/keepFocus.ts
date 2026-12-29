@@ -3,8 +3,8 @@ import { type FocusEvent, useLayoutEffect, useRef } from 'react';
 const isVisible = (one: HTMLElement) => one.getClientRects().length > 0;
 
 /**
- * Thứ đang được chọn biến mất cùng nội dung cũ (xóa response, xem lại, ngừng gửi) thì con trỏ sang hàng
- * đầu của nội dung mới, để người đi bằng phím không phải Tab lại từ đầu cửa sổ.
+ * When what is focused disappears with the old content (clearing, reviewing, cancelling), focus moves to the
+ * first row of the new content, so keyboard users need not Tab from the top.
  */
 export function useKeepFocus() {
   const pane = useRef<HTMLDivElement>(null);
@@ -26,7 +26,7 @@ export function useKeepFocus() {
     onFocus: ({ target }: FocusEvent) => {
       last.current = target;
     },
-    // Gỡ một phần tử khỏi trang cũng có thể báo là nó mất con trỏ, đó không phải người dùng rời đi.
+    // Removing an element from the page can also report it losing focus, which is not the user leaving.
     onBlur: ({ target, relatedTarget }: FocusEvent) => {
       if (relatedTarget || target.isConnected) last.current = null;
     },

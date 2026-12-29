@@ -2,8 +2,8 @@ import { APP_NAME } from './name.ts';
 import { namingMarkup, stageSize, VIEW_BOX } from './naming.ts';
 
 /**
- * Khung đầu tiên của app, nằm sẵn trong `index.html` để có hình trước khi JavaScript chạy. React viết
- * câu đang làm vào `#boot-words` rồi gỡ cả khối khi app dùng được.
+ * The app's first frame, already in `index.html` so there is a picture before JavaScript runs. React writes
+ * the step in progress into `#boot-words` and removes the whole block once the app is usable.
  */
 export function bootMarkup(): string {
   const stage = namingMarkup((part) => `boot-${part}`, { writing: true });

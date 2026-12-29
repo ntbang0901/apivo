@@ -6,14 +6,14 @@ import { editedDocs } from '@/state/docs';
 import { useSession } from '@/state/session';
 import { type Row, toggled } from './rows';
 
-/** Những gì người dùng đang tìm. Đổi bất cứ thứ gì ở đây là phải tìm lại. */
+/** What the user is searching for. Changing anything here searches again. */
 export interface Wanted {
   text: string;
-  /** Phân biệt hoa thường. */
+  /** Case sensitive. */
   exactCase: boolean;
   word: boolean;
   regex: boolean;
-  /** Phân biệt dấu. `null` là tự chọn: gõ có dấu thì mới phân biệt. */
+  /** Accent sensitive. `null` chooses by itself: only when accents are typed. */
   marks: boolean | null;
   places: SearchPlace[];
   methods: string[];
@@ -23,16 +23,16 @@ export interface Wanted {
 
 interface SearchState {
   wanted: Wanted;
-  /** Chữ thay vào. `null` khi ô thay đang đóng. */
+  /** The replacement. `null` while the replace box is closed. */
   next: string | null;
   result: SearchResult | null;
   problem: string | null;
   busy: boolean;
-  /** Phần tử đang thu gọn. */
+  /** Collapsed items. */
   folded: Record<string, true>;
-  /** Những chỗ bỏ chọn khi thay: cả phần tử, hoặc từng chỗ theo `keyOf`. */
+  /** Places unchecked for replacing: whole items, or single places by `keyOf`. */
   skipped: Record<string, true>;
-  /** Tăng lên mỗi lần cần đưa con trỏ vào ô tìm. */
+  /** Increments each time focus should go to the search box. */
   asked: number;
 }
 
@@ -59,9 +59,9 @@ export const useSearch = create<SearchState>(() => ({
   asked: 0,
 }));
 
-/** Gõ nhanh thì chỉ tìm chữ cuối cùng. */
+/** Fast typing only searches the final text. */
 const TYPING = 90;
-/** Tìm thường xong trong vài mili giây, hiện vòng quay ngay sẽ thành nháy màn hình. */
+/** Search usually takes a few milliseconds, so showing a spinner at once would flash. */
 const SLOW = 200;
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -94,7 +94,7 @@ export function setNext(next: string | null): void {
 export const choose = (row: Row, chosen: boolean): void =>
   useSearch.setState(({ skipped }) => ({ skipped: toggled(skipped, row, chosen) }));
 
-/** Bỏ mọi thứ đang lọc, giữ chữ đang tìm. */
+/** Drops every filter, keeping the searched text. */
 export const clearFilters = () => want({ places: [], methods: [], tags: [], within: null });
 
 export function resetSearch(): void {
@@ -109,7 +109,7 @@ export function resetSearch(): void {
   });
 }
 
-// Kết quả và folder đang chọn chỉ có nghĩa trong workspace của chúng.
+// Results and selected folders only mean something in their own workspace.
 useSession.subscribe(({ workspace }, { workspace: old }) => {
   if (workspace?.id === old?.id) return;
   stop();
@@ -130,7 +130,7 @@ export function searchSoon(delay = TYPING): void {
   timer = setTimeout(() => void searchNow(), delay);
 }
 
-/** Đợi tới khi kết quả đúng với chữ vừa gõ. */
+/** Waits until results match what was just typed. */
 export const settled = (): Promise<void> => (timer === undefined ? current : searchNow());
 
 function stop(): void {
@@ -173,7 +173,7 @@ async function search(): Promise<void> {
   }
 }
 
-/** Mở ô tìm, có thể kèm sẵn chữ cần tìm và nơi cần tìm. */
+/** Opens the search box, optionally with text and a place to search. */
 export function askSearch(change: Partial<Wanted> = {}): void {
   useSearch.setState(({ asked }) => ({ asked: asked + 1 }));
   if (Object.keys(change).length) want(change);

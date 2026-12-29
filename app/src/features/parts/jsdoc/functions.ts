@@ -3,29 +3,29 @@ import { type EditorState, Facet } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import { type DocComment, readComment } from './comment';
 
-/** Script của cấp khác, mà hàm nó để lại gọi được từ script đang soạn. */
+/** Another level's script, whose functions the script being edited can call. */
 export interface OuterScript {
-  /** Tên nơi chứa script, để nói hàm khai ở đâu. */
+  /** The name of the place holding the script, to say where a function is declared. */
   from: string;
   code: string;
 }
 
 export interface Documented {
-  /** Như lúc gọi: `tong` hay `kho.doi`. */
+  /** As called: `sum` or `store.change`. */
   name: string;
   params: string[];
   doc: DocComment | null;
-  /** `null` là khai ngay trong script đang soạn. */
+  /** `null` means declared in the script being edited. */
   from: string | null;
 }
 
-/** Cấp gần nhất đứng đầu. */
+/** Nearest level first. */
 export const outerScripts = Facet.define<readonly OuterScript[], readonly OuterScript[]>({
   combine: (values) => values.flat(),
 });
 
 interface Definition extends Omit<Documented, 'from'> {
-  /** Sống sang script chạy sau, như Postman: chỉ biến gán mà không khai báo. */
+  /** Survives into later scripts, as in Postman: only variables assigned without declaration. */
   isGlobal: boolean;
 }
 
@@ -37,7 +37,7 @@ function children(node: SyntaxNode): SyntaxNode[] {
   return found;
 }
 
-/** `a.b.c` thành `['a', 'b', 'c']`. `null` khi có khúc không đọc được tên, như `a[0].b`. */
+/** `a.b.c` becomes `['a', 'b', 'c']`. `null` when a segment has no readable name, like `a[0].b`. */
 function path(node: SyntaxNode, text: Text): string[] | null {
   if (node.name === 'VariableName') return [text(node)];
   const { firstChild: object, lastChild: property } = node;
@@ -65,7 +65,7 @@ function paramsOf(list: SyntaxNode | null, text: Text): string[] {
   });
 }
 
-/** Những hàm khai ở ngoài cùng của một script. */
+/** Functions declared at the top level of a script. */
 function definitions(root: SyntaxNode, text: Text): Definition[] {
   const found: Definition[] = [];
   const locals = new Set<string>();
@@ -138,7 +138,7 @@ function outerDefinitions(state: EditorState, code: string): Definition[] {
   return found;
 }
 
-/** Mọi hàm gọi được trong script đang soạn. Trùng tên thì bản gần nhất thắng. */
+/** Every function callable from the script being edited. The nearest one wins on duplicate names. */
 export function known(state: EditorState): Documented[] {
   const found = new Map<string, Documented>();
   const keep = ({ isGlobal: _, ...one }: Definition, from: string | null) => {
@@ -151,12 +151,12 @@ export function known(state: EditorState): Documented[] {
   return [...found.values()];
 }
 
-/** Lời gọi mà con trỏ đang đứng trong phần tham số, và đang ở tham số thứ mấy. */
+/** The call whose argument list holds the cursor, and which argument it is on. */
 export function callAt(
   state: EditorState,
   pos: number,
 ): { name: string; index: number; open: number } | null {
-  // Khoảng trắng sau dấu phẩy của lời gọi chưa đóng ngoặc không thuộc nút nào của nó.
+  // Whitespace after the comma of an unclosed call belongs to no node of it.
   const back = state.sliceDoc(0, pos).trimEnd().length;
   let node: SyntaxNode | null = treeOf(state).resolveInner(back, -1);
   for (; node; node = node.parent) {

@@ -14,7 +14,7 @@ function useGrants(): CookieGrantView[] {
   useEffect(() => {
     let isGone = false;
     const read = () =>
-      // Không đọc được kho thì cả trang đã báo lỗi rồi.
+      // If the store cannot be read the whole page already says so.
       void call('cookies.grants').then(
         (grants) => !isGone && setGrants(grants ?? []),
         () => {},
@@ -29,7 +29,7 @@ function useGrants(): CookieGrantView[] {
   return grants;
 }
 
-/** Những máy mà script được đọc cookie không cần hỏi. Chưa cho phép gì thì không chiếm chỗ. */
+/** Hosts whose cookies scripts may read without asking. Nothing allowed takes no room. */
 export function ScriptAccess() {
   const grants = useGrants();
   if (!grants.length) return null;

@@ -14,25 +14,25 @@ import { changeTab, openSetup, stateOf, TYPE, wayOf } from './tab';
 interface Start {
   targets: string[];
   config: RunConfig;
-  /** Chỉ những chỗ này. Thiếu là chạy hết. */
+  /** Only these places. Missing means run everything. */
   only?: RunPick[];
-  /** Thiếu là theo `config`, `null` là không dùng cái nào. */
+  /** Missing means follow `config`, `null` means use none. */
   environment?: string | null;
 }
 
-/** Môi trường sẽ thật sự được dùng, `null` là không dùng cái nào. */
+/** The environment actually used, `null` for none. */
 export const environmentOf = ({ environment }: RunConfig): string | null =>
   environment === null ? activeEnvironment() : environment || null;
 
 let starting: Promise<unknown> = Promise.resolve();
 
-/** Lần chạy rất ngắn có thể báo xong trước khi tab kịp biết mình đang hiện nó. */
+/** A very short run can report done before the tab knows it is showing it. */
 export const whenStarted = (): Promise<unknown> => starting;
 
-/** Những tab vừa được bảo chạy mà phần ruột chưa trả lời. */
+/** Tabs just told to run that the engine has not answered. */
 const waiting = new Set<string>();
 
-/** Chạy trong tab này. Kết quả hiện ngay ở đó. */
+/** Runs in this tab. Results show right there. */
 export async function startRun(tab: string, start: Start): Promise<void> {
   if (waiting.has(tab)) return;
   waiting.add(tab);
@@ -57,7 +57,7 @@ async function begin(tab: string, { targets, config, only, ...rest }: Start): Pr
   const isHere = whileHere();
   const work = attempt(t("Couldn't start the run"), async () => {
     const passed = await passGates({ run: params });
-    // Người dùng có thể đã đổi ý, hoặc đã sang workspace khác trong lúc được hỏi.
+    // The user may have changed their mind or switched workspaces while being asked.
     return passed && isHere() ? call('run.start', { ...params, ...passed }) : null;
   });
   starting = work.then((entry) => {
@@ -68,14 +68,14 @@ async function begin(tab: string, { targets, config, only, ...rest }: Start): Pr
   await starting;
 }
 
-/** Chạy theo những gì đang chọn trong tab. */
+/** Runs what is selected in the tab. */
 export async function runTab(tab: string): Promise<void> {
   const state = stateOf(tab);
   const { targets, config } = state;
   await wayOf(state)?.run(tab, { targets, config });
 }
 
-/** Bỏ qua bước cấu hình, dùng đúng những gì đã chọn lần trước. */
+/** Skips the configuration step and uses exactly what was chosen last time. */
 export function runNow(targets: string[]): Promise<void> {
   const tab = openSetup(outermost(targets));
   return runTab(tab);
@@ -86,8 +86,8 @@ export async function stopRun(run: number): Promise<void> {
 }
 
 /**
- * Chạy lại một lần chạy theo đúng cách và môi trường của nó, dù cấu hình trên tab hay môi trường của
- * app đã đổi. `rows` là những dòng cần chạy lại, thiếu là chạy lại tất cả.
+ * Reruns a run with its own settings and environment, even if the tab's configuration or the app's
+ * environment changed. `rows` are the rows to rerun, missing means all.
  */
 export async function runAgain(tab: string, { entry, setup, items }: Loaded, rows?: RunRow[]) {
   const picks = rows?.flatMap(({ item, iteration }) => {
@@ -104,6 +104,6 @@ export async function runAgain(tab: string, { entry, setup, items }: Loaded, row
   openTab({ type: TYPE, id: tab });
 }
 
-/** File nhập vào không nói request nào nằm ở đâu trong workspace, và thứ từng chạy có thể đã bị xóa. */
+/** An imported file does not say where a request is in the workspace, and what once ran may be deleted. */
 export const canRunAgain = ({ entry, items }: Loaded): boolean =>
   entry.targets.some((id) => nodeOf(id)) && items.some(({ id }) => id !== null);

@@ -51,7 +51,7 @@
   }
 }
 
-/* Tên lệnh ngắn và phím cũng ngắn, chỗ hẹp vẫn đủ một dòng. */
+/* Short command names and short keys still fit one line in narrow spots. */
 .line.short {
   grid-template-columns: minmax(0, 1fr) auto;
 }

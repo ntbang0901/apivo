@@ -16,7 +16,7 @@ import { refresh, useGit } from './state';
 
 const resolving = (work: () => Promise<unknown>) => during('merge', t('Could not merge'), work);
 
-/** Xong hết thì tạo commit ghép, hoặc đi tiếp phần rebase còn lại. */
+/** Once done, creates the merge commit, or continues the rest of the rebase. */
 async function finish(): Promise<void> {
   const done = await during('merge', t('Could not finish'), () => call('git.finish'));
   if (!done) return;
@@ -25,7 +25,7 @@ async function finish(): Promise<void> {
   });
 }
 
-/** Một phần tử hai bên sửa khác nhau. Mỗi trường một lựa chọn. */
+/** One item both sides changed differently. One choice per field. */
 function Conflict({ conflict }: { conflict: GitConflict }) {
   const [choices, setChoices] = useState<Record<string, ConflictSide>>({});
   const busy = useGit((state) => state.busy !== null);

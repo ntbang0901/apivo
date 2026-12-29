@@ -84,7 +84,7 @@
   font-size: var(--text-sm);
 }
 
-/* Lấp chỗ của bảng kết quả trong lúc đợi. */
+/* Fills the results table's place while waiting. */
 .early {
   display: flex;
   flex: 1;

@@ -41,11 +41,11 @@ export function TabHandle({ tab, handle }: Props) {
   );
 }
 
-/** Nhận thêm những gì menu chuột phải gắn vào. */
+/** Takes what the context menu attaches to it. */
 function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>) {
   return (
     <Tooltip content={<About tab={tab} />}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` mang theo role="tab" và bàn phím */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: `handle` carries role="tab" and the keyboard */}
       <div
         {...menu}
         {...handle}
@@ -67,7 +67,7 @@ function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>
   );
 }
 
-/** Nút đóng, dấu chưa lưu, hoặc cái ghim. */
+/** The close button, unsaved mark, or pin. */
 function CornerButton({ tab }: { tab: TabData }) {
   const dirty = useDocs(({ docs }) => hasUnsaved(docs[itemOf(tab) ?? '']));
   const label = tab.pinned
@@ -158,7 +158,7 @@ function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
   ];
 }
 
-/** Bấm là có request mới ngay. Loại khác nằm trong menu chuột phải, và ở nút New của thanh bên. */
+/** Press for a new request at once. Other kinds are in the context menu and the sidebar's New button. */
 export function NewTabButton() {
   const shortcut = useShortcut('request.new');
   return (

@@ -21,8 +21,8 @@ function open() {
 
 beforeEach(end);
 
-describe('nhập từ repo Git', () => {
-  it('dán địa chỉ repo thì chờ chọn nhánh và thư mục rồi mới chép', async () => {
+describe('importing from a Git repository', () => {
+  it('pasting a repository address waits for branch and folder before cloning', async () => {
     const engine = open();
     await takeText(REPO);
     expect(engine.paramsOf('import.read')).toEqual([]);
@@ -36,7 +36,7 @@ describe('nhập từ repo Git', () => {
     ]);
   });
 
-  it('dán địa chỉ web không phải repo thì đọc ngay', async () => {
+  it('pasting a web address that is not a repository reads at once', async () => {
     const engine = open();
     await takeText('https://a.test/don.json');
     expect(engine.paramsOf('import.read')).toHaveLength(1);

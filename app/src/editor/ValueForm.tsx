@@ -17,12 +17,12 @@ interface Props {
   onDone: () => void;
 }
 
-/** Đặt giá trị riêng của máy này cho một biến đã khai báo. File chung không đổi. */
+/** Sets this machine's own value for a declared variable. The shared file does not change. */
 export function ValueForm({ variable, editNow, typed, onDone }: Props) {
   const { scope, name, secret } = variable;
   const initial = secret ? '' : shownValue(variable);
   const [text, setText] = useState(initial);
-  /** Chữ đang có sẵn trong ô, để biết người dùng đã gõ gì mới chưa. */
+  /** The text already in the field, to know whether the user has typed anything new. */
   const [before, setBefore] = useState(initial);
   const [seen, setSeen] = useState(!secret);
   const reveal = async () => {
@@ -75,7 +75,7 @@ export function ValueForm({ variable, editNow, typed, onDone }: Props) {
   );
 }
 
-/** Giữ kiểu cũ của giá trị: số vẫn là số, nếu chữ mới còn đọc được thành số. */
+/** Keeps the old type of the value: a number stays a number if the new text still reads as one. */
 export function likeBefore(text: string, old: JsonValue): JsonValue {
   if (typeof old === 'string' || old === null) return text;
   try {

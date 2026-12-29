@@ -3,10 +3,10 @@ import { t } from '@/i18n';
 
 type KeysOf<T> = T extends unknown ? keyof T : never;
 
-/** Mọi khóa ngoài cùng trong file của các loại phần tử, và thứ tự của nó trong danh sách. */
+/** Every top-level file key of the item kinds, and its order in the list. */
 type Part = KeysOf<Doc> | 'order';
 
-/** Kiểu `Record` ở đây để phần tử có thêm khóa mà quên đặt tên thì không qua được bước kiểm kiểu. */
+/** The `Record` type makes adding a key without naming it fail type checking. */
 const PARTS: Record<Part, () => string> = {
   kind: () => t('Type'),
   name: () => t('Name'),
@@ -57,6 +57,6 @@ const PARTS: Record<Part, () => string> = {
   order: () => t('Order'),
 };
 
-/** Tên của một phần như người dùng thấy ở khung soạn. Khóa app không biết thì giữ nguyên. */
+/** The name of a part as users see it in the editor. Keys the app does not know are kept. */
 export const partName = (key: string): string =>
   (PARTS as Partial<Record<string, () => string>>)[key]?.() ?? key;

@@ -10,7 +10,7 @@
   line-height: 1;
 }
 
-/* Canh theo đầu chữ của tên, như một chỉ số trên, để tên vẫn là thứ đọc trước. */
+/* Aligned with the top of the name like a superscript, so the name is still what gets read first. */
 .stage {
   align-self: flex-start;
   margin: 2px 0 0 -6px;

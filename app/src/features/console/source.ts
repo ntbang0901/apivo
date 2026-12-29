@@ -3,7 +3,7 @@ import { docOf } from '@/state/docs';
 import { tabOfSend } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 
-/** Request đã sinh ra dòng này. `null` khi nó đã bị xóa, hoặc bản nháp đã đóng. */
+/** The request that produced this line. `null` when it was deleted or the draft closed. */
 export function sourceOf({ item, send }: ConsoleEntry): { id: string; name: string } | null {
   const node = nodeOf(item);
   if (node) return node;

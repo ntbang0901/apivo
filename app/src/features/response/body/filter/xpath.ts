@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 
 export class ExpressionError extends Error {
-  /** Chỗ sai trong biểu thức, theo ký tự, tính từ 0. */
+  /** The error position in the expression, in characters, counted from 0. */
   readonly at: number | null;
 
   constructor(message: string, at: number | null = null) {
@@ -11,7 +11,7 @@ export class ExpressionError extends Error {
   }
 }
 
-/** Tài liệu này không bao giờ được gắn vào trang, nên script trong nó không chạy. */
+/** This document is never attached to the page, so its scripts do not run. */
 export function parseMarkup(text: string, isHtml: boolean): Document {
   const document = new DOMParser().parseFromString(text, isHtml ? 'text/html' : 'application/xml');
   if (!isHtml && document.querySelector('parsererror')) {
@@ -24,7 +24,7 @@ export function parseMarkup(text: string, isHtml: boolean): Document {
 
 const DEFAULT = '_';
 
-/** Mỗi kết quả nằm trên một dòng. */
+/** One result per line. */
 export function runXPath(document: Document, expression: string): { text: string; count: number } {
   const root = document.documentElement;
   const space = document.contentType === 'text/html' ? null : root?.namespaceURI;
@@ -62,7 +62,7 @@ function textOf(node: Node): string {
   return isWhole ? new XMLSerializer().serializeToString(node) : (node.nodeValue ?? '');
 }
 
-/** Tiền tố có thể được khai ở một thẻ nằm sâu bên trong. */
+/** A prefix may be declared on an element deep inside. */
 function namespaceOf(document: Document, prefix: string | null): string | null {
   const known = document.documentElement?.lookupNamespaceURI(prefix);
   if (known || !prefix) return known ?? null;
@@ -78,15 +78,15 @@ const TOKEN =
 const OPERATORS = ['and', 'or', 'div', 'mod'];
 
 /**
- * XPath 1.0 coi tên không có tiền tố là không thuộc không gian tên nào, nên `//item` không bao giờ
- * thấy gì trong tài liệu có `xmlns="…"`. Thêm tiền tố vào đúng những tên đó.
+ * XPath 1.0 treats an unprefixed name as in no namespace, so `//item` never finds anything in a document with
+ * `xmlns="…"`. Add the prefix to exactly those names.
  */
 export function inDefaultSpace(expression: string): string {
   const tokens = [...expression.matchAll(TOKEN)].map(([token]) => token);
   const solid = tokens
     .map((token, index) => ({ token, index }))
     .filter(({ token }) => token.trim());
-  // Vừa đọc xong một vế, nên `or` hay `*` đứng tiếp theo là phép tính chứ không phải là tên.
+  // A clause just ended, so a following `or` or `*` is an operator, not a name.
   let operand = false;
   solid.forEach(({ token, index }, place) => {
     if (!/^[\p{L}_]/u.test(token)) {
@@ -107,7 +107,7 @@ export function inDefaultSpace(expression: string): string {
   return tokens.join('');
 }
 
-/** Dấu ngoặc hoặc dấu nháy đầu tiên không có cặp. */
+/** The first unmatched bracket or quote. */
 function unbalanced(expression: string): number | null {
   const open: { char: string; at: number }[] = [];
   for (let at = 0; at < expression.length; at++) {

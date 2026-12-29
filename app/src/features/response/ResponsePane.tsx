@@ -20,7 +20,7 @@ import { Summary } from './Summary';
 import { useUndoKey } from './undoKey';
 import { Warnings } from './Warnings';
 
-/** Kết quả của lần gửi gần nhất. Gửi lại thì kết quả cũ mờ đi chứ chưa mất. */
+/** The latest send's result. Sending again fades the old result rather than removing it. */
 export function ResponsePane({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const isSending = useSends((state) => id in state.sending);
@@ -30,8 +30,8 @@ export function ResponsePane({ id }: { id: string }) {
   const isSlow = useSlow(isSending);
   useUndoKey();
   const focus = useKeepFocus();
-  // Một vạch cho cả lúc gửi lẫn lúc nhận, để nó không chạy lại từ đầu giữa chừng. Luồng sự kiện có thể
-  // không bao giờ hết, và mỗi sự kiện hiện ra đã cho biết là đang nhận.
+  // One progress line for sending and receiving, so it does not restart midway. An event stream may never
+  // end, and each arriving event already shows it is receiving.
   const bar = <ProgressBar busy={isSending && !receiving?.events} />;
   if (receiving) {
     return (
@@ -73,14 +73,14 @@ export function ResponsePane({ id }: { id: string }) {
       <Warnings id={id} report={report} />
       {report.response && <CutNotice response={report.response} />}
       {parent && <ViewBar parent={parent} current={current} onChange={choose} />}
-      {/* Mục body đã tự nói. */}
+      {/* The body section already says it. */}
       {current.id !== 'body' && <NoAnswerBanner report={report} onFix={() => choose('body')} />}
       <div className={styles.content}>
         <Safe place={`response:${current.id}`} of={report.id}>
           <Current key={`${current.id} ${report.id}`} id={id} />
         </Safe>
       </div>
-      {/* Đứng ngoài phần mờ đi, để còn bấm và đọc được. */}
+      {/* Outside the faded part, so it can still be clicked and read. */}
       {isSlow && (
         <div className={styles.stop}>
           <Button size="sm" onClick={() => void cancel(id)}>

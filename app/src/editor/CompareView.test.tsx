@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { fillWorld } from '../../tests/world';
 import { type CompareHandle, CompareView } from './CompareView';
 
-it('đoạn dài giống nhau được gập lại và nói bằng tiếng của app', () => {
+it("long identical stretches are folded and announced in the app's language", () => {
   fillWorld();
   const same = Array.from({ length: 30 }, (_, index) => `k${index}: 1`).join('\n');
   render(
@@ -17,7 +17,7 @@ it('đoạn dài giống nhau được gập lại và nói bằng tiếng của
   expect(screen.getAllByText('27 unchanged lines')).toHaveLength(2);
 });
 
-it('một cột: dòng cũ và dòng mới nằm cùng một khung', () => {
+it('one column: the old and new lines sit in the same pane', () => {
   fillWorld();
   render(
     <CompareView
@@ -31,7 +31,7 @@ it('một cột: dòng cũ và dòng mới nằm cùng một khung', () => {
   expect(screen.getByRole('textbox', { name: 'Phải' })).toHaveTextContent('b: 3');
 });
 
-it('đi tới chỗ khác kế tiếp thì vòng lại từ đầu, và nhảy qua chỗ được bỏ qua', () => {
+it('going to the next difference wraps around, and jumps over skipped places', () => {
   fillWorld();
   const ref = createRef<CompareHandle>();
   const text = (a: number, b: number, c: number) => `a: ${a}\nx: 0\nb: ${b}\ny: 0\nc: ${c}`;

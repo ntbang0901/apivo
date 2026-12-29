@@ -16,7 +16,7 @@ interface Props {
   entry: HistoryEntry;
   top: number;
   selected: boolean;
-  /** Đang hiện trong khung response của tab hiện tại. */
+  /** Showing in the current tab's response pane. */
   current: boolean;
 }
 
@@ -24,7 +24,7 @@ export function EntryRow({ entry, top, selected, current }: Props) {
   const address = shownAddress(entry.url) || t('No URL');
   const [head, tail] = splitAddress(address);
   const name = nameOfEntry(entry);
-  // Request đã lưu mà tên để trống. Nháp chưa đặt tên thì mang tên mặc định nên không tính.
+  // A saved request with an empty name. An unnamed draft carries a default name, so it does not count.
   const isBlank = entry.name === '' && entry.item !== null;
   const time = timeOf(entry.at);
   const words = [
@@ -34,7 +34,7 @@ export function EntryRow({ entry, top, selected, current }: Props) {
     time,
   ];
   return (
-    // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
+    // biome-ignore lint/a11y/useFocusableInteractive: the list holds focus and reports the current row with aria-activedescendant
     <div
       id={keyOf(entry.id)}
       role="option"

@@ -15,13 +15,13 @@ import { likeliest, type Spot, spotsOf } from './samples';
 
 interface Options {
   title: string;
-  /** Request đăng nhập sẽ được gửi thật để có response mẫu. */
+  /** The sign-in request is really sent to get a sample response. */
   request: string;
-  /** Chỉ nhận giá trị trong body. */
+  /** Only takes values in the body. */
   bodyOnly?: boolean;
 }
 
-/** Gửi request đăng nhập một lần rồi cho người dùng bấm vào giá trị cần lấy. */
+/** Sends the sign-in request once, then lets the user click the value to take. */
 export const pickSpot = (options: Options): Promise<Spot | undefined> =>
   openDialog<Spot>((close) => <PickSpot {...options} close={close} />);
 

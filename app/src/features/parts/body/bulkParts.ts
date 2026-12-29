@@ -2,7 +2,7 @@ import { asLines } from '@/editor/bulk';
 import type { PartDoc } from '@/engine/api';
 import { blankPart } from '@/state/blank';
 
-/** File viết là `@đường/dẫn`, nhiều file cách nhau bằng dấu phẩy. Chữ có `@` ở đầu viết là `\@`. */
+/** A file is written `@path`, several separated by commas. Text starting with `@` is written `\@`. */
 export const partsAsText = asLines<PartDoc>(
   ({ type, value, files }) =>
     type === 'file' ? files.map(writePath).join(', ') || '@' : value.replace(/^(?=\\*@)/, '\\'),

@@ -32,7 +32,7 @@ const words = (name: string) => ({
 const versions = new WeakMap<VisualizerView, number>();
 let latest = 0;
 
-/** Mỗi `view` một số, rẻ hơn so cả dữ liệu của trang sau mỗi lần vẽ. */
+/** A number per `view`, cheaper than comparing the page's data after every render. */
 function versionOf(view: VisualizerView): number {
   const known = versions.get(view);
   if (known !== undefined) return known;
@@ -44,18 +44,18 @@ function versionOf(view: VisualizerView): number {
 interface Props {
   id: string;
   view: VisualizerView;
-  /** Đang đứng trong tab riêng thì không cần nút mở tab nữa. */
+  /** Already in its own tab, so no button to open a tab. */
   isOwnTab?: boolean;
 }
 
-/** Trang do script dựng, cùng các nút làm việc với nó. */
+/** The page built by the script, with the buttons acting on it. */
 export function Page({ id, view, isOwnTab = false }: Props) {
   const theme = usePageTheme();
   const language = useSettings((settings) => settings.language);
   const name = useDocs(({ docs }) => (docs[id] ? shownName(docs[id]) : ''));
   const isRequest = useDocs(({ docs }) => id in docs);
   const [reloads, setReloads] = useState(0);
-  // Chạy lại test giữ nguyên `report.id`, nên phải nhận ra trang mới qua chính `view`.
+  // Rerunning tests keeps `report.id`, so a new page has to be recognized by `view` itself.
   const key = JSON.stringify([versionOf(view), theme, language, reloads]);
   const { value: page, problem } = useRefreshed(key, () =>
     call('visualizer.page', { ...view, theme, language, words: words(name) }),
@@ -94,7 +94,7 @@ export function Page({ id, view, isOwnTab = false }: Props) {
         )}
       </div>
       {problem && <Banner kind="error">{problem}</Banner>}
-      {/* Địa chỉ mới thì dựng khung mới, để lịch sử của cửa sổ không dày thêm. */}
+      {/* A new address builds a new frame, so the window's history does not grow. */}
       {page && <Frame key={page.name} name={page.name} />}
     </div>
   );
@@ -110,7 +110,8 @@ function Frame({ name }: { name: string }) {
       void platform.openExternal(url);
       toast(t('Opened the link in your browser'), { description: url });
     };
-    // Chỉ kênh đầu tiên được nghe: nó do phần của app trong trang lập ra, trước mọi script của mẫu.
+    // Only the first channel is listened to: it is set up by the app's part of the page, before any script of
+    // the template.
     const listen = (event: MessageEvent) => {
       if (channel || event.source !== frame.current?.contentWindow || !isHandshake(event.data)) {
         return;
@@ -129,7 +130,7 @@ function Frame({ name }: { name: string }) {
       ref={frame}
       className={styles.frame}
       title={t('Visualizer page')}
-      // Không bao giờ thêm `allow-same-origin`: script trong trang sẽ đọc được cả app.
+      // Never add `allow-same-origin`: scripts in the page could read the whole app.
       sandbox="allow-scripts"
       src={blobUrl(name)}
     />

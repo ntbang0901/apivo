@@ -18,22 +18,22 @@ interface Props {
   rows: Field[];
   onChange: (rows: Field[]) => void;
   variables: VisibleVariable[];
-  /** Gợi ý khi gõ tên. */
+  /** Suggestions while typing a name. */
   names?: readonly string[];
-  /** Gợi ý khi gõ giá trị của một tên. */
+  /** Suggestions while typing the value of a name. */
   valuesFor?: (name: string) => readonly string[] | undefined;
-  /** Chỗ hỏng trong tên và trong giá trị của một dòng đang bật. */
+  /** Flaws in the name and value of an enabled row. */
   flawsOf?: (row: Field) => RowFlaws;
-  /** Tên cố định và không thêm bớt được, như các đoạn `:id` của URL. */
+  /** Names are fixed and rows cannot be added or removed, like the `:id` segments of a URL. */
   fixed?: boolean;
   multiline?: boolean;
-  /** Địa chỉ của bảng trong phần tử đang sửa, ví dụ `/headers`. */
+  /** Address of the table in the item being edited, for example `/headers`. */
   place?: string;
-  /** Phần nằm cạnh tiêu đề của bảng. */
+  /** What sits beside the table title. */
   tools?: ReactNode;
-  /** Dòng đang bật mà vẫn không được gửi, nên hiện mờ. */
+  /** An enabled row that still is not sent, so it shows faded. */
   isUnsent?: (row: Field) => boolean;
-  /** Tiêu đề khác với `label`, vì `label` còn là khóa nhớ. */
+  /** A title different from `label`, because `label` is also the memory key. */
   title?: string;
   untitled?: boolean;
 }
@@ -41,15 +41,15 @@ interface Props {
 export interface RowFlaws {
   name: Flaw | null;
   value: Flaw | null;
-  /** Cả dòng không được gửi đi, dù đang bật. */
+  /** The whole row is not sent even though it is enabled. */
   unsent?: boolean;
-  /** Lời nhắc cạnh ô giá trị, khi ô không có chữ nào để khoanh. */
+  /** A hint beside the value cell, when the cell has no text to underline. */
   missing?: string | undefined;
 }
 
 const COLUMNS = () => [t('Key'), t('Value'), t('Description')];
 
-/** Bảng tên và giá trị, dùng cho param, header và form. */
+/** A table of names and values, used for params, headers and forms. */
 export function FieldTable(props: Props) {
   return (
     <TableSection {...props} format={props.fixed ? undefined : fieldsAsText}>
@@ -145,7 +145,7 @@ function Rows({
               />
               {flaws?.missing && (
                 <Tooltip content={flaws.missing}>
-                  {/* biome-ignore lint/a11y/noNoninteractiveTabindex: để lời nhắc đọc được bằng bàn phím */}
+                  {/* biome-ignore lint/a11y/noNoninteractiveTabindex: so the hint can be read by keyboard */}
                   <span tabIndex={0} className={styles.missing}>
                     <CircleAlert size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
                     <span className="sr-only">{flaws.missing}</span>

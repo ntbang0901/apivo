@@ -49,7 +49,7 @@ const TEXT = [
 const FOUND = [...TEXT, 'every', 'some'];
 const VALUE = [...FOUND, 'type'];
 
-/** Phải khớp với những phép mà phần ruột sinh code được. */
+/** Must match the operators the engine can generate code for. */
 const OPS: Record<Subject, string[]> = {
   status: NUMBER,
   time: ['less', 'greater', 'between', 'equals', 'notEquals'],
@@ -89,7 +89,10 @@ export const opName = (op: string): string => OP_NAMES[op]?.() ?? op;
 
 export const isSubject = (check: string): check is Subject => check in SUBJECTS;
 
-/** Dòng do bản app mới hơn ghi: chỉ xem và xóa được, sửa thì làm hỏng ý nghĩa của nó. */
+/**
+ * A row written by a newer app version: it can only be viewed and deleted, since editing would break its
+ * meaning.
+ */
 export const isForeign = ({ check, is }: CheckDoc): boolean =>
   !isSubject(check) || (is !== '' && !OPS[check].includes(is));
 
@@ -111,7 +114,7 @@ export const typeOptions = () => [
   { value: 'null', label: 'null' },
 ];
 
-/** Cần ghi chỗ xem: tên header, đường dẫn, bộ chọn. */
+/** A subject is needed: header name, path, selector. */
 export const needsPath = (check: string): boolean =>
   ['header', 'cookie', 'json', 'xpath', 'css', 'schema'].includes(check);
 
@@ -120,7 +123,7 @@ export const needsValue = (op: string): boolean =>
 
 const DEFAULT_VALUES: Partial<Record<Subject, string>> = { status: '200', time: '500' };
 
-/** Đổi chỗ xem thì phép so và giá trị cũ có thể không còn nghĩa. */
+/** Changing the subject can make the old operator and value meaningless. */
 export function withSubject(row: CheckDoc, check: Subject, status: string): CheckDoc {
   const is = OPS[check][0] ?? '';
   const value = check === 'status' ? status : (DEFAULT_VALUES[check] ?? '');
@@ -132,12 +135,12 @@ export function withOp(row: CheckDoc, is: string): CheckDoc {
   const value = valueText(row);
   if (!needsValue(is)) return { ...row, is, value: '' };
   if (is === 'type') return { ...row, is, value: 'string' };
-  // Kiểu và khoảng không phải là một giá trị để mang sang phép so khác.
+  // Types and ranges are not values that can carry over to another operator.
   if (row.is === 'type') return { ...row, is, value: '' };
   return { ...row, is, value: is === 'between' || row.is !== 'between' ? value : '' };
 }
 
-/** Giá trị mong đợi dưới dạng chữ, kể cả khi file ghi số. */
+/** The expected value as text, even when the file holds a number. */
 export function valueText({ value }: CheckDoc): string {
   if (value === null || value === undefined) return '';
   return typeof value === 'string' ? value : JSON.stringify(value);

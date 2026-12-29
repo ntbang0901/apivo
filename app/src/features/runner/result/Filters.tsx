@@ -6,7 +6,7 @@ import styles from './Filters.module.css';
 import { changeLook, useLook } from './look';
 import type { Filter } from './rows';
 
-/** Chọn xem loại kết quả nào. Loại không có dòng nào thì không hiện, để hàng nút khỏi dài. */
+/** Chooses which kind of result to view. Kinds with no rows are hidden, to keep the button row short. */
 export function Filters({ loaded: { entry } }: { loaded: Loaded }) {
   const { id: run, counts } = entry;
   const { filter, query, comparison } = useLook(run);

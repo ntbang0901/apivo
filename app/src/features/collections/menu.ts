@@ -36,7 +36,7 @@ import { copyLink } from './links';
 import { removeChosen } from './useTreeKeys';
 import { byName, isStarred, setStarred, useTreeView } from './view';
 
-/** Menu của những dòng đang chọn trong cây. */
+/** The menu of the rows selected in the tree. */
 export function menuFor(chosen: Chosen): MenuEntry[] {
   if (!chosen.ids.length) return [];
   if (chosen.type === 'item') return itemsMenu(chosen);

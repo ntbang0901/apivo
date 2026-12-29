@@ -9,7 +9,7 @@ interface Listing {
   next: string | null;
 }
 
-/** Danh sách của một chỗ trong kho. `after` là xin thêm trang sau. */
+/** The listing of one place in a store. `after` asks for the next page. */
 export function useListing(store: KeystoreView, at: string, query: string, round: number) {
   const [listing, setListing] = useState<Listing | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -37,10 +37,10 @@ export function useListing(store: KeystoreView, at: string, query: string, round
       if (mine === current.current) setBusy(false);
     }
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `read` đổi theo đúng những thứ này
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `read` changes exactly with these
   useEffect(() => {
     setListing(null);
-    // AWS tìm ở phía server, nên chờ người dùng gõ xong.
+    // AWS searches server side, so wait for the user to finish typing.
     const timer = setTimeout(() => void read(null), query ? 300 : 0);
     return () => clearTimeout(timer);
   }, [store.id, at, query, round]);

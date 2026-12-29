@@ -22,7 +22,7 @@ export function useActiveEnvironment(): string | null {
   return useTree((state) => (id && state.nodes[id] ? id : null));
 }
 
-/** Chọn "không dùng môi trường nào" cũng là đã chọn, nên được ghi khác với chưa chọn bao giờ. */
+/** Choosing "no environment" is a choice, recorded differently from never choosing. */
 export function chooseEnvironment(id: string | null): void {
   remember(KEY, id ?? '');
 }
@@ -45,15 +45,16 @@ export interface Where {
   environment: string | null;
 }
 
-/** Danh sách nhớ nó được tính cho chỗ nào, để thẻ của biến biết thêm biến mới được vào đâu. */
+/**
+ * The list remembers which place it was computed for, so the variable card knows where a new variable can go.
+ */
 const places = new WeakMap<VisibleVariable[], Where>();
 export const whereOf = (list: VisibleVariable[]): Where =>
   places.get(list) ?? { collection: null, environment: activeEnvironment() };
 
 /**
- * Các biến dùng được ở một chỗ trong cây, nơi được ưu tiên hơn đứng trước, rồi tới các giá trị thử.
- * `place` là ID bất kỳ nằm trong collection đang soạn. Thiếu `chosen` thì tính theo môi trường đang
- * dùng.
+ * The variables usable at a place in the tree, higher priority first, then trial values. `place` is any ID
+ * inside the collection being edited. Without `chosen` it uses the active environment.
  */
 export function useVariables(place: string | null, chosen?: string | null): VisibleVariable[] {
   const active = useActiveEnvironment();
@@ -65,7 +66,7 @@ export function useVariables(place: string | null, chosen?: string | null): Visi
   const trials = useTrials();
   const key = `${currentWorkspace()} ${root ?? ''} ${environment ?? ''}`;
   const version = useCache((state) => state.version);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means read again
   useEffect(() => {
     const params = {
       ...(root ? { item: root } : {}),
@@ -83,7 +84,7 @@ export function useVariables(place: string | null, chosen?: string | null): Visi
   }, [found, trials, collection, environment]);
 }
 
-/** Đã khai báo ở đâu đó thì giá trị thử không còn được dùng. */
+/** Once declared somewhere the trial value is no longer used. */
 const tried = (trials: Record<string, string>, found: VisibleVariable[]): VisibleVariable[] =>
   Object.entries(trials)
     .filter(([name]) => !findVariable(found, name))
@@ -99,7 +100,7 @@ const tried = (trials: Record<string, string>, found: VisibleVariable[]): Visibl
       fromVault: null,
     }));
 
-/** Tên nơi giữ biến, để hiện cho người dùng. */
+/** The holder's name, shown to users. */
 export function originOf({ origin, scope, scopeName }: VisibleVariable): string {
   if (scope === TRIAL) return t('Temporary value');
   if (scope === VAULT) return t('Vault');
@@ -107,7 +108,7 @@ export function originOf({ origin, scope, scopeName }: VisibleVariable): string 
   return origin === 'dataset' ? t('Dataset {name}', { name }) : name;
 }
 
-/** Biến sẽ thật sự được dùng khi viết `{{name}}`. */
+/** The variable actually used when writing `{{name}}`. */
 export function findVariable(list: VisibleVariable[], name: string): VisibleVariable | undefined {
   const item = vaultItemOf(name);
   const wanted = item === null ? name : vaultVariable(item);

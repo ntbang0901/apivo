@@ -7,7 +7,9 @@ import styles from './FocusBar.module.css';
 import { toggleFocusMode } from './layout';
 import { useShortcut } from './shortcuts';
 
-/** Thay thanh tiêu đề khi tập trung: vẫn kéo được cửa sổ và luôn thấy đường ra. */
+/**
+ * Replaces the title bar in focus mode: the window can still be dragged and the way out is always visible.
+ */
 export function FocusBar() {
   const workspace = useSession((state) => state.workspace);
   return (

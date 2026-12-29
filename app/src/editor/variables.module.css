@@ -7,7 +7,7 @@
   opacity: 0.7;
 }
 
-/* Viền bằng bóng: viền thật hay lề ngang sẽ làm chữ lệch khỏi con trỏ. */
+/* The border is a shadow: a real border or horizontal padding would push text off the cursor. */
 .known {
   background: var(--surface-2);
   box-shadow: 0 0 0 1px var(--border);
@@ -34,12 +34,12 @@
   background: var(--error-soft);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--error) 45%, var(--surface));
   color: var(--error);
-  /* Gạch bằng nét liền: nét lượn bị cắt mất ở mép dưới của ô một dòng. */
+  /* Underline with a straight line: a wavy one is clipped at the bottom of a one-line input. */
   text-decoration: underline var(--error) 1.5px;
   text-underline-offset: 3px;
 }
 
-/* Chữ viết cứng trùng với một biến: gạch chấm, không đổi màu chữ. */
+/* A literal matching a variable: dotted underline, text color unchanged. */
 .suggest {
   text-decoration: underline dotted var(--warn) 1.5px;
   text-underline-offset: 4px;

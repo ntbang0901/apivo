@@ -38,7 +38,7 @@ const status = () => useGit.getState().status;
 const isReady = () => status()?.state === 'ready';
 const hasRemote = () => isReady() && Boolean(status()?.remotes.length);
 
-/** Mở khung Git rồi đưa con trỏ tới ô lời commit. */
+/** Opens the Git panel and focuses the commit message. */
 function writeMessage(): void {
   showArea('sidebar', 'git');
   requestAnimationFrame(() => document.getElementById(MESSAGE)?.focus());

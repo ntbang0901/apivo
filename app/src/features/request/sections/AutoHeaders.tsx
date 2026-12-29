@@ -25,7 +25,7 @@ const WHY: Record<string, () => string> = {
   authorization: () => t('From Authorization'),
 };
 
-/** Mục quyết định giá trị của một header, để đi tới đó thay vì ghi đè. */
+/** The section deciding a header's value, to go there instead of overriding. */
 const DECIDED_BY: Record<string, { section: string; label: () => string }> = {
   authorization: { section: 'auth', label: () => t('Open Authorization') },
   'content-type': { section: 'body', label: () => t('Open Body') },
@@ -33,7 +33,7 @@ const DECIDED_BY: Record<string, { section: string; label: () => string }> = {
   'cache-control': { section: 'settings', label: () => t('Open Settings') },
 };
 
-/** Thứ tự cố định, để tắt bật một dòng thì nó đứng yên một chỗ. */
+/** A fixed order, so a row stays put when toggled. */
 const ORDER = [
   'Authorization',
   'Cookie',
@@ -49,7 +49,7 @@ const ORDER = [
 const placeOf = (name: string) =>
   ORDER.findIndex((one) => one.toLowerCase() === name.toLowerCase());
 const rankOf = (name: string) => (placeOf(name) < 0 ? ORDER.length : placeOf(name));
-/** Tên trong danh sách đã tắt được nhớ bằng chữ thường. */
+/** Names in the disabled list are remembered lowercased. */
 const properName = (name: string) => ORDER[placeOf(name)] ?? name;
 
 const NONE: string[] = [];
@@ -61,7 +61,7 @@ interface ToggleProps {
   onToggle: () => void;
 }
 
-/** Nút cạnh tên bảng: xem hay giấu những header app tự thêm. */
+/** A button beside the table name: show or hide the headers the app adds. */
 export function AutoToggle({ open, count, onToggle }: ToggleProps) {
   return (
     <Button
@@ -76,22 +76,22 @@ export function AutoToggle({ open, count, onToggle }: ToggleProps) {
   );
 }
 
-/** Header app tự thêm mà không dòng nào ở bảng trên đè lên. */
+/** Headers the app adds that no row above overrides. */
 export function sentByApp(preview: PreviewView, given: ReadonlySet<string>): PreviewHeader[] {
   return preview.headers.filter(({ auto, name }) => auto && !given.has(name.toLowerCase()));
 }
 
 /**
- * Những header app tự thêm khi gửi, mờ, ngay dưới bảng: tắt được, ghi đè được, dòng bị dòng gõ tay đè
- * thì gạch ngang.
+ * Headers the app adds when sending, faded, right below the table: can be disabled or overridden, and a row
+ * overridden by a typed one is struck through.
  */
 export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView }) {
   const doc = useDoc<'request'>(id);
   const levels = useLevels(id);
   const app = useAppSend();
-  /** Vừa bật lại mà bản xem trước chưa kịp có: giữ dòng đó, không thì con trỏ rơi mất. */
+  /** Just re-enabled before the preview arrives: keep the row, or focus is lost. */
   const [returning, setReturning] = useState(NONE);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: bản xem trước mới đã có đủ các dòng
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the new preview has all the rows
   useEffect(() => setReturning(NONE), [preview]);
   if (!doc) return null;
   const own = doc.settings.hiddenHeaders;

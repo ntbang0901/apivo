@@ -69,7 +69,7 @@
   background: var(--ok);
 }
 
-/* Vạch chéo để phân biệt với phần hỏng mà không cần nhìn màu. */
+/* Diagonal stripes tell it apart from the failed part without relying on color. */
 .bar .error {
   background: repeating-linear-gradient(
     -45deg,

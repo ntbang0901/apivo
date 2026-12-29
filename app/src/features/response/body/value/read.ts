@@ -4,11 +4,11 @@ import type { Path } from '@/features/parts/jsonPath';
 import type { Place } from '../text/TextPane';
 
 export interface Value {
-  /** `null` khi giá trị do bộ lọc tính ra chứ không có sẵn trong response. */
+  /** `null` when the value was computed by the filter and does not exist in the response. */
   path: Path | null;
-  /** Chữ JSON. */
+  /** JSON text. */
   raw: string;
-  /** Như `raw`, nhưng chuỗi thì bỏ dấu nháy và dấu thoát. */
+  /** Like `raw`, but strings lose their quotes and escapes. */
   text: string;
 }
 

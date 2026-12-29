@@ -1,4 +1,4 @@
-/* Bảng cao theo số dòng, để lời nhắc bên dưới nằm ngay sát bảng. */
+/* The table is as tall as its rows, so notes below sit right against it. */
 .rows {
   flex: 0 1 auto;
   min-height: 0;

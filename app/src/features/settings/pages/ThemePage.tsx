@@ -96,7 +96,7 @@ export function ThemePage() {
   );
 }
 
-/** Những chữ tìm ra được một lưới theme. */
+/** Words that find a theme grid. */
 const wordsOf = (themes: Theme[]): string =>
   [
     ...themes.map(themeName),

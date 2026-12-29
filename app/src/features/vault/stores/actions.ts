@@ -7,11 +7,11 @@ import { toast } from '@/ui/toast';
 import { attempt } from '../../parts/items';
 import { undoable } from '../../parts/undo';
 
-/** Việc cần két mở và có khi cần đăng nhập. `undefined` khi người dùng không chịu làm một trong hai. */
+/** Work needing the vault open and sometimes a sign-in. `undefined` when the user declines either. */
 export const withStore = <T>(work: () => Promise<T>): Promise<T | undefined> =>
   withKeystore(() => withVault(work));
 
-/** Hỏng thì phần ruột ghi lại lý do và dòng của kho tự hiện nó, nên không báo thêm lần nữa. */
+/** On failure the engine records why and the store's row shows it, so do not report again. */
 export async function checkStore(store: KeystoreView): Promise<KeystoreReach | null> {
   const reach = await withVault(() => call('keystore.check', { id: store.id })).catch(() => null);
   return reach ?? null;
@@ -33,7 +33,7 @@ export async function signOut(store: KeystoreView): Promise<void> {
   );
 }
 
-/** Xóa rồi còn đưa lại được tới lần mở app sau. */
+/** Deleted ones can be brought back until the app next starts. */
 export async function removeStore(store: KeystoreView): Promise<void> {
   const { id, name, items } = store;
   const done = await attempt(t("Couldn't delete it"), () =>

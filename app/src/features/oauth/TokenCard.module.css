@@ -1,4 +1,7 @@
-/* Dính vào đáy để nút lấy token luôn trong tầm mắt, dù các ô phía trên dài hơn khung. */
+/*
+ * Sticks to the bottom so the get-token button stays in sight even when the fields above are taller than the
+ * pane.
+ */
 .card {
   position: sticky;
   bottom: 0;
@@ -9,7 +12,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
-  /* Che phần lề của khung ngay dưới thẻ, chỗ chữ cuộn qua vẫn lộ ra. */
+  /* Covers the pane's padding right under the card, where scrolling text would show through. */
   box-shadow: 0 12px 0 var(--surface);
 }
 
@@ -54,7 +57,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Khung hẹp thì các nút xuống dòng, thẻ mà dính nữa thì che mất nửa khung. */
+/* In a narrow pane the buttons wrap, and a sticky card would cover half the pane. */
 @container (max-width: 620px) {
   .card {
     position: static;

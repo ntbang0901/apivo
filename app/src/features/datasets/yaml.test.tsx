@@ -17,7 +17,7 @@ const save = () => screen.getByRole('button', { name: /Save/ });
 const engineWith = (text: () => string) =>
   fakeEngine({ 'dataset.text': () => ({ text: text(), revision: '1' }) });
 
-test('chữ YAML đang sửa dở được ghi lại để tải lại app không mất', async () => {
+test('half-edited YAML is recorded so reloading the app does not lose it', async () => {
   const engine = engineWith(() => 'name: cũ');
   moveTo('a');
   fillMemory({ app: {}, workspace: {} }, 'a');
@@ -35,7 +35,7 @@ test('chữ YAML đang sửa dở được ghi lại để tải lại app khôn
   );
 });
 
-test('mở lại app thì thấy đúng chữ đang sửa dở chứ không phải file', async () => {
+test('reopening the app shows the half-edited text rather than the file', async () => {
   engineWith(() => 'name: cũ');
   moveTo('a');
   fillMemory(
@@ -53,7 +53,7 @@ test('mở lại app thì thấy đúng chữ đang sửa dở chứ không ph�
   expect(save()).toBeEnabled();
 });
 
-test('hai workspace có cùng ID không lẫn chữ của nhau', async () => {
+test('two workspaces with the same ID do not mix up their text', async () => {
   let text = 'name: của a';
   engineWith(() => text);
   moveTo('a');
@@ -72,7 +72,7 @@ test('hai workspace có cùng ID không lẫn chữ của nhau', async () => {
   expect(save()).toBeDisabled();
 });
 
-test('đọc lại từ file khi còn chữ chưa lưu thì hỏi trước', async () => {
+test('reading the file again while there is unsaved text asks first', async () => {
   engineWith(() => 'name: cũ');
   moveTo('c');
   fillMemory({ app: {}, workspace: {} }, 'c');

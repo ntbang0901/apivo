@@ -7,7 +7,7 @@ export interface Phase {
   ms: number;
 }
 
-/** Các chặng đã xảy ra, theo thứ tự. */
+/** The phases that happened, in order. */
 export function phasesOf({ dns, tcp, tls, send, wait, download }: TimingsView): Phase[] {
   const all = [
     { id: 'dns', name: t('Look up the address (DNS)'), ms: dns },
@@ -20,7 +20,7 @@ export function phasesOf({ dns, tcp, tls, send, wait, download }: TimingsView): 
   return all.flatMap(({ ms, ...phase }) => (ms === null ? [] : { ...phase, ms }));
 }
 
-/** Chặng lâu nhất. `null` khi mọi chặng đều nhanh tới mức không đáng nói. */
+/** The longest phase. `null` when all are too fast to mention. */
 export function slowestOf(phases: Phase[]): Phase | null {
   const [slowest] = phases.toSorted((a, b) => b.ms - a.ms);
   return slowest && slowest.ms >= 1 ? slowest : null;

@@ -8,13 +8,13 @@ import styles from './Toggle.module.css';
 import { Tooltip } from './Tooltip';
 
 interface CheckboxProps {
-  /** Hiện bên cạnh ô, hoặc chỉ đọc cho trình đọc màn hình khi `hideLabel`. */
+  /** Shown beside the box, or only read to screen readers with `hideLabel`. */
   label: string;
   hideLabel?: boolean;
   checked: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
-  /** Nằm trong một danh sách đã tự nghe phím, nên Tab đi qua chứ không dừng ở từng ô. */
+  /** Inside a list that already takes keys itself, so Tab passes instead of stopping at each box. */
   skipTab?: boolean;
   onChange: (checked: boolean) => void;
 }
@@ -45,7 +45,7 @@ export function Checkbox({
   );
   if (hideLabel) return box;
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: ô của Base UI nằm ngay trong nhãn
+    // biome-ignore lint/a11y/noLabelWithoutControl: the Base UI box is inside the label
     <label className={clsx(styles.line, disabled && styles.disabled)}>
       {box}
       {label}
@@ -61,10 +61,10 @@ interface SwitchProps {
   onChange: (checked: boolean) => void;
 }
 
-/** Bật tắt có hiệu lực ngay, có dòng giải thích bên dưới tên. */
+/** A toggle taking effect at once, with an explanation line under the name. */
 export function Switch({ label, hint, checked, disabled, onChange }: SwitchProps) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: công tắc của Base UI nằm ngay trong nhãn
+    // biome-ignore lint/a11y/noLabelWithoutControl: the Base UI switch is inside the label
     <label className={clsx(styles.setting, disabled && styles.disabled)}>
       <span className={styles.words}>
         {label}
@@ -90,7 +90,7 @@ interface SegmentedProps<T> {
   size?: 'sm' | 'md';
 }
 
-/** Chọn một trong vài kiểu, thấy hết các lựa chọn. */
+/** Choose one of a few kinds, with every option visible. */
 export function Segmented<T extends string>({
   label,
   value,
@@ -111,7 +111,7 @@ export function Segmented<T extends string>({
     >
       {options.map(({ value: own, label, icon: Icon, hideLabel }, at) => {
         const segment = (
-          // biome-ignore lint/a11y/useSemanticElements: nút gạt nhiều ngăn không vẽ được bằng input radio
+          // biome-ignore lint/a11y/useSemanticElements: a segmented toggle cannot be drawn with radio inputs
           <button
             key={own}
             type="button"

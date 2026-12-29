@@ -3,7 +3,9 @@ import { t } from '@/i18n';
 import { toast } from '@/ui/toast';
 import { installUpdate, isSeen, reasonOf, restartToUpdate, useUpdates } from './state';
 
-/** Tải và cài. Người dùng đã đi làm việc khác thì nhắc họ khi xong, còn đang nhìn thì khung tự nói. */
+/**
+ * Downloads and installs. If the user moved on, tell them when done; if they are watching, the panel says it.
+ */
 export async function update(): Promise<void> {
   await installUpdate();
   const { stage, news, problem } = useUpdates.getState();

@@ -3,7 +3,7 @@ import { Button } from '@/ui/Button';
 import { refreshFeed } from './feeds';
 import styles from './LoadProblem.module.css';
 
-/** Đọc lại không được nhưng các dòng cũ vẫn còn xem được, nên chỉ báo ở cuối danh sách. */
+/** A failed reread still leaves the old rows viewable, so it is only noted at the end of the list. */
 export function LoadProblem({ feed, problem }: { feed: string; problem: string }) {
   return (
     <div role="alert" className={styles.failed}>

@@ -20,7 +20,7 @@ interface Props {
   onChange: (change: Partial<RunConfig>) => void;
 }
 
-/** Mỗi địa chỉ mà những request được chạy gọi tới: gửi thật hay để một mock trả lời. */
+/** Each address the run requests call: sent for real or answered by a mock. */
 export function RunMocks({ targets, config, onChange }: Props) {
   const version = useVersion('itemsChanged', 'resync');
   const { value: bases } = useRefreshed(`${targets.join('+')} ${version}`, () =>

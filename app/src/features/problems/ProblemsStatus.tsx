@@ -6,7 +6,7 @@ import { useProblems } from './state';
 
 export const openProblems = (): void => openTab({ type: 'problems', id: 'problems' });
 
-/** Chỉ hiện khi có gì để xem. */
+/** Only shows when there is something to see. */
 export function ProblemsStatus() {
   const count = useProblems((state) => state.list?.length ?? 0);
   if (!count) return null;

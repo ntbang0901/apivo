@@ -10,7 +10,7 @@ const problems = (code: string, phase: ScriptPhase = 'afterResponse') =>
     ({ from, to, message }) => `${code.slice(from, to)} | ${message}`,
   );
 
-it('script viết đúng thì không gạch gì', () => {
+it('a correct script underlines nothing', () => {
   const code = `const x = await pm.sendRequest('a');
 tests['cũ'] = responseCode.code === 200;
 pm.test(\`mã \${x}\`, () => pm.response.to.have.status(200));
@@ -18,7 +18,7 @@ if (!x) return;`;
   expect(problems(code)).toEqual([]);
 });
 
-it('chỉ đúng dấu ngoặc chưa đóng và chuỗi chưa đóng', () => {
+it('points at the unclosed bracket or string', () => {
   expect(problems("pm.test('a', () => {\n  pm.expect(1);\n")).toEqual([
     '( | this “(” is never closed',
     '{ | this “{” is never closed',
@@ -28,12 +28,12 @@ it('chỉ đúng dấu ngoặc chưa đóng và chuỗi chưa đóng', () => {
   ]);
 });
 
-it('lỗi khác thì chỉ chỗ đầu tiên đọc không ra', () => {
+it('other errors point at the first unreadable spot', () => {
   expect(problems('const = 1;\nvar b = ;')).toEqual(['= | this is not valid JavaScript']);
   expect(problems('x = { a: 1 b: 2 };')).toHaveLength(1);
 });
 
-it('dùng response trong script trước khi gửi thì nhắc, vì lúc đó chưa có', () => {
+it('using the response in a pre-request script is flagged, since there is none yet', () => {
   const code = 'pm.environment.set("id", pm.response.json().id);';
   expect(problems(code, 'beforeRequest')).toEqual([
     'pm.response | the request has not been sent yet, so there is no response',
@@ -41,7 +41,10 @@ it('dùng response trong script trước khi gửi thì nhắc, vì lúc đó ch
   expect(problems(code)).toEqual([]);
 });
 
-it.each(['beforeRequest', 'afterResponse'] as const)('mẫu chèn sẵn không bị gạch: %s', (phase) => {
-  const snippets = snippetsFor(phase).flatMap((group) => group.snippets);
-  expect(snippets.flatMap(({ code }) => problems(code, phase))).toEqual([]);
-});
+it.each(['beforeRequest', 'afterResponse'] as const)(
+  'inserted snippets are not underlined: %s',
+  (phase) => {
+    const snippets = snippetsFor(phase).flatMap((group) => group.snippets);
+    expect(snippets.flatMap(({ code }) => problems(code, phase))).toEqual([]);
+  },
+);

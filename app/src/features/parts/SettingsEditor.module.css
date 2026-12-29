@@ -24,7 +24,7 @@
   border-top: 1px solid var(--border);
 }
 
-/* Cài đặt chung không có nút trả về giá trị của cấp trên, nên chỗ chỉnh nằm sát mép phải. */
+/* Global settings have no button to restore a parent's value, so the control sits at the right edge. */
 .app .row {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

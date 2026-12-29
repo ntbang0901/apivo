@@ -7,9 +7,9 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 
-/** Chỉ cần vài dòng đầu là biết chữ thụt mỗi cấp mấy ô. */
+/** A few first lines are enough to tell how many columns each level indents. */
 const LOOKED = 50;
-/** Sâu hơn thế này thì vạch chỉ còn là một mảng màu. */
+/** Deeper than this the rules are just a block of color. */
 const DEEPEST = 40;
 
 const leading = (line: string) => line.length - line.trimStart().length;
@@ -40,7 +40,7 @@ function paint(view: EditorView): DecorationSet {
   return Decoration.set(lines, true);
 }
 
-/** Vạch dọc ở mỗi cấp thụt vào, chỉ vẽ cho những dòng đang thấy. */
+/** A vertical rule at each indent level, drawn only for visible lines. */
 export const indentGuides = ViewPlugin.define(
   (view) => ({
     guides: paint(view),

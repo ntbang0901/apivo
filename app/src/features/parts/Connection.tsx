@@ -5,11 +5,11 @@ import styles from './Connection.module.css';
 
 interface Props {
   connection: ConnectionView;
-  /** Phiên bản HTTP đã dùng. */
+  /** The HTTP version used. */
   version: string;
 }
 
-/** Đã nối từ đâu tới đâu, bằng gì. */
+/** Connected from where to where, with what. */
 export function Connection({ connection, version }: Props) {
   const { local, remote, reused, proxy, tls, mock } = connection;
   const client = tls?.client;

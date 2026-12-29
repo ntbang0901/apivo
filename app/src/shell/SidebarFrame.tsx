@@ -6,15 +6,15 @@ import { SectionSlot } from './sectionSlot';
 interface Props {
   title: string;
   actions?: ReactNode;
-  /** Ô tìm hoặc bộ lọc, đứng yên khi danh sách cuộn. */
+  /** The search box or filter, staying put while the list scrolls. */
   filter?: ReactNode;
   children: ReactNode;
 }
 
-/** Khung chung của mọi mục trong thanh bên. */
+/** The shared frame of every sidebar section. */
 export function SidebarFrame({ title, actions, filter, children }: Props) {
   const slot = useContext(SectionSlot);
-  // Trong mục gập thì đầu mục đã có tên, và ô lọc dùng chung ở trên cùng thay cho ô riêng.
+  // In a collapsible section the header already has the name, and the shared filter on top replaces its own.
   if (slot !== undefined) {
     return (
       <>

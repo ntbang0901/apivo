@@ -16,7 +16,7 @@ interface Answer {
   name: string | null;
 }
 
-/** Hỏi chỗ lưu rồi lưu các lần gửi thành request trong collection. */
+/** Asks where to save, then saves sends as requests in a collection. */
 export async function askAndSave(ids: number[]): Promise<void> {
   const [first] = ids;
   if (first === undefined) return;
@@ -40,7 +40,7 @@ export async function askAndSave(ids: number[]): Promise<void> {
 
 interface Props {
   count: number;
-  /** `name` là `null` khi lưu nhiều cái, lúc đó mỗi request giữ tên của nó. */
+  /** `name` is `null` when saving several, each keeping its own name. */
   initial: { name: string | null; parent: string | null };
   close: (answer?: Answer) => void;
 }

@@ -17,7 +17,7 @@ import { JsonMessage } from './JsonMessage';
 import styles from './Message.module.css';
 import { fillSample, setMessage } from './sample';
 
-/** Tin sẽ gửi: một tin cho lời gọi một-một, danh sách tin cho luồng từ app lên. */
+/** What will be sent: one message for a unary call, a list for a client stream. */
 export function MessageSection({ id }: { id: string }) {
   const doc = useDoc<'grpc'>(id);
   const variables = useVariables(useParent(id));

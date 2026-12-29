@@ -1,31 +1,31 @@
 /**
- * Tên app ở mọi chỗ người dùng nhìn thấy trong giao diện. Tên crate, lệnh, link, thư mục dữ liệu và đuôi
- * file là chuyện khác: phần ruột còn dùng tên cũ, đổi ở đây là người dùng chép lệnh không chạy được.
- * `tauri.conf.json` và `APP_NAME` của `s1post-core` phải khớp, có test giữ. Trong câu trên màn hình thì
- * viết `{app}`, `{cli}`, `{manifest}`, `{scanList}`, `t()` tự điền.
+ * The app name everywhere users see it in the interface. Crate, command, link, data folder and file extension
+ * names are another matter: the engine still uses the old name, and changing it here makes copied commands
+ * fail. `tauri.conf.json` and `APP_NAME` of `s1post-core` must match, and a test holds them to it. In
+ * on-screen sentences write `{app}`, `{cli}`, `{manifest}`, `{scanList}`; `t()` fills them in.
  */
 export const APP_NAME = 'apivo';
 
-/** App còn đang thử. Bỏ chữ này và những chỗ dùng nó khi ra bản chính thức. */
+/** The app is still being tried out. Remove this word and its uses at the official release. */
 export const STAGE = 'beta';
 
-/** Số bản như người dùng đọc, ví dụ `0.2.2 beta`. */
+/** The version as users read it, for example `0.2.2 beta`. */
 export const shownVersion = (version: string): string => version && `${version} ${STAGE}`;
 
-/** Lệnh gõ trong terminal. */
+/** The command typed in a terminal. */
 export const COMMAND = 's1post';
 
-/** Đầu của link chỉ tới một phần tử, ví dụ `s1post://open?…`. */
+/** The start of a link to one item, for example `s1post://open?…`. */
 export const LINK_SCHEME = 's1post';
 
-/** File đánh dấu một thư mục là workspace. */
+/** The file that marks a folder as a workspace. */
 export const MANIFEST = 's1post.yaml';
 
-/** File giữ danh sách giá trị được bỏ qua khi quét bí mật. */
+/** The file listing values ignored by secret scanning. */
 export const SCAN_LIST = '.s1post-scan';
 
-/** Biến môi trường mang mật khẩu két cho dòng lệnh. */
+/** The environment variable carrying the vault password for the command line. */
 export const VAULT_PASSWORD_VARIABLE = 'S1POST_VAULT_PASSWORD';
 
-/** Trang liệt kê mọi bản phát hành. */
+/** The page listing every release. */
 export const RELEASES_PAGE = 'https://github.com/ntbang0901/apivo/releases';

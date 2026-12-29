@@ -32,7 +32,7 @@ let shopAuth: AuthDoc | null;
 
 const now = (id: string) => docOf(id)?.doc as unknown as RequestDoc;
 const input = () => screen.getByRole('combobox', { name: 'URL' });
-/** jsdom chưa biết mở popover nên coi danh sách là đang ẩn. */
+/** jsdom cannot open a popover yet, so it treats the list as hidden. */
 const rows = () => screen.findAllByRole('option', { hidden: true });
 const others = (id: string) => Object.keys(useDocs.getState().docs).filter((one) => one !== id);
 
@@ -84,7 +84,7 @@ beforeEach(() => {
   ]);
 });
 
-describe('nhận ra lệnh cURL', () => {
+describe('recognizing cURL commands', () => {
   it.each([
     'curl https://a.test',
     '  $ curl -X POST a.test',
@@ -106,11 +106,11 @@ describe('nhận ra lệnh cURL', () => {
     '# curl a.test',
     'dùng curl để gọi',
     'an@a.test nhờ gọi curl a.test',
-  ])('không phải lệnh: %s', (text) => expect(isCurl(text)).toBe(false));
+  ])('not a command: %s', (text) => expect(isCurl(text)).toBe(false));
 });
 
-describe('dán lệnh cURL vào ô địa chỉ', () => {
-  it('request trống thì điền tại chỗ, ⌘Z hay nút Hoàn tác đều trả lại', async () => {
+describe('pasting a cURL command into the address bar', () => {
+  it('an empty request is filled in place, and ⌘Z or Undo restores it', async () => {
     const id = show();
     await paste('curl https://a.test/đơn-hàng -X POST');
     expect(await screen.findByText('cURL command read')).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(now(id)).toMatchObject({ method: 'GET', url: '' });
   });
 
-  it('request đã có nội dung thì mở request khác, request cũ còn nguyên', async () => {
+  it('a request with content opens another, leaving the old one', async () => {
     const id = show({ url: 'https://b.test' });
     const before = now(id);
     await paste('curl https://a.test/đơn-hàng');
@@ -134,7 +134,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(docOf(draft)).toBeUndefined();
   });
 
-  it('bấm Hoàn tác khi request đã đóng thì nói vì sao không làm được', async () => {
+  it('pressing Undo after the request is closed says why it cannot', async () => {
     const id = show();
     await paste('curl https://a.test/đơn-hàng');
     const button = await screen.findByRole('button', { name: 'Undo' });
@@ -143,7 +143,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(await screen.findByText(/cannot be undone|can't be undone/)).toBeInTheDocument();
   });
 
-  it('không gửi xác thực của collection tới địa chỉ trong lệnh', async () => {
+  it("does not send the collection's authorization to the address in the command", async () => {
     shopAuth = { type: 'bearer', token: '{{token}}' };
     const id = show();
     await paste('curl https://a.test');
@@ -155,7 +155,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(now(id).auth).toEqual({ type: 'none' });
   });
 
-  it('phần không chuyển được hiện trong thông báo, nhiều quá thì gộp', async () => {
+  it('what could not be carried shows in a notice, merged when too many', async () => {
     parsed.notes = Array.from({ length: 7 }, (_, index) => ({
       place: index ? 'lệnh 2' : '',
       text: `bỏ cờ số ${index}`,
@@ -168,7 +168,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(words).toHaveTextContent('And 2 more notes.');
   });
 
-  it('nhiều lệnh thì mỗi lệnh một request', async () => {
+  it('several commands make one request each', async () => {
     parsed.requests = ['một', 'hai', 'ba'].map((name) => blankRequest({ url: `https://${name}` }));
     const id = show({ url: 'https://b.test' });
     await paste('curl một; curl hai; curl ba');
@@ -180,7 +180,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     ]);
   });
 
-  it('quá nhiều lệnh thì không mở gì mà nói phải làm sao', async () => {
+  it('too many commands open nothing and say what to do', async () => {
     parsed.requests = Array.from({ length: 11 }, () => read);
     const id = show();
     await paste('curl a.test');
@@ -188,7 +188,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(others(id)).toEqual([]);
   });
 
-  it('không đọc được thì vẫn dán như chữ và nói vì sao', async () => {
+  it('unreadable ones still paste as text and say why', async () => {
     fakeEngine({
       'curl.parse': () => {
         throw new EngineError({
@@ -204,7 +204,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     expect(now(id).url).toBe("curl 'https://a.test");
   });
 
-  it('gõ tay chữ curl thì không đọc gì', async () => {
+  it('typing curl by hand reads nothing', async () => {
     const id = show();
     await userEvent.type(input(), 'curl a.test');
     expect(now(id).url).toBe('curl a.test');
@@ -212,8 +212,8 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
   });
 });
 
-describe('gợi ý địa chỉ', () => {
-  it('hiện method, địa chỉ có tô chỗ khớp, và nguồn', async () => {
+describe('address suggestions', () => {
+  it('shows method, address with the match highlighted, and source', async () => {
     const id = show();
     await userEvent.type(input(), 'https://Sho');
     const [first, second] = await rows();
@@ -223,20 +223,20 @@ describe('gợi ý địa chỉ', () => {
     expect(engine.paramsOf('suggest.urls').at(-1)).toEqual({ text: 'sho', limit: 8, except: id });
   });
 
-  it('gõ dạng đã mã hóa thì không tô nhầm chỗ khác', async () => {
+  it('typing the encoded form does not highlight the wrong place', async () => {
     show();
     await userEvent.type(input(), '%C3%A1');
     expect((await rows())[0]?.querySelector('mark')).toBeEmptyDOMElement();
   });
 
-  it('chưa đủ hai chữ sau https:// thì không tìm', async () => {
+  it('fewer than two characters after https:// does not search', async () => {
     show();
     await userEvent.type(input(), 'https://a');
     await new Promise((done) => setTimeout(done, 100));
     expect(engine.paramsOf('suggest.urls')).toEqual([]);
   });
 
-  it('request còn trống thì điền cả, và lấy biến ở chỗ của request được chọn', async () => {
+  it("an empty request takes everything, including variables from the chosen request's place", async () => {
     const id = show();
     await userEvent.type(input(), 'shop');
     await rows();
@@ -249,7 +249,7 @@ describe('gợi ý địa chỉ', () => {
     expect(docOf(id)?.parent).toBe('shop');
   });
 
-  it('request đã soạn thì chỉ thay method, địa chỉ và params', async () => {
+  it('a composed request only replaces method, address and params', async () => {
     const headers = [blankField({ name: 'X-Own', value: '1' })];
     const id = show({ headers });
     await userEvent.type(input(), 'shop');
@@ -259,7 +259,7 @@ describe('gợi ý địa chỉ', () => {
     expect(docOf(id)?.parent).toBe('shop');
   });
 
-  it('dán một địa chỉ thì không mở danh sách che phần bên dưới', async () => {
+  it('pasting an address does not open the list over what is below', async () => {
     show();
     await paste('https://shop.test/books');
     await new Promise((done) => setTimeout(done, 100));
@@ -267,8 +267,8 @@ describe('gợi ý địa chỉ', () => {
   });
 });
 
-describe('gửi', () => {
-  it('bấm đúp vào nút Gửi chỉ gửi một lần, còn phím tắt thì gửi lại được', async () => {
+describe('sending', () => {
+  it('double clicking Send sends once, while the shortcut can send again', async () => {
     fakeEngine({
       'variables.visible': () => [],
       'variables.dynamic': () => [],

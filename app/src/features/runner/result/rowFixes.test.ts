@@ -29,7 +29,7 @@ function labels(kind: FailureKind) {
   return steps.map(({ label }) => label);
 }
 
-it('mỗi loại lỗi có việc làm tiếp ngay trên dòng', () => {
+it('each error kind has a next step right on the row', () => {
   expect(labels('unanswered')).toEqual(['Answer and rerun this row']);
   expect(labels('loginNeeded')).toEqual(['Sign in and rerun this row', 'Open Auth']);
   expect(labels('token')).toEqual(['Open Auth']);

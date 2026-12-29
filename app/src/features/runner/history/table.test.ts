@@ -21,21 +21,21 @@ const list = [
 const ids = (wanted: Partial<typeof ANY>) =>
   arrange(list, { ...ANY, ...wanted }).map(({ id }) => id);
 
-describe('danh sách các lần chạy', () => {
-  it('mới đứng trước, đổi được cách xếp', () => {
+describe('the list of runs', () => {
+  it('newest first, with a choice of order', () => {
     expect(ids({})).toEqual([4, 3, 2, 1]);
     expect(ids({ order: 'oldest' })).toEqual([1, 2, 3, 4]);
     expect(ids({ order: 'longest' })[0]).toBe(1);
     expect(ids({ order: 'worst' })[0]).toBe(2);
   });
 
-  it('lọc theo collection thì thấy cả lần chỉ chạy một request trong đó', () => {
+  it('filtering by collection shows runs of a single request inside it too', () => {
     expect(ids({ collection: 'kho' })).toEqual([2, 1]);
     expect(ids({ collection: 'xem' })).toEqual([2, 1]);
     expect(ids({ collection: 'khac' })).toEqual([3]);
   });
 
-  it('lọc theo môi trường, kết quả, nguồn, và tìm không cần gõ dấu', () => {
+  it('filters by environment, result, source, and searches without typing accents', () => {
     expect(ids({ environment: 'Chạy thử' })).toEqual([1]);
     expect(ids({ verdict: 'bad' })).toEqual([2]);
     expect(ids({ verdict: 'cut' })).toEqual([3]);
@@ -43,7 +43,7 @@ describe('danh sách các lần chạy', () => {
     expect(ids({ query: 'chay thu' })).toEqual([1]);
   });
 
-  it('hết giờ hay dừng vì hỏng là hỏng, còn tự dừng thì là chưa chạy hết', () => {
+  it('timeout or stopped on failure is failed, stopped by hand is incomplete', () => {
     expect(verdictOf(runEntry(1, { state: 'timedOut' }))).toBe('bad');
     expect(verdictOf(runEntry(1, { state: 'stoppedOnFailure' }))).toBe('bad');
     expect(verdictOf(runEntry(1, { state: 'stopped' }))).toBe('cut');

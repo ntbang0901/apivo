@@ -2,9 +2,9 @@ import { create } from 'zustand';
 import type { Doc } from '@/engine/api';
 import { valueText } from './localValues';
 
-/** Một đoạn chữ trong một phần tử của cây. */
+/** A stretch of text in a tree item. */
 export interface TextSpot {
-  /** JSON pointer của ô, ví dụ `/headers/0/value` hay `/scripts/afterResponse`. */
+  /** The field's JSON pointer, for example `/headers/0/value` or `/scripts/afterResponse`. */
   pointer: string;
   from: number;
   to: number;
@@ -12,23 +12,23 @@ export interface TextSpot {
 
 export interface Target extends TextSpot {
   id: string;
-  /** `false` khi người dùng đang đi tiếp trong danh sách, con trỏ phải ở lại đó. */
+  /** `false` while the user is still walking a list, where focus must stay. */
   focus: boolean;
-  /** Khác nhau ở mỗi lần gọi, để bấm lại cùng một chỗ vẫn có tác dụng. */
+  /** Different on every call, so clicking the same place again still works. */
   at: number;
 }
 
-/** Ô cần tìm có thể chưa kịp hiện, nhưng lâu hơn thế này thì người dùng đã chuyển sang việc khác. */
+/** The wanted field may not be shown yet, but beyond this the user has moved on. */
 const PATIENCE = 4_000;
 
 export const useTarget = create<{ target: Target | null }>(() => ({ target: null }));
 
-/** Đưa người dùng tới đúng đoạn chữ. Ô nhập chứa nó tự nhận khi đang hiện hoặc vừa hiện ra. */
+/** Takes the user to the exact stretch. The input holding it takes it when showing or just shown. */
 export function reveal(target: Omit<Target, 'at'>): void {
   useTarget.setState({ target: { ...target, at: performance.now() } });
 }
 
-/** Chữ ở một JSON pointer của tài liệu. */
+/** The text at a JSON pointer of the document. */
 export function textAt(doc: Doc, pointer: string): string {
   let value: unknown = doc;
   for (const part of pointer.split('/').slice(1)) {
@@ -39,8 +39,8 @@ export function textAt(doc: Doc, pointer: string): string {
 }
 
 /**
- * Như `reveal`, cho vị trí đếm trên chữ của `doc`. Ô nhập tính dấu xuống dòng kiểu Windows là một
- * ký tự, trong file thì là hai.
+ * Like `reveal`, for a position counted in `doc`'s text. Inputs count a Windows line ending as one character,
+ * the file as two.
  */
 export function revealIn(doc: Doc, target: Omit<Target, 'at'>): void {
   const text = textAt(doc, target.pointer);

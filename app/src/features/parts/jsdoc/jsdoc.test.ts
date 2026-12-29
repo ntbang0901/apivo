@@ -11,8 +11,8 @@ const stateOf = (code: string, outer: OuterScript[] = []) =>
 const names = (code: string, outer: OuterScript[] = []) =>
   known(stateOf(code, outer)).map(({ name, params }) => `${name}(${params.join(', ')})`);
 
-describe('đọc hàm trong script', () => {
-  it('thấy hàm khai báo, hàm mũi tên và hàm trong object', () => {
+describe('reading functions in scripts', () => {
+  it('sees function declarations, arrow functions and functions in objects', () => {
     expect(
       names(`function add(a, b = 1, ...rest) {}
 const f = async x => x;
@@ -31,7 +31,7 @@ utils.sau = () => 0;`),
     ]);
   });
 
-  it('script của folder, collection chỉ cho gọi những hàm thành biến toàn cục', () => {
+  it('folder and collection scripts only expose functions that become globals', () => {
     const code = `function rieng() {}
 const cung = () => {};
 const kho = { dem() {} };
@@ -42,14 +42,14 @@ globalThis.chung = function () {};`;
     expect(names('', [{ from: 'Kho', code }])).toEqual(['tong(a)', 'tien.doi(x)', 'chung()']);
   });
 
-  it('hàm trong script đang soạn che hàm trùng tên của cấp trên', () => {
+  it("a function in the script being edited hides a parent's of the same name", () => {
     const found = known(
       stateOf('function tong(b) {}', [{ from: 'Kho', code: 'tong = (a) => a;' }]),
     );
     expect(found.map(({ params, from }) => [params, from])).toEqual([[['b'], null]]);
   });
 
-  it('đọc mô tả, tham số, giá trị trả về và ví dụ từ chú thích đứng ngay trước', () => {
+  it('reads description, parameters, return value and examples from the comment right before', () => {
     const [sum, bare] = known(
       stateOf(
         '/**\n * Cộng hai số 🧮.\n * Dùng cho giỏ hàng.\n *\n * @param {number} a - số thứ nhất\n * @param {Array<{id: string}>} [b=[]] số thứ hai,\n *   viết dài became hai dòng\n * @returns {number} tổng\n * @deprecated dùng total\n * @example\n * sum(1, 2);\n *   // 3\n */\nfunction sum(a, b) {}\n/* không phải tài liệu */\nfunction bare() {}',
@@ -68,7 +68,7 @@ globalThis.chung = function () {};`;
     expect(bare?.doc).toBeNull();
   });
 
-  it('đang gõ tham số thì biết đang ở hàm nào, tham số thứ mấy', () => {
+  it('while typing arguments it knows which function and which parameter', () => {
     const at = (code: string) => {
       const state = stateOf(code.replace('|', ''));
       const found = callAt(state, code.indexOf('|'));
@@ -84,7 +84,7 @@ globalThis.chung = function () {};`;
   });
 });
 
-describe('gợi ý khi gõ', () => {
+describe('suggestions while typing', () => {
   const options = async (code: string, outer: OuterScript[]) => {
     const state = stateOf(code, outer);
     const found = await scriptCompletion(new CompletionContext(state, code.length, true));
@@ -92,18 +92,18 @@ describe('gợi ý khi gõ', () => {
   };
   const outer = [{ from: 'Kho', code: '/** Cộng. */\ntong = (a, b) => a;\ntien = { doi(x) {} };' }];
 
-  it('có hàm của cấp trên kèm tham số, mỗi tên một lần', async () => {
+  it('includes parent functions with their parameters, each name once', async () => {
     const all = await options('function gap() {}\ngap(); t', outer);
     expect(all).toContain('tong(a, b)');
     expect(all).toContain('tien');
     expect(all.filter((one) => one.startsWith('gap'))).toEqual(['gap()']);
   });
 
-  it('sau dấu chấm thì gợi ý hàm trong object', async () => {
+  it("after a dot it suggests the object's functions", async () => {
     expect(await options('tien.', outer)).toEqual(['doi(x)']);
   });
 
-  it('gợi ý `pm.*` theo đúng chỗ đang gõ', async () => {
+  it('suggests `pm.*` according to where you are typing', async () => {
     expect(await options('pm.environment.', [])).toContain('set(name, value)');
     expect(await options('pm.expect(1).to.', [])).toContain('eql(value)');
   });

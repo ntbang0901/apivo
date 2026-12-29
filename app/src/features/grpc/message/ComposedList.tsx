@@ -12,7 +12,7 @@ import { chooseMessage, rearranged } from '../sending';
 import styles from './Message.module.css';
 import { messagesOf, setMessage } from './sample';
 
-/** Các tin đã soạn: chọn, đổi tên, kéo đổi thứ tự, xóa. */
+/** Composed messages: select, rename, drag to reorder, delete. */
 export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
   const messages = useDoc<'grpc'>(id)?.messages ?? [];
   const [renaming, setRenaming] = useState<number | null>(null);
@@ -23,11 +23,11 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
     rearranged(id);
     chooseMessage(id, Math.max(0, Math.min(at, next.length - 1)));
   };
-  // Dòng xếp theo vị trí, nên sau khi đổi chỗ hay xóa thì con trỏ phải được đặt lại đúng tin.
+  // Rows are keyed by position, so after a move or delete focus has to be put back on the right message.
   useEffect(() => {
     const at = toFocus.current;
     toFocus.current = null;
-    // Người dùng đã bấm sang chỗ khác thì không giành lại.
+    // If the user clicked elsewhere, do not take focus back.
     if (at === null || (document.activeElement ?? document.body) !== document.body) return;
     list.current?.querySelectorAll<HTMLElement>('[data-name]')[at]?.focus();
   });
@@ -47,7 +47,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
     const removed = before[index];
     if (!removed) return;
     put(before.toSpliced(index, 1), index);
-    // Chỉ đưa tin đã xóa về, vì các tin còn lại có thể đã được sửa thêm.
+    // Only brings back the deleted message, since the others may have been edited.
     undoable(t('Message deleted'), () => put(messagesOf(id).toSpliced(index, 0, removed), index));
   };
   const { dragging, handleProps, dropMark } = useReorder(move);
@@ -74,7 +74,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
         const name = message.name || t('Message {number}', { number: formatNumber(index + 1) });
         return (
           <li
-            // Thứ tự là danh tính duy nhất của một tin trong file.
+            // Position is a message's only identity in the file.
             key={index}
             data-row
             data-drop={dropMark(index)}
@@ -108,7 +108,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
                   name,
                 })}
                 onClick={(event) => {
-                  // WebKit không tự đưa con trỏ vào nút vừa bấm, mà phím tắt của dòng nằm ở đó.
+                  // WebKit does not focus a clicked button, while the row's shortcuts live there.
                   event.currentTarget.focus();
                   chooseMessage(id, index);
                 }}

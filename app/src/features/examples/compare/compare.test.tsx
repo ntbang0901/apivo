@@ -72,8 +72,8 @@ beforeEach(() => {
   fill();
 });
 
-describe('danh sách chỗ khác', () => {
-  it('mỗi chỗ thành một câu, chỗ nằm trong mảng bỏ qua được ở mọi phần tử', () => {
+describe('the difference list', () => {
+  it('each difference is one sentence, and one inside an array can be ignored in every element', () => {
     const list = differencesOf(
       answers({
         status: [200, 500],
@@ -104,7 +104,7 @@ describe('danh sách chỗ khác', () => {
     ]);
   });
 
-  it('header bí mật thì chỉ báo có đổi, header bỏ qua thì không kể ra', () => {
+  it('a secret header only reports that it changed, an ignored header is not listed', () => {
     const list = differencesOf(
       answers({
         headers: [
@@ -122,10 +122,10 @@ describe('danh sách chỗ khác', () => {
   });
 });
 
-describe('chọn giúp hai bên', () => {
+describe('preselecting the two sides', () => {
   const sends = [entryOf(9), entryOf(8, { status: null }), entryOf(7)];
 
-  it('mốc ở bên trái, response đang xem ở bên phải', () => {
+  it('the baseline on the left, the response shown on the right', () => {
     useSends.setState({ reports: { kho: answered('kho', 9) } });
     expect(suggestChoices('kho', sends)).toEqual({
       left: { type: 'example', id: 'mốc' },
@@ -133,24 +133,24 @@ describe('chọn giúp hai bên', () => {
     });
   });
 
-  it('không có mốc thì so với lần gửi có response ngay trước đó', () => {
+  it('without a baseline it compares with the previous send that had a response', () => {
     fill([exampleOf('ok')]);
     useSends.setState({ reports: { kho: answered('kho', 9) } });
     expect(suggestChoices('kho', sends).left).toMatchObject({ type: 'sent', sent: { id: 7 } });
   });
 
-  it('chưa có gì khác để so thì để trống chứ không so một thứ với chính nó', () => {
+  it('with nothing else to compare it stays empty rather than comparing a thing with itself', () => {
     fill([exampleOf('ok')]);
     const left = { type: 'example', id: 'ok' } as const;
     expect(suggestChoices('kho', [], { left, right: null })).toEqual({ left, right: null });
   });
 });
 
-describe('so từ lịch sử', () => {
+describe('comparing from history', () => {
   const labels = (...sends: Parameters<typeof sendsCompare>[0]) =>
     sendsCompare(sends).map(({ label }) => label);
 
-  it('hai lần gửi của một request thì mở khung của request đó, lần cũ ở bên trái', () => {
+  it("two sends of one request open that request's pane, older on the left", () => {
     const sends = [entryOf(9, { item: 'kho' }), entryOf(7, { item: 'kho' })];
     sendsCompare(sends)[0]?.onSelect?.();
     expect(openTab).toHaveBeenLastCalledWith({ type: 'compare', id: 'kho' });
@@ -160,12 +160,12 @@ describe('so từ lịch sử', () => {
     });
   });
 
-  it('hai request khác nhau, hay request đã xóa, vẫn so được', () => {
+  it('two different requests, or a deleted one, can still be compared', () => {
     sendsCompare([entryOf(9, { item: 'kho' }), entryOf(7, { item: 'đã xóa' })])[0]?.onSelect?.();
     expect(openTab).toHaveBeenLastCalledWith({ type: 'compare', id: 'history' });
   });
 
-  it('lần gửi không có response, hay chọn hơn hai lần, thì không có mục so', () => {
+  it('a send without a response, or more than two selected, offers no compare', () => {
     expect(labels(entryOf(9), entryOf(8, { status: null }))).toEqual([]);
     expect(labels(entryOf(9), entryOf(8), entryOf(7))).toEqual([]);
   });
@@ -174,7 +174,7 @@ describe('so từ lịch sử', () => {
 describe('khung so', () => {
   const list = () => screen.getByRole('list', { name: 'Differences' });
 
-  it('trong lúc so lại thì kết quả cũ, mục đang xem và con trỏ còn nguyên', async () => {
+  it('while comparing again the old result, section and cursor stay', async () => {
     const changes = [
       header({ name: 'X-Mot' }),
       header({ name: 'X-Hai' }),
@@ -208,14 +208,14 @@ describe('khung so', () => {
   });
 });
 
-describe('tên của các lần gửi', () => {
+describe('names of the sends', () => {
   const now = Date.UTC(2026, 0, 5, 5);
   const at = now - 60_000;
   const sent = (id: number, time: number) => ({ id, at: time, status: 200, name: 'Kho' });
   const title = (one: ReturnType<typeof sent>, ...among: ReturnType<typeof sent>[]) =>
     sentTitle(one, now, { isNamed: false, among });
 
-  it('hai lần gửi trong cùng một giây vẫn mang tên khác nhau', () => {
+  it('two sends within one second still get different names', () => {
     const [first, second] = [sent(1, at + 12), sent(2, at + 480)];
     expect(title(first, second)).toContain('012');
     expect(title(first, second)).not.toBe(title(second, first));
@@ -224,13 +224,13 @@ describe('tên của các lần gửi', () => {
   });
 });
 
-describe('khung so khi thiếu một bên', () => {
-  it('ví dụ đem so đã bị xóa thì nói vậy, không bảo gửi lại request', async () => {
+describe('the pane with one side missing', () => {
+  it('a compared example that was deleted says so, without suggesting sending again', async () => {
     fakeEngine({ 'history.list': () => [] });
     remember('compare kho', { left: { type: 'example', id: 'ok' }, right: { type: 'shown' } });
     render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
     expect(await screen.findByText('One side has no response yet')).toBeVisible();
-    // Bản đang mở biết trước, cây đọc lại sau.
+    // The open version is known first, the tree is read later.
     act(() => editDoc<'request'>('kho', { examples: [] }));
     act(() =>
       useTree.setState(({ nodes }) => ({
@@ -242,7 +242,7 @@ describe('khung so khi thiếu một bên', () => {
     expect(screen.getByRole('combobox', { name: 'Left' })).toHaveTextContent('Deleted example');
   });
 
-  it('so hỏng thì bấm thử lại là so tiếp được', async () => {
+  it('a failed comparison can be retried', async () => {
     let isLost = true;
     fakeEngine({
       'history.list': () => [],
@@ -262,7 +262,7 @@ describe('khung so khi thiếu một bên', () => {
   });
 });
 
-describe('so với mốc sau mỗi lần gửi', () => {
+describe('comparing with the baseline after every send', () => {
   const show = (result: ComparedAnswers) => {
     const engine = fakeEngine({ 'example.compare': () => result });
     useSends.setState({ reports: { kho: answered('kho', 9) } });
@@ -270,7 +270,7 @@ describe('so với mốc sau mỗi lần gửi', () => {
     return engine;
   };
 
-  it('khác thì nói khác mấy chỗ, bấm vào thì mở khung so', async () => {
+  it('a difference says how many places, and clicking opens the pane', async () => {
     const engine = show(answers({ count: 3 }));
     await userEvent.click(
       await screen.findByRole('button', { name: '3 differences from baseline' }),
@@ -281,7 +281,7 @@ describe('so với mốc sau mỗi lần gửi', () => {
     expect(openTab).toHaveBeenLastCalledWith({ type: 'compare', id: 'kho' });
   });
 
-  it('body bị cắt bớt thì không dám nói là giống', async () => {
+  it('a truncated body is never claimed identical', async () => {
     show(answers({ form: 'cut' }));
     expect(
       await screen.findByRole('button', { name: 'Partly compared with baseline' }),
@@ -289,7 +289,7 @@ describe('so với mốc sau mỗi lần gửi', () => {
     expect(screen.queryByText('Matches baseline')).toBeNull();
   });
 
-  it('đang so lại thì lời cũ còn đó, lâu quá mới báo là đang so', async () => {
+  it('while comparing again the old message stays; only a long wait says it is comparing', async () => {
     show(answers());
     expect(await screen.findByRole('button', { name: 'Matches baseline' })).toBeVisible();
     let finish = () => {};
@@ -306,7 +306,7 @@ describe('so với mốc sau mỗi lần gửi', () => {
     ).toBeVisible();
   });
 
-  it('gõ liền vào ví dụ đang là mốc thì đợi ngừng gõ mới so lại một lần', async () => {
+  it('typing into the baseline example compares once after a pause', async () => {
     const engine = show(answers());
     await screen.findByRole('button', { name: 'Matches baseline' });
     for (const name of ['m', 'mố', 'mốc mới']) act(() => editExample('mốc', { name }));
@@ -316,7 +316,7 @@ describe('so với mốc sau mỗi lần gửi', () => {
     });
   });
 
-  it('request chưa đặt mốc thì không hỏi gì phần ruột', () => {
+  it('a request without a baseline asks the engine nothing', () => {
     fill([exampleOf('ok')]);
     const engine = show(answers());
     expect(engine.calls).toEqual([]);

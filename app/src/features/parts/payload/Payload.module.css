@@ -35,7 +35,7 @@
   min-height: 0;
 }
 
-/* Trang web được viết cho nền trắng trừ khi tự đặt màu nền. */
+/* Web pages are written for a white background unless they set their own. */
 .page {
   flex: 1;
   width: 100%;

@@ -20,10 +20,10 @@ const open = async (page: string, change = {}) => {
 const search = (text: string) =>
   userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), text);
 
-describe('trang cài đặt', () => {
+describe('the settings page', () => {
   beforeEach(() => openSettings('general'));
 
-  it('tìm không dấu ra dòng ở trang khác, và chỉnh được ngay ở đó', async () => {
+  it('searching without accents finds rows on other pages, adjustable right there', async () => {
     await open('general');
     await search('quotes');
     const page = screen.getByRole('region', { name: 'Editor' });
@@ -33,7 +33,7 @@ describe('trang cài đặt', () => {
     expect(screen.queryByRole('combobox', { name: 'Interface size' })).toBeNull();
   });
 
-  it('tìm theo tên trang ra cả trang, tìm tên lệnh ra phím tắt, bấm tên trang thì tới đó', async () => {
+  it('searching a page name shows the whole page, a command name shows its shortcut, and clicking the page name goes there', async () => {
     await open('general');
     await search('redirect');
     expect(screen.getByRole('switch', { name: /^Keep the method/ })).toBeVisible();
@@ -48,7 +48,7 @@ describe('trang cài đặt', () => {
     expect(screen.getByRole('searchbox', { name: 'Search settings' })).toHaveValue('');
   });
 
-  it('chỉ mục khác mặc định mới có dấu, bấm vào thì về mặc định', async () => {
+  it('only values differing from default have the mark, and clicking resets', async () => {
     await open('general', { zoom: 150 });
     await userEvent.click(
       await screen.findByRole('button', { name: 'Changed. Reset to default: Interface size' }),
@@ -57,7 +57,7 @@ describe('trang cài đặt', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Changed/ })).toBeNull());
   });
 
-  it('cách gửi cũng có dấu khi khác mặc định', async () => {
+  it('request settings also carry the mark when different from default', async () => {
     await open('send', { send: { ...appSettings().send, verifyTls: false, maxRedirects: 3 } });
     await userEvent.click(
       await screen.findByRole('button', { name: /default: Verify the server's certificate/ }),

@@ -12,11 +12,11 @@ import styles from './RunList.module.css';
 interface EntryProps {
   entry: RunEntry;
   today: number;
-  /** Collection chứa thứ đã chạy, khi danh sách có nhiều collection. */
+  /** The collection holding what ran, when the list has several collections. */
   inside: string | null;
 }
 
-/** Một lần chạy trong danh sách. */
+/** One run in the list. */
 export function Entry({ entry, today, inside }: EntryProps) {
   const { name, at, counts, elapsed, environmentName, source, state } = entry;
   const { label, tone, icon: Icon } = stateWords(entry);

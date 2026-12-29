@@ -43,7 +43,7 @@ export function ScanTab() {
   const report = useScanPage((page) => page.report);
   const problem = useScanPage((page) => page.problem);
   const isShown = useTabs(({ active }) => active?.type === 'scan');
-  // File đổi từ lúc rời đi, nên mỗi lần quay lại đọc lại.
+  // Files may change after leaving, so each return reads again.
   useEffect(() => {
     if (isShown) void readReport();
   }, [isShown]);
@@ -169,7 +169,7 @@ function Page({ report }: { report: ScanReport }) {
       .map(({ name }) => name)
       .join(', ');
   const shown = shownValues(report.values, { filter, query, names });
-  // Dòng bị lọc khỏi màn hình thì không được xử lý theo.
+  // A row filtered off screen is not handled along.
   const chosen = shown.filter(({ key }) => picked.has(key));
   const open = report.values.filter(needsAction).length;
   const { first, left, showMore } = useFirst(shown, 100);

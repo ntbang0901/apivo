@@ -48,14 +48,17 @@ function show(change: Partial<GrpcDoc> = {}): string {
   return id;
 }
 
-/** Chỉ mục Message: thanh địa chỉ đọc định nghĩa thay bằng lời gọi này. */
+/** The Message section only: the address bar reading definitions is replaced by this call. */
 function showMessage(change: Partial<GrpcDoc>): void {
   const id = newDraft(blankGrpc({ url: 'localhost:50051', ...change }));
   render(<MessageSection id={id} />);
   void readDefinition(id);
 }
 
-/** jsdom cho mọi thứ cỡ 0, nên bấm vào ô lại trúng thanh chia đôi; đặt con trỏ thẳng vào ô. */
+/**
+ * jsdom gives everything zero size, so clicking the field hits the divider; place the cursor straight in the
+ * field.
+ */
 async function typeAddress(url: string): Promise<void> {
   act(() => screen.getByRole('combobox', { name: 'URL' }).focus());
   await userEvent.paste(url);
@@ -82,8 +85,8 @@ beforeEach(() => {
   fillWorld();
 });
 
-describe('thanh địa chỉ gRPC', () => {
-  it('rời ô địa chỉ thì hỏi server danh sách method', async () => {
+describe('the gRPC address bar', () => {
+  it('leaving the address field asks the server for the method list', async () => {
     show({ url: '' });
     await typeAddress('localhost:50051');
     await waitFor(() =>
@@ -93,7 +96,7 @@ describe('thanh địa chỉ gRPC', () => {
     );
   });
 
-  it('server trả lời chậm hơn lần đọc bản đã giữ thì danh sách method vẫn tới', async () => {
+  it('a server answering slower than the cached read still delivers the method list', async () => {
     const empty = definitionView({ services: [], key: undefined });
     let reply: (view: GrpcDefinitionView) => void = () => {};
     let kept = empty;
@@ -111,13 +114,13 @@ describe('thanh địa chỉ gRPC', () => {
     const id = show({ url: '' });
     await waitFor(() => expect(useDefinitions.getState()[id]?.view).toBeDefined());
     await typeAddress('localhost:50051');
-    // Lần đọc bản đã giữ sau khi gõ chạy trong lúc server chưa trả lời.
+    // The read of the kept copy after typing runs while the server has not answered.
     await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
     await act(async () => reply(view));
     await waitFor(() => expect(useDefinitions.getState()[id]?.view?.services).toHaveLength(1));
   });
 
-  it('chọn method thì điền message mẫu vào ô còn trống', async () => {
+  it('choosing a method fills the empty field with a sample message', async () => {
     const id = show();
     await userEvent.click(button(/^gRPC method/));
     const found = await rows();
@@ -131,7 +134,7 @@ describe('thanh địa chỉ gRPC', () => {
     await waitFor(() => expect(now(id).messages[0]?.text).toBe('{"order_id": "a"}'));
   });
 
-  it('method lỗi thời có chữ nói vậy, không gạch ngang như method không còn', async () => {
+  it('a deprecated method says so in words, not struck through like a missing one', async () => {
     view = definitionView({
       services: [
         { name: 'shop.v1.Orders', comment: '', methods: [method('Old', { deprecated: true })] },
@@ -142,7 +145,7 @@ describe('thanh địa chỉ gRPC', () => {
     expect((await rows())[0]).toHaveTextContent('deprecated');
   });
 
-  it('đã chọn method mà chưa có định nghĩa thì nói vậy và cho hỏi server ngay tại đó', async () => {
+  it('a chosen method without a definition says so and offers to ask the server right there', async () => {
     view = definitionView({ services: [] });
     showMessage({ method: 'shop.v1.Orders/Create' });
     expect(screen.queryByText('Choose a method to know the message type')).toBeNull();
@@ -153,12 +156,12 @@ describe('thanh địa chỉ gRPC', () => {
     expect(engine.paramsOf('grpc.definition').at(-1)).toMatchObject({ ask: true });
   });
 
-  it('method không còn trong định nghĩa thì ô soạn nói vậy', async () => {
+  it('a method no longer in the definition is said so in the editor', async () => {
     showMessage({ method: 'shop.v1.Orders/Gone' });
     await screen.findByText('The definition has no such method');
   });
 
-  it('tìm method rồi chọn bằng bàn phím', async () => {
+  it('search for a method and choose it by keyboard', async () => {
     const id = show({ messages: [{ name: '', text: '{}' }] });
     await userEvent.click(button(/^gRPC method/));
     await rows();
@@ -167,7 +170,7 @@ describe('thanh địa chỉ gRPC', () => {
     expect(engine.paramsOf('grpc.sample')).toEqual([]);
   });
 
-  it('đã có danh sách mà gõ không khớp method nào thì Enter không đổi method', async () => {
+  it('with a list, typing that matches nothing leaves Enter not changing the method', async () => {
     const id = show({ method: 'shop.v1.Orders/Create', messages: [{ name: '', text: '{}' }] });
     await userEvent.click(button(/^gRPC method/));
     await rows();
@@ -176,7 +179,7 @@ describe('thanh địa chỉ gRPC', () => {
     expect(now(id).method).toBe('shop.v1.Orders/Create');
   });
 
-  it('chưa có danh sách thì Enter nhận tên method gõ tay', async () => {
+  it('without a list, Enter accepts a hand-typed method name', async () => {
     view = definitionView({ services: [] });
     const id = show();
     await userEvent.click(button(/^gRPC method/));
@@ -184,7 +187,7 @@ describe('thanh địa chỉ gRPC', () => {
     expect(now(id).method).toBe('shop.v1.Orders/Create');
   });
 
-  it('hỏi danh sách method hỏng vì TLS thì có nút thử lại ngay dưới câu lỗi', async () => {
+  it('a method list failing because of TLS offers a retry right under the error', async () => {
     view = definitionView({
       services: [],
       error: 'server đóng kết nối ngay, có thể nó cần TLS',
@@ -202,7 +205,7 @@ describe('thanh địa chỉ gRPC', () => {
     );
   });
 
-  it('scheme lấy từ biến thì không mời đổi TLS, vì sửa ở đây là hỏng địa chỉ', async () => {
+  it('a scheme from a variable offers no TLS switch, since editing here would break the address', async () => {
     view = definitionView({
       services: [],
       error: 'server này không dùng TLS',
@@ -216,7 +219,7 @@ describe('thanh địa chỉ gRPC', () => {
     expect(screen.queryByRole('button', { name: 'Retry without TLS' })).toBeNull();
   });
 
-  it('nút khóa nói vì sao đoán vậy, bấm thì ghi scheme vào địa chỉ', async () => {
+  it('the lock button says why it guesses so, and pressing writes the scheme into the address', async () => {
     const id = show();
     const lock = await screen.findByRole('button', {
       name: 'Gọi không TLS, địa chỉ là máy này. Click to call over TLS.',
@@ -225,7 +228,7 @@ describe('thanh địa chỉ gRPC', () => {
     expect(now(id).url).toBe('grpcs://localhost:50051');
   });
 
-  it('địa chỉ có scheme từ biến thì nút khóa không đổi được', async () => {
+  it('with a scheme from a variable the lock button cannot change it', async () => {
     view = definitionView({
       address: {
         reading: { tls: true, written: true, reason: 'địa chỉ ghi grpcs://' },
@@ -241,8 +244,8 @@ describe('thanh địa chỉ gRPC', () => {
   });
 });
 
-describe('gọi', () => {
-  it('luồng hai chiều: gọi, gửi tin, kết thúc gửi rồi có kết quả', async () => {
+describe('calling', () => {
+  it('bidirectional stream: call, send messages, end sending, get the result', async () => {
     const id = show({
       method: 'shop.v1.Orders/Chat',
       messages: [{ name: '', text: '{"order_id": "1"}' }],
@@ -263,7 +266,7 @@ describe('gọi', () => {
     expect(button('Invoke')).toBeVisible();
   });
 
-  it('chưa có định nghĩa vẫn gọi và hủy được ngay, luồng mở rồi mới có nút Gửi tin', async () => {
+  it('without a definition it can still call and cancel at once; Send message appears once the stream opens', async () => {
     let kept = definitionView({ services: [], key: undefined });
     engine = fakeEngine({
       'grpc.definition': () => kept,
@@ -310,7 +313,7 @@ describe('gọi', () => {
     expect(screen.queryByText(/Reading a value from/)).toBeNull();
   });
 
-  it('rời workspace hay đóng cửa sổ thì hủy các lời gọi đang mở', async () => {
+  it('leaving the workspace or closing the window cancels open calls', async () => {
     show({ method: 'shop.v1.Orders/Chat' });
     await screen.findByText('bidirectional');
     await userEvent.click(button('Invoke'));
@@ -320,7 +323,7 @@ describe('gọi', () => {
     expect(engine.paramsOf('request.cancel')).toContainEqual({ send: call?.send });
   });
 
-  it('lời gọi luồng xong thì vẫn ở danh sách tin, dù lần trước đang xem mục khác', async () => {
+  it('a finished stream stays on the message list even if another section was viewed last time', async () => {
     const id = show({ method: 'shop.v1.Orders/Chat' });
     act(() => showSection('grpc-response', id, 'grpc-network'));
     await screen.findByText('bidirectional');
@@ -330,7 +333,7 @@ describe('gọi', () => {
     expect(screen.getByRole('tab', { name: 'Messages' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('gọi không được thì đang xem mục nào cũng thấy vì sao và tới được chỗ sửa', async () => {
+  it('a failed call shows why, whatever section is viewed, and leads to the fix', async () => {
     const id = show({ method: 'shop.v1.Orders/Create' });
     act(() => showSection('grpc-response', id, 'grpc-network'));
     await screen.findByText('unary');
@@ -357,7 +360,7 @@ describe('gọi', () => {
     expect(screen.getByRole('button', { name: 'Invoke again' })).toBeVisible();
   });
 
-  it('hỏng vì định nghĩa thì có nút mở mục Định nghĩa', async () => {
+  it('a failure from the definition offers to open the Definition section', async () => {
     show({ url: '{{shop}}', method: 'shop.v1.Orders/Create' });
     await screen.findByText('unary');
     await userEvent.click(button('Invoke'));
@@ -385,7 +388,7 @@ describe('gọi', () => {
     );
   });
 
-  it('server từ chối giá trị giữ từ lâu thì mời lấy giá trị mới rồi gọi lại', async () => {
+  it('a server rejecting a long-held value offers to fetch a new one and call again', async () => {
     show({ method: 'shop.v1.Orders/Create' });
     await screen.findByText('unary');
     await userEvent.click(button('Invoke'));
@@ -398,7 +401,7 @@ describe('gọi', () => {
     expect(engine.paramsOf('request.send')).toEqual([]);
   });
 
-  it('một-một đang chạy chỉ có nút Hủy', async () => {
+  it('a running unary call only has Cancel', async () => {
     show({ method: 'shop.v1.Orders/Create' });
     await screen.findByText('unary');
     await userEvent.click(button('Invoke'));
@@ -408,9 +411,9 @@ describe('gọi', () => {
     expect(engine.paramsOf('request.cancel')).toEqual([{ send: call?.send }]);
   });
 
-  it('đóng tab đang có luồng mở thì hủy lời gọi', async () => {
+  it('closing a tab with an open stream cancels the call', async () => {
     const id = show({ method: 'shop.v1.Orders/Chat' });
-    // jsdom không có khung tab thật, nên tự đặt tab đang mở vào mô hình.
+    // jsdom has no real tab panels, so the open tab is put into the model by hand.
     const tab = { id: `item:${id}`, data: { type: 'item' as const, id } };
     const root = { type: 'tabset' as const, id: 'main', tabs: [tab] };
     act(() => useTabs.setState({ model: { ...EMPTY, root } }));
@@ -423,7 +426,7 @@ describe('gọi', () => {
   });
 });
 
-it('gọi hỏng vì proxy riêng của collection thì mở đúng cài đặt của collection đó', async () => {
+it("a call failing on the collection's own proxy opens that collection's settings", async () => {
   const settings = { ...blankSettings(), proxy: { mode: 'custom' as const, url: 'p.test:1' } };
   engine = fakeEngine({
     'variables.visible': () => [],

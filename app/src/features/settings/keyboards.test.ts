@@ -6,16 +6,16 @@ import { KEYBOARD_SETS, shortcutsIn } from './keyboards';
 
 register(shell, ...FEATURES);
 
-describe.each(KEYBOARD_SETS)('bộ phím $id', (set) => {
+describe.each(KEYBOARD_SETS)('keymap $id', (set) => {
   const own = shortcutsIn(set);
   const keysOf = contributions('commands').map(({ id, shortcut }) => own[id] ?? shortcut ?? '');
 
-  it('không có hai lệnh cùng một phím', () => {
+  it('no two commands share a key', () => {
     const used = keysOf.filter(Boolean);
     expect(used.filter((keys, at) => used.indexOf(keys) !== at)).toEqual([]);
   });
 
-  it('chỉ nhắc tới những lệnh có thật, và phím khác với phím gốc', () => {
+  it('only mentions real commands, with keys different from the originals', () => {
     const commands = contributions('commands');
     for (const [id, keys] of Object.entries(set.keys)) {
       const command = commands.find((one) => one.id === id);

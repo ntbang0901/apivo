@@ -50,7 +50,7 @@ export function TokenList({ tokens, current }: { tokens: TokenView[]; current: s
       }}
     >
       {tokens.map((token) => (
-        // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
+        // biome-ignore lint/a11y/useFocusableInteractive: the list holds focus and reports the current row with aria-activedescendant
         <div
           key={token.id}
           id={idOf(token.id)}

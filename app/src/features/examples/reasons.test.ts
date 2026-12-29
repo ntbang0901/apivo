@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readStatus, showStatus } from './reasons';
 
-describe('mã trạng thái gõ trong một ô', () => {
+describe('a status code typed into one field', () => {
   it.each([
     ['404', { status: 404, reason: 'Not Found' }],
     ['404 Hết hàng', { status: 404, reason: 'Hết hàng' }],
@@ -18,7 +18,7 @@ describe('mã trạng thái gõ trong một ô', () => {
     expect(readStatus(text)).toEqual(expected);
   });
 
-  it('chưa ghi mã thì chỉ hiện tên', () => {
+  it('without a code only the name shows', () => {
     expect(showStatus({ status: 0, reason: '' })).toBe('');
     expect(showStatus({ status: 200, reason: 'OK' })).toBe('200 OK');
   });

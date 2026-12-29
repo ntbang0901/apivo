@@ -31,10 +31,10 @@ export function exampleCompare(request: string, ids: string[]): MenuEntry[] {
   ];
 }
 
-/** Request đã xóa, hay nháp đã bỏ, thì không còn khung nào của nó để mở. */
+/** A deleted request or discarded draft has no pane left to open. */
 const isKnown = (item: string | null) => Boolean(nodeOf(item) ?? docOf(item ?? ''));
 
-/** Hai lần gửi thì so với nhau. Một lần thì so với response đang xem của cùng request. */
+/** Two sends compare with each other. One compares with the response shown for the same request. */
 export function sendsCompare(sends: HistoryEntry[]): MenuAction[] {
   const usable = sends.filter(({ status }) => status !== null).toSorted((a, b) => a.at - b.at);
   const [older, newer, ...rest] = usable;

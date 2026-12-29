@@ -14,7 +14,7 @@ interface Way {
   run: () => void;
 }
 
-/** Đang ở trong một workspace thì nhập thẳng vào đó, chưa thì tạo workspace để nhận dữ liệu. */
+/** Inside a workspace it imports straight into it, otherwise creates one to receive the data. */
 function bring(command: 'import.migrate' | 'import.open'): void {
   if (useSession.getState().phase !== 'open') {
     void startCreating('import', command);

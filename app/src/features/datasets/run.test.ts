@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => adoptPlatform(original));
 
-test('tắt app thì kết quả đã chạy được bỏ, không nằm lại trên đĩa', async () => {
+test('closing the app drops finished results, leaving nothing on disk', async () => {
   const engine = fakeEngine({
     'dataset.query': () => ({
       result: 'r1',
@@ -39,7 +39,7 @@ test('tắt app thì kết quả đã chạy được bỏ, không nằm lại t
   expect(engine.paramsOf('dataset.close')).toEqual([{ result: 'r1' }]);
 });
 
-/** Mỗi lần hỏi đợi tới khi test cho trả lời. */
+/** Each call waits until the test answers it. */
 function slowEngine() {
   const waiting: ((result: string) => void)[] = [];
   const engine = fakeEngine({
@@ -59,7 +59,7 @@ const shown = () => {
   return run && rowsOf(run)?.result;
 };
 
-test('chạy lại thì bảng cũ còn đó cho tới khi có bảng mới', async () => {
+test('running again keeps the old table until there is a new one', async () => {
   const { waiting, closed } = slowEngine();
   const first = runQuery('d1', 'd1/s1', { view: 's1' });
   waiting[0]?.('cũ');
@@ -76,7 +76,7 @@ test('chạy lại thì bảng cũ còn đó cho tới khi có bảng mới', as
   expect(closed().toSorted()).toEqual(['cũ', 'giữa']);
 });
 
-test('sang workspace khác thì câu đang chạy bị dừng và kết quả được bỏ', async () => {
+test('switching workspaces stops the running query and drops the results', async () => {
   const { engine, waiting, closed } = slowEngine();
   moveTo('a');
   const first = runQuery('d1', 'd1/s1', { view: 's1' });

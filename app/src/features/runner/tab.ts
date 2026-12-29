@@ -11,22 +11,22 @@ import { blankConfig } from './config';
 import { closeRun, useRuns } from './runs';
 
 export const TYPE = 'run';
-/** Tab danh sách các lần chạy. */
+/** The tab listing runs. */
 export const LIST = 'runs';
 const RESULT = 'result:';
 
-/** Tab chạy nhớ những gì. Cấu hình và kết quả nằm chung một tab. */
+/** What a run tab remembers. Configuration and results share one tab. */
 export interface RunState {
   targets: string[];
   config: RunConfig;
-  /** Lần chạy đang xem kết quả. */
+  /** The run whose results are shown. */
   shown: number | null;
   view: 'setup' | 'result';
-  /** Cách chạy đang chọn. Trống là cách đầu tiên. */
+  /** The run mode selected. Empty is the first. */
   way?: string;
 }
 
-/** Lần chạy mà tab này được mở ra để xem, khi nó mở từ lịch sử. */
+/** The run this tab was opened to view, when opened from history. */
 export function resultOf(id: string): number | null {
   return id.startsWith(RESULT) ? Number(id.slice(RESULT.length)) : null;
 }
@@ -34,7 +34,7 @@ export function resultOf(id: string): number | null {
 const KEY = 'run ';
 const keyOf = (id: string) => `${KEY}${id}`;
 
-/** Chọn lại đúng những thứ đó thì vào đúng tab cũ, dù bấm theo thứ tự khác. */
+/** Choosing the same things again reaches the same tab, even clicked in another order. */
 export const tabFor = (targets: string[]) => targets.toSorted().join('+');
 
 function initialOf(id: string): RunState {
@@ -59,7 +59,7 @@ export function changeTab(id: string, change: Partial<RunState>): void {
   if ('shown' in change) dropUnseen();
 }
 
-/** Kết quả không còn tab nào xem thì thôi giữ trong bộ nhớ, vì một lần chạy có thể có hàng vạn dòng. */
+/** Results no tab views are no longer held in memory, since a run can have tens of thousands of rows. */
 function dropUnseen(): void {
   const tabs = allTabs();
   for (const run of Object.keys(useRuns.getState().opened).map(Number)) {
@@ -90,18 +90,18 @@ onEngine('scenarioRenamed', ({ mock, from, to }) => {
 export function useRunTab(id: string): RunState {
   const [saved] = useMemory<RunState | null>(keyOf(id), null);
   const opened = useRuns((runs) => runs.opened[resultOf(id) ?? -1]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: đọc xong lần chạy thì mới biết cấu hình
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the configuration is only known once the run is read
   const initial = useMemo(() => initialOf(id), [id, opened?.entry.id]);
   return saved ?? initial;
 }
 
-/** Cách đang chọn, hoặc cách đầu tiên khi tính năng góp cách đó không còn. */
+/** The selected mode, or the first when the feature contributing it is gone. */
 export function wayOf({ way }: RunState): RunWay | undefined {
   const ways = contributions('runWays');
   return ways.find(({ id }) => id === way) ?? ways[0];
 }
 
-/** Mở tab cấu hình cho những phần tử này. Collection nào đứng trước trong cây thì chạy trước. */
+/** Opens the configuration tab for these items. The collection earlier in the tree runs first. */
 export function openSetup(targets: string[]): string {
   const id = tabFor(targets);
   const { collections } = useTree.getState();
@@ -118,7 +118,7 @@ export function openResult(run: number): void {
   aimAt(resultList(run));
 }
 
-/** Tới tab đang hiện lần chạy này, chưa có thì mở. */
+/** Goes to the tab showing this run, or opens one. */
 export function showRun(run: number): void {
   const tab = allTabs().find((one) => isShowing(one, run));
   if (!tab) {
@@ -133,7 +133,7 @@ export function showRun(run: number): void {
 export const isShowing = ({ type, id }: TabData, run: number): boolean =>
   type === TYPE && stateOf(id).shown === run;
 
-/** Tên của tab: tên những thứ được chạy, hoặc tên của lần chạy khi chúng không còn nữa. */
+/** The tab's name: the names of what runs, or the run's name when they are gone. */
 export function nameFor(id: string, entry?: RunEntry): string {
   const [first, second, ...more] = stateOf(id).targets.flatMap((target) => {
     const node = nodeOf(target);

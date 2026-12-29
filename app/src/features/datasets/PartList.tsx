@@ -17,11 +17,11 @@ const broken = (shape: SourceShape | undefined) =>
 interface Props {
   id: string;
   doc: DatasetDoc;
-  /** Phần đang mở ở bên phải. */
+  /** The open part is on the right. */
   part: Picked | null;
 }
 
-/** Cột bên trái: các nguồn, rồi tới các view và câu chưa lưu. */
+/** Left column: the sources, then the views and unsaved query. */
 export function PartList({ id, doc, part }: Props) {
   const shapes = useDatasets((state) => state.shapes[id]);
   const draft = useDraft(id);

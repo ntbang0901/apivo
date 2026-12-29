@@ -22,18 +22,18 @@ import { lifeOf, titleOf } from './words';
 interface Props {
   auth: AuthDoc;
   request: Compose;
-  /** Vừa có token mới. */
+  /** A new token just arrived. */
   onToken?: () => void;
 }
 
-/** Token đang dùng cho cách lấy này, và nút lấy cái mới. */
+/** The token in use for this method, and a button to get a new one. */
 export function TokenCard({ auth, request, onToken }: Props) {
   const { status, problem } = useTokenStatus(request);
   const [login, setLogin] = useState<string | null>(null);
-  /** Lỗi của cách lấy cũ không còn đúng khi người dùng đã sửa các ô. */
+  /** The old method's error no longer applies once the user edits the fields. */
   const asked = JSON.stringify(auth);
   const [failure, setFailure] = useState<{ asked: string; reason: string } | null>(null);
-  // Khung hẹp thì thẻ nằm giữa các ô, lý do hiện thêm ở dưới dễ rơi ra ngoài tầm mắt.
+  // In a narrow pane the card sits among the fields, and a reason added below easily falls out of sight.
   const card = useRef<HTMLElement>(null);
   useEffect(() => {
     if (failure) card.current?.scrollIntoView({ block: 'nearest' });
@@ -52,7 +52,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
   };
   const profile = status?.profile ?? null;
   const own = status?.tokens.find(({ active }) => active) ?? null;
-  // Phiên của app đã hỏng hẳn thì khi gửi app dùng phiên của AWS CLI.
+  // The app's session is beyond repair, so sending uses the AWS CLI session.
   const token = profile?.cliUntil && own && isDead(own) ? null : own;
   const words = isFromProfile(auth) ? LOGIN : GET;
   const blocked = problem ?? status?.problem ?? null;
@@ -85,7 +85,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
           {token?.canRefresh && !login && (
             <RefreshToken id={token.id} onStart={() => setFailure(null)} />
           )}
-          {/* Profile chưa dùng được thì đăng nhập cũng không giúp gì. */}
+          {/* Signing in does not help an unusable profile. */}
           {!(why && isFromProfile(auth)) && (
             <Button
               size="sm"
@@ -131,7 +131,7 @@ const GET = {
   again: () => t('Get new token'),
   done: () => t('Token received'),
 };
-/** Với AWS, thứ lấy về là một phiên đăng nhập, khóa thì đổi từ phiên đó mỗi khi cần. */
+/** For AWS what is fetched is a sign-in session; keys are exchanged from it as needed. */
 const LOGIN = {
   none: () => t('Not signed in to AWS.'),
   start: () => t('Sign in to AWS'),
@@ -164,7 +164,7 @@ function InUse({ token }: { token: TokenView }) {
   );
 }
 
-/** Chọn token khác cùng cách lấy, hoặc mở danh sách đầy đủ. */
+/** Pick another token of the same method, or open the full list. */
 function Others({ tokens }: { tokens: TokenView[] }) {
   const active = tokens.find((token) => token.active);
   if (tokens.length === 1) {

@@ -62,7 +62,7 @@
   gap: 22px;
   min-width: 0;
   padding: 18px 24px 40px 36px;
-  /* Luôn chừa chỗ thanh cuộn: nội dung dài ra lúc đang xem thì các nút không bị đẩy sang trái. */
+  /* Always reserves the scroll bar's room, so content growing while viewed does not shift buttons left. */
   overflow: auto scroll;
   container-type: inline-size;
 }
@@ -71,7 +71,7 @@
   max-width: 760px;
 }
 
-/* Trang có phần xem thử nằm cạnh thì dùng hết bề ngang. */
+/* A page with a preview beside it uses the full width. */
 .page > [data-wide] {
   max-width: 1200px;
 }
@@ -105,7 +105,7 @@
   display: none;
 }
 
-/* Hẹp quá thì danh sách trang nằm ngang ở trên, để cài đặt không bị ép thành cột nhỏ. */
+/* Too narrow, the page list goes across the top, so settings are not squeezed into a small column. */
 @container (max-width: 600px) {
   .frame {
     display: block;

@@ -7,15 +7,15 @@ import { readOwn, writeOwn } from './own';
 
 type Scope = keyof States;
 
-/** Những gì giao diện cần nhớ qua các lần mở app: tab, cỡ khung, mục đang mở trong cây. */
+/** What the interface remembers across launches: tabs, panel sizes, sections open in the tree. */
 const useStates = create<States>(() => ({ app: {}, workspace: {} }));
 
 const SAVE_DELAY = 300;
 
-/** Workspace đang giữ các trạng thái trong `states.workspace`. */
+/** The workspace holding the states in `states.workspace`. */
 let place: string | null = null;
 
-/** Trạng thái riêng của cửa sổ này thắng trạng thái mà cửa sổ khác ghi sau cùng. */
+/** This window's own state beats the one another window wrote last. */
 export function fillMemory(states: States, workspace: string | null = null): void {
   place = workspace;
   const own = workspace ? JSON.parse(readOwn(`state ${workspace}`) ?? '{}') : {};
@@ -37,14 +37,14 @@ export function remember(key: string, value: unknown, scope: Scope = 'workspace'
     [scope]: { ...states[scope], [key]: value as JsonValue },
   }));
   if (scope === 'workspace') rememberHere(key, value as JsonValue);
-  // Mất trạng thái giao diện không đáng để làm phiền người dùng, nên lỗi khi ghi được bỏ qua.
+  // Losing interface state is not worth bothering the user, so write errors are ignored.
   writeLater(`${scope} ${key}`, SAVE_DELAY, () => {
     const saved = useStates.getState()[scope][key];
     return call('state.set', { key, value: saved ?? null, app: scope === 'app' });
   });
 }
 
-/** Những giá trị có khóa được chọn, để cất đi rồi trả lại. */
+/** The values under the chosen keys, to put away and give back. */
 export function recallAll(scope: Scope, picks: (key: string) => boolean): Record<string, unknown> {
   const all = Object.entries(useStates.getState()[scope]);
   return Object.fromEntries(all.filter(([key]) => picks(key)));
@@ -54,7 +54,7 @@ export function restoreAll(scope: Scope, values: Record<string, unknown>): void 
   for (const [key, value] of Object.entries(values)) remember(key, value, scope);
 }
 
-/** Như `useState`, nhưng giá trị còn nguyên khi mở lại app. */
+/** Like `useState`, but the value survives reopening the app. */
 export function useMemory<T>(
   key: string,
   initial: T,

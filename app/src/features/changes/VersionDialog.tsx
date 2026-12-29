@@ -24,7 +24,7 @@ export interface Picked {
   name: string;
   reference: string;
   at: number;
-  /** Đổi gì so với bản ngay trước. */
+  /** What changed since the previous version. */
   parts: PartChange[];
 }
 
@@ -34,7 +34,7 @@ export function openVersion(picked: Picked): void {
 
 type Against = 'now' | 'before';
 
-/** Một bản của phần tử, cạnh bản ngay trước hoặc bản đang có. */
+/** A version of an item, beside the previous one or the current one. */
 function VersionDialog({
   item,
   name,
@@ -52,7 +52,7 @@ function VersionDialog({
   const kept = value?.after ?? value?.before ?? null;
   const isSame = value !== null && value.current !== null && kept !== null && !value.since.length;
   const isElsewhere = useTree(() => nodeOf(item)) !== undefined && activeItem() !== item;
-  // Đang giống bản này thì so với đang có chẳng thấy gì.
+  // When it equals the current one, comparing with current shows nothing.
   const against = wanted ?? (value?.current && !isSame ? 'now' : 'before');
   const restore = async (only?: string[]) => {
     if (await restoreItem(item, reference, only)) close();

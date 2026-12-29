@@ -16,7 +16,7 @@
   height: 32px;
   background: var(--surface-2);
   font-size: var(--text-sm);
-  /* Để những thứ cuối hàng tự thu lại khi khung hẹp. */
+  /* Lets the things at the end of a row shrink in a narrow group. */
   container: tabs / inline-size;
 }
 
@@ -44,10 +44,10 @@
   align-content: flex-start;
   row-gap: 8px;
   height: auto;
-  /* Quá ba hàng thì cuộn, không thì hàng tab lấn hết chỗ của request. */
+  /* Past three rows it scrolls, or the tab rows would take the request's room. */
   max-height: 96px;
   padding-block: 4px;
-  /* Cuộn tới tab đang xem thì vẫn chừa lề, để các hàng thẳng với thanh công cụ bên cạnh. */
+  /* Scrolling to the current tab keeps a margin, so rows line up with the toolbar beside. */
   scroll-padding-block: 4px;
   overflow: hidden auto;
 }
@@ -97,12 +97,12 @@
   --text-3: var(--text);
 }
 
-/* Khung không nhận phím thì tab đang xem dịu đi, để còn biết phím đi vào khung nào. */
+/* When the group has no keyboard focus its current tab softens, to show which group takes keys. */
 [data-tabset]:not([data-tabset-active]) .tab[data-tab-selected]:not(:hover) {
   color: var(--text-2);
 }
 
-/* Gạch ngăn giữa hai tab không được chọn. */
+/* The divider between two unselected tabs. */
 .tab:not([data-tab-selected]) + .tab:not([data-tab-selected])::before {
   position: absolute;
   top: 5px;
@@ -113,7 +113,7 @@
   content: '';
 }
 
-/* Trong tab, method là chữ thường và dịu; tab đang xem hay đang rê mới đủ màu. */
+/* In a tab the method is small and muted; only the current or hovered one has full color. */
 .tab [data-method] {
   font: 400 10px / 18px var(--font);
   letter-spacing: 0;
@@ -158,7 +158,7 @@
   margin-right: 6px;
 }
 
-/* Biểu tượng của khung bên đứng đầu hàng, nên các con của thanh công cụ phải xếp chung với hàng tab. */
+/* The side panel icons lead the row, so the toolbar children have to lay out with the tabs. */
 .toolbar:has(.lead) {
   display: contents;
 }
@@ -168,7 +168,10 @@
   margin-top: 4px;
 }
 
-/* Lúc này mũi tên đứng cuối hàng: thiếu lề thì số tab chưa lưu lòi ra ngoài và cả khung cuộn ngang. */
+/*
+ * Here the arrow is at the row end: without padding the unsaved count pokes out and the whole frame scrolls
+ * sideways.
+ */
 .toolbar:has(.lead) .all {
   margin-right: 6px;
 }
@@ -184,7 +187,7 @@
   margin-left: auto;
 }
 
-/* Số tab chưa lưu, đè góc dưới của mũi tên. */
+/* The unsaved tab count, over the arrow's lower corner. */
 .unsaved {
   position: absolute;
   right: -2px;

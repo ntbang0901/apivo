@@ -3,7 +3,7 @@ import type { DocValue } from './comment';
 import type { Documented } from './functions';
 import styles from './jsdoc.module.css';
 
-/** Chỉ dựng bằng `textContent`, vì chữ trong script có thể đến từ file của người khác. */
+/** Built only with `textContent`, because script text can come from someone else's file. */
 function element(tag: string, text = '', className = ''): HTMLElement {
   const made = document.createElement(tag);
   made.textContent = text;
@@ -27,14 +27,14 @@ function signature({ name, params }: Documented, current: number | null): HTMLEl
   return line;
 }
 
-/** Tên tham số như ghi ở `@param`: bỏ `...` và giá trị mặc định. */
+/** The parameter name as written in `@param`: without `...` and default value. */
 const bare = (param: string) =>
   param
     .replace(/^\.\.\./, '')
     .split('=')[0]
     ?.trim() ?? '';
 
-/** `index` là tham số đang gõ. Thiếu nghĩa là kể đủ mọi thứ về hàm. */
+/** `index` is the parameter being typed. Missing means tell everything about the function. */
 export function describeFunction(found: Documented, index?: number): HTMLElement {
   const { doc, params, from } = found;
   const rest = params.at(-1)?.startsWith('...') ? params.length - 1 : null;
@@ -46,7 +46,7 @@ export function describeFunction(found: Documented, index?: number): HTMLElement
     box.append(element('p', why, styles.deprecated));
   }
   if (doc?.about) box.append(element('p', doc.about, styles.about));
-  // Tham số viết dạng `{ a, b }` không có tên, nên ghép với `@param` theo thứ tự.
+  // A parameter written `{ a, b }` has no name, so it is matched with `@param` by order.
   const typed = current === null ? undefined : bare(params[current] ?? '');
   const shown =
     current === null

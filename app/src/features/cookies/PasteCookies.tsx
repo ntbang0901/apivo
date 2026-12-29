@@ -9,7 +9,7 @@ import { toastError } from '@/ui/toast';
 import styles from './CookiesTab.module.css';
 import { announceAdded } from './state';
 
-/** Dán một đoạn chép từ trình duyệt, curl hay log để thêm nhiều cookie một lần. */
+/** Paste text copied from a browser, curl or a log to add several cookies at once. */
 export async function askForText(domain: string): Promise<void> {
   await openDialog<void>((close) => <PasteCookies domain={domain} close={close} />);
 }

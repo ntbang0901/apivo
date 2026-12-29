@@ -11,12 +11,12 @@ import { revealItem } from './view';
 
 interface Clipboard {
   ids: string[];
-  /** Tên của phần tử đầu, vì sang workspace khác thì không tra được nữa. */
+  /** Name of the first item, since another workspace can no longer look it up. */
   name: string;
   isCut: boolean;
-  /** Là collection, nên chỉ dán được ở cấp ngoài cùng. */
+  /** It is a collection, so it can only be pasted at the top level. */
   areRoots: boolean;
-  /** Workspace đang chứa chúng. Vẫn dán được sau khi mở workspace khác. */
+  /** The workspace holding them. Still pasteable after another workspace is opened. */
   workspace: { id: string; path: string } | null;
 }
 
@@ -33,21 +33,21 @@ export function copyItems(ids: string[], isCut = false): void {
 const isFromHere = ({ workspace }: Clipboard) =>
   workspace?.id === useSession.getState().workspace?.id;
 
-/** Những gì còn dán được: thứ đã bị xóa khỏi workspace này thì thôi. */
+/** What can still be pasted: things deleted from this workspace are dropped. */
 function contents(): Clipboard | null {
   if (!clipboard || !isFromHere(clipboard)) return clipboard;
   const ids = clipboard.ids.filter((id) => nodeOf(id));
   return ids.length ? { ...clipboard, ids } : null;
 }
 
-/** `target` trống là cấp ngoài cùng của cây. */
+/** An empty `target` is the top level of the tree. */
 export function canPaste(target: string | null): boolean {
   const found = contents();
   if (!found) return false;
   return found.areRoots ? !target || nodeOf(target)?.kind === 'collection' : target !== null;
 }
 
-/** Chỉ request HTTP có bản theo bản gốc, và chỉ trong cùng một workspace. */
+/** Only HTTP requests have linked copies, and only within one workspace. */
 export function canPasteLinked(target: string): boolean {
   if (!clipboard || !isFromHere(clipboard) || !canPaste(target)) return false;
   return clipboard.ids.some((id) => {
@@ -56,7 +56,7 @@ export function canPasteLinked(target: string): boolean {
   });
 }
 
-/** Trong thư mục đang chọn, hoặc ngay dưới request đang chọn. */
+/** Into the selected folder, or right below the selected request. */
 function placeFor(target: string | null, areRoots: boolean): Spot {
   if (!target) return {};
   const node = nodeOf(target);
@@ -66,7 +66,7 @@ function placeFor(target: string | null, areRoots: boolean): Spot {
   return { parent: node.parent, index: siblings.indexOf(target) + 1 };
 }
 
-/** Dán thành những bản đi theo bản gốc: bản gốc đổi thì chúng đổi theo. */
+/** Pastes as copies that follow the original: when it changes, they change. */
 export async function pasteLinked(target: string): Promise<void> {
   const found = contents();
   if (found && canPasteLinked(target)) await linkInto(found.ids, placeFor(target, found.areRoots));

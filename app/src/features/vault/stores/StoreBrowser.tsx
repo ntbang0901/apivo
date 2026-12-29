@@ -11,13 +11,13 @@ import { Waiting } from '../../parts/Waiting';
 import { useListing } from './listing';
 import styles from './stores.module.css';
 
-/** Một chỗ đã đi qua, để quay lại. */
+/** A place passed through, to go back to. */
 export interface Level {
   at: string;
   name: string;
 }
 
-/** Ở trong một secret của Vault, các dòng là trường của nó. */
+/** Inside a Vault secret the rows are its fields. */
 export const isFields = (store: KeystoreView, at: string): boolean =>
   store.config.kind === 'hashiCorp' && at !== '' && !at.endsWith(':') && !at.endsWith('/');
 
@@ -25,7 +25,7 @@ interface Props {
   store: KeystoreView;
   path: Level[];
   onPath: (path: Level[]) => void;
-  /** Chọn được nhiều: những chỗ đang được đánh dấu. */
+  /** Selecting several: the places currently marked. */
   picked?: ReadonlyMap<string, string>;
   onPick: (entries: KeystoreEntry[], on: boolean) => void;
 }
@@ -45,11 +45,11 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
   const enter = (entry: KeystoreEntry) => {
     go([...path, { at: entry.place, name: entry.name }]);
   };
-  // Chọn một chỗ của Vault thì còn phải vào trong để chọn trường. Chọn nhiều thì đánh dấu cả secret.
+  // Picking one Vault place still means going inside to pick a field. Picking several marks whole secrets.
   const opens = (entry: KeystoreEntry) =>
     entry.folder || (!picked && store.config.kind === 'hashiCorp' && !isFields(store, at));
   const box = useRef<HTMLDivElement>(null);
-  // Nút vừa bấm biến mất cùng danh sách cũ, nên phím phải được đưa vào danh sách mới.
+  // The pressed button vanishes with the old list, so focus has to be put into the new one.
   useEffect(() => {
     if (listing && document.activeElement?.matches('body, [data-dialog]')) {
       box.current?.querySelector<HTMLElement>('button, [role="checkbox"]')?.focus();
@@ -86,7 +86,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
           label={t('Search by name')}
           value={query}
           onChange={setQuery}
-          // Enter ở ô tìm không được bấm nút chính của hộp.
+          // Enter in the search box must not press the dialog's primary button.
           onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
         />
       </div>

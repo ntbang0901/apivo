@@ -55,7 +55,7 @@
   margin-left: auto;
 }
 
-/* Hàng thứ hai của response, cùng cỡ với response thật. */
+/* The second row of the response, the same size as a real one. */
 .answerBar {
   display: flex;
   flex: none;

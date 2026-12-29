@@ -33,7 +33,7 @@ import { canRunAgain, runAgain, runNow, runTab, startRun, stopRun } from './star
 import { changeTab, LIST, openSetup, stateOf, TYPE, tabFor } from './tab';
 import { answerWaiting, isWaiting } from './waiting';
 
-/** Tab chạy đang mở và kết quả đang hiện trong đó. */
+/** The open run tab and the result shown in it. */
 function activeRun(): { tab: string; run: Loaded | null } | null {
   const { active } = useTabs.getState();
   if (active?.type !== TYPE) return null;
@@ -47,8 +47,8 @@ const canRun = (node: TreeNode | undefined): node is TreeNode =>
   node?.kind === 'request' || isGroup(node?.kind);
 
 /**
- * Thứ được chạy khi bấm phím: những dòng đang chọn trong cây khi con trỏ ở đó, không thì phần tử của tab
- * đang mở, và cuối cùng là collection duy nhất của workspace.
+ * What the key runs: the rows selected in the tree when focus is there, otherwise the open tab's item, and
+ * finally the workspace's only collection.
  */
 function wantedTargets(): string[] {
   const { active } = useTabs.getState();
@@ -61,7 +61,7 @@ function wantedTargets(): string[] {
 }
 
 function runEntries(nodes: TreeNode[]): MenuEntry[] {
-  // Chọn lẫn cả loại chưa chạy được thì vẫn chạy; khung chạy nói đã bỏ qua mấy mục.
+  // A selection mixing in kinds that cannot run still runs; the run pane says how many were skipped.
   if (!nodes.some(canRun) || nodes.some(({ kind }) => kind === 'environment')) return [];
   const ids = outermost(nodes.map(({ id }) => id));
   return [
@@ -165,7 +165,7 @@ export const runner: Feature = {
       run: () => {
         const open = activeRun();
         const targets = wantedTargets();
-        // Đang chọn thứ khác trong cây thì phím này là để chạy thứ đó, không phải tab đang mở.
+        // With something else selected in the tree this key runs that, not the open tab.
         const wantsOther = isInTree() && targets.length > 0 && tabFor(targets) !== open?.tab;
         if (open && !wantsOther)
           return stateOf(open.tab).view === 'setup'

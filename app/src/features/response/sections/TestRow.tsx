@@ -13,9 +13,9 @@ import styles from './TestsSection.module.css';
 interface RowProps {
   id: string;
   test: TestView;
-  /** Tên của trạng thái, cho trình đọc màn hình. */
+  /** The state's name, for screen readers. */
   label: string;
-  /** Chỗ của dòng trong cả danh sách, vì các dòng ở xa không được vẽ. */
+  /** The row's place in the whole list, since far rows are not drawn. */
   index: number;
   count: number;
   ref: Ref<HTMLLIElement>;
@@ -91,14 +91,14 @@ interface WhereProps {
   ownerId: string | null;
   phase: ScriptPhase;
   line: number | null;
-  /** Test do bảng Kiểm tra sinh ra. */
+  /** A test produced by the Checks table. */
   isCheck?: boolean;
 }
 
-/** Test hay lỗi đến từ đâu. Bấm vào là tới đúng dòng của script, hoặc tới bảng Kiểm tra. */
+/** Where a test or error came from. Click to go to the script line, or the Checks table. */
 function Where({ id, owner, ownerId, phase, line, isCheck = false }: WhereProps) {
   const request = requestOf(id);
-  // Script nằm ở request đã bị xóa thì không còn chỗ nào để tới.
+  // A script in a deleted request has nowhere to go.
   const isGone = request !== id && !nodeOf(ownerId) && !nodeOf(request);
   if (ownerId === null || isGone) return <span className={styles.owner}>{owner}</span>;
   if (isCheck) {

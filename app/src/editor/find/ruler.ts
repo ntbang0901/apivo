@@ -1,10 +1,12 @@
 import { forEachDiagnostic } from '@codemirror/lint';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 
-/** Cả vạn chỗ khớp thì chỉ cần vạch thưa hơn: dải chỉ cao chừng một nghìn điểm ảnh. */
+/**
+ * With tens of thousands of matches thinner marks are enough: the strip is only about a thousand pixels tall.
+ */
 const MOST_READ = 4000;
 
-/** Dải vạch ở mép phải: chỗ khớp và chỗ sai nằm đâu trong cả văn bản, bấm vào là tới. */
+/** A strip of marks on the right edge: where matches and errors are in the whole text; click to go there. */
 export const ruler = ViewPlugin.define((view) => {
   const dom = document.createElement('div');
   dom.className = 'cm-ruler';
@@ -71,7 +73,7 @@ export const ruler = ViewPlugin.define((view) => {
     update(update) {
       const effects = update.transactions.some((one) => one.effects.length > 0);
       if (!update.docChanged && !update.geometryChanged && !effects) return;
-      // Đang gõ thì vạch đứng yên, ngừng tay mới vẽ lại.
+      // The marks hold still while typing and are redrawn after a pause.
       clearTimeout(later);
       if (update.docChanged) later = window.setTimeout(draw, 150);
       else draw();

@@ -15,8 +15,8 @@ export interface Group {
 }
 
 /**
- * Gom theo collection chứa nó, theo thứ tự trong cây, rồi tới những loại khác. Không xếp theo mục nào
- * đụng trước, vì trả lời xong mục đó thì cả danh sách đảo chỗ.
+ * Grouped by the collection holding them, in tree order, then other kinds. Not sorted by which clashed first,
+ * since answering it would reshuffle the whole list.
  */
 export function groupsOf(list: QuestionView[]): Group[] {
   const groups = new Map<string, Group>();
@@ -41,7 +41,7 @@ function Row({ question, isOpen, onOpen }: { question: QuestionView } & RowProps
   const node = nodeOf(question.item);
   const spots = Math.max(question.spots.length, 1);
   const row = useRef<HTMLButtonElement>(null);
-  // Đi bằng mũi tên hay hai nút bên trên thì dòng đang mở có thể nằm ngoài phần nhìn thấy.
+  // Moving with arrows or the two buttons above, the open row may be outside the view.
   useEffect(() => {
     if (isOpen) row.current?.scrollIntoView?.({ block: 'nearest' });
   }, [isOpen]);
@@ -81,7 +81,7 @@ interface Props {
 }
 
 export function QuestionList({ groups, open, onOpen }: Props) {
-  // Lên xuống trong danh sách thì mở luôn mục đó, như danh sách bên trái của một hộp thư.
+  // Moving up and down the list opens the item, like the left list of a mail client.
   const move = (event: KeyboardEvent<HTMLElement>) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;

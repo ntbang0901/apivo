@@ -5,7 +5,7 @@ import { IconButton } from '@/ui/Button';
 import { useShortcut } from './shortcuts';
 import styles from './VisitButtons.module.css';
 
-/** Đi lui và đi tới giữa những tab đã xem. */
+/** Go back and forward between viewed tabs. */
 export function VisitButtons() {
   return (
     <div className={styles.visits}>

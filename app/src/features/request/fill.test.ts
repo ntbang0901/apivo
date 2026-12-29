@@ -22,15 +22,15 @@ beforeEach(() => {
   fillWorld();
 });
 
-describe('điền request', () => {
-  it('đổi tên và method chưa phải là soạn, gõ địa chỉ thì khác', () => {
+describe('filling a request', () => {
+  it('changing name and method is not composing yet, typing an address is', () => {
     expect(isBlank(blankRequest({ name: 'Đơn', method: 'PUT' }))).toBe(true);
     expect(isBlank(blankRequest({ url: 'a' }))).toBe(false);
     expect(hasOnlyAddress(blankRequest({ url: 'a', params: [blankField()] }))).toBe(true);
     expect(hasOnlyAddress(blankRequest({ url: 'a', description: 'Note' }))).toBe(false);
   });
 
-  it('điền cả request nhưng giữ tên và script, hoàn tác thì về đúng như cũ', () => {
+  it('fills the whole request but keeps name and scripts, and undo restores it exactly', () => {
     const id = newRequest({ name: 'Của tôi', url: 'ord' });
     const before = now(id);
     fillEverything(id, other);
@@ -41,14 +41,14 @@ describe('điền request', () => {
     expect(undoFill(id)).toBe(false);
   });
 
-  it('chỉ thay địa chỉ thì header, xác thực và body còn nguyên', () => {
+  it('replacing only the address keeps headers, authorization and body', () => {
     const headers = [blankField({ name: 'X-Own', value: '1' })];
     const id = newRequest({ url: 'a.test', headers });
     fillAddress(id, other);
     expect(now(id)).toMatchObject({ method: 'POST', params: other.params, headers, auth: null });
   });
 
-  it('đã sửa tiếp thì phím hoàn tác không động vào, nút hoàn tác thì vẫn được', () => {
+  it('after further edits the undo key leaves it alone, while the undo button still works', () => {
     const id = newRequest();
     const undo = fillEverything(id, other);
     editDoc<'request'>(id, { url: '{{host}}/orders/7' });

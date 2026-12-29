@@ -17,7 +17,7 @@ import { showSendOrSay } from './viewing';
 const useLast = (id: string): HistoryEntry | undefined =>
   useFeeds((feeds) => feeds[id]?.entries[0]);
 
-/** Request này đã gửi và lịch sử còn bật, nên có lần trước để hiện lại. `null` khi chưa đọc xong. */
+/** This request was sent and history is on, so there is a previous send to show. `null` until read. */
 export function useHasLast(id: string): boolean | null {
   const isKept = useSettings((settings) => settings.history.enabled);
   const last = useLast(id);
@@ -28,8 +28,8 @@ export function useHasLast(id: string): boolean | null {
 }
 
 /**
- * Kết quả của lần gửi gần nhất, chỉ để đọc lướt: màu xám, không phải response đang xem, nên script,
- * test và mốc so không đụng tới nó.
+ * The result of the latest send, for skimming only: gray, not the response being viewed, so scripts, tests
+ * and baselines ignore it.
  */
 export function LastSend({ id }: { id: string }) {
   const last = useLast(id);
@@ -70,7 +70,7 @@ export function LastSend({ id }: { id: string }) {
   );
 }
 
-/** Đọc phần đầu của lần gửi, hoặc lý do không đọc được. Câu trả lời của lần khác thì không hiện. */
+/** Reads the start of a send, or why it cannot be read. Answers for another send are not shown. */
 function usePeek(entry: number | undefined): PeekedSend | string | null {
   const [read, setRead] = useState<{ entry: number; peek: PeekedSend | string } | null>(null);
   useEffect(() => {
@@ -118,10 +118,10 @@ function Preview({ peek, onOpen }: { peek: PeekedSend; onOpen: () => void }) {
     <section
       className={styles.preview}
       aria-label={t('Body of the last send')}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: cần con trỏ ở đây để cuộn và để mở bằng Enter
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: focus is needed here to scroll and to open with Enter
       tabIndex={0}
       onClick={() => {
-        // Đang bôi chữ để chép thì không mở.
+        // Selecting text to copy does not open it.
         if (!window.getSelection()?.toString()) onOpen();
       }}
       onKeyDown={(event) => {

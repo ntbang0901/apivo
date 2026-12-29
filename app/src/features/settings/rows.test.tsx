@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 const pages = (settings.settings ?? []).filter(({ rows }) => rows);
-/** Chỉ để xem, hoặc trùng với một lệnh đã có trong bảng lệnh. */
+/** View only, or duplicating a command already in the palette. */
 const NOT_LISTED = [
   "This workspace's history",
   'This workspace',
@@ -30,9 +30,9 @@ const NOT_LISTED = [
   ...(settings.commands ?? []).map(({ title }) => title()),
 ];
 
-describe('các dòng cài đặt', () => {
+describe('the settings rows', () => {
   it.each(pages.map((page) => [page.id, page] as const))(
-    'bảng lệnh tìm được mọi dòng của trang %s, và chỉ những dòng có thật',
+    'the command palette finds every row of page %s, and only rows that exist',
     (_, { component: Page, rows }) => {
       const { container } = render(<Page />);
       const shown = [...container.querySelectorAll<HTMLElement>('[data-setting]')]
@@ -42,7 +42,7 @@ describe('các dòng cài đặt', () => {
     },
   );
 
-  it('mở thẳng tới một dòng thì con trỏ nằm ở chỗ chỉnh, không ở nút đưa về mặc định', async () => {
+  it('opening straight to a row puts focus on the control, not the reset button', async () => {
     fillWorld([], { editor: { ...appSettings().editor, vim: true } });
     render(<SettingsTab />);
     act(() => openSettings('editor', 'Use Vim keys'));
@@ -51,7 +51,7 @@ describe('các dòng cài đặt', () => {
     );
   });
 
-  it('đang tìm trong trang cài đặt thì vẫn tới được dòng chọn từ bảng lệnh', async () => {
+  it('while searching settings, a row chosen from the palette is still reached', async () => {
     render(<SettingsTab />);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'proxy');
     act(() => openSettings('general', 'Save automatically'));

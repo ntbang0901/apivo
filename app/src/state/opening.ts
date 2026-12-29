@@ -7,8 +7,8 @@ import { createWorkspace, openWorkspace, start } from './session';
 import { lastPart } from './workspaces';
 
 /**
- * Mở một thư mục bất kỳ, từ dòng lệnh, từ hộp chọn thư mục hoặc do kéo vào. Thư mục chưa phải workspace
- * thì hỏi rồi mới thêm file của app vào đó.
+ * Opens any folder, from the command line, the folder picker or a drop. A folder that is not a workspace asks
+ * before adding the app's files.
  */
 export async function openPath(given: string): Promise<boolean> {
   try {
@@ -17,7 +17,7 @@ export async function openPath(given: string): Promise<boolean> {
     });
     if (isWorkspace) return await openWorkspace(path);
     if (!exists) throw new Error(t("the folder {path} doesn't exist", { path }));
-    // Mở một thư mục con của workspace thì ý là chính workspace đó.
+    // Opening a subfolder of a workspace means the workspace itself.
     if (inside) return await openWorkspace(inside);
     const agreed = await confirm({
       title: t('Create a workspace in this folder?'),
@@ -38,8 +38,8 @@ export async function openPath(given: string): Promise<boolean> {
 }
 
 /**
- * Mở app, có thể kèm thư mục mà người dùng đưa tới. Thư mục chưa phải workspace thì vẫn mở app như
- * thường rồi mới hỏi, thay vì chỉ báo là không mở được.
+ * Opens the app, possibly with a folder the user handed it. A folder that is not a workspace still opens the
+ * app as usual and then asks, instead of only reporting failure.
  */
 export async function startAt(given: string | null): Promise<void> {
   const place = given ? await call('workspace.inspect', { path: given }).catch(() => null) : null;

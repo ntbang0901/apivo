@@ -66,14 +66,14 @@ export const blankPart = (part: Partial<PartDoc> = {}): PartDoc => ({
   ...part,
 });
 
-/** Tên đặt sẵn cho mục mới của từng loại, ở ngôn ngữ đang dùng. */
+/** The default name of each new item kind, in the current language. */
 const NEW_NAMES = [() => t('New request'), () => t('New WebSocket')];
 
-/** Tên đặt sẵn mà `name` đang mang, `undefined` khi người dùng đã đặt tên. */
+/** The default name `name` carries, `undefined` once the user named it. */
 export const newNameOf = (name: string): (() => string) | undefined =>
   NEW_NAMES.find((said) => isSaying(name, said));
 
-/** Người dùng chưa đặt tên. */
+/** The user has not named it. */
 export const isUnnamed = (name: string): boolean => newNameOf(name) !== undefined;
 
 export const blankRequest = (request: Partial<RequestDoc> = {}): RequestDoc => ({

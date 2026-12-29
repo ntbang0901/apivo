@@ -6,7 +6,7 @@ import { openDifferences } from './EnvFileDiff';
 import styles from './EnvFileFact.module.css';
 import { fileNameOf, stopWatching, updateFromFile, useEnvFiles } from './envFiles';
 
-/** Môi trường này lấy giá trị từ file nào, và file đó có vừa đổi không. */
+/** Which file this environment takes values from, and whether that file just changed. */
 export function EnvFileFact({ id }: { id: string }) {
   const watched = useEnvFiles(({ files }) => files.find(({ environment }) => environment === id));
   if (!watched) return null;

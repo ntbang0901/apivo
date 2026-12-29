@@ -14,7 +14,7 @@ import { discard } from './actions';
 import styles from './git.module.css';
 import { refresh, useGit } from './state';
 
-/** Một mục đã đổi gì so với commit gần nhất. */
+/** What one item changed since the last commit. */
 export function DiffTab({ tab }: { tab: TabData }) {
   const [reveal, setReveal] = useState(false);
   const change = useGit((state) => state.status?.changes.find(({ key }) => key === tab.id));

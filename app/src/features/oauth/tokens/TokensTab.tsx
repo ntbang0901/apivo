@@ -20,12 +20,12 @@ export function TokensLabel() {
   );
 }
 
-/** Mọi token của workspace: danh sách bên trái, token đang chọn bên phải. */
+/** Every token in the workspace: the list on the left, the selected one on the right. */
 export function TokensTab() {
   const { tokens, problem } = useTokens();
   const wanted = useChosenToken((state) => state.id);
   const version = useTokenVersion((state) => state.version);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means read again
   useEffect(() => void readTokens(), [version]);
   if (!tokens) {
     if (!problem) return <Waiting />;

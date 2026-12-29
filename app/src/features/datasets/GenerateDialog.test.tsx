@@ -30,7 +30,7 @@ function start(finished: Promise<void> = Promise.resolve()) {
   void openGenerate(null);
   return {
     engine,
-    /** Những lần gọi có ghi file. */
+    /** The calls that write files. */
     written: () => engine.paramsOf('dataset.generate').filter(({ name, to }) => name || to),
   };
 }
@@ -40,7 +40,7 @@ async function choose(format: string) {
   await userEvent.click(await screen.findByRole('option', { name: format }));
 }
 
-test('sinh ra JSON thì nguồn mới đọc file JSON đó', async () => {
+test('generating JSON makes the new source read that JSON file', async () => {
   const { engine, written } = start();
   await choose('JSON');
   await userEvent.click(screen.getByRole('button', { name: 'Generate 1,000 rows' }));
@@ -52,7 +52,7 @@ test('sinh ra JSON thì nguồn mới đọc file JSON đó', async () => {
   });
 });
 
-test('câu INSERT ghi ra file người dùng chọn chứ không thành nguồn', async () => {
+test('INSERT statements are written to a file the user picks, not made into a source', async () => {
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/khach.sql');
   const { engine, written } = start();
   await choose('SQL INSERT');
@@ -62,7 +62,7 @@ test('câu INSERT ghi ra file người dùng chọn chứ không thành nguồn'
   expect(engine.paramsOf('item.create')).toHaveLength(0);
 });
 
-test('hủy khi đang sinh thì phần ruột dừng, và không có dataset nào mở ra sau đó', async () => {
+test('cancelling midway stops the engine, and no dataset opens afterwards', async () => {
   let finish = () => {};
   const { engine, written } = start(
     new Promise((done) => {

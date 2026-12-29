@@ -12,7 +12,7 @@ import { isMockCode, kindOfSecret, placeOfSecret } from './describe';
 import styles from './Notices.module.css';
 import { laterKey, putOff, useScan } from './state';
 
-/** Cùng một bản che của cùng một loại là cùng một giá trị, trừ khi bản che giấu hết. */
+/** The same masked form of the same kind is the same value, unless the mask hides everything. */
 function grouped(findings: ScanFinding[]): ScanFinding[][] {
   const groups = new Map<string, ScanFinding[]>();
   for (const one of findings) {
@@ -23,14 +23,14 @@ function grouped(findings: ScanFinding[]): ScanFinding[][] {
   return [...groups.values()];
 }
 
-/** Dải nhắc trên khung soạn khi phần tử còn bí mật viết thẳng. */
+/** The warning bar on an editor while the item still has a hardcoded secret. */
 export function ScanNotices({ id }: { id: string }) {
   const findings = useScan((scan) => scan.found[id]);
   const later = useScan((scan) => scan.later);
   const problem = useScan((scan) => scan.problem);
   const groups = grouped((findings ?? []).filter((one) => !later.has(laterKey(one))));
   if (!groups.length && !problem) return null;
-  // Mỗi lúc một chỗ: hai dải cùng lúc che mất ô đang sửa ở cửa sổ hẹp.
+  // One place at a time: two bars together cover the field being edited in a narrow window.
   const [group, ...others] = groups;
   return (
     <div className={styles.notices}>
@@ -46,7 +46,7 @@ export function ScanNotices({ id }: { id: string }) {
   );
 }
 
-/** Vì sao đáng nhắc, và ở mức chặn thì cái gì đang bị giữ lại. */
+/** Why it is worth mentioning, and in block mode what is being held back. */
 function Why({ id, others }: { id: string; others: number }) {
   const settings = useScan((scan) => scan.settings);
   const isUnwritten = useDocs(({ docs }) => !docs[id]?.saved || docs[id].dirty);
@@ -67,10 +67,11 @@ function Why({ id, others }: { id: string; others: number }) {
 }
 
 function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
-  // Chỉ nút vừa bấm mới quay, để không ai tưởng app đang cất vào biến khi hộp "Cất vào két" mở.
+  // Only the pressed button spins, so nobody thinks the app is storing into a variable when the vault dialog
+  // opens.
   const [busy, setBusy] = useState<'variable' | 'other' | null>(null);
   const [first] = group;
-  // Dataset chạy bằng SQL, mà SQL không đọc được từ két.
+  // Datasets run on SQL, and SQL cannot read from the vault.
   const isDataset = useDocs(({ docs }) => docs[first?.item ?? '']?.doc.kind === 'dataset');
   if (!first) return null;
   const isCode = group.some(isMockCode);

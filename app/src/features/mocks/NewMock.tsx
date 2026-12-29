@@ -21,7 +21,7 @@ export async function newMock(source?: Source): Promise<void> {
   await openDialog((close) => <NewMock start={source} close={close} />);
 }
 
-/** `cart` sinh thẳng code, không qua collection như các bộ mẫu khác. */
+/** `cart` generates code directly, not through a collection like the other templates. */
 type Template = MockTemplate | 'cart';
 
 const TEMPLATES: { value: Template; label: () => string }[] = [
@@ -34,7 +34,7 @@ const TEMPLATES: { value: Template; label: () => string }[] = [
 
 function NewMock({ start, close }: { start: Source | undefined; close: () => void }) {
   const { collections, datasets, nodes } = useTree();
-  // Chưa có collection nào thì mở sẵn cách dựng dùng được ngay.
+  // With no collection yet, the way that works at once is opened by default.
   const [source, setSource] = useState<Source>(
     start ?? (collections.length ? 'collection' : 'template'),
   );
@@ -71,7 +71,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
       if (!path.trim() || status === null) return null;
       return { type: 'json', method, path, status, body };
     }
-    // Phần ruột tự nhận ra đây là link, đường dẫn hay nội dung tài liệu.
+    // The engine tells whether this is a link, a path or document content.
     return spec.trim() ? { type: 'spec', source: { type: 'text', text: spec } } : null;
   };
   const submit = async () => {
@@ -80,7 +80,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
     setBusy(true);
     const code = canAnswerByCode && answers !== 'examples' ? { mode: answers, sync } : undefined;
     const made = await makeMock(chosen, code ? { code } : {});
-    // Chưa dựng được thì hộp ở lại, để sửa mà không phải gõ lại.
+    // If it cannot be built the dialog stays, to fix without retyping.
     if (made) close();
     else setBusy(false);
   };
@@ -232,7 +232,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
           <CodeChoice
             value={answers}
             sync={sync}
-            // Nội dung dán thẳng vào thì không còn chỗ nào để đọc lại.
+            // Pasted content leaves nowhere to read it again from.
             canSync={source === 'collection' || !spec.includes('\n')}
             onChange={setAnswers}
             onSync={setSync}

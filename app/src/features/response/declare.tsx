@@ -14,7 +14,7 @@ import { attempt } from '../parts/items';
 import { nearestScope, scopeName, soundsSecret } from '../parts/secrets';
 import { send } from '../request/UrlBar';
 
-/** Hỏi giá trị của một biến còn thiếu, cất nó, rồi mời gửi lại. */
+/** Asks for a missing variable's value, stores it, then offers to send again. */
 export async function declare(id: string, name: string): Promise<void> {
   const inVault = vaultItemOf(name);
   if (inVault !== null) return fillVault(id, inVault);
@@ -34,7 +34,7 @@ export async function declare(id: string, name: string): Promise<void> {
   });
 }
 
-/** Mục đã có mà còn trống hay đang tắt thì sửa ngay trong két. */
+/** An existing item that is empty or disabled is edited in the vault. */
 async function fillVault(id: string, name: string): Promise<void> {
   await readVault();
   if (useVault.getState().items?.some((item) => item.name === name)) return openVault(name);

@@ -4,7 +4,7 @@
   gap: 4px;
 }
 
-/* Chấm ngăn giữa các số, đi cùng số đứng sau nó để ẩn cùng nhau. */
+/* The dot separating figures goes with the figure after it, so they hide together. */
 .item::before {
   width: 3px;
   height: 3px;

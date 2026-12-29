@@ -24,15 +24,15 @@ const shown = new Map<string, { id: string; count: number; run: (() => void) | u
 interface Options {
   description?: string | undefined;
   kind?: NoticeKind;
-  /** Ví dụ "Hoàn tác". */
+  /** For example "Undo". */
   action?: Extra['action'];
-  /** Đứng bao nhiêu ms. Thiếu thì tính theo loại; câu dài thì nơi gọi phải cho thêm giờ. */
+  /** How many ms it stays. Missing, derived from the kind; callers with long sentences must allow more. */
   timeout?: number | undefined;
 }
 
 /**
- * Báo ngắn ở góc màn hình. Việc gì cần người dùng quyết định thì dùng hộp thoại. Trả về hàm cất lời
- * báo đi.
+ * A short message at the corner of the screen. Use a dialog for anything needing a decision. Returns a
+ * function dismissing it.
  */
 export function toast(
   title: string,
@@ -48,7 +48,7 @@ export function toast(
     ...(same && { id: same.id }),
     title,
     description,
-    // Có nút bấm hoặc có lỗi thì để lâu hơn cho kịp đọc.
+    // With a button or an error it stays longer to be read.
     timeout: timeout ?? (kind === 'error' ? 12_000 : action ? 8_000 : 4_000),
     priority: kind === 'error' ? 'high' : 'low',
     data: { kind, action, count },
@@ -65,7 +65,7 @@ export function toast(
 const isBrief = (title: unknown, description: unknown): boolean =>
   String(title).length <= 40 && String(description).length <= 75;
 
-/** Đóng những thông báo có nút, khi việc sau nút đó không còn đúng chỗ. */
+/** Closes messages with buttons once what is behind the button no longer applies. */
 export function closeActions(): void {
   for (const id of acting) manager.close(id);
   acting.clear();

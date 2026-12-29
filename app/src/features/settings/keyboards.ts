@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 import { contributions } from '@/shell/registry';
 
-/** Một bộ phím sẵn: chỉ ghi những lệnh có phím khác với phím gốc của app. */
+/** A preset keymap: only commands whose key differs from the app's own. */
 export interface KeyboardSet {
   id: string;
   title: () => string;
@@ -13,7 +13,7 @@ export const KEYBOARD_SETS: KeyboardSet[] = [
   {
     id: 'postman',
     title: () => t('Like Postman'),
-    // Phím gốc của app vốn đã theo Postman ở hầu hết các lệnh.
+    // The app's own keys already follow Postman for most commands.
     keys: {
       'request.sendAndSave': 'Mod+Alt+Enter',
       'view.toRequest': 'Mod+Alt+Up',
@@ -45,8 +45,8 @@ export const KEYBOARD_SETS: KeyboardSet[] = [
 ];
 
 /**
- * Bộ phím ở dạng cài đặt `shortcuts`. Lệnh khác đang có phím mà bộ này cần thì nhường phím đó, nên
- * không bao giờ có hai lệnh cùng một phím.
+ * The keymap as a `shortcuts` setting. Another command holding a key this set needs gives it up, so two
+ * commands never share a key.
  */
 export function shortcutsIn({ keys }: KeyboardSet): Record<string, string> {
   const taken = new Set(Object.values(keys));

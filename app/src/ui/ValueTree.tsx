@@ -8,18 +8,18 @@ import styles from './ValueTree.module.css';
 
 interface Props {
   value: JsonValue;
-  /** Chữ ở ngoài cùng hiện trần, như trong console. */
+  /** Text at the top level shows bare, as in a console. */
   bare?: boolean;
-  /** Mở sẵn cấp ngoài cùng. */
+  /** The top level starts open. */
   open?: boolean;
 }
 
-/** Số mục hiện mỗi lần, để một mảng triệu phần tử không làm treo giao diện. */
+/** Entries shown at a time, so an array of millions does not freeze the interface. */
 const STEP = 100;
-/** Chữ dài hơn chừng này ký tự thì gấp lại. */
+/** Text longer than this many characters is folded. */
 const LONG = 600;
 
-/** Một giá trị JSON: hiện gọn trên một dòng, bấm để mở từng cấp. */
+/** A JSON value: compact on one line, click to open level by level. */
 export function ValueTree({ value, bare = false, open = false }: Props) {
   if (value === null || typeof value !== 'object') return <Simple value={value} bare={bare} />;
   return <Branch value={value} initial={open} />;
@@ -81,7 +81,7 @@ const sizeOf = (value: Container) =>
 
 const PREVIEW = 100;
 
-/** Vài mục đầu, đủ để nhận ra giá trị mà không phải mở. */
+/** The first few entries, enough to recognize the value without opening. */
 function previewOf(value: Container): string {
   let text = '';
   const isList = Array.isArray(value);

@@ -11,13 +11,13 @@ interface Props {
   rows: Field[];
   onChange: (rows: Field[]) => void;
   variables: VisibleVariable[];
-  /** Tên như bảng này viết, ví dụ metadata chỉ nhận chữ thường. */
+  /** Names as this table writes them, for example metadata only accepts lowercase. */
   nameAs?: (name: string) => string;
 }
 
-/** Chèn một mẫu header vào bảng, hoặc lưu bảng đang có thành mẫu. */
+/** Inserts a header preset into the table, or saves the table as a preset. */
 export function PresetTools({ rows, onChange, variables, nameAs }: Props) {
-  // Lời báo còn đó sau khi người dùng sửa tiếp, nên hoàn tác phải làm trên bảng mới nhất.
+  // The notice stays after the user edits more, so undo has to work on the latest table.
   const latest = useRef(rows);
   latest.current = rows;
   const hide = useRef<() => void>(undefined);

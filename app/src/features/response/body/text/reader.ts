@@ -9,13 +9,13 @@ export type Question = { id: number } & (
 );
 export type Answer = { id: number } & ({ result: Found | Outline | null } | { problem: string });
 
-/** Khung chữ coi mọi kiểu xuống dòng là một ký tự, nên vị trí ở đây cũng phải tính như vậy. */
+/** The text pane counts every line ending as one character, so positions here must too. */
 const joined = (parts: string[]): string => parts.join('').replace(/\r\n?/g, '\n');
 
-/** Phần chạy trong worker: giữ chữ và trả lời từng câu hỏi. */
+/** The part running in the worker: holds the text and answers each question. */
 export function createResponder(): (question: Question) => Answer {
   let text = '';
-  /** Đọc một lần rồi giữ: cùng một chữ thì tên trường, giá trị vẫn ở chỗ cũ. */
+  /** Read once and kept: in the same text field names and values stay where they are. */
   let parts: Part[] | null = null;
   return (question) => {
     const { id } = question;
@@ -35,9 +35,9 @@ export function createResponder(): (question: Question) => Answer {
   };
 }
 
-/** Biểu thức chính quy viết dở có thể chạy gần như mãi mãi. */
+/** A half-written regular expression can run almost forever. */
 const PATIENCE = 8000;
-/** Người dùng đã gõ tiếp thì lần tìm cũ chỉ được chạy thêm chừng này. */
+/** Once the user types on, the old search only gets this much longer. */
 const GRACE = 300;
 /**
  * Each worker is its own JavaScript machine with its own copy of the text, so it is dropped once it has
@@ -51,7 +51,7 @@ const REST = 5000;
 const SMALL = 1024 * 1024;
 
 export class TooSlow extends Error {}
-/** Đã có lần tìm mới hơn. */
+/** A newer search exists. */
 export class Superseded extends Error {}
 
 interface Job {
@@ -60,7 +60,7 @@ interface Job {
   reject: (error: Error) => void;
 }
 
-/** Đọc chữ ở một luồng khác, để tìm trong hàng chục MB mà gõ phím không trễ. */
+/** Reads the text on another thread, so searching tens of MB does not delay typing. */
 export class Reader {
   private worker: Worker | null = null;
   private running: Job | null = null;
@@ -79,7 +79,7 @@ export class Reader {
     const old = this.waiting.filter(isFind);
     for (const job of old) job.reject(new Superseded());
     this.waiting = this.waiting.filter((job) => !isFind(job));
-    // Gõ thêm chữ nữa thì không được gia hạn cho lần đang chạy.
+    // Typing more does not extend the running one.
     if (!old.length && this.running && isFind(this.running)) {
       this.stopAfter(GRACE, new Superseded());
     }
@@ -145,7 +145,7 @@ export class Reader {
     this.worker.postMessage({ ...job.question, id } satisfies Question);
   }
 
-  /** Không có cách nào ngắt một biểu thức đang chạy ngoài việc bỏ cả worker. */
+  /** The only way to stop a running expression is to drop the whole worker. */
   private stopAfter(patience: number, reason: Error): void {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {

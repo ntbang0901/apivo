@@ -23,7 +23,7 @@ const STEPS: Record<TreeStepKind, () => string> = {
 };
 
 interface Props {
-  /** Collection hoặc folder. */
+  /** A collection or folder. */
   id: string;
   name: string;
   reference: string;
@@ -34,7 +34,7 @@ export function restoreTree(props: Props): void {
   void openDialog((close) => <TreeRestore {...props} close={() => close()} />);
 }
 
-/** Xem trước sẽ đổi những gì rồi mới đưa cả cây về một mốc. */
+/** Previews what will change before taking the whole tree back to a point. */
 function TreeRestore({ id, name, reference, at, close }: Props & { close: () => void }) {
   const { value: steps, problem } = useLoaded(reference, () =>
     call('change.preview', { id, reference }),

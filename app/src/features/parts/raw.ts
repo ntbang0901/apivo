@@ -2,10 +2,10 @@ import type { BodyPreview, HopView, Pair } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 
-/** Chữ mà phần ruột đặt vào chỗ của bí mật. */
+/** The text the engine puts where a secret was. */
 export const MASK = '****';
 
-/** Request gửi thẳng cho proxy HTTP thì dòng đầu mang cả địa chỉ, không chỉ đường dẫn. */
+/** A request sent straight to an HTTP proxy has the full address on its first line, not only the path. */
 const goesToProxy = ({ url, connection }: HopView) =>
   url.startsWith('http:') && (connection?.proxy?.startsWith('http://') ?? false);
 
@@ -15,7 +15,7 @@ export const hasSecret = ({ maskedUrl, headers, body, response }: HopView): bool
   headers.some(({ secret }) => secret) ||
   Boolean(response && (response.body.masked !== null || response.headers.some((h) => h.secret)));
 
-/** Chữ của request như trên đường truyền. `open` là người dùng đã bấm xem bí mật. */
+/** The request text as on the wire. `open` means the user pressed to see secrets. */
 export function rawRequest(hop: HopView, open: boolean): string {
   const { method, version, headers, body } = hop;
   const url = open ? hop.url : (hop.maskedUrl ?? hop.url);

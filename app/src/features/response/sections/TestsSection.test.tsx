@@ -31,7 +31,7 @@ const show = (...tests: Parameters<typeof testView>[0][]) => {
 };
 const click = (role: string, name: string) => userEvent.click(screen.getByRole(role, { name }));
 const names = () => screen.queryAllByRole('listitem').map((row) => row.textContent);
-/** Chữ bắt đầu từ chỗ sắp đưa con trỏ tới. */
+/** The text starts at the place the cursor is about to go. */
 const aimed = () =>
   vi.waitFor(() => {
     const { target } = useTarget.getState();
@@ -41,7 +41,7 @@ const aimed = () =>
     return [id, pointer, textAt(doc, pointer).slice(from)];
   });
 
-test('lọc theo kết quả và tìm theo tên', async () => {
+test('filters by result and searches by name', async () => {
   show(
     { name: 'Có giá', state: 'failed' },
     { name: 'Có tên', state: 'passed' },
@@ -56,7 +56,7 @@ test('lọc theo kết quả và tìm theo tên', async () => {
   expect(screen.getByText('No matching tests')).toBeVisible();
 });
 
-test('phép hỏng để hai vế cạnh nhau, và bấm là tới đúng dòng', async () => {
+test('a failed assertion puts both sides side by side, and clicking goes to the line', async () => {
   show({
     state: 'failed',
     message: 'expected 5 to equal 3',
@@ -70,19 +70,19 @@ test('phép hỏng để hai vế cạnh nhau, và bấm là tới đúng dòng'
   expect(await aimed()).toEqual(['kho', '/scripts/afterResponse', "pm.test('Có giá');"]);
 });
 
-test('script đã được sửa ngắn đi thì tới dòng cuối', async () => {
+test('with the script shortened since, it goes to the last line', async () => {
   show({ owner: 'Kho', ownerId: 'kho', line: 90 });
   await click('button', 'Kho, line 90');
   expect(await aimed()).toEqual(['kho', '/scripts/afterResponse', "pm.test('Có giá');"]);
 });
 
-test('request chưa lưu có ID lạ thì vẫn mở đúng tab của nó', async () => {
+test('an unsaved request with an odd ID still opens its own tab', async () => {
   show({ owner: 'Nháp', ownerId: 'phần ruột tự đặt', line: 2 });
   await click('button', 'Nháp, line 2');
   expect((await aimed())[0]).toBe('a');
 });
 
-test('mọi phép đều đạt mà script lỗi thì tên mục vẫn báo', () => {
+test('all assertions passing while the script failed still shows in the section name', () => {
   const problem = {
     phase: 'afterResponse' as const,
     owner: 'Nháp',
@@ -102,13 +102,13 @@ test('mọi phép đều đạt mà script lỗi thì tên mục vẫn báo', ()
   expect(markOf({ scriptErrors: [problem] })).toBe('script error');
 });
 
-test('không rõ script của ai thì không vẽ nút', () => {
+test('with unknown script owner it draws no button', () => {
   show({ owner: 'Trùng tên', ownerId: null, line: 2 });
   expect(screen.getByText('Trùng tên')).toBeVisible();
   expect(screen.queryByRole('button', { name: /Same name/ })).toBeNull();
 });
 
-test('chưa có gì thì viết được bằng script, script cũ còn nguyên', async () => {
+test('with nothing yet you can write a script, keeping the old one', async () => {
   show();
   await click('button', 'Write a script instead');
   const doc = docOf('a')?.doc;
@@ -117,7 +117,7 @@ test('chưa có gì thì viết được bằng script, script cũ còn nguyên'
   expect((await aimed())[2]).toMatch(/^pm\.test\(/);
 });
 
-test('chưa có gì thì thêm được một dòng kiểm tra mã trạng thái đang thấy', async () => {
+test('with nothing yet you can add a check for the status code shown', async () => {
   show();
   await click('button', 'Add a check');
   const doc = docOf('a')?.doc;
@@ -126,7 +126,7 @@ test('chưa có gì thì thêm được một dòng kiểm tra mã trạng thái
   ]);
 });
 
-test('hàng nghìn phép kiểm tra thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
+test('with thousands of assertions only rows near the view are drawn', async () => {
   show(...Array.from({ length: 5000 }, (_, index) => ({ name: `phép ${index}` })));
   expect(names().length).toBeLessThan(100);
   expect(screen.getByRole('radio', { name: 'All 5000' })).toBeVisible();

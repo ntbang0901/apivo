@@ -5,13 +5,13 @@ import { EmptyState } from '@/ui/Notice';
 import { PairTable } from '../../parts/PairTable';
 import styles from './Answer.module.css';
 
-/** Giá trị `-bin` đi bằng base64, nên kèm chữ đọc được khi nó là chữ. */
+/** A `-bin` value travels as base64, so show the readable text too when it is text. */
 export function readable({ name, value, secret }: Pair): Pair {
   if (secret || !name.endsWith('-bin')) return { name, value, secret };
   try {
     const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    // Byte điều khiển thì không phải chữ.
+    // Control bytes are not text.
     const isText = [...text].every((char) => char >= ' ' || '\t\n\r'.includes(char));
     return { name, value: isText ? `${value} (${text})` : value, secret };
   } catch {

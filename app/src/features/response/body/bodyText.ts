@@ -1,16 +1,16 @@
 import type { ViewInfo, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
 
-/** Phần ruột gửi mỗi lần chừng này chữ, chữ làm ở giao diện cũng chia như vậy. */
+/** The engine sends this many characters at a time, and text built in the interface is chunked the same. */
 const PART = 1024 * 1024;
 
-/** Chữ của body, lấy về từng phần khi cần tới. */
+/** The body text, fetched in parts when needed. */
 export class BodyText {
   private readonly known: (string | Promise<string>)[] = [];
-  /** Hai chữ khác nhau không bao giờ trùng tên này. */
+  /** Two different texts never share this name. */
   readonly key: string;
   readonly parts: number;
-  /** Số ký tự, tính theo `length` của JavaScript. */
+  /** The character count, by JavaScript's `length`. */
   readonly length: number;
   private readonly read: (index: number) => Promise<string>;
 
@@ -34,7 +34,8 @@ export class BodyText {
     const parts: string[] = [];
     for (let at = 0; at < text.length; ) {
       let end = Math.min(at + PART, text.length);
-      // Không tách `\r\n` hay hai nửa của một emoji.
+      // Does not split `\r
+      // ` or the two halves of an emoji.
       if (end < text.length && /[\r\ud800-\udbff]/.test(text.charAt(end - 1))) end++;
       parts.push(text.slice(at, end));
       at = end;
@@ -53,7 +54,7 @@ export class BodyText {
         return text;
       },
       (error) => {
-        // Lần sau còn thử lại được.
+        // It can be tried again later.
         delete this.known[index];
         throw error;
       },

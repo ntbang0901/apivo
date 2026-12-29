@@ -1,6 +1,6 @@
 /**
- * Những đường dẫn chỉ khác nhau đúng một chặng thì viết thành một dòng `~/a/{x, y}/b`, để danh sách nơi
- * sẽ đọc không dài quá mức mà vẫn đủ từng chỗ.
+ * Paths differing in exactly one segment are written on one line `~/a/{x, y}/b`, so the list of places to
+ * read stays short yet complete.
  */
 export function together(paths: string[]): string[] {
   const split = paths.map((path) => path.split('/'));

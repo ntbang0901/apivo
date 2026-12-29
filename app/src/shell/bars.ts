@@ -8,23 +8,23 @@ export type BarId = 'rail' | 'panels' | 'status';
 
 interface Arrangement {
   hidden: string[];
-  /** Thứ tự người dùng đã xếp. Trống là như app sắp sẵn. */
+  /** The order the user arranged. Empty means the app's default. */
   order: string[];
 }
 
 interface BarItem {
   id: string;
   title: string;
-  /** Nửa trái hay nửa phải của thanh. */
+  /** The left or right half of the bar. */
   side?: 'left' | 'right';
-  /** Chưa dùng được với tab đang mở nên không hiện, dù người dùng không giấu nó. */
+  /** Not usable with the open tab, so hidden although the user did not hide it. */
   absent?: boolean;
 }
 
 const PLAIN: Arrangement = { hidden: [], order: [] };
 const keyOf = (bar: BarId) => `bar ${bar}`;
 
-/** Xếp theo ý người dùng. Mục mới có ở bản app sau thì đứng cạnh hàng xóm mà app định cho nó. */
+/** The user's order. New entries of a later version stand beside the neighbour the app intends for them. */
 export function arrange<T extends { id: string }>(items: T[], order: string[]): T[] {
   const done = order.flatMap((id) => items.find((item) => item.id === id) ?? []);
   items.forEach((item, index) => {
@@ -36,8 +36,8 @@ export function arrange<T extends { id: string }>(items: T[], order: string[]): 
 }
 
 /**
- * Mục của thanh bên, tab trước rồi tới mục gập. Để liền nhóm thì mục mới của bản sau đứng cạnh đúng
- * hàng xóm cùng nhóm, không bị kéo theo một mục của nhóm kia.
+ * Sidebar entries, tabs first then collapsible sections. Kept grouped so a later version's new entry stands
+ * next to its own group's neighbour, not dragged along by one of the other group.
  */
 export const sidebarViews = () =>
   contributions('sidebar').toSorted(
@@ -49,7 +49,7 @@ const change = (bar: BarId, some: Partial<Arrangement>) =>
 
 const resetBar = (bar: BarId): void => remember(keyOf(bar), null, 'app');
 
-/** Mọi mục có thể nằm trên thanh, theo thứ tự app sắp sẵn. */
+/** Every entry that can be on a bar, in the app's default order. */
 function barItems(bar: BarId): BarItem[] {
   if (bar === 'status') {
     return contributions('status').map(({ id, title, side }) => ({
@@ -59,7 +59,7 @@ function barItems(bar: BarId): BarItem[] {
     }));
   }
   if (bar === 'rail') {
-    // Biểu tượng và mục gập là hai nhóm, đổi chỗ chỉ trong nhóm của nó.
+    // Icons and collapsible sections are two groups; reordering stays within a group.
     return sidebarViews().map(({ id, title, place }) => ({
       id,
       title: title(),
@@ -81,7 +81,7 @@ function toggleItem(bar: BarId, id: string): void {
   });
 }
 
-/** Mục người dùng thấy ở ngay cạnh. Đổi chỗ với một mục đang khuất thì trên màn hình không có gì đổi. */
+/** The entry the user sees right beside. Swapping with a hidden one changes nothing on screen. */
 function neighbour(items: BarItem[], hidden: string[], id: string, step: 1 | -1) {
   const from = items.findIndex((item) => item.id === id);
   const beside = step > 0 ? items.slice(from + 1) : items.slice(0, from).toReversed();
@@ -99,18 +99,18 @@ function moveItem(bar: BarId, id: string, step: 1 | -1): void {
   change(bar, { order: ids.toSpliced(ids.indexOf(other.id) + (step > 0 ? 1 : 0), 0, id) });
 }
 
-/** Hiện lại mọi mục đang ẩn, thứ tự người dùng xếp vẫn giữ. */
+/** Shows every hidden entry again, keeping the user's order. */
 export const showAllItems = (bar: BarId): void => change(bar, { hidden: [] });
 
 const useArrangement = (bar: BarId): Arrangement => useMemory(keyOf(bar), PLAIN, 'app')[0];
 
-/** Những mục đang hiện, theo thứ tự người dùng xếp. */
+/** The entries shown, in the user's order. */
 export function useBar<T extends { id: string }>(bar: BarId, items: T[]): T[] {
   const { hidden, order } = useArrangement(bar);
   return arrange(items, order).filter(({ id }) => !hidden.includes(id));
 }
 
-/** Menu của một thanh. Bấm chuột phải vào mục nào, mang `data-bar-item`, thì xếp được mục đó. */
+/** A bar's menu. Right-clicking an entry carrying `data-bar-item` arranges that entry. */
 export function barMenu(bar: BarId, target?: Element): MenuEntry[] {
   const { hidden, order } = recall(keyOf(bar), PLAIN, 'app');
   const items = arrange(barItems(bar), order);

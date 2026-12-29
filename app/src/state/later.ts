@@ -1,4 +1,4 @@
-/** Một lần ghi được dồn lại, để gõ nhanh không thành hàng chục lần ghi. */
+/** One gathered write, so fast typing does not become dozens of writes. */
 interface Write {
   timer: ReturnType<typeof setTimeout>;
   run: () => Promise<unknown>;
@@ -6,24 +6,24 @@ interface Write {
 
 interface Attempt {
   run: Write['run'];
-  /** Xong cả khi hỏng. */
+  /** Done even on failure. */
   work: Promise<void>;
   failed: boolean;
 }
 
 const waiting = new Map<string, Write>();
-/** Đang ghi, hoặc ghi hỏng và còn một lần thử lại lúc rời đi. */
+/** Writing, or failed with one retry left for when leaving. */
 const started = new Map<string, Attempt>();
 
 function begin(key: string, run: Write['run']): void {
-  // Lần sau đợi lần trước xong, để bản cũ tới chậm không ghi đè lên bản mới.
+  // The later waits for the earlier, so a slow old version does not overwrite the new.
   const before = started.get(key);
   const attempt: Attempt = { run, work: Promise.resolve(), failed: false };
   attempt.work = (before && !before.failed ? before.work.then(run) : run()).then(
     () => {
       if (started.get(key) === attempt) started.delete(key);
     },
-    // Nơi gọi tự báo lỗi nếu lỗi đó đáng báo.
+    // The caller reports the error itself if it is worth reporting.
     () => {
       attempt.failed = true;
     },
@@ -31,7 +31,7 @@ function begin(key: string, run: Write['run']): void {
   started.set(key, attempt);
 }
 
-/** Bắt đầu ghi ngay nếu còn đợi. */
+/** Starts writing now if still waiting. */
 export function writeSoon(key: string): void {
   const write = waiting.get(key);
   if (!write) return;
@@ -40,18 +40,20 @@ export function writeSoon(key: string): void {
   begin(key, write.run);
 }
 
-/** Đợi `delay` mili giây rồi ghi. Gọi lại với cùng `key` trước lúc đó thì việc mới thay việc cũ. */
+/**
+ * Waits `delay` milliseconds then writes. Calling again with the same `key` before then replaces the work.
+ */
 export function writeLater(key: string, delay: number, run: () => Promise<unknown>): void {
   clearTimeout(waiting.get(key)?.timer);
   waiting.set(key, { run, timer: setTimeout(() => writeSoon(key), delay) });
 }
 
-/** Còn đợi, chưa bắt đầu ghi. */
+/** Waiting, not yet writing. */
 export const isWaiting = (key: string): boolean => waiting.has(key);
 
 /**
- * Ghi ngay mọi thứ còn chờ, thử lại những lần đã hỏng, và đợi xong. Phải gọi trước khi đổi
- * workspace và trước khi tắt app.
+ * Writes everything waiting now, retries failures, and waits. Must be called before switching workspaces and
+ * before quitting.
  */
 export async function writeNow(): Promise<void> {
   for (const [key, { failed, run }] of [...started]) {
@@ -63,13 +65,13 @@ export async function writeNow(): Promise<void> {
     if (!busy.length) break;
     await Promise.all(busy.map(({ work }) => work));
   }
-  // Giữ lại nữa thì lần thử sau có thể ghi nhầm vào workspace khác.
+  // Keeping it, the next attempt could write into another workspace.
   for (const [key, { failed }] of [...started]) if (failed) started.delete(key);
 }
 
 /**
- * Trang sắp mất và không đợi được ai. Trình duyệt đã hủy những lời gọi đang dở, và từ chối cả lời
- * gọi mới từ lúc nó bắt đầu rời trang, nên mọi thứ chưa chắc đã ghi đều phải gửi lại.
+ * The page is going and nobody can be awaited. The browser cancelled pending calls and refuses new ones from
+ * when it started leaving, so anything not certainly written has to be sent again.
  */
 export function writeAgain(): void {
   const newest = new Map([...started, ...waiting].map(([key, { run }]) => [key, run]));

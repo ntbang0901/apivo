@@ -11,7 +11,7 @@ import { renameExample, setBaseline } from '../parts/examples';
 import styles from './Notices.module.css';
 import { forgetSaved, type Saved, useSaves } from './save';
 
-/** Vừa lưu xong: đổi tên tại chỗ, mở ra, hoặc đặt làm mốc. Gửi lại là dải này tự đi. */
+/** Just saved: rename in place, open, or set as baseline. Sending again dismisses this bar. */
 export function SavedNotice({ id }: { id: string }) {
   const saved = useSaves(({ done }) => done[id]);
   const isShown = useSends(({ reports }) => reports[id]?.id === saved?.report);

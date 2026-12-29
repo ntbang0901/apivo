@@ -8,8 +8,8 @@ interface Kept {
 }
 
 /**
- * Nút vừa bấm có thể biến mất cùng việc nó làm xong. Khi đó con trỏ phải ở lại khung này, không thì
- * người dùng bàn phím bị đưa về đầu trang.
+ * The pressed button may disappear along with the work it finished. Focus then has to stay in this panel, or
+ * keyboard users are thrown back to the top of the page.
  */
 export function useKeptFocus(): Kept {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,7 +23,7 @@ export function useKeptFocus(): Kept {
     onFocus: () => {
       isInside.current = true;
     },
-    // Phần tử bị gỡ khỏi trang thì không có sự kiện này, còn nút bị tắt trong lúc chạy thì có.
+    // An element removed from the page does not fire this event, while a button disabled during the run does.
     onBlur: ({ target }) => {
       isInside.current = target instanceof HTMLButtonElement && target.disabled;
     },

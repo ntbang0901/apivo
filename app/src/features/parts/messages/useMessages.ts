@@ -4,28 +4,28 @@ import { call, errorMessage } from '@/engine/client';
 import { onEngine } from '@/state/events';
 
 export const ROW = 28;
-/** Số dòng đọc dư mỗi phía, để cuộn một đoạn ngắn không phải chờ. */
+/** Extra rows read on each side, so a short scroll does not wait. */
 const MARGIN = 100;
 const MOST = 1000;
-/** Trình duyệt không vẽ nổi khung cao quá chừng 33 triệu điểm ảnh, tức khoảng 1,2 triệu dòng. */
+/** The browser cannot draw a box much over 33 million pixels tall, about 1.2 million rows. */
 const TALLEST = 1_000_000;
 
 export type Page = MessagePage & {
-  /** Vị trí của `rows[0]`. */
+  /** Position of `rows[0]`. */
   start: number;
 };
 
-/** Chỗ người dùng đang đọc khi không ở trên cùng. */
+/** Where the user is reading when not at the top. */
 interface Anchor {
-  /** Vị trí của dòng đầu tiên đang thấy. */
+  /** Position of the first visible row. */
   position: number;
-  /** `total` lúc rời đầu danh sách, để đếm tin mới. */
+  /** `total` when leaving the top of the list, to count new messages. */
   seen: number;
 }
 
 /**
- * Tin của một phiên, mới nhất ở trên. Đang ở đầu danh sách thì tin mới tự hiện, đã cuộn xuống thì dòng
- * đang đọc đứng yên.
+ * A session's messages, newest on top. At the top of the list new messages show by themselves; scrolled down,
+ * the row being read stays put.
  */
 export function useMessages(
   log: string,
@@ -38,14 +38,14 @@ export function useMessages(
   const [problem, setProblem] = useState<string | null>(null);
   const latest = useRef({ log, filter, key, data, anchor });
   latest.current = { log, filter, key, data, anchor };
-  /** Phần lẻ của một dòng đã cuộn qua. */
+  /** The scrolled fraction of a row. */
   const offset = useRef(0);
   const reading = useRef({ busy: false, again: false, alive: true });
 
   const visible = () => Math.ceil((box.current?.clientHeight ?? 0) / ROW) + 1;
 
   const covers = (page: Page) => {
-    // Vừa xóa thì chỗ đang đọc có thể còn nằm ngoài danh sách mới.
+    // Right after a delete the reading place may still be outside the new list.
     const high = Math.min(latest.current.anchor?.position ?? page.total - 1, page.total - 1);
     const low = Math.max(page.base, high - visible());
     return high < low || (page.start <= low && page.start + page.rows.length > high);
@@ -94,14 +94,14 @@ export function useMessages(
     if (box.current) box.current.scrollTop = 0;
   };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đang hỏi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is everything being asked
   useEffect(() => {
     toTop();
     latest.current.data = null;
     void refresh();
   }, [key]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `refresh` đọc mọi thứ qua ref
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `refresh` reads everything through refs
   useEffect(() => {
     reading.current.alive = true;
     const stops = [
@@ -115,11 +115,11 @@ export function useMessages(
   }, []);
 
   const total = data?.total ?? 0;
-  /** Số tin của danh sách đang nằm trên màn hình; `latest` có thể đã đi trước một nhịp. */
+  /** The message count of the list on screen; `latest` may be one step ahead. */
   const drawn = useRef(total);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chạy khi số tin đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only runs when the count changes
   useLayoutEffect(() => {
-    // Ít đi nghĩa là vừa xóa, vị trí cũ không còn ứng với tin nào.
+    // Fewer means just deleted, so the old position no longer matches any message.
     if (total < drawn.current) toTop();
     else if (anchor && box.current) {
       box.current.scrollTop = (total - 1 - anchor.position) * ROW + offset.current;
@@ -144,7 +144,7 @@ export function useMessages(
     if (page && !covers(page)) void refresh();
   };
 
-  // Những dòng đang đọc vẫn có chỗ kể cả khi tin ở đó đã bị bỏ.
+  // Rows being read keep their place even when their messages were dropped.
   const floor = data
     ? Math.max(
         total - TALLEST,
@@ -155,7 +155,7 @@ export function useMessages(
     data,
     problem,
     retry: () => void refresh(),
-    /** Số dòng của danh sách; dòng `index` là vị trí `total - 1 - index`. */
+    /** The number of rows; row `index` is position `total - 1 - index`. */
     count: total - floor,
     at: (position: number): MessageRow | undefined => data?.rows[position - data.start],
     newer: anchor ? total - anchor.seen : 0,

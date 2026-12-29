@@ -1,7 +1,7 @@
 import type { VariableFunction } from '@/engine/api';
 import { t } from '@/i18n';
 
-/** Phần ruột chỉ biết tiếng Việt, nên lời giải thích của từng hàm được đặt lại ở đây theo tên. */
+/** The engine only knows one language, so each function's explanation is set here by name. */
 const ABOUT: Record<string, () => string> = {
   base64: () => t('Base64-encode'),
   base64Url: () => t('Base64-encode for URLs, without ='),

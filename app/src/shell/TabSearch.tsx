@@ -17,7 +17,7 @@ import { tabWork } from './tabActions';
 import { tabAddress, tabName, tabPlace } from './tabNames';
 import { isUnsavedTab } from './unsavedTabs';
 
-/** Mũi tên cuối hàng tab, ưu tiên hàng đang làm việc. */
+/** The arrow at the end of the tab row, preferring the active row. */
 const arrow = () =>
   document.querySelector<HTMLElement>('[data-tabset-active] [data-tab-search]') ??
   document.querySelector<HTMLElement>('[data-tab-search]');
@@ -32,7 +32,7 @@ interface Group {
   tabs: TabData[];
 }
 
-/** Tab đang mở gom theo collection chứa nó, nhóm có tab vừa xem đứng đầu. */
+/** Open tabs grouped by their collection, the group with the last viewed tab first. */
 function grouped(tabs: TabData[]): Group[] {
   const groups = new Map<string, TabData[]>();
   for (const tab of tabs) {
@@ -42,15 +42,15 @@ function grouped(tabs: TabData[]): Group[] {
   return [...groups].map(([name, list]) => ({ name, tabs: list }));
 }
 
-/** Mọi tab đang mở ở mọi khung, rồi tới những tab vừa đóng. */
+/** Every open tab in every group, then recently closed ones. */
 function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () => void }) {
   const [query, setQuery] = useState('');
   const [wanted, setCurrent] = useState(0);
-  // Phím cách là gõ dấu cách trong ô tìm, trừ khi vừa đi bằng mũi tên tới một dòng.
+  // Space types a space in the search box, unless you just arrowed to a row.
   const [walked, setWalked] = useState(false);
-  // Dấu tích giữ nguyên khi đổi chữ tìm, nên nằm ngoài danh sách đang hiện.
+  // Checks stay when the search text changes, so they live outside the shown list.
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  // Tên trên tab đổi theo cây và theo những gì đang gõ.
+  // Tab names change with the tree and with what is typed.
   useTree();
   useDocs();
   const all = useOpenTabs();
@@ -75,7 +75,7 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
     const tab = list[index];
     if (!tab) return;
     close();
-    // Khung nổi trả tiêu điểm về chỗ cũ lúc đóng, nên phải đợi nó xong.
+    // A popover returns focus on closing, so wait for it to finish.
     setTimeout(() => (index < open.length ? goToTab(tabKey(tab)) : reopenClosedTab(tab)));
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -106,7 +106,7 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
   );
   const act = (work: (tabs: TabData[]) => unknown) => () => {
     close();
-    // Việc tiếp theo có thể mở hộp thoại, nên khung này đóng hẳn đã.
+    // The next action may open a dialog, so close this completely first.
     setTimeout(() => void work(chosen));
   };
   const unavailable = chosen.length ? undefined : t('Pick at least one tab');
@@ -189,7 +189,7 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
   );
 }
 
-/** Tab vừa xem đứng đầu, vì thường là cái cần quay lại. */
+/** The last viewed tab comes first, since it is usually the one to return to. */
 export function useOpenTabs(): TabData[] {
   const { model, recent } = useTabs();
   const known = new Map(allTabs(model).map((tab) => [tabKey(tab), tab]));

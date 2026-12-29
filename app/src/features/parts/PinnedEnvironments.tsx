@@ -9,7 +9,7 @@ import { Menu } from '@/ui/Menu';
 import { attempt } from './items';
 import styles from './PinnedEnvironments.module.css';
 
-/** Những môi trường nên dùng với một collection. Cái đầu tự bật khi người dùng chuyển sang đó. */
+/** Environments to use with a collection. The first turns on by itself when the user moves there. */
 export function PinnedEnvironments({ collection }: { collection: string }) {
   const { environments, nodes } = useTree();
   const pins = usePins(collection);

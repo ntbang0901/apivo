@@ -6,12 +6,12 @@ import { editedDocs } from '@/state/docs';
 export interface Wanted {
   scope: string;
   name: string;
-  /** Tên mới, khi đã có một tên dùng được. */
+  /** The new name, once there is a usable one. */
   to?: string | undefined;
   others?: string[];
 }
 
-/** Gõ nhanh thì chỉ xem trước tên cuối cùng. */
+/** Fast typing previews only the final name. */
 const TYPING = 120;
 
 export const findUses = ({ scope, name, to, others = [] }: Wanted): Promise<VariableUses> =>
@@ -23,7 +23,7 @@ interface Found {
   problem: string | null;
 }
 
-/** `fresh` là `false` khi kết quả đang hiện còn là của tên gõ trước đó. */
+/** `fresh` is `false` while the shown result is still for an earlier name. */
 export function useUses(wanted: Wanted) {
   const key = JSON.stringify(wanted);
   const [found, setFound] = useState<Found>({ key: '', uses: null, problem: null });

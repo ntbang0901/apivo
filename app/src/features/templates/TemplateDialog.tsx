@@ -13,12 +13,12 @@ import { TemplateForm } from './TemplateForm';
 import { TemplateList } from './TemplateList';
 
 interface Props {
-  /** Mẫu được chọn sẵn. */
+  /** The preselected template. */
   first: string | null;
   close: () => void;
 }
 
-/** Tạo collection từ một mẫu: chọn mẫu, xem bên trong, điền những chỗ nó hỏi. */
+/** Creates a collection from a template: choose it, look inside, fill what it asks. */
 export function TemplateDialog({ first, close }: Props) {
   const { value, problem } = useLoaded('list', () =>
     call('template.list', { language: currentLanguage() }),
@@ -26,7 +26,7 @@ export function TemplateDialog({ first, close }: Props) {
   const [removed, setRemoved] = useState<string[]>([]);
   const list = value?.filter(({ id }) => !removed.includes(id));
   const [chosen, setChosen] = useState(first);
-  // Nhớ theo từng mẫu, để đổi qua lại xem thử mà không mất chữ đã điền.
+  // Remembered per template, so switching around keeps what was filled in.
   const [names, setNames] = useState<Record<string, string>>({});
   const [values, setValues] = useState<Record<string, Record<string, string>>>({});
   const [busy, setBusy] = useState(false);

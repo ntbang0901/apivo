@@ -31,7 +31,7 @@ import { addEnvironment, openCompare, useEnvironmentsView } from './actions';
 import styles from './EnvironmentPicker.module.css';
 import { leavePicker, pickerMenu } from './menu';
 
-/** Nút chọn môi trường ở cuối hàng tab. Mọi request đều dùng môi trường này. */
+/** The environment button at the end of the tab row. Every request uses this environment. */
 export function EnvironmentPicker() {
   const active = useActiveEnvironment();
   const node = useTree(({ nodes }) => (active ? nodes[active] : undefined));
@@ -66,7 +66,7 @@ export function EnvironmentPicker() {
   );
 }
 
-/** Mở khung Biến, ngay cạnh môi trường quyết định giá trị của chúng. */
+/** Opens the Variables panel right next to the environment that decides their values. */
 function VariablesButton() {
   const [panel, show] = useSidePanel();
   const active = useTabs((state) => state.active);
@@ -113,7 +113,7 @@ function Choices() {
     />
   );
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ thêm phím mũi tên cho các nút bên trong
+    // biome-ignore lint/a11y/noStaticElementInteractions: only adds arrow keys for the buttons inside
     <div className={styles.choices} onKeyDown={walk}>
       <div className={styles.search}>
         <SearchField
@@ -231,7 +231,7 @@ function Row({ node, active, note }: RowProps) {
   );
 }
 
-/** Nhiều môi trường cùng có tác dụng thì phải thấy cái nào đè cái nào. */
+/** With several environments in effect it must show which overrides which. */
 function Order({ active, collection }: { active: string | null; collection: string | null }) {
   const nodes = useTree((state) => state.nodes);
   const chain = chainOf(active, nodes);
@@ -247,7 +247,7 @@ function Order({ active, collection }: { active: string | null; collection: stri
   );
 }
 
-/** Mũi tên đi qua các môi trường, để chọn được mà không cần chuột. */
+/** Arrows move through environments, to choose without the mouse. */
 function walk(event: KeyboardEvent<HTMLElement>): void {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
   if (!step || event.nativeEvent.isComposing || event.defaultPrevented) return;

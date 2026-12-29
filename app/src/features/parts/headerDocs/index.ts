@@ -105,9 +105,9 @@ const DOCS: Record<string, () => string> = {
   'x-xss-protection': () => t('An old browser filter that no longer has any effect.'),
 };
 
-/** Một câu nói header này để làm gì. `undefined` với header lạ. */
+/** One sentence saying what this header is for. `undefined` for unknown headers. */
 export function explainHeader(name: string): string | undefined {
-  // Nhiều server còn viết các header hạn mức theo kiểu cũ.
+  // Many servers still write rate limit headers the old way.
   const key = name.toLowerCase().replace(/^x-(ratelimit-)/, '$1');
   return Object.hasOwn(DOCS, key) ? DOCS[key]?.() : undefined;
 }

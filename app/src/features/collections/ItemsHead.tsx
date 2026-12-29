@@ -23,7 +23,10 @@ import { matcher, NO_FILTER } from './filter';
 import styles from './ItemsHead.module.css';
 import { type CollectionOrder, closeEverything, openEverything, useCollectionOrder } from './view';
 
-/** Số request khớp chữ đang lọc, ghi ở đầu mục Collections khi mục đang gập. */
+/**
+ * The number of requests matching the filter, shown in the Collections heading while the section is
+ * collapsed.
+ */
 export function useCollectionMatches(query: string): number {
   const nodes = useTree((state) => state.nodes);
   return useMemo(() => {
@@ -35,7 +38,7 @@ export function useCollectionMatches(query: string): number {
   }, [nodes, query]);
 }
 
-/** Hàng đầu của tab Mục: ô lọc chung, rồi tạo mới, nhập và những việc khác với cây. */
+/** The top row of the Items tab: the shared filter box, then new, import and other tree actions. */
 export function ItemsHead() {
   const [order, setOrder] = useCollectionOrder();
   const view = (value: CollectionOrder, label: string): MenuEntry => ({

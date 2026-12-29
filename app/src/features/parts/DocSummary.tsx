@@ -7,7 +7,7 @@ import { AUTH_KINDS } from './authKinds';
 import styles from './DocSummary.module.css';
 import { ReadRow, ReadTable } from './ReadTable';
 
-/** Nội dung của một phần tử để đọc lướt, bỏ qua mọi mục đang trống. */
+/** An item's content for skimming, skipping empty sections. */
 export function DocSummary({ doc }: { doc: Doc }) {
   const { description } = doc;
   const auth = 'auth' in doc ? doc.auth : null;

@@ -20,11 +20,11 @@ const token: TokenView = {
   hasRefreshToken: true,
 };
 
-test('làm mới bằng bàn phím xong thì phím vẫn ở nút đó', async () => {
+test('after refreshing by keyboard the focus stays on that button', async () => {
   fakeEngine({
     'token.list': () => [token],
     'token.details': () => ({ token, access: null, idToken: null }),
-    // Trình duyệt thật bỏ focus của nút vừa bị khóa, jsdom thì không.
+    // A real browser drops focus from a button just disabled, jsdom does not.
     'token.refresh': () => {
       (document.activeElement as HTMLElement).blur();
       return token;
@@ -38,7 +38,7 @@ test('làm mới bằng bàn phím xong thì phím vẫn ở nút đó', async (
   await waitFor(() => expect(refresh).toHaveFocus());
 });
 
-test('giá trị đang xem chỉ bị che lại khi chính token đó đổi', async () => {
+test('a value being viewed is masked again only when that very token changes', async () => {
   let tokens = [token];
   const engine = fakeEngine({
     'token.list': () => tokens,

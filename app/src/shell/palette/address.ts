@@ -1,4 +1,4 @@
-/** Phần đường dẫn của một địa chỉ, ví dụ `/users/:id` trong `{{host}}/users/:id?page=1`. */
+/** The path part of an address, for example `/users/:id` in `{{host}}/users/:id?page=1`. */
 export function pathOf(url: string): string {
   const path = url
     .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
@@ -7,13 +7,13 @@ export function pathOf(url: string): string {
   return (path.startsWith('/') ? path : `/${path}`).toLowerCase();
 }
 
-/** Đoạn nhận giá trị nào cũng được: `:id`, `{{id}}`. */
+/** A segment accepting any value: `:id`, `{{id}}`. */
 const isOpen = (part: string): boolean => part.startsWith(':') || part.includes('{{');
 
-/** Như `rate`, cho đường dẫn API. `/users/42` cũng tìm ra `/users/:id`. */
+/** Like `rate`, for API paths. `/users/42` also finds `/users/:id`. */
 export function ratePath(typed: string, path: string): number {
   const wanted = typed.replace(/[?#].*$/, '').toLowerCase();
-  // Cùng khớp thì đường dẫn ngắn hơn đứng trước.
+  // On equal matches the shorter path comes first.
   const short = 1 / (1 + path.length);
   if (path.startsWith(wanted)) return 8 + short;
   const parts = path.split('/');

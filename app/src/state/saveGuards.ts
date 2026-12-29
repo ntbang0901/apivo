@@ -1,8 +1,8 @@
 import type { Doc } from '@/engine/api';
 
 /**
- * Trả về `false` để một bản chưa được ghi vào file, ví dụ vì nó còn khóa viết thẳng. `old` là bản đang
- * nằm trong file khi chỉ sửa một phần của nó: lúc đó chỉ xét những gì được thêm vào.
+ * Returns `false` to keep a version from being written to file, for example while it holds hardcoded keys.
+ * `old` is the file's version when only a part is edited: then only what is added is checked.
  */
 export type SaveGuard = (id: string, doc: Doc, old?: Doc) => Promise<boolean>;
 

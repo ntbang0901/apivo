@@ -17,7 +17,7 @@ import { useCookieDomain } from '../parts/cookies';
 import { attempt } from '../parts/items';
 import { type Domain, domainsOf, headerOf, keyOf, slotOf } from './domains';
 
-/** Kho cookie như phần ruột đang giữ. `null` là chưa đọc lần nào. */
+/** The cookie store as the engine holds it. `null` means never read. */
 export const useJar = create<{ cookies: CookieView[] | null; problem: string | null }>(() => ({
   cookies: null,
   problem: null,
@@ -48,7 +48,7 @@ useSession.subscribe(({ workspace }, before) => {
   useCookieDomain.setState({ domain: null });
 });
 
-/** Trả về ô đang sai, hoặc `null` khi đã ghi xong. */
+/** Returns the field at fault, or `null` when saved. */
 export async function addCookie(cookie: CookieDraft): Promise<CookieProblem | null> {
   const problem = await call('cookies.put', { cookie });
   if (!problem) await readJar();
@@ -57,7 +57,7 @@ export async function addCookie(cookie: CookieDraft): Promise<CookieProblem | nu
 
 const moved = new Map<string, CookieSlot>();
 
-/** Kho phân biệt cookie bằng tên, tên miền và đường dẫn, nên sửa một trong ba là cookie đổi chỗ. */
+/** The store identifies cookies by name, domain and path, so editing any of them moves the cookie. */
 export function slotNow(key: string): string {
   const next = moved.get(key);
   return next ? slotNow(keyOf(next)) : key;
@@ -66,8 +66,8 @@ export function slotNow(key: string): string {
 let lastChange: Promise<unknown> = Promise.resolve();
 
 /**
- * Sửa vài ô của một cookie. Các lần sửa nối đuôi nhau và đọc lại cookie ngay trước khi ghi, để hai ô
- * sửa sát nhau, hay một response vừa đặt giá trị mới, không ghi đè lên nhau.
+ * Edits some fields of one cookie. Edits queue and re-read the cookie right before writing, so two quick
+ * edits, or a response setting a new value, do not overwrite each other.
  */
 export function changeCookie(
   slot: CookieSlot,
@@ -117,7 +117,7 @@ export async function removeCookies(cookies: CookieView[]): Promise<void> {
   );
 }
 
-/** Xóa cả tên miền, rồi đứng ở tên miền kế bên. */
+/** Deletes a whole domain, then lands on the neighbouring one. */
 export async function removeDomain({ name, cookies }: Domain): Promise<void> {
   const names = domainsOf(useJar.getState().cookies ?? []).map((domain) => domain.name);
   const at = names.indexOf(name);
@@ -125,7 +125,7 @@ export async function removeDomain({ name, cookies }: Domain): Promise<void> {
   useCookieDomain.setState({ domain: names[at + 1] ?? names[at - 1] ?? null });
 }
 
-/** Kể lại một lần thêm nhiều cookie, gồm cả những dòng không dùng được. */
+/** Reports a bulk add, including the lines that could not be used. */
 export async function announceAdded({ added, replaced, skipped }: AddedCookies): Promise<void> {
   await readJar();
   const [first] = added;
@@ -158,7 +158,7 @@ export async function importCookies(): Promise<void> {
   });
 }
 
-/** Có `domain` thì chỉ xuất tên miền đó. */
+/** With `domain` only that domain is exported. */
 export async function exportCookies(domain?: string): Promise<void> {
   await attempt(t("Couldn't export cookies"), async () => {
     const path = await platform.pickSavePath({

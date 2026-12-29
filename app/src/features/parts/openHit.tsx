@@ -17,13 +17,13 @@ import { titleOf } from './titles';
 
 type Place = Pick<SearchHit, 'place' | 'pointer' | 'names' | 'line'>;
 
-/** Nói một chỗ trong phần tử bằng lời, ví dụ `Header · Authorization`. */
+/** Describes a place in an item in words, for example `Header · Authorization`. */
 export function describePlace(hit: Place): string {
   const place = contributions('searchPlaces').find(({ id }) => id === hit.place);
   return (place?.describe(hit) ?? hit.names).join(' · ');
 }
 
-/** `focus` là `false` khi người dùng đang đi trong danh sách bằng phím. */
+/** `focus` is `false` while the user walks the list by keyboard. */
 export async function openHit(
   item: { id: string; kind: Kind; name: string },
   hit: Place & TextSpot,
@@ -33,7 +33,7 @@ export async function openHit(
   else await showText(item, hit);
 }
 
-/** Chỗ chưa có khung sửa riêng, như trong ví dụ và body đã lưu, thì xem ngay ở đây. */
+/** Places with no editor of their own, like inside examples and saved bodies, are viewed right here. */
 async function showText(item: { id: string; name: string }, hit: Place & TextSpot): Promise<void> {
   try {
     const doc = docOf(item.id)?.doc ?? (await call('item.read', { id: item.id })).doc;

@@ -9,7 +9,7 @@ interface Known {
   problem: string | null;
 }
 
-/** Những gì đĩa và Git biết về file của phần tử này. Tự đọc lại khi file đổi. */
+/** What the disk and Git know about this item's file. Rereads when the file changes. */
 export function useFacts(id: string): Known {
   const [known, setKnown] = useState<Known>({ facts: null, problem: null });
   const revision = useDocs(({ docs }) => docs[id]?.saved?.revision);
@@ -19,11 +19,11 @@ export function useFacts(id: string): Known {
       (error) => setKnown({ facts: null, problem: errorMessage(error) }),
     );
   }, [id]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: lưu xong là file đã khác
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after saving the file is different
   useEffect(read, [read, revision]);
   useEffect(() => {
     const stops = [onEngine('itemsChanged', read), onEngine('resync', read)];
-    // Commit không đổi file nên không ai báo. Người dùng commit ở cửa sổ khác rồi mới quay lại đây.
+    // A commit changes no file, so nobody reports it. The user commits in another window and comes back here.
     window.addEventListener('focus', read);
     return () => {
       window.removeEventListener('focus', read);

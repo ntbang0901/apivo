@@ -29,7 +29,7 @@
   flex: 0 1 auto;
   align-items: center;
   gap: 2px;
-  /* Co hẹp hơn thì nút bên trong tràn sang ô tên. */
+  /* Any narrower and the inner buttons overflow into the name. */
   min-width: 34px;
 }
 
@@ -57,7 +57,7 @@
   background: var(--selected);
 }
 
-/* Ô nhập rộng đúng bằng chữ: lớp chữ ẩn phía sau giữ chỗ cho nó. */
+/* The input is exactly as wide as its text: a hidden text layer behind holds its room. */
 .name {
   display: inline-grid;
   flex: 0 1 auto;
@@ -78,7 +78,7 @@
 
 .name input {
   grid-area: 1 / 1;
-  /* Bề ngang tự có của ô nhập không được đẩy rộng khung quanh chữ. */
+  /* The input's own width must not widen the frame around the text. */
   width: 0;
   min-width: 100%;
   height: 22px;
@@ -153,7 +153,7 @@
   background: transparent;
 }
 
-/* Hẹp thì chỉ còn nút chép link. */
+/* When narrow only the copy link button remains. */
 @container (max-width: 560px) {
   .shareMenu {
     display: none;
@@ -165,7 +165,7 @@
   }
 }
 
-/* Hẹp quá thì bỏ đường dẫn, cây bên trái vẫn chỉ ra request đang nằm đâu. */
+/* When too narrow the path is dropped; the tree on the left still shows where the request is. */
 @container (max-width: 360px) {
   .step {
     display: none;

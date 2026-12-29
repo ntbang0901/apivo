@@ -10,9 +10,9 @@ import { copyText } from '@/ui/copy';
 import { toast } from '@/ui/toast';
 import { revealItem } from './view';
 
-/** Chép link mở thẳng tới phần tử, hoặc tới một ví dụ bên trong nó. */
+/** Copies a link that opens an item directly, or an example inside it. */
 export async function copyLink(item: string, example?: string): Promise<void> {
-  // Link vào khu nháp chỉ máy này mở được, gửi cho người khác là vô dụng.
+  // A link into the scratch area only opens on this machine, so sending it to others is useless.
   if (useSession.getState().workspace?.scratch) {
     toast(t("The scratch space can't do this. Create a workspace from it first."), {
       kind: 'warn',
@@ -24,7 +24,7 @@ export async function copyLink(item: string, example?: string): Promise<void> {
   if (link) await copyText(link, t('Link copied'));
 }
 
-/** Dán link của app vào bảng lệnh thì việc duy nhất muốn làm là mở nó. */
+/** Pasting an app link into the command palette only ever means opening it. */
 export function readLink(text: string): TypedRow | null {
   const link = parseLink(text);
   if (!link) return null;
@@ -42,7 +42,7 @@ export function readLink(text: string): TypedRow | null {
 
 useOpenedLink.subscribe(({ link }) => {
   const kind = nodeOf(link?.item)?.kind;
-  // Các loại khác không có dòng nào trong cây collection.
+  // Other kinds have no row in the collection tree.
   if (!link || !(isGroup(kind) || isItem(kind))) return;
   revealItem(link.item, link.example ? `${link.item}/${link.example}` : link.item);
 });

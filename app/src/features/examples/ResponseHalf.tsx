@@ -35,10 +35,10 @@ const sectionsOf = (headers: number): EditorSection[] => [
   },
 ];
 
-/** Nội dung từng mục do chính khung này vẽ. */
+/** This pane draws each section itself. */
 const Nothing = () => null;
 
-/** Nửa ghi response của ví dụ. */
+/** The response half of the example. */
 export function ResponseHalf({ owned: { example } }: { owned: OwnedExample }) {
   const { id, response } = example;
   const [section, choose] = useSection(RESPONSE_SECTIONS, id, 'body');
@@ -80,7 +80,7 @@ interface StatusProps {
   onChange: (some: Partial<ExampleResponse>) => void;
 }
 
-/** Một ô cho cả mã lẫn tên: gõ `404` là có luôn `Not Found`. */
+/** One field for both code and name: typing `404` fills in `Not Found`. */
 function StatusField({ response, onChange }: StatusProps) {
   const [text, setText] = useState<string | null>(null);
   const list = useId();
@@ -90,7 +90,7 @@ function StatusField({ response, onChange }: StatusProps) {
     onChange(status);
     setText(null);
   };
-  // Mã phải gõ xong mới đọc được: `4` hay `40` chưa phải là mã nào.
+  // The code has to be complete before it can be read: `4` or `40` is no code yet.
   const done = () => text !== null && pick(text);
   const isTyping = /^\s*\d{0,2}$/.test(text ?? '');
   const isWrong = text !== null && !isTyping && !readStatus(text);
@@ -111,7 +111,7 @@ function StatusField({ response, onChange }: StatusProps) {
         title={isWrong ? t('The status is a number from 100 to 999, such as 404') : undefined}
         onBlur={() => {
           done();
-          // Chữ không đọc được thì trả lại mã cũ, để không ai tưởng nó đã vào ví dụ.
+          // Unreadable text restores the old code, so nobody thinks it made it into the example.
           setText(null);
         }}
         onKeyDown={(event) => {

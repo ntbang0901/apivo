@@ -18,13 +18,13 @@ interface Props {
   onChange: (rows: Field[]) => void;
   variables: VisibleVariable[];
   inherited: Inherited<Field>[];
-  /** Vì sao một header người dùng gõ không được gửi. `null` là được gửi. */
+  /** Why a header the user typed is not sent. `null` means it is sent. */
   ignored?: (name: string) => string | null;
-  /** Tên, viết thường, của những dòng gõ tay mà thứ khác đè lên khi gửi. */
+  /** Lowercased names of typed rows that something else overrides when sending. */
   replaced?: ReadonlySet<string>;
-  /** Nút cạnh tên bảng, đứng trước các nút về mẫu header. */
+  /** A button beside the table name, before the header preset buttons. */
   tools?: ReactNode;
-  /** Nằm dưới bảng, sau những lời nhắc về các dòng của nó. */
+  /** Below the table, after the notes about its rows. */
   below?: ReactNode;
 }
 
@@ -131,6 +131,6 @@ function Flaws({ rows, onChange }: Pick<Props, 'rows' | 'onChange'>) {
         : [];
     });
   });
-  // Gom vào một khối để các dòng nhắc đứng liền nhau, dù nơi chứa giãn cách các bảng.
+  // Grouped into one block so notes stay together even where the container spaces tables apart.
   return notes.length > 0 && <div>{notes}</div>;
 }

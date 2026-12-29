@@ -19,11 +19,11 @@ import { Message } from './Message';
 
 interface Props {
   line: Line;
-  /** Hiện giờ ở đầu dòng. */
+  /** Shows the time at the start of the line. */
   timed: boolean;
   open: boolean;
   onToggle: () => void;
-  /** Mở request đã sinh ra dòng này. Thiếu khi nó không còn. */
+  /** Opens the request that produced this line. Missing when it no longer exists. */
   onOpenSource?: (() => void) | undefined;
 }
 
@@ -35,14 +35,17 @@ export function EntryRow({ line, timed, open, onToggle, onOpenSource }: Props) {
   const hasMore = body.type === 'traffic' || (body.type === 'scriptError' && body.problem.stack);
   const { icon: Icon, tone, label } = lookOf(body);
   const toggleByText = ({ target }: MouseEvent) => {
-    // Bôi đen chữ để chép cũng kết thúc bằng một lần bấm.
+    // Selecting text to copy also ends with a click.
     const isSelecting = window.getSelection()?.isCollapsed === false;
     if (hasMore && !isSelecting && !(target as Element).closest('button')) onToggle();
   };
   return (
     <div className={clsx(styles.entry, tone && styles[tone])}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: bàn phím dùng nút Chi tiết ở đầu dòng */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: như trên */}
+      {/*
+       * biome-ignore lint/a11y/noStaticElementInteractions: the keyboard uses the Details button at the start
+       * of the line
+       */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
       <div className={styles.line} onClick={toggleByText}>
         {timed && (
           <time className={styles.time} dateTime={new Date(at).toISOString()}>

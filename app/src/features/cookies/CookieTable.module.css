@@ -44,7 +44,7 @@
   background: var(--hover);
 }
 
-/* Cột giá trị không đặt cỡ nên được phần còn lại, vì đó là chỗ dài nhất. */
+/* The value column has no set width so it gets the rest, being the longest. */
 .name {
   width: 13%;
 }
@@ -110,7 +110,10 @@
   background: var(--surface);
 }
 
-/* Token dài thì ô nới ra trong lúc gõ, đè lên các ô bên cạnh. Chưa gõ thì không, để còn bấm được chúng. */
+/*
+ * With a long token the field widens while typing, over its neighbours. Not before typing, so they can still
+ * be clicked.
+ */
 .value .input:focus[data-typing] {
   position: relative;
   z-index: 1;
@@ -146,7 +149,10 @@
   text-decoration: line-through;
 }
 
-/* Rộng hơn cột để câu dài không bị bẻ từng chữ. Bên cạnh nó, dưới hàng ô nhập, luôn trống. */
+/*
+ * Wider than the column so a long sentence is not broken word by word. The space beside it, below the inputs,
+ * is always empty.
+ */
 .problem,
 .note {
   width: 240px;

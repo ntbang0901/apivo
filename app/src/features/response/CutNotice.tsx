@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Banner } from '@/ui/Notice';
 
-/** Nói rõ body đang hiện không phải là toàn bộ. */
+/** Says clearly that the body shown is not the whole. */
 export function CutNotice({ response }: { response: NonNullable<SendReport['response']> }) {
   const { cut, size } = response;
   if (!cut) return null;

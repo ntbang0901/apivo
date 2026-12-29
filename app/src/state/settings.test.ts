@@ -4,7 +4,7 @@ import { appSettings } from '../../tests/world';
 import { writeNow } from './later';
 import { changeSettings, loadSettings, useSettings } from './settings';
 
-test('đổi cài đặt rồi tắt app ngay thì cài đặt vẫn được ghi, một lần', async () => {
+test('changing settings then quitting at once still writes them, once', async () => {
   const engine = fakeEngine({ 'settings.get': () => appSettings() });
   await loadSettings();
   changeSettings({ zoom: 120 });
@@ -13,7 +13,7 @@ test('đổi cài đặt rồi tắt app ngay thì cài đặt vẫn được gh
   expect(engine.paramsOf('settings.change')).toEqual([{ change: { zoom: 120, theme: 'dark' } }]);
 });
 
-test('tin từ phần ruột không đè lên cài đặt vừa đổi mà chưa kịp ghi', async () => {
+test('engine news does not overwrite settings just changed and not yet written', async () => {
   const engine = fakeEngine({ 'settings.get': () => appSettings({ zoom: 100, theme: 'light' }) });
   await loadSettings();
   changeSettings({ zoom: 120 });
@@ -24,7 +24,7 @@ test('tin từ phần ruột không đè lên cài đặt vừa đổi mà chưa
   await writeNow();
 });
 
-test('ghi hỏng thì lần đổi sau gửi lại cả mục chưa ghi được', async () => {
+test('after a failed write the next change resends what was not written', async () => {
   fakeEngine({ 'settings.get': () => appSettings() });
   await loadSettings();
   fakeEngine({
@@ -40,7 +40,7 @@ test('ghi hỏng thì lần đổi sau gửi lại cả mục chưa ghi được
   expect(engine.paramsOf('settings.change')).toEqual([{ change: { zoom: 120, theme: 'dark' } }]);
 });
 
-test('bản cũ đang đọc dở về muộn thì không đè lên cài đặt người dùng vừa đổi', async () => {
+test('a stale read arriving late does not overwrite settings the user just changed', async () => {
   let answer = () => {};
   const engine = fakeEngine({ 'settings.get': () => appSettings() });
   await loadSettings();
@@ -59,7 +59,7 @@ test('bản cũ đang đọc dở về muộn thì không đè lên cài đặt 
   expect(engine.paramsOf('settings.change')).toEqual([]);
 });
 
-test('đổi một mục trong lúc đang đọc thì những mục cửa sổ khác vừa đổi vẫn được nhận', async () => {
+test('changing one entry during a read still takes entries another window just changed', async () => {
   let answer = () => {};
   fakeEngine({ 'settings.get': () => appSettings({ zoom: 100, theme: 'light' }) });
   await loadSettings();
@@ -75,11 +75,11 @@ test('đổi một mục trong lúc đang đọc thì những mục cửa sổ k
   await vi.waitFor(() => expect(useSettings.getState().theme).toBe('dark'));
   expect(useSettings.getState().zoom).toBe(120);
   await writeNow();
-  // Chỉ mục người dùng đổi được gửi đi, nên mục của cửa sổ khác không thể bị đè.
+  // Only the entries the user changed are sent, so another window's entries cannot be overwritten.
   expect(late.paramsOf('settings.change')).toEqual([{ change: { zoom: 120 } }]);
 });
 
-test('hai cửa sổ đổi cùng một mục cùng lúc thì cuối cùng giống nhau, theo bản phần ruột giữ', async () => {
+test('two windows changing one entry at once end up the same, as the engine holds it', async () => {
   fakeEngine({ 'settings.get': () => appSettings({ zoom: 100 }) });
   await loadSettings();
   let kept = 100;
@@ -94,7 +94,7 @@ test('hai cửa sổ đổi cùng một mục cùng lúc thì cuối cùng giố
   changeSettings({ zoom: 120 });
   const written = writeNow();
   await vi.waitFor(() => expect(engine.paramsOf('settings.change')).toHaveLength(1));
-  // Cửa sổ kia ghi sau, nhưng tin của nó tới trước câu trả lời cho lượt ghi của cửa sổ này.
+  // The other window writes later, but its news arrives before the answer to this window's write.
   kept = 150;
   engine.emit({ type: 'settingsChanged' });
   await vi.waitFor(() => expect(engine.paramsOf('settings.get')).toHaveLength(1));

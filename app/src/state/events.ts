@@ -5,7 +5,7 @@ type Handler<K extends Kind> = (event: Extract<AppEvent, { type: K }>) => void;
 
 const handlers = new Map<Kind, Set<(event: AppEvent) => void>>();
 
-/** Nghe tin từ phần ruột của app. Trả về hàm ngừng nghe. */
+/** Listens to news from the app's engine. Returns the stop function. */
 export function onEngine<K extends Kind>(kind: K, handler: Handler<K>): () => void {
   const known = handlers.get(kind) ?? new Set();
   handlers.set(kind, known);
@@ -13,7 +13,7 @@ export function onEngine<K extends Kind>(kind: K, handler: Handler<K>): () => vo
   return () => known.delete(handler as (event: AppEvent) => void);
 }
 
-/** Bỏ qua chuyện của workspace khác đang mở ở cửa sổ khác. */
+/** Ignores what concerns other workspaces open in other windows. */
 export function dispatch({ workspace, event }: Envelope, current: string | null): void {
   if (workspace !== null && workspace !== current) return;
   for (const handler of handlers.get(event.type) ?? []) handler(event);

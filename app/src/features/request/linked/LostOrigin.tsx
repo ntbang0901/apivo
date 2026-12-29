@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { partName } from './parts';
 
-/** File của bản gốc đã mất từ bên ngoài app, nên những phần theo nó đang trống. */
+/** The original's file was removed outside the app, so the parts following it are empty. */
 export function LostOrigin({ id }: { id: string }) {
   const linked = useLinked(id);
   if (!linked || linked.origin) return null;

@@ -9,14 +9,14 @@ import { variableNames } from './leftBehind';
 interface Props {
   title: string;
   left: LeftVariables[];
-  /** Tên collection sẽ nhận. */
+  /** The receiving collection's name. */
   target: string;
   close: (bring?: boolean) => void;
 }
 
 /**
- * Hỏi trước khi chuyển thứ đang dùng biến mà chỗ mới chưa có. Trả về có chép biến theo không, hoặc
- * `undefined` khi người dùng đổi ý.
+ * Asks before moving something using variables the new place lacks. Returns whether to copy variables too, or
+ * `undefined` when the user changes their mind.
  */
 export const askBeforeLeaving = (props: Omit<Props, 'close'>): Promise<boolean | undefined> =>
   openDialog<boolean>((close) => <LeaveDialog {...props} close={close} />);

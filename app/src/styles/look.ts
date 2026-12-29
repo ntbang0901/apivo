@@ -16,21 +16,21 @@ const FRAME = [
   'button-hover',
 ];
 const PAGE = ['surface', 'surface-2'];
-/** Mọi nền có thể có chữ nằm trên. */
+/** Every background text may sit on. */
 export const BACKGROUNDS = ['surface', 'surface-2', 'surface-3', 'bg'];
 
-/** Độ rực của nền: khung cửa sổ, rồi tới khung soạn. */
+/** Background vividness: window frame, then editor. */
 const STRENGTH: Record<ThemeKind, Record<Tint, [frame: number, page: number]>> = {
   light: { none: [0, 0], soft: [0.02, 0], strong: [0.035, 0.008] },
   dark: { none: [0, 0], soft: [0.022, 0.014], strong: [0.045, 0.03] },
 };
 
-/** Màu nhạt hơn mức này gần như là xám, nên nền cũng chỉ ngả màu theo chừng đó. */
+/** A color paler than this is almost gray, so backgrounds only tint that much. */
 const VIVID = 0.06;
 
 /**
- * Những màu phải đổi khi workspace có màu riêng. Các màu báo trạng thái giữ nguyên sắc, để đỏ vẫn là
- * hỏng ở mọi workspace; chúng chỉ đậm lên khi nền mới làm chúng khó đọc.
+ * Colors that change when a workspace has its own color. Status colors keep their hue so red still means
+ * failure everywhere; they only darken when the new background makes them hard to read.
  */
 export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast = false): Tokens {
   const { kind, highContrast } = theme;
@@ -53,7 +53,7 @@ export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast =
   const strong = readable(accent, [...backgrounds, colors['accent-soft']], toward, clear);
   const step = kind === 'light' ? -0.04 : 0.04;
   const hover = shifted(strong, step);
-  // Theme tương phản cao cần đen thật, `#101010` không đủ 7:1 trên vài màu.
+  // The high contrast theme needs true black; `#101010` misses 7:1 on some colors.
   const inks = highContrast ? ['#ffffff', '#000000'] : ['#ffffff', token('on-accent'), '#101010'];
   const onAccent = clearest(strong, inks);
   Object.assign(colors, {
@@ -68,12 +68,12 @@ export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast =
     highlight: strong,
     'on-highlight': onAccent,
   });
-  // Ở theme Cam, chấm chưa lưu giữ màu cam của app; theme khác lấy màu nhấn làm chấm.
+  // In the Ember theme the unsaved dot keeps the app's orange; other themes use the accent as the dot.
   if (base.unsaved === base.accent) colors.unsaved = strong;
 
   for (const [name, color] of Object.entries(base)) {
     if (!isInk(name)) continue;
-    // Màu gốc rõ tới đâu thì trên nền mới cũng phải rõ tới đó, nhưng không cần hơn mức dễ đọc.
+    // As clear as the original on the new background, but need not exceed readable.
     const before = BACKGROUNDS.map((back) => contrast(color, token(back)));
     const least = Math.min(clear, ...before);
     const fixed = readable(color, backgrounds, toward, least);
@@ -82,7 +82,7 @@ export function colorsFor({ accent, tint }: Look, theme: Theme, isMoreContrast =
   return colors;
 }
 
-/** Màu của chữ và biểu tượng nằm trên nền. */
+/** The color of text and icons on a background. */
 const isInk = (name: string) =>
   /^(text|method|syntax)/.test(name) || ['ok', 'warn', 'error', 'info'].includes(name);
 
@@ -94,13 +94,13 @@ function shifted(color: string, by: number): string {
 const clearest = (back: string, inks: string[]) =>
   inks.toSorted((a, b) => contrast(b, back) - contrast(a, back))[0] ?? '#ffffff';
 
-/** Màu chữ rõ nhất khi nằm thẳng trên màu của một workspace. */
+/** The most readable text color directly on a workspace's color. */
 export const inkOn = (accent: string): string => clearest(accent, ['#ffffff', '#101010']);
 
-/** Cố định, không lấy theo theme: câu "màu này dễ nhầm với đỏ" không đổi khi đổi theme. */
+/** Fixed rather than from the theme: "this color is easy to mistake for red" does not change with themes. */
 const DANGER = '#c01f4a';
 
-/** Đỏ là màu của môi trường chạy thật và của lỗi; workspace mang màu đỏ làm hai thứ đó bớt nổi. */
+/** Red is the color of production and errors; a red workspace makes both stand out less. */
 export function looksLikeDanger(accent: string): boolean {
   const { chroma, hue } = toLch(accent);
   const gap = Math.abs(hue - toLch(DANGER).hue);
@@ -114,7 +114,9 @@ let look: Look | null = null;
 type Follower = (isPreview: boolean) => void;
 const followers = new Set<Follower>();
 
-/** Gọi `follower` mỗi khi màu của cửa sổ đổi, cho những thứ tự vẽ bằng màu đọc từ trang. */
+/**
+ * Calls `follower` whenever the window's colors change, for things drawing with colors read from the page.
+ */
 export function onRepaint(follower: Follower): () => void {
   followers.add(follower);
   return () => followers.delete(follower);
@@ -122,14 +124,14 @@ export function onRepaint(follower: Follower): () => void {
 
 export const wornTheme = (): Theme => theme;
 
-/** `isPreview` là đang xem thử, rồi sẽ trả lại theme cũ. */
+/** `isPreview` means previewing, after which the old theme returns. */
 export function wearTheme(next: Theme, isPreview = false): void {
   theme = next;
   document.documentElement.dataset.theme = next.id;
   repaint(isPreview);
 }
 
-/** Khoác màu của workspace lên cả cửa sổ. `null` là về màu của theme. */
+/** Dresses the whole window in the workspace color. `null` returns to the theme's colors. */
 export function wearLook(next: Look | null): void {
   look = next;
   repaint(false);
@@ -148,14 +150,14 @@ function writeLook(): void {
   }
   const style = known ?? document.head.appendChild(document.createElement('style'));
   style.id = ID;
-  // Ba lần `:root` để thắng màu của theme và cả bộ chọn `:root:not([data-theme])`.
+  // Three `:root`s to beat the theme's colors and the `:root:not([data-theme])` selector.
   const rule = (colors: Tokens) =>
     `:root:root:root {${Object.entries(colors)
       .map(([name, color]) => `--${name}:${color}`)
       .join(';')}}`;
   style.textContent = [
     rule(colorsFor(look, theme)),
-    // Luật trên đè cả phần tăng tương phản của theme, nên phần đó phải được nói lại đủ ở đây.
+    // The rule above also overrides the theme's high contrast additions, so they have to be restated here.
     `@media (prefers-contrast: more) {${rule({
       ...theme.moreContrast,
       ...colorsFor(look, theme, true),
@@ -163,5 +165,5 @@ function writeLook(): void {
   ].join('\n');
 }
 
-// Công tắc tăng tương phản đổi màu ngay trong CSS, còn những thứ tự vẽ thì phải được báo.
+// The increase contrast switch changes colors in CSS at once, while self-drawn things have to be told.
 window.matchMedia?.('(prefers-contrast: more)')?.addEventListener('change', () => repaint(false));

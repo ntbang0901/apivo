@@ -5,7 +5,7 @@ import { useShortcut } from '@/shell/shortcuts';
 import { isError } from './entries';
 import { useConsole } from './state';
 
-/** Nút mở console, kèm số lỗi để biết có chuyện mà không phải mở ra xem. */
+/** The button that opens the console, with the error count so problems are noticed without opening it. */
 export function ConsoleStatus() {
   const [drawer] = useDrawer();
   const errors = useConsole((state) => state.entries.filter(isError).length);

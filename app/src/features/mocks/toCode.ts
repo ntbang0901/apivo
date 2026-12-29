@@ -8,9 +8,9 @@ import { reloadTree } from '@/state/tree';
 import { toast } from '@/ui/toast';
 import { showSection } from './state';
 
-/** Đổi một mock trả lời bằng ví dụ thành code, rồi mở code đó. */
+/** Turns a mock answering with examples into code, then opens the code. */
 export async function toCode(mock: string): Promise<void> {
-  // Đổi ngay trong file, nên bản đang sửa dở phải lưu trước.
+  // Changes the file directly, so unsaved edits must be saved first.
   if (docOf(mock)?.dirty && (await save(mock)) === null) return;
   const made = await attempt(t("Couldn't convert to code"), () => call('mock.toCode', { mock }));
   if (!made) return;

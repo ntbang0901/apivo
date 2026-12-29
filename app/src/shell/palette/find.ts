@@ -3,12 +3,12 @@ import { ratePath } from './address';
 import { type Entry, GROUPS } from './entries';
 
 export interface Group {
-  /** `null` thì các dòng đứng thẳng ở đó, không có tên nhóm. */
+  /** `null` means the rows stand there without a group name. */
   title: string | null;
   entries: Entry[];
 }
 
-/** Ký tự đầu tiên thu hẹp việc tìm về một loại. */
+/** The first character narrows the search to one kind. */
 export const PREFIXES = ['>', '@', '#', '/'] as const;
 export type Prefix = (typeof PREFIXES)[number];
 
@@ -18,12 +18,12 @@ export function split(query: string): { prefix: Prefix | null; text: string } {
 }
 
 const RECENT_SHOWN = 8;
-/** Đủ để đứng trên những dòng cùng mức khớp, nhưng không vượt qua tên bắt đầu đúng bằng chữ đang gõ. */
+/** Enough to rank above rows of equal match, but not above names starting with exactly what is typed. */
 const RECENT = 3;
 
 type Rated = { entry: Entry; points: number };
 
-/** `recent` là khóa của những thứ vừa dùng, mới nhất đứng đầu. */
+/** `recent` holds the keys of what was just used, newest first. */
 export function find(query: string, pool: Entry[], recent: string[] = []): Group[] {
   const { prefix, text } = split(query);
   if (prefix === '#') return byTag(text, pool);
@@ -50,7 +50,7 @@ function startingList(pool: Entry[], recent: string[]): Group[] {
   return [...(used.length ? [{ title: GROUPS.recent(), entries: used }] : []), ...grouped(rest)];
 }
 
-/** Dòng khớp nhất đứng đầu bảng, và kéo cả nhóm của nó lên cùng. */
+/** The best matching row goes to the top and pulls its whole group up. */
 function ranked(rated: Rated[]): Group[] {
   return grouped(rated.toSorted((a, b) => b.points - a.points).map(({ entry }) => entry));
 }
@@ -68,7 +68,7 @@ function grouped(entries: Entry[]): Group[] {
   }));
 }
 
-/** Từ đầu tiên tìm trong nhãn, các từ sau thu hẹp theo tên. */
+/** The first word searches tags, the following narrow by name. */
 function byTag(text: string, pool: Entry[]): Group[] {
   const [wanted = '', ...words] = wordsOf(text);
   return ranked(

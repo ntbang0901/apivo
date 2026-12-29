@@ -19,25 +19,25 @@ export interface PayloadValue {
 }
 
 interface Props {
-  /** ID của mục đang soạn, cho phím làm đẹp. */
+  /** ID of the item being edited, for the format key. */
   id: string;
   label: string;
   kinds: readonly PayloadKind[];
   value: PayloadValue;
   onChange: (value: PayloadValue) => void;
   variables?: VisibleVariable[];
-  /** Địa chỉ của chữ này trong tài liệu, để kết quả tìm mở tới đúng dòng. */
+  /** Address of this text in the document, so a search result opens at the right line. */
   place?: string;
-  /** Nút đứng cuối thanh, ví dụ nút gửi tin. */
+  /** A button at the end of the bar, for example send message. */
   actions?: ReactNode;
 }
 
-/** Đợi người dùng ngừng gõ rồi mới kiểm. */
+/** Waits for typing to pause before checking. */
 const PAUSE = 400;
 
-/** Chỗ sai trong tin đang soạn, `null` khi không thấy gì. */
+/** The error in the message being edited, `null` when nothing is found. */
 function useProblem(type: PayloadKind, text: string): string | null {
-  // Byte chỉ biết được sau khi thay biến.
+  // Bytes are only known after variables are substituted.
   const isChecked =
     Boolean(text.trim()) &&
     (type === 'json' || type === 'xml' || (isBinary(type) && !text.includes('{{')));
@@ -51,13 +51,13 @@ function useProblem(type: PayloadKind, text: string): string | null {
     },
     PAUSE,
   );
-  // Giữ câu cũ trong lúc kiểm lần mới, để dải báo không chớp theo từng phím.
+  // Keeps the old sentence while checking again, so the bar does not flash on every key.
   const last = useRef<{ type: PayloadKind; problem: string | null } | null>(null);
   if (value !== null || problem !== null) last.current = { type, problem };
   return isChecked && last.current?.type === type ? last.current.problem : null;
 }
 
-/** Ô soạn một tin nhắn: chọn kiểu, gõ nội dung, biết ngay chỗ sai. */
+/** The editor of one message: choose the type, type the content, see errors at once. */
 export function PayloadEditor(props: Props) {
   const { id, label, kinds, value, onChange, variables, place, actions } = props;
   const { type, text } = value;

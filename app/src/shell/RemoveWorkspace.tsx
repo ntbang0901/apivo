@@ -16,14 +16,14 @@ interface Props {
   close: () => void;
 }
 
-/** Nói đúng những gì sẽ mất rồi mới xóa. */
+/** Says exactly what will be lost before deleting. */
 export function RemoveWorkspace({ known: { id, name, path }, close }: Props) {
   const [plan, setPlan] = useState<RemovalPlan | null>(null);
   const [takeOthers, setTakeOthers] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    // Chữ vừa gõ phải được đếm vào số nháp sẽ mất.
+    // Text just typed has to be counted among the drafts to be lost.
     writeNow()
       .then(() => call('workspace.removal', { id }))
       .then(setPlan)

@@ -10,7 +10,7 @@ const NONE: TabData[] = [];
 
 const same = (a: TabData, b: TabData) => a.type === b.type && a.id === b.id;
 
-/** Thứ nằm trong tab vẫn còn mở được. */
+/** What was in the tab can still be opened. */
 export const isAlive = ({ type, id }: TabData): boolean => {
   if (type === EXAMPLE) return ownerOf(id) !== null;
   return type !== 'item' || Boolean(nodeOf(id) || docOf(id));
@@ -30,5 +30,5 @@ export function forgetClosed(tab: TabData): void {
 
 export const lastClosed = (): TabData | undefined => recall(KEY, NONE).find(isAlive);
 
-/** Các tab vừa đóng, mới nhất đứng đầu. */
+/** Recently closed tabs, newest first. */
 export const useClosedTabs = (): TabData[] => useMemory(KEY, NONE)[0].filter(isAlive);

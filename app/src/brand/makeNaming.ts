@@ -1,8 +1,8 @@
 /**
- * Tính sẵn đường nét cho chuyển động tên thành dấu, để lúc mở app không phải đo gì. Chạy lại sau khi
- * đổi dấu hay đổi chữ:
+ * Precomputes the outlines for the name-to-mark animation, so opening the app measures nothing. Run again
+ * after changing the mark or the letters:
  *
- *     node src/brand/makeNaming.ts
+ * node src/brand/makeNaming.ts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GLYPHS } from './glyphs.ts';
@@ -10,7 +10,7 @@ import { INSET, LETTER_SCALE, ROUNDING, SHRINK, STAGE_TILE, STROKE } from './sha
 
 type Point = [number, number];
 
-/** Sáu chỗ tương ứng nhau trên nét cọ và trên chữ v nằm ngang, đi cùng một chiều. */
+/** Six places that correspond between the brush stroke and the v lying on its side, running the same way. */
 const ON_MARK: Point[] = [
   [2.945, 6.764],
   [9.345, 1.745],
@@ -27,12 +27,12 @@ const ON_V: Point[] = [
   [16.7, -55],
   [30.1, -10.3],
 ];
-/** Số điểm giữa hai chỗ tương ứng. */
+/** Points between two corresponding places. */
 const BETWEEN = 16;
-/** Số tia quét quanh tâm cho chữ o và ô cam. */
+/** Rays swept around the center for the letter o and the orange tile. */
 const RAYS = 72;
 
-/** Đường vẽ thành dãy điểm sát nhau. Chỉ hiểu `M`, `L`, `Q`, `C`, `Z` viết hoa. */
+/** Turns a path into a dense run of points. Only understands uppercase `M`, `L`, `Q`, `C`, `Z`. */
 function flatten(path: string): Point[] {
   const points: Point[] = [];
   let at: Point = [0, 0];
@@ -62,7 +62,7 @@ function bezier(nodes: Point[], t: number): Point {
   return bezier(next, t);
 }
 
-/** Chia đều từng đoạn nằm giữa hai mốc kề nhau của một đường kín. */
+/** Spreads evenly every stretch between two neighbouring anchors of a closed path. */
 function alongMarks(path: string, marks: Point[]): Point[] {
   const line = flatten(path);
   const lengths = [0];
@@ -94,7 +94,7 @@ function alongMarks(path: string, marks: Point[]): Point[] {
   });
 }
 
-/** Điểm của đường kín theo từng góc nhìn từ tâm, để hai hình bất kỳ có điểm ứng với nhau. */
+/** Points of a closed path by angle seen from the center, so any two shapes have matching points. */
 function byAngle(points: Point[]): Point[] {
   return Array.from({ length: RAYS }, (_, i) => {
     const wanted = -Math.PI + (2 * Math.PI * i) / RAYS;
@@ -103,7 +103,7 @@ function byAngle(points: Point[]): Point[] {
   });
 }
 
-/** Ô nền bo góc, tâm ở gốc tọa độ. */
+/** The rounded tile, centered on the origin. */
 function tile(): string {
   const half = STAGE_TILE / 2;
   const radius = (ROUNDING / 32) * STAGE_TILE;
@@ -127,9 +127,9 @@ export function buildShapes(mark: string = STROKE) {
   };
   const [outer = '', inner = ''] = GLYPHS.o.split('Z');
   return {
-    /** Chữ v, tâm ở giữa chữ. */
+    /** The letter v, centered on the letter. */
     v: flat(alongMarks(GLYPHS.v, ON_V).map(onStage)),
-    /** Nét cọ ở chỗ của nó trong ô cam, tâm ở giữa ô. */
+    /** The brush stroke at its place in the orange tile, centered on the tile. */
     mark: flat(alongMarks(mark, ON_MARK).map(onTile)),
     outer: flat(byAngle(flatten(`${outer}Z`).map(onStage))),
     inner: flat(byAngle(flatten(`${inner}Z`).map(onStage))),
@@ -139,7 +139,7 @@ export function buildShapes(mark: string = STROKE) {
 
 if (process.argv[1]?.endsWith('makeNaming.ts')) {
   const file = new URL('./namingShapes.ts', import.meta.url);
-  // Dòng đầu là chú thích ghi nguồn của file, giữ nguyên.
+  // The first line is the comment naming the source of the file, kept as it is.
   const [header] = readFileSync(file, 'utf8').split('\n', 1);
   const lists = Object.entries(buildShapes()).map(([name, list]) => `  ${name}: [${list}],`);
   writeFileSync(file, [header, 'export const SHAPES = {', ...lists, '};', ''].join('\n'));

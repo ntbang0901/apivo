@@ -1,6 +1,7 @@
 /*
- * Màn khởi động. Mở nhanh hơn 250 ms thì không bao giờ thấy nó. Màu của theme có ngay từ lần vẽ đầu, vì
- * trang đợi file CSS rồi mới vẽ và `public/theme-boot.js` đã ghi theme của lần mở trước.
+ * The boot screen. An app that opens within 250 ms never shows it. The theme's colors are there from the
+ * first paint, because the page waits for the CSS and `public/theme-boot.js` has already set the theme of the
+ * last run.
  */
 :root {
   background: var(--bg);
@@ -20,12 +21,12 @@
   animation: boot-show 0s 250ms backwards;
 }
 
-/* Giữ sẵn chỗ cho câu sẽ viết vào, để dấu không nhảy lên khi React chạy. */
+/* Reserves room for the sentence to come, so the mark does not jump when React starts. */
 #boot-words {
   min-height: 92px;
 }
 
-/* Đang mờ đi thì không chắn chuột của app đã hiện bên dưới. */
+/* While fading out it does not block the mouse from the app shown underneath. */
 #boot[data-leaving] {
   opacity: 0;
   pointer-events: none;

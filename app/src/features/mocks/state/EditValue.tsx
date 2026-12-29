@@ -6,11 +6,11 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import styles from './State.module.css';
 
-/** Giá trị mới bọc trong object, để `null` khác với hủy. */
+/** The new value wrapped in an object, so `null` differs from cancel. */
 export const editValue = (key: string, old: JsonValue): Promise<{ value: JsonValue } | undefined> =>
   openDialog<{ value: JsonValue }>((close) => <EditValue name={key} old={old} close={close} />);
 
-/** Chỗ app biết là bí mật chỉ hiện dấu che, nên giá trị thật không có ở đây. */
+/** Places the app knows are secret show only a mask, so the real value is not here. */
 export const isMasked = (value: JsonValue): boolean => JSON.stringify(value).includes(MASK);
 
 function read(text: string): { value: JsonValue } | string {
@@ -48,7 +48,7 @@ function EditValue({
         aria-label={t('JSON value')}
         aria-invalid={isBroken}
         rows={14}
-        // Không ngắt dòng: giá trị dài vài chục nghìn dòng mà ngắt dòng thì mở mất nhiều giây.
+        // No wrapping: a value tens of thousands of lines long takes many seconds to open with wrapping.
         wrap="off"
         spellCheck={false}
         value={text}

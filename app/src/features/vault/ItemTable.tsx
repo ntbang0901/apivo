@@ -9,7 +9,7 @@ import styles from './ItemTable.module.css';
 import { nextOrder, type Order, usesByName } from './rows';
 
 const ROW = 44;
-/** Ít hơn chừng này thì vẽ hết, để tìm trong trang và trình đọc màn hình thấy đủ. */
+/** With fewer than this, draw them all so in-page search and screen readers see everything. */
 const MANY = 200;
 const COLUMNS = 8;
 
@@ -109,7 +109,7 @@ export function ItemTable({ items, uses, order, onOrder, picked, onPick }: Props
   );
 }
 
-/** Chỗ của những dòng chưa vẽ. */
+/** Room for rows not drawn. */
 function Gap({ height }: { height: number }) {
   if (height <= 0) return null;
   return (

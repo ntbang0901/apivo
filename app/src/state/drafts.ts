@@ -4,28 +4,28 @@ import { blankRequest, isUnnamed, newNameOf } from './blank';
 import { docOf, type OpenDoc, useDocs } from './docs';
 import { equal } from './equal';
 
-/** Mục chưa có chỗ trong cây. Nó tự được giữ lại, nên đóng tab không làm mất gì. */
+/** An item with no place in the tree yet. It is kept automatically, so closing the tab loses nothing. */
 export const isDraft = (open: OpenDoc | undefined): open is OpenDoc => open?.saved === null;
 
 const emptyRequest = (): Doc => ({ kind: 'request', ...blankRequest() });
 
-/** Chưa ai gõ gì vào, nên đóng tab là bỏ luôn. */
+/** Nobody typed anything, so closing the tab discards it. */
 export const isUntouched = ({ doc, copied = false, blank }: OpenDoc): boolean =>
   copied || (isUnnamed(doc.name) && equal(doc, { ...(blank ?? emptyRequest()), name: doc.name }));
 
-/** Phần tử có chỗ trong cây mà còn chữ chưa ghi vào file. Đóng lại mà không lưu là mất. */
+/** An item in the tree with text not yet written to file. Closing without saving loses it. */
 export const hasUnsaved = (open: OpenDoc | undefined): boolean =>
   open?.dirty === true && open.saved !== null;
 
-/** Có chữ mà người dùng còn phải quay lại: nháp, hoặc phần tử sửa dở. */
+/** Has text the user must come back to: a draft, or a half-edited item. */
 export const isUnfinished = (open: OpenDoc): boolean =>
   isDraft(open) ? !isUntouched(open) : hasUnsaved(open);
 
-/** Tên hiện cho người dùng ở mọi nơi: trên tab, đầu trang và trong hộp thoại. */
+/** The name shown to users everywhere: tabs, page headers and dialogs. */
 export const shownName = ({ doc, saved }: OpenDoc): string =>
   'url' in doc && !saved ? suggestName(doc) : doc.name;
 
-/** Mục chưa đặt tên thì lấy phần đường dẫn của URL làm tên. */
+/** An unnamed item takes its name from the URL path. */
 export function suggestName({ name, url }: Pick<RequestDoc, 'name' | 'url'>): string {
   const unnamed = newNameOf(name);
   if (!unnamed) return name;
@@ -35,12 +35,12 @@ export function suggestName({ name, url }: Pick<RequestDoc, 'name' | 'url'>): st
   return path || address || unnamed();
 }
 
-/** Số, mã hay biến thì một mình không nói được gì, phải kèm đoạn đứng trước. */
+/** A number, code or variable says nothing alone, so include the segment before it. */
 const VAGUE = /^(\d+|:\w+|\{\{[^{}]*\}\}|[0-9a-f-]{8,}|(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{10,})$/i;
 
 /**
- * Phần cuối của địa chỉ, cho tab của request chưa đặt tên: nhiều tab cùng API chỉ khác nhau ở đó. Trống
- * khi chưa có địa chỉ.
+ * The end of the address, for tabs of unnamed requests: tabs of one API differ only there. Empty with no
+ * address.
  */
 export function tailName(url: string): string {
   const address = url
@@ -83,9 +83,9 @@ function describe(docs: Record<string, OpenDoc>): string {
   return JSON.stringify(shown);
 }
 
-/** Mọi nháp có chữ, mới nhất đứng đầu, ở dạng cây vẽ được. */
+/** Every draft with text, newest first, as a drawable tree. */
 export function useDrafts(): TreeNode[] {
-  // Gõ một chữ là mọi phần tử đang mở đổi theo, còn cây chỉ cần vẽ lại khi những gì nó hiện đổi.
+  // Every keystroke changes the open items, while the tree only needs redrawing when what it shows changes.
   const shown = useDocs(({ docs }) => describe(docs));
   return useMemo(() => {
     const rest = { parent: null, children: [], revision: '' };
@@ -94,7 +94,7 @@ export function useDrafts(): TreeNode[] {
   }, [shown]);
 }
 
-/** Đổi khi có thêm hoặc bớt một phần tử còn chữ chưa lưu. */
+/** Changes when an item with unsaved text is added or removed. */
 export function useUnsaved(): Set<string> {
   const ids = useDocs(({ docs }) =>
     Object.values(docs)

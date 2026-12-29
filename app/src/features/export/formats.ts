@@ -1,7 +1,7 @@
 import type { OptionTexts } from '@/features/parts/OptionFields';
 import { t } from '@/i18n';
 
-/** Tên của các định dạng, theo `id` mà phần ruột đặt. */
+/** Names of the formats, by the `id` the engine gives. */
 export const FORMATS: Record<string, { name: () => string; about: () => string }> = {
   postman: {
     name: () => 'Postman v2.1',

@@ -9,7 +9,9 @@ import { toast, toastError } from '@/ui/toast';
 import { PlaceDialog } from './place/PlaceDialog';
 import { LAST_PLACE, placeAt, save } from './saving';
 
-/** Lưu nhiều tab một lượt, tab vẫn mở. Request chưa có chỗ thì hỏi chỗ một lần cho cả nhóm. */
+/**
+ * Saves several tabs at once, keeping them open. Requests with no place are asked once for the whole group.
+ */
 export async function saveTabs(tabs: TabData[]): Promise<void> {
   const ids = [...new Set(tabs.flatMap((tab) => itemOf(tab) ?? []))];
   const unplaced = ids.filter((id) => isDraft(docOf(id)));

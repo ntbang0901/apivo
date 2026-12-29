@@ -4,7 +4,7 @@ import { EngineError, type Transport } from './client';
 
 const RETRY = 1000;
 
-/** Nối tới `s1post-bridge` khi giao diện chạy trong trình duyệt. */
+/** Connects to `s1post-bridge` when the interface runs in a browser. */
 export function httpTransport(token: string): Transport {
   const headers = { authorization: `Bearer ${token}` };
   let leaving = false;
@@ -21,8 +21,8 @@ export function httpTransport(token: string): Transport {
         method: 'POST',
         headers: { ...headers, 'content-type': 'application/json' },
         body: JSON.stringify({ workspace, method, params }),
-        // Trang đóng thì trình duyệt hủy mọi lời gọi thường. Không bật luôn vì loại này chỉ được
-        // gửi tổng cộng 64 KB một lúc.
+        // When the page closes the browser cancels ordinary requests. Not always on, because this kind can
+        // only send 64 KB in total at a time.
         keepalive: leaving,
       }).catch(() => {
         throw lost();
@@ -39,7 +39,7 @@ export function httpTransport(token: string): Transport {
       return () => stop.abort();
     },
 
-    // Trang hiển thị đọc được địa chỉ của nó, nên không đưa mã vào đó.
+    // The served page can read its own address, so the token is not put there.
     blobUrl: (name) =>
       name.startsWith('visualizer/') ? `/blob/${name}` : `/blob/${name}?token=${token}`,
   };
@@ -53,7 +53,7 @@ function lost(status?: number): EngineError {
   return new EngineError({ code: 'internal', message, detail: null });
 }
 
-/** Nghe mãi; mất kết nối thì nối lại và báo giao diện đọc lại từ đầu. */
+/** Listens forever; on disconnect it reconnects and tells the interface to reload from scratch. */
 async function follow(
   headers: Record<string, string>,
   signal: AbortSignal,
@@ -67,7 +67,7 @@ async function follow(
         for await (const line of lines(reply.body)) handler(JSON.parse(line) as Envelope);
       }
     } catch {
-      // Phần ruột đang khởi động lại, hoặc đã ngừng nghe.
+      // The engine is restarting, or has stopped listening.
     }
     if (!signal.aborted) await new Promise((done) => setTimeout(done, RETRY));
   }

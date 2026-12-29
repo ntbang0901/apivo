@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /**
- * Chữ trong ô lọc chung của thanh bên. Ô đó do cây vẽ, còn mục nào đang mở cũng lọc theo nó, nên chữ
- * nằm ở đây.
+ * The text of the sidebar's shared filter box. The tree draws the box while whatever section is open filters
+ * by it, so the text lives here.
  */
 export const useSidebarQuery = create<{ query: string }>(() => ({ query: '' }));

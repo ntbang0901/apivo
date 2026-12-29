@@ -6,11 +6,11 @@ import { openDialog } from '@/ui/dialogs';
 import { Environments, missingEnvironments } from './Environments';
 import styles from './transfer.module.css';
 
-/** Có gì cần người dùng biết hay chọn trước khi dán từ workspace khác không. */
+/** Whether the user needs to know or choose anything before pasting from another workspace. */
 export const mustAsk = (needs: Needs): boolean =>
   missingEnvironments(needs).length > 0 || needs.unsaved.length > 0;
 
-/** Trả về những môi trường được chép theo, hoặc `undefined` khi người dùng đổi ý. */
+/** Returns the environments copied along, or `undefined` when the user changes their mind. */
 export const askBeforePaste = (needs: Needs): Promise<string[] | undefined> =>
   openDialog<string[]>((close) => <PasteDialog needs={needs} close={close} />);
 

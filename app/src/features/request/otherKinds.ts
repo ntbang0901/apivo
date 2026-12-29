@@ -11,7 +11,7 @@ import { undoable } from '../parts/undo';
 
 type From = (request: RequestDoc) => Doc;
 
-/** Đổi một request sang loại khác, đứng cuối menu chọn method. */
+/** Switches a request to another kind, at the end of the method menu. */
 export function otherKinds(id: string): MenuEntry[] {
   const open = docOf(id);
   if (open?.doc.kind !== 'request') return [];
@@ -25,8 +25,8 @@ export function otherKinds(id: string): MenuEntry[] {
 }
 
 /**
- * Đổi request đang mở thành loại khác. Request đã có file thì không đổi tại chỗ, vì những gì loại kia
- * không có sẽ mất theo: mở thêm một bản nháp bên cạnh.
+ * Switches the open request to another kind. A request with a file does not switch in place, since what the
+ * other kind lacks would be lost: it opens a draft beside it.
  */
 export function turnInto(id: string, kind: Kind): void {
   const open = docOf(id);
@@ -44,12 +44,12 @@ function change(id: string, from: From, name: string): void {
   const open = docOf(id);
   if (open?.doc.kind !== 'request') return;
   const before = open.doc;
-  // Request trống đổi sang loại khác vẫn là nháp trống, đóng lại thì không phải hỏi.
+  // An empty request switched to another kind stays an empty draft, so closing it asks nothing.
   rewrite({ ...open, doc: from(before), blank: from(blankRequest()) });
   undoable(t('Changed to {name}', { name }), () => {
     const now = docOf(id);
     if (!now) return;
-    // Địa chỉ, header… gõ thêm sau khi đổi vẫn được giữ.
+    // Address, headers… typed after switching are still kept.
     const current = now.doc as Partial<CommonDoc> & { metadata?: CommonDoc['headers'] };
     const { url, params, pathParams, auth, description, tags, metadata } = current;
     const headers = current.headers ?? metadata;
@@ -63,7 +63,7 @@ function change(id: string, from: From, name: string): void {
         auth,
         description,
         tags,
-        // Loại kia không có phần nào thì giữ phần đó của request cũ.
+        // If the other kind lacks a part, keep the old request's.
       }).filter(([, value]) => value !== undefined),
     );
     const { blank: _, ...rest } = now;

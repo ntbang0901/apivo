@@ -14,7 +14,7 @@ interface Step {
   run: () => unknown;
 }
 
-/** Workspace còn trống thì chỉ có ba việc để bắt đầu. */
+/** An empty workspace has just three things to start with. */
 export function FirstSteps() {
   return (
     <section className={styles.first} aria-label={t('Start')}>

@@ -5,9 +5,9 @@ import { Select } from '@/ui/Select';
 import { Field, TextField } from '@/ui/TextField';
 import styles from './stores.module.css';
 
-/** Khi Vault không cho hỏi secret nằm ở đâu: người dùng nói rõ mount, loại và đường dẫn. */
+/** When Vault will not say where a secret is: the user states mount, kind and path. */
 export function Mount({ place, onPlace }: { place: string; onPlace: (place: string) => void }) {
-  // Tên trường được có dấu #.
+  // Field names may contain `#`.
   const [front = '', ...fields] = place.split('#');
   const field = fields.length ? `#${fields.join('#')}` : '';
   const [first = '', ...rest] = front.split('/');

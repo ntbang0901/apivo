@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Kết quả đổi một đoạn chữ ở nơi không sửa được, để chép đi. */
+/** The result of converting a stretch of text where it cannot be edited, for copying. */
 export function TextDialog({ title, text, onClose }: Props) {
   return (
     <Dialog
@@ -28,7 +28,7 @@ export function TextDialog({ title, text, onClose }: Props) {
   );
 }
 
-/** Xa hơn thế này thì JavaScript không viết ra được ngày. */
+/** Beyond this JavaScript cannot write the date. */
 const FURTHEST = 8.64e15;
 const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium' };
 const TIMES: Record<string, () => string> = {

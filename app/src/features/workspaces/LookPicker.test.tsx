@@ -36,8 +36,8 @@ function Connected() {
 const click = (role: 'radio' | 'button', name: string) =>
   userEvent.click(screen.getByRole(role, { name }));
 
-describe('chọn màu riêng', () => {
-  it('chọn màu là phủ nhẹ lên nền, chỉ ở máy này', async () => {
+describe('choosing a custom color', () => {
+  it('choosing a color tints the background, on this machine only', async () => {
     const saved = show();
     expect(screen.queryByText('Who sees this color')).not.toBeInTheDocument();
     await click('radio', 'Teal');
@@ -47,7 +47,7 @@ describe('chọn màu riêng', () => {
     expect(screen.getByRole('radio', { name: 'Teal' })).toBeChecked();
   });
 
-  it('gõ mã ngắn cũng được, mã dở dang thì chưa đổi gì', async () => {
+  it('short codes work, and a half-typed one changes nothing yet', async () => {
     const saved = show();
     const code = screen.getByRole('textbox', { name: 'Color code' });
     await userEvent.type(code, '#0');
@@ -59,12 +59,12 @@ describe('chọn màu riêng', () => {
     ]);
   });
 
-  it('màu gần đỏ thì nhắc là dễ nhầm', () => {
+  it('a color near red warns it is easy to mistake', () => {
     show({ ownLook: { accent: '#d32f2f', tint: 'soft' } });
     expect(screen.getByText(/easy to misread/)).toBeInTheDocument();
   });
 
-  it('bỏ màu ở máy này không đụng tới màu chung, và quay lại được', async () => {
+  it("removing this machine's color leaves the shared one and can go back", async () => {
     const saved = show({ sharedLook: BLUE, ownLook: { accent: '#0f7f80', tint: 'soft' } });
     await click('radio', 'App color');
     expect((await saved()).at(-1)).toMatchObject({ look: { accent: '' }, shared: false });
@@ -72,7 +72,7 @@ describe('chọn màu riêng', () => {
     expect((await saved()).at(-1)).toMatchObject({ look: null, shared: false });
   });
 
-  it('hai mẫu của khu nháp mang tên khu nháp, không phải tên ghi trong file', () => {
+  it('both samples of the scratch area carry its name, not the name in the file', () => {
     show({ name: 'scratch', scratch: true, ownLook: BLUE });
     expect(screen.getAllByText('Scratch space')).toHaveLength(2);
     expect(screen.queryByText('scratch')).not.toBeInTheDocument();

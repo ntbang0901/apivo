@@ -15,7 +15,10 @@ import { useJar } from './state';
 
 let jar: CookieView[];
 
-/** Kho giả làm đúng những gì giao diện dựa vào: ghi đè theo chỗ, và chê giá trị có dấu chấm phẩy. */
+/**
+ * The fake store does exactly what the interface relies on: overwrite by position, and reject values with
+ * semicolons.
+ */
 function open() {
   const engine = fakeEngine({
     'cookies.list': () => jar,
@@ -56,14 +59,14 @@ beforeEach(() => {
 const value = (name: string) => screen.findByRole('textbox', { name: `Value of ${name}` });
 
 describe('kho cookie', () => {
-  it('kho có hàng nghìn cookie thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
+  it('a store with thousands of cookies draws only the rows near the view', async () => {
     jar = Array.from({ length: 2000 }, (_, index) => cookieOf('a.test', `c${index}`));
     open();
     await value('c0');
     expect(screen.getAllByRole('row').length).toBeLessThan(100);
   });
 
-  it('giá trị sai thì báo ngay tại ô và giữ chữ vừa gõ, Esc trả về giá trị cũ', async () => {
+  it('a bad value is reported at the field and keeps the typed text, Esc restores the old value', async () => {
     open();
     const cell = await value('sid');
     await userEvent.clear(cell);
@@ -76,17 +79,17 @@ describe('kho cookie', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('sửa một ô thì các ô khác giữ giá trị mới nhất trong kho', async () => {
+  it("editing one field keeps the other fields' newest values from the store", async () => {
     const engine = open();
     await value('sid');
-    // Một response vừa đặt lại giá trị trong lúc màn hình còn hiện giá trị cũ.
+    // A response just reset the value while the screen still shows the old one.
     jar = jar.map((one) => (one.name === 'sid' ? { ...one, value: 'moi' } : one));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Secure for sid' }));
     await waitFor(async () => expect(await value('sid')).toHaveValue('moi'));
     expect(engine.paramsOf('cookies.put')[0]?.cookie).toMatchObject({ value: 'moi', secure: true });
   });
 
-  it('bấm Enter để đổi hạn thì con trỏ ở lại ô đó', async () => {
+  it('pressing Enter to change the expiry keeps focus in that field', async () => {
     open();
     const cell = await screen.findByRole('button', { name: 'Expiry of sid' });
     expect(cell).toHaveTextContent('Session');
@@ -98,13 +101,13 @@ describe('kho cookie', () => {
     await waitFor(() => expect(after).toHaveFocus());
   });
 
-  it('cookie đã hết hạn được ghi rõ bằng chữ', async () => {
+  it('an expired cookie says so in words', async () => {
     open();
     await value('cu');
     expect(screen.getByRole('button', { name: 'Expiry of cu' })).toHaveTextContent('Expired');
   });
 
-  it('đi giữa các tên miền và xóa cả tên miền bằng bàn phím, rồi hoàn tác', async () => {
+  it('moving between domains and deleting a whole domain by keyboard, then undo', async () => {
     const engine = open();
     await value('sid');
     screen.getByRole('listbox', { name: 'Domain' }).focus();
@@ -118,7 +121,7 @@ describe('kho cookie', () => {
     expect(undo?.cookies.map(({ name }) => name)).toEqual(['sid', 'cu']);
   });
 
-  it('thêm cookie cho tên miền có dấu thì tới đúng tên miền đó', async () => {
+  it('adding a cookie for a domain with accents goes to exactly that domain', async () => {
     jar = [];
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Add cookie' }));
@@ -130,7 +133,7 @@ describe('kho cookie', () => {
     expect(useCookieDomain.getState().domain).toMatch(/^xn--/);
   });
 
-  it('tắt kho ngay tại đây thì nói rõ hậu quả', async () => {
+  it('turning the store off right here spells out the consequences', async () => {
     open();
     await userEvent.click(
       await screen.findByRole('checkbox', { name: 'Use the cookie jar when sending' }),

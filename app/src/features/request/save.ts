@@ -15,7 +15,7 @@ const ENDINGS: Partial<Record<ContentKind, string>> = {
   pdf: 'pdf',
 };
 
-/** Tên file gợi ý khi lưu response: theo server nếu nó đặt, không thì theo URL. */
+/** The suggested file name when saving a response: the server's if it gives one, otherwise from the URL. */
 export function fileNameFor({ response, hops }: SendReport): string {
   const given = response?.headers.find(({ name }) => name.toLowerCase() === 'content-disposition');
   const named = fromDisposition(given?.value ?? '');
@@ -38,13 +38,13 @@ function fromDisposition(value: string): string | null {
     try {
       return clean(decodeURIComponent(encoded.trim()));
     } catch {
-      // Tên viết sai thì dùng tên thường bên dưới.
+      // A malformed name falls back to the plain one below.
     }
   }
   const plain = /filename\s*=\s*("(?:[^"\\]|\\.)*"|[^;]+)/i.exec(value)?.[1]?.trim();
   return plain ? clean(plain.replace(/^"|"$/g, '').replace(/\\(.)/g, '$1')) : null;
 }
 
-/** Server không được chọn thư mục, chỉ được chọn tên. */
+/** The server does not get to choose the folder, only the name. */
 const clean = (name: string) =>
   name.replace(/[/\\:*?"<>|\p{Cc}]+/gu, '_').replace(/^\.+/, '') || 'response';

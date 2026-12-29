@@ -9,8 +9,8 @@ const field = (name: string, linked: string | null = null) => ({
   linked,
 });
 
-describe('thêm mục từ kho', () => {
-  it('secret một trường lấy tên secret, nhiều trường thì thêm tên trường', () => {
+describe('adding items from a store', () => {
+  it("a single-field secret takes the secret's name, several add the field name", () => {
     expect(linksOf('app/prod', [field('password')]).map((one) => one.name)).toEqual(['app/prod']);
     expect(linksOf('app', [field('user'), field('password')]).map((one) => one.name)).toEqual([
       'app.user',
@@ -18,7 +18,7 @@ describe('thêm mục từ kho', () => {
     ]);
   });
 
-  it('tên trùng thì thêm số, chỗ đã liên kết thì để nguyên', () => {
+  it('a duplicate name gets a number, already linked places are left alone', () => {
     const links = [
       ...linksOf('khóa', [field('a')]),
       ...linksOf('khóa', [field('b')]),
@@ -29,7 +29,7 @@ describe('thêm mục từ kho', () => {
     expect(result.map((one) => one.name)).toEqual(['p-khóa 2', 'p-khóa 3', 'p-x', 'cũ']);
   });
 
-  it('tên quá dài thì cắt bớt để két nhận được', () => {
+  it('an overlong name is cut so the vault accepts it', () => {
     const [long] = named(linksOf('🔑'.repeat(300), [field('a')]), 'p-', []);
     expect([...(long?.name ?? '')]).toHaveLength(190);
   });
@@ -37,7 +37,7 @@ describe('thêm mục từ kho', () => {
   const picked = (count: number) =>
     new Map(Array.from({ length: count }, (_, at) => [`cho-${at}`, `tên ${at}`]));
 
-  it('đọc nhiều secret cùng lúc mà vẫn đúng thứ tự, và bỏ qua cái không đọc được', async () => {
+  it('reads several secrets at once in the right order, skipping unreadable ones', async () => {
     let running = 0;
     let most = 0;
     const seen: number[] = [];
@@ -59,7 +59,7 @@ describe('thêm mục từ kho', () => {
     expect(seen.at(-1)).toBe(40);
   });
 
-  it('kho hỏng thì dừng sớm và nói lý do, người dùng thôi thì không có kết quả', async () => {
+  it('a broken store stops early and says why; the user quitting gives no result', async () => {
     let asked = 0;
     const broken = async () => {
       asked++;

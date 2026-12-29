@@ -11,7 +11,7 @@ import { useShown } from '../show';
 import styles from './BaselineTool.module.css';
 import { openCompare, TYPING, tokenOf } from './sides';
 
-/** Sau mỗi lần gửi: response còn giống mốc hay đã khác mấy chỗ. */
+/** After each send: whether the response still matches the baseline or differs in how many places. */
 export function BaselineTool({ id }: { id: string }) {
   const baseline = useDoc<'request'>(id)?.examples.find((one) => one.baseline);
   const report = useSends(({ reports }) => reports[id]);

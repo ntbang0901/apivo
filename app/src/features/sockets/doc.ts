@@ -25,7 +25,7 @@ export const blankSocket = (): Doc & WebSocketDoc => ({
   },
 });
 
-/** Giữ những gì request và WebSocket cùng có: địa chỉ, xác thực, header, cài đặt. */
+/** Keeps what requests and WebSockets share: address, authorization, headers, settings. */
 export function socketFrom(request: RequestDoc): Doc {
   const { name, description, tags, url, params, pathParams, headers, auth, settings } = request;
   const shared = { description, tags, url, params, pathParams, headers, auth, settings };

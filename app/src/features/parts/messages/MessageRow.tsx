@@ -27,7 +27,7 @@ interface Props {
   tags: (tags: [string, string][]) => ReactNode;
 }
 
-/** Những cột của một dòng: chiều, giờ, nhãn, thẻ, đoạn đầu, trạng thái, cỡ. */
+/** A row's columns: direction, time, label, tag, preview, status, size. */
 export function RowContent({ row, tags }: Props) {
   const Icon = SIDES[row.side].icon;
   return (

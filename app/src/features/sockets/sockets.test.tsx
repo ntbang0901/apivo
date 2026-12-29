@@ -57,7 +57,7 @@ const changed = (session: string, change: Partial<SocketView>) => ({
   ...change,
 });
 
-/** Phần ruột giả: phiên mở ra ở trạng thái do test chọn. */
+/** A fake engine: sessions open in the state the test chooses. */
 function engine(change: Partial<SocketView> = {}, more: Parameters<typeof fakeEngine>[0] = {}) {
   let session = '';
   const fake: FakeEngine = fakeEngine({
@@ -101,7 +101,7 @@ beforeEach(() => {
   showSection('websocket', 'chat', 'message');
 });
 
-it('bấm Nối thì mở phiên theo những gì đang soạn, rồi bấm Ngắt thì đóng', async () => {
+it('pressing Connect opens a session from what is being edited, then Disconnect closes it', async () => {
   const fake = engine({ protocol: 'chat.v2' });
   open();
   await click('Connect');
@@ -114,7 +114,7 @@ it('bấm Nối thì mở phiên theo những gì đang soạn, rồi bấm Ng�
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session: fake.session() }]);
 });
 
-it('tên mục bên trái, trạng thái kết nối nằm cùng hàng đầu', async () => {
+it('section names on the left, connection status on the same first row', async () => {
   engine();
   open();
   await click('Connect');
@@ -137,7 +137,7 @@ it('says which external store it is waiting for while connecting', async () => {
   expect(screen.getByText('Connecting…')).toBeInTheDocument();
 });
 
-it('chưa nối mà bấm gửi thì nối trước rồi gửi đúng tin đang soạn', async () => {
+it('pressing send before connecting connects first, then sends the message being written', async () => {
   const fake = engine();
   open(socket({ message: { type: 'json', text: '{"chào": 1}' } }));
   await click('Connect and send');
@@ -149,7 +149,7 @@ it('chưa nối mà bấm gửi thì nối trước rồi gửi đúng tin đang
   expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
 });
 
-it('server từ chối thì mở thẳng phần Bắt tay có lời server', async () => {
+it("a refused server opens the Handshake part with the server's words", async () => {
   const report = {
     state: 'failed',
     response: { status: 403, reason: 'Forbidden' },
@@ -174,7 +174,7 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
   const tab = await screen.findByRole('tab', { name: 'Handshake' });
   await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
   expect(screen.getByText(/Server trả 403 thay vì mở WebSocket/)).toBeInTheDocument();
-  // Nút sửa phải mở đúng mục của khung soạn.
+  // The fix button has to open the right section of the editor.
   await click('Open Auth');
   expect(screen.getByRole('tab', { name: 'Authorization' })).toHaveAttribute(
     'aria-selected',
@@ -182,7 +182,7 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
   );
 });
 
-it('đang đợi nối lại thì nói còn bao lâu, và cho nối ngay hay thôi', async () => {
+it('waiting to reconnect says how long, and offers connecting now or stopping', async () => {
   const fake = engine();
   open();
   await click('Connect');
@@ -200,7 +200,7 @@ it('đang đợi nối lại thì nói còn bao lâu, và cho nối ngay hay th�
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session }]);
 });
 
-it('sửa header lúc đang nối thì nhắc phải nối lại mới áp dụng', async () => {
+it('editing headers while connected says reconnecting is needed to apply', async () => {
   engine();
   open();
   await click('Connect');
@@ -217,7 +217,7 @@ it('sửa header lúc đang nối thì nhắc phải nối lại mới áp dụn
   expect(screen.getByText(note)).toBeInTheDocument();
 });
 
-it('lưu tin đang soạn, nạp lại, xóa rồi hoàn tác', async () => {
+it('save the message being written, load it, delete and undo', async () => {
   engine();
   open(socket({ message: { type: 'text', text: 'xin chào\ndòng hai' } }));
   await click('Save message');
@@ -234,7 +234,7 @@ it('lưu tin đang soạn, nạp lại, xóa rồi hoàn tác', async () => {
   expect(current().messages).toHaveLength(1);
 });
 
-it('két giữ tin lại thì nói máy nào, và cho phép xong là gửi lại đúng tin đó', async () => {
+it('when the vault holds a message it says which host, and after allowing it sends that very message', async () => {
   let isAllowed = false;
   const fake = engine(
     {},
@@ -271,7 +271,7 @@ const tabs = (...ids: string[]) => {
   });
 };
 
-it('server đóng ngay sau khi nối thì tin báo tới trước câu trả lời vẫn được tin', async () => {
+it('a server closing right after connecting: the event arriving before the answer is still trusted', async () => {
   const closed = { by: 'server' as const, code: 1011, reason: '' };
   const fake: ReturnType<typeof engine> = engine(
     {},
@@ -288,7 +288,7 @@ it('server đóng ngay sau khi nối thì tin báo tới trước câu trả l�
   expect(screen.queryByText('Connected')).not.toBeInTheDocument();
 });
 
-it('hai tin bấm liền nhau đều được gửi, theo đúng thứ tự', async () => {
+it('two messages pressed in a row are both sent, in order', async () => {
   const fake = engine();
   const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
   open(socket({ messages: [saved('một'), saved('hai')] }));
@@ -303,7 +303,7 @@ it('hai tin bấm liền nhau đều được gửi, theo đúng thứ tự', as
   expect(texts).toEqual(['tin một', 'tin hai']);
 });
 
-it('bấm gửi hai lần khi đang nối thì chỉ nối một lần và gửi một tin', async () => {
+it('pressing send twice while connecting connects once and sends one message', async () => {
   let answer = () => {};
   const waiting = new Promise<void>((done) => {
     answer = done;
@@ -320,7 +320,7 @@ it('bấm gửi hai lần khi đang nối thì chỉ nối một lần và gửi
   expect(fake.paramsOf('socket.send')).toHaveLength(1);
 });
 
-it('xin ngắt mà server chưa chào lại thì nói đang ngắt', async () => {
+it('requesting disconnect before the server answers says it is disconnecting', async () => {
   const fake = engine();
   open();
   await click('Connect');
@@ -332,7 +332,7 @@ it('xin ngắt mà server chưa chào lại thì nói đang ngắt', async () =>
   expect(await screen.findByText('Disconnected')).toBeInTheDocument();
 });
 
-it('rời workspace hay đóng cửa sổ thì chào mọi server rồi mới đi', async () => {
+it('leaving the workspace or closing the window says goodbye to every server first', async () => {
   const fake = engine();
   open();
   await click('Connect');
@@ -344,7 +344,7 @@ it('rời workspace hay đóng cửa sổ thì chào mọi server rồi mới đ
   expect(useSockets.getState().tabs).toEqual({});
 });
 
-it('phần ruột khởi động lại thì tab không còn nói là đang nối', async () => {
+it('after an engine restart the tab no longer claims to be connected', async () => {
   let isGone = false;
   const fake: ReturnType<typeof engine> = engine(
     {},
@@ -359,7 +359,7 @@ it('phần ruột khởi động lại thì tab không còn nói là đang nối
   expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
 });
 
-it('tên gợi ý cho tin đã lưu không cắt đôi emoji', async () => {
+it('the suggested name of a saved message does not cut emoji in half', async () => {
   engine();
   const text = `${'a'.repeat(39)}😀 còn nữa`;
   open(socket({ message: { type: 'text', text } }));
@@ -368,7 +368,7 @@ it('tên gợi ý cho tin đã lưu không cắt đôi emoji', async () => {
   expect(current().messages[0]?.name).toBe(`${'a'.repeat(39)}😀…`);
 });
 
-it('kết quả tìm trong tin đã lưu đưa con trỏ tới đúng tin', async () => {
+it('a search result in a saved message focuses that message', async () => {
   engine();
   const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
   open(socket({ messages: [saved('một'), saved('hai')] }));
@@ -376,7 +376,7 @@ it('kết quả tìm trong tin đã lưu đưa con trỏ tới đúng tin', asyn
   expect(screen.getByRole('button', { name: /^hai/ })).toHaveFocus();
 });
 
-it('tin đã lưu chưa có tên vẫn có chữ để bấm và để gửi', async () => {
+it('an unnamed saved message still has text to click and send', async () => {
   engine();
   open(socket({ messages: [{ id: 'm1', name: '', type: 'text', text: 'chào' }] }));
   const list = within(screen.getByRole('region', { name: 'Saved messages' }));
@@ -384,7 +384,7 @@ it('tin đã lưu chưa có tên vẫn có chữ để bấm và để gửi', a
   expect(list.getByRole('button', { name: 'Send message Untitled' })).toBeEnabled();
 });
 
-it('đóng tab thì ngắt và bỏ luôn phiên', async () => {
+it('closing the tab disconnects and drops the session', async () => {
   const fake = engine();
   open();
   tabs('chat');
@@ -394,7 +394,7 @@ it('đóng tab thì ngắt và bỏ luôn phiên', async () => {
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session: fake.session(), forget: true }]);
 });
 
-it('xếp lại tin đã lưu bằng phím, và gửi ngay từ danh sách mà không đụng khung soạn', async () => {
+it('reorder saved messages by key, and send from the list without touching the editor', async () => {
   const fake = engine();
   const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
   open(socket({ messages: [saved('một'), saved('hai')] }));
@@ -407,7 +407,7 @@ it('xếp lại tin đã lưu bằng phím, và gửi ngay từ danh sách mà k
   expect(current().message.text).toBe('');
 });
 
-it('tin quá lớn làm đứt kết nối thì có nút tới đúng ô cỡ tin lớn nhất', async () => {
+it('a connection broken by a too large message offers a button to the max message size field', async () => {
   const closed = { by: 'tooBig' as const, code: 1009, reason: 'tin 80 MB lớn hơn mức 64 MB' };
   engine({ state: 'closed', closed });
   open();
@@ -418,7 +418,7 @@ it('tin quá lớn làm đứt kết nối thì có nút tới đúng ô cỡ ti
   );
 });
 
-it('lệnh lưu tin đang ở mục khác thì quay về mục Tin và mở ô đặt tên', async () => {
+it('the save message command from another section returns to Messages and opens the naming field', async () => {
   engine();
   open(socket({ message: { type: 'text', text: 'xin giá' } }));
   tabs('chat');
@@ -428,7 +428,7 @@ it('lệnh lưu tin đang ở mục khác thì quay về mục Tin và mở ô �
   expect(screen.getByRole('textbox', { name: /New name/ })).toHaveValue('xin giá');
 });
 
-it('nối hỏng vì proxy riêng của collection thì mở đúng cài đặt của collection đó', async () => {
+it("a connection failing on the collection's own proxy opens that collection's settings", async () => {
   const settings = { ...blankSettings(), proxy: { mode: 'custom' as const, url: 'p.test:1' } };
   engine({}, { 'item.lineage': () => [{ id: 'kho', name: 'Kho', settings }] as never });
   fillWorld([
@@ -441,7 +441,7 @@ it('nối hỏng vì proxy riêng của collection thì mở đúng cài đặt 
   await waitFor(() => expect(shown.result.current[0]).toBe('settings'));
 });
 
-it('chưa đăng nhập kho ngoài thì chỗ báo lỗi bắt tay mời đăng nhập', () => {
+it('not signed in to an external store, the handshake error offers signing in', () => {
   const keystore = { store: 'Vault công ty', item: 'Khóa prod' };
   fillWorld([{ id: 'chat', doc: socket(), open: true }]);
   const report = sendReport({
@@ -453,7 +453,7 @@ it('chưa đăng nhập kho ngoài thì chỗ báo lỗi bắt tay mời đăng 
   expect(labels).toEqual(['Sign in and send again', 'Open the store']);
 });
 
-it('bị từ chối vì giá trị giữ từ lâu thì lấy giá trị mới rồi nối lại', async () => {
+it('refused for a long-held value, it fetches a new one and reconnects', async () => {
   const report = sendReport({ stale: [{ name: 'Khóa prod', age: 180_000 }], hops: [] });
   const refused = { ...report, response: { ...report.response, status: 401, reason: 'No' } };
   const fake = engine({ state: 'closed', since: null, report: refused as SocketView['report'] });
@@ -467,7 +467,7 @@ it('bị từ chối vì giá trị giữ từ lâu thì lấy giá trị mới 
   expect(fake.paramsOf('request.send')).toEqual([]);
 });
 
-it('lệnh Tạo WebSocket mở một nháp trống', () => {
+it('the New WebSocket command opens an empty draft', () => {
   engine();
   fillWorld([]);
   runCommand('socket.new');
@@ -475,7 +475,7 @@ it('lệnh Tạo WebSocket mở một nháp trống', () => {
   expect(made).toEqual(['websocket']);
 });
 
-it('gửi request HTTP tới ws:// bị từ chối thì chỗ báo lỗi cho đổi loại', () => {
+it('a refused HTTP request to ws:// offers switching kind at the error', () => {
   engine();
   fillWorld([]);
   const id = newRequest({ url: '{{host}}' });
@@ -489,7 +489,7 @@ it('gửi request HTTP tới ws:// bị từ chối thì chỗ báo lỗi cho đ
   expect(docOf(id)?.doc).toMatchObject({ kind: 'websocket', url: 'ws://a.test' });
 });
 
-it('request HTTP mang địa chỉ ws:// thì gợi ý đổi sang WebSocket', async () => {
+it('an HTTP request with a ws:// address suggests switching to WebSocket', async () => {
   engine();
   fillWorld([]);
   const id = newRequest({ url: 'ws://a.test/chat' });

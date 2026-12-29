@@ -16,7 +16,7 @@ import { scenarioFile } from './code/files';
 export type MockSection =
   'addresses' | 'code' | 'state' | 'scenarios' | 'log' | 'runs' | 'settings';
 
-/** Lần chạy đang xem nhật ký, và lời gọi đang chọn trong đó. */
+/** The run whose log is shown, and the call selected in it. */
 export interface Looking {
   run: number | null;
   seq: number | null;
@@ -26,13 +26,13 @@ export const useMocks = create<{
   running: MockRunning[];
   sections: Record<string, MockSection>;
   looking: Record<string, Looking>;
-  /** Mock đang được đổi tên ở thanh bên. */
+  /** The mock being renamed in the sidebar. */
   renaming: string | null;
-  /** File code đang mở của mỗi mock. */
+  /** The open code file of each mock. */
   files: Record<string, string>;
-  /** Dòng cần đưa mắt tới trong khung code, bỏ đi khi đã tới. */
+  /** The line to draw the eye to in the code pane, cleared once reached. */
   line: { mock: string; line: number } | null;
-  /** Lần chạy đã qua đang được xem state. */
+  /** The past run whose state is being viewed. */
   stateRuns: Record<string, number>;
 }>(() => ({
   running: [],
@@ -51,7 +51,7 @@ export async function refresh(): Promise<void> {
     const running = await call('mock.state', {});
     if (isHere()) useMocks.setState({ running });
   } catch {
-    // Danh sách đang có vẫn dùng được, và lần báo sau hay lần nhìn lại cửa sổ sẽ hỏi lại.
+    // The current list is still usable, and the next event or returning to the window asks again.
   }
 }
 
@@ -71,7 +71,7 @@ export function look(mock: string, some: Partial<Looking>): void {
   }));
 }
 
-/** Mở mục Code ở một file, và ở một dòng khi biết. */
+/** Opens the Code section at a file, and at a line when known. */
 export function showCode(mock: string, file: string, line?: number): void {
   useMocks.setState((state) => ({
     files: { ...state.files, [mock]: file },
@@ -88,14 +88,14 @@ export function showState(mock: string, run: number | null): void {
   showSection(mock, 'state');
 }
 
-/** Gọi thử một địa chỉ của mock, chạy nó trước khi chưa chạy. */
+/** Tries an address of the mock, running it first if needed. */
 export async function trySend(mock: string, method: string, path: string): Promise<void> {
   if (!runningMock(mock)) await startMock(mock);
   const url = runningMock(mock)?.url;
   if (url) openRequestTo(`${url}${path}`, /^[A-Z]+$/.test(method) ? method : 'GET');
 }
 
-/** Mở trang mock ở dòng nhật ký của một lời gọi. */
+/** Opens the mock page at the log row of one call. */
 export function showCall(mock: string, run: number, seq: number): void {
   look(mock, { run, seq });
   showSection(mock, 'log');
@@ -107,9 +107,9 @@ export async function startMock(mock: string, lan = false): Promise<void> {
     call('mock.start', { mock, lan }),
   );
   if (!running) return;
-  // Lần chạy mới thì xem nhật ký của nó.
+  // A new run shows its own log.
   look(mock, { run: running.run, seq: null });
-  // Trang mock đang mở đã có dải báo nói việc này.
+  // The open mock page already has a banner saying this.
   if (running.busy && activeItem() !== mock) {
     const { port, holder } = running.busy;
     toast(
@@ -135,7 +135,7 @@ export const toggleMock = (mock: string): Promise<void> =>
   runningMock(mock) ? stopMock(mock) : startMock(mock);
 
 export async function useScenario(mock: string, scenario: string): Promise<void> {
-  // Mock chạy theo bản đã lưu, nên kịch bản vừa thêm hay vừa sửa phải lưu rồi mới dùng được.
+  // A mock runs the saved version, so an added or edited scenario must be saved before use.
   if (docOf(mock)?.dirty && (await save(mock)) === null) return;
   await attempt(t('Could not switch the scenario'), () => call('mock.use', { mock, scenario }));
   await refresh();
@@ -158,19 +158,19 @@ export async function renameScenario(mock: string, from: string, to: string): Pr
 
 export const copyUrl = (url: string): Promise<void> => copyText(url, t('URL copied'), url);
 
-/** Request nháp gọi thẳng vào mock, để thử ngay. */
+/** A draft request calling straight into the mock, to try at once. */
 export function openRequestTo(url: string, method = 'GET'): void {
   openNewRequest({ method, url });
 }
 
 export const mockIds = (): string[] => useTree.getState().mocks;
 
-// Mock của dòng lệnh không báo tin gì cho app, nên hỏi lại khi cửa sổ được nhìn tới.
+// A command line mock tells the app nothing, so ask again when the window is looked at.
 window.addEventListener('focus', () => void refresh());
 onEngine('mocksChanged', () => void refresh());
 onEngine('resync', () => void refresh());
 onEngine('mockCalls', ({ run, rows, counts }) => {
-  // Code hỏng ở lần gọi đầu thì không có tin nào khác báo.
+  // Code failing on the first call is reported by nothing else.
   if (rows.some((row) => row.kind === 'script' && row.method === 'error')) void refresh();
   useMocks.setState(({ running }) => ({
     running: running.map((one) => (one.run === run ? { ...one, counts } : one)),

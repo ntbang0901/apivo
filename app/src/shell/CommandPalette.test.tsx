@@ -77,29 +77,29 @@ beforeEach(async () => {
   await vi.waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
 });
 
-describe('bảng tìm nhanh', () => {
-  it('nhận chữ ngay lúc hiện ra, đóng lại thì con trỏ về chỗ cũ', async () => {
+describe('the command palette', () => {
+  it('takes typing as soon as it appears, and closing returns focus', async () => {
     await userEvent.keyboard('{Escape}');
     render(<button type="button">Cây</button>);
     const tree = screen.getByRole('button', { name: 'Cây' });
     tree.focus();
     act(() => void openPalette());
-    // Không đợi: chữ gõ trong lúc đợi sẽ rơi vào cây.
+    // No waiting: text typed while waiting would fall into the tree.
     expect(screen.getByRole('combobox')).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await vi.waitFor(() => expect(tree).toHaveFocus());
   });
 
-  it('mở lúc chưa bấm vào đâu thì đóng lại không nhảy sang nút nào', async () => {
+  it('opened with nothing focused, closing jumps to no button', async () => {
     render(<button type="button">Trang chủ</button>);
     await userEvent.keyboard('{Escape}');
     await vi.waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
-    // Base UI trả con trỏ ở khung hình kế tiếp.
+    // Base UI returns focus on the next frame.
     await new Promise((done) => setTimeout(done, 50));
     expect(document.body).toHaveFocus();
   });
 
-  it('tìm được cả request, lệnh và trang cài đặt, gõ không dấu cũng được', async () => {
+  it('finds requests, commands and settings pages, without typing accents', async () => {
     await type('gui');
     expect(names()).toEqual([
       expect.stringContaining('Gửi thư'),
@@ -110,14 +110,14 @@ describe('bảng tìm nhanh', () => {
     await userEvent.keyboard('{Escape}');
   });
 
-  it('chọn một dòng cài đặt thì mở đúng trang và đúng dòng đó', async () => {
+  it('choosing a setting row opens the right page and row', async () => {
     const open = vi.spyOn(settingsPage, 'openSettings').mockReturnValue();
     await type('cho toi da{Enter}');
     await vi.waitFor(() => expect(open).toHaveBeenCalledWith('send', 'Chờ tối đa'));
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
-  it('dấu > chỉ tìm lệnh và cài đặt', async () => {
+  it('a > prefix searches only commands and settings', async () => {
     await type('>');
     expect(names()).toEqual([
       expect.stringContaining('Dọn dẹp'),
@@ -128,34 +128,34 @@ describe('bảng tìm nhanh', () => {
     await vi.waitFor(() => expect(tidy).toHaveBeenCalledOnce());
   });
 
-  it('dấu @ đổi môi trường chứ không mở ra sửa', async () => {
+  it('an @ prefix switches environment instead of opening it for editing', async () => {
     const open = vi.spyOn(tabs, 'openItem').mockReturnValue();
     await type('@prod{Enter}');
     await vi.waitFor(() => expect(activeEnvironment()).toBe('live'));
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('Alt+Enter mở ở khung bên cạnh, phím mũi tên đi vòng', async () => {
+  it('Alt+Enter opens in the side group, arrows wrap around', async () => {
     const open = vi.spyOn(tabs, 'openItem').mockReturnValue();
     await type('thu{ArrowDown}{ArrowUp}{Alt>}{Enter}{/Alt}');
     await vi.waitFor(() => expect(open).toHaveBeenCalledWith('send', { beside: true }));
   });
 
-  it('⌘Enter mở request rồi gửi luôn', async () => {
+  it('⌘Enter opens a request and sends it', async () => {
     vi.spyOn(tabs, 'openItem').mockReturnValue();
     const send = vi.spyOn(sending, 'sendRequest').mockResolvedValue(null);
     await type('thu{Meta>}{Enter}{/Meta}');
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith('send'));
   });
 
-  it('không có gì khớp thì mời tìm trong cả workspace', async () => {
+  it('with no match it offers to search the whole workspace', async () => {
     await type('zzz');
     expect(names()).toEqual(['Tìm thêm zzz']);
     await userEvent.keyboard('{Enter}');
     await vi.waitFor(() => expect(searchAll).toHaveBeenCalledWith('zzz'));
   });
 
-  it('lệnh nhiều dòng dán vào được đọc nguyên bản', async () => {
+  it('a pasted multiline command is read verbatim', async () => {
     const text = "curl https://a.test \\\n  -d 'một\nhai'";
     await userEvent.paste(text);
     expect(screen.getByRole('combobox')).toHaveValue("curl https://a.test -d 'một hai'");
@@ -164,7 +164,7 @@ describe('bảng tìm nhanh', () => {
     await vi.waitFor(() => expect(create).toHaveBeenCalledWith(text));
   });
 
-  it('thứ vừa dùng đứng ở nhóm Gần đây', async () => {
+  it('what was just used is in the Recent group', async () => {
     vi.spyOn(tabs, 'openItem').mockReturnValue();
     await type('may toi{Enter}');
     await vi.waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument());
@@ -174,7 +174,7 @@ describe('bảng tìm nhanh', () => {
     expect(names()[0]).toContain('Máy tôi');
   });
 
-  it('sang được workspace khác, không kể cái đang mở và cái đã lưu trữ', async () => {
+  it('switches to other workspaces, excluding the open and archived ones', async () => {
     const visit = vi.spyOn(workspaceActions, 'visit').mockResolvedValue(true);
     await userEvent.keyboard('{Escape}');
     const lost = known('kho-sách', { presence: 'missing' });
@@ -187,7 +187,7 @@ describe('bảng tìm nhanh', () => {
     await vi.waitFor(() => expect(visit).toHaveBeenCalledWith(lost));
   });
 
-  it('request chưa đặt tên vẫn có chữ để nhận ra', async () => {
+  it('an unnamed request still has text to recognize it', async () => {
     await userEvent.keyboard('{Escape}');
     const blank = {
       kind: 'request' as const,

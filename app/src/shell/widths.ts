@@ -1,23 +1,26 @@
-/** Nơi duy nhất quyết định bề rộng ba cột: cột giữa luôn đủ dùng, khung hai bên nhường dần. */
+/**
+ * The single place deciding the three column widths: the middle one is always usable, the side ones give way
+ * gradually.
+ */
 import type { Side } from './areas';
 import { LIMITS } from './sizes';
 
-/** Bề ngang ít nhất của phần soạn thảo. */
+/** The minimum width of the editor. */
 export const ROOM = 440;
-/** Khung phải đè lên thì vẫn chừa lại chừng này, để còn chỗ bấm ra ngoài mà đóng. */
+/** An overlaying right panel still leaves this much, to have somewhere to click outside and close. */
 const EDGE = 48;
 
 export interface Fit {
-  /** Không đủ chỗ đứng cạnh nên nằm đè lên phần soạn thảo. */
+  /** Not enough room to stand beside, so it overlays the editor. */
   floating: Record<Side, boolean>;
-  /** Bề rộng vẽ ra, có thể nhỏ hơn cỡ người dùng đã chọn. */
+  /** The drawn width, possibly smaller than the user's chosen size. */
   drawn: Record<Side, number>;
 }
 
 /**
- * `width` là bề ngang cả hàng, `want` là cỡ người dùng đã chọn, `room` là chỗ phần soạn cần. Thiếu chỗ
- * thì khung phải co trước, rồi tới thanh bên; vẫn thiếu thì khung phải nổi đè lên, sau cùng mới tới
- * thanh bên.
+ * `width` is the whole row, `want` the user's chosen size, `room` what the editor needs. Short of room the
+ * right panel shrinks first, then the sidebar; still short, the right panel overlays, and finally the
+ * sidebar.
  */
 export function fitWidths(
   width: number,

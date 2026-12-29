@@ -6,7 +6,7 @@ import { useMemory } from '@/state/memory';
 import type { FilterLanguage } from './filter/suggest';
 import type { Mode } from './kinds';
 
-/** Cách xem người dùng đã chọn cho một request. Thiếu mục nào thì app tự quyết mục đó. */
+/** The view the user chose for a request. Anything missing the app decides. */
 export interface Look {
   mode?: Mode;
   kind?: ContentKind;
@@ -26,7 +26,7 @@ export interface Expression {
 const RECENT = 10;
 const NONE: Expression[] = [];
 
-/** Các biểu thức vừa dùng cho request này, mới đứng trước. */
+/** Expressions recently used for this request, newest first. */
 export function useRecentFilters(id: string): [Expression[], (used: Expression) => void] {
   const [list, setList] = useMemory(`response filters ${id}`, NONE);
   const add = (used: Expression) =>
@@ -40,12 +40,12 @@ export interface Tools {
   findOpen: boolean;
   filterOpen: boolean;
   draft: string;
-  /** Người dùng chọn ngôn ngữ thay cho app. */
+  /** The user chose the language over the app. */
   language: FilterLanguage | null;
   filter: Expression | null;
-  /** Ô người dùng vừa gọi và chưa nhận con trỏ. */
+  /** The box the user just called, not yet focused. */
   called: Tool | null;
-  /** JSON hay SVG này xem trước được không. Chưa đọc xong body thì là `null`. */
+  /** Whether this JSON or SVG can be previewed. `null` until the body is read. */
   hasPreview: boolean | null;
   /** Names of long bodies the user still wants colored. */
   colored: string | null;
@@ -62,7 +62,7 @@ const NOTHING: Tools = {
   colored: null,
 };
 
-/** Ô tìm và ô lọc của từng request. Gửi lại thì cả hai còn nguyên. */
+/** The find and filter boxes of each request. Both survive sending again. */
 const useAll = create<Record<string, Tools>>(() => ({}));
 keepApart(useAll.getState, (all) => useAll.setState(all, true));
 
@@ -77,8 +77,8 @@ export const openTool = (id: string, tool: Tool): void =>
   changeTools(id, { [tool]: true, called: tool });
 
 /**
- * Ô vừa được gọi nhận con trỏ đúng một lần. Response mới về dựng lại cả khung, lúc đó con trỏ phải ở
- * yên chỗ người dùng đang gõ.
+ * The box just called is focused exactly once. A new response rebuilds the pane, and focus must stay where
+ * the user is typing.
  */
 export function useCalled(id: string, tool: Tool): RefObject<HTMLInputElement | null> {
   const input = useRef<HTMLInputElement>(null);
@@ -94,10 +94,10 @@ export function useCalled(id: string, tool: Tool): RefObject<HTMLInputElement | 
 
 interface Controls {
   pane: HTMLElement;
-  /** Body đang hiện bằng chữ nên tìm được. */
+  /** The body is shown as text, so it can be searched. */
   canFind: boolean;
   canFilter: boolean;
 }
 
-/** Khung body đang hiện của từng request, để phím tắt biết mình làm được gì. */
+/** The body pane shown per request, so shortcuts know what they can do. */
 export const shownBodies = new Map<string, Controls>();

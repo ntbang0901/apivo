@@ -20,41 +20,43 @@ interface Props {
   title: string;
   description?: ReactNode;
   onClose: () => void;
-  /** Nút đóng ở góc và phím Escape làm việc này thay vì `onClose`, khi đóng lại chưa hẳn là hủy. */
+  /**
+   * The corner close button and Escape do this instead of `onClose`, when closing is not exactly cancelling.
+   */
   onDismiss?: (() => void) | undefined;
-  /** Có `onSubmit` thì cả hộp là một form, Enter là bấm nút chính. */
+  /** With `onSubmit` the whole dialog is a form, and Enter presses the primary button. */
   onSubmit?: (() => void) | undefined;
   submitLabel?: string;
-  /** Chữ của nút đóng khi đóng lại chưa phải là hủy. */
+  /** The close button's text when closing is not cancelling. */
   cancelLabel?: string;
   submitDisabled?: boolean;
   /**
-   * Nút đáng được chọn chưa có hay đang khóa, ví dụ chờ nội dung hay đang ghi: bấm được rồi thì đưa
-   * phím tới.
+   * The button deserving focus is not there or locked, for example waiting for content or writing: once
+   * pressable, move focus there.
    */
   waiting?: boolean;
   danger?: boolean;
   busy?: boolean;
-  /** Nút phụ nằm bên trái hàng nút. */
+  /** A secondary button at the left of the button row. */
   extra?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'full';
-  /** Cao cố định, để danh sách bên trong dài ngắn thế nào thì hộp cũng đứng yên. */
+  /** Fixed height, so the dialog holds still however long the list inside. */
   tall?: boolean;
-  /** Bấm ra ngoài không đóng hộp, cho việc đang chờ mà đóng nhầm là phải làm lại từ đầu. */
+  /** Clicking outside does not close, for waiting work that would have to restart if closed by mistake. */
   steady?: boolean;
-  /** Nội dung tự lo lề, ví dụ một bảng tràn hết chiều ngang. */
+  /** The content handles its own padding, for example a full-width table. */
   flush?: boolean;
-  /** Phím gõ ở bất cứ đâu trong hộp, kể cả hàng nút và tiêu đề, là những chỗ `children` không nghe được. */
+  /** Keys typed anywhere in the dialog, including button row and title, are places `children` cannot hear. */
   onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   children?: ReactNode;
 }
 
-// Hộp chọn của Base UI có kèm một ô nhập ẩn, đưa phím vào đó là phím rơi ra ngoài hộp.
+// A Base UI select brings a hidden input; focusing it drops the keyboard outside the dialog.
 const FIELD = 'input:not([type="checkbox"], [type="hidden"], [aria-hidden]), textarea';
 
 /**
- * Nơi nhận phím đầu tiên khi hộp vừa mở: chỗ mang `data-first-focus`, ô nhập đầu tiên, rồi tới nút
- * chính. Không để Base UI tự chọn, vì nó chọn nút đóng ở góc.
+ * The first focus when the dialog opens: the place with `data-first-focus`, the first input, then the primary
+ * button. Not left to Base UI, which picks the corner close button.
  */
 function firstFocus(popup: HTMLElement | null, danger: boolean): HTMLElement | null {
   const find = (selector: string) => popup?.querySelector<HTMLElement>(selector) ?? null;
@@ -118,17 +120,18 @@ export function Dialog({
     return false;
   };
   const notYet = submitDisabled || waiting;
-  // Lúc hộp mở mà nút chính còn mờ hay chưa có thì chưa có gì nhận phím, đợi có rồi mới đưa tới.
-  // Nút đang được chọn mà bị khóa thì trình duyệt bỏ phím ra ngoài hộp, cũng đưa lại như vậy.
+  // When the dialog opens with the primary button faded or absent nothing takes keys yet; move there once it
+  // exists. A focused button that locks makes the browser drop focus outside the dialog; give it back the
+  // same way.
   useEffect(() => {
     const at = document.activeElement;
     if (!notYet && (at === popup.current || at === document.body)) {
       firstFocus(popup.current, danger)?.focus();
     }
   }, [notYet, danger]);
-  // Base UI chọn chỗ nhận phím rồi một khung hình sau mới đưa tới. Nút chính bấm được đúng trong
-  // khoảng đó thì hộp vẫn giữ phím, Enter không làm gì. Đã đi đâu một lần thì thôi, để người dùng
-  // còn bấm vào nền hộp được.
+  // Base UI picks the focus target and moves a frame later. A primary button becoming pressable in that gap
+  // leaves focus on the dialog, and Enter does nothing. Once the user went somewhere, stop, so the backdrop
+  // can still be clicked.
   const isSettled = useRef(false);
   const settle = (event: FocusEvent) => {
     if (event.target !== popup.current) isSettled.current = true;
@@ -136,7 +139,7 @@ export function Dialog({
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // Hộp thoại nằm trong cây React của nơi mở nó, đừng để form ngoài cũng nhận sự kiện này.
+    // The dialog is in the React tree of whoever opened it; do not let an outer form receive this event too.
     event.stopPropagation();
     if (!submitDisabled && !busy) onSubmit?.();
   };

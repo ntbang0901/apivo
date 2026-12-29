@@ -15,10 +15,10 @@ import { LookSample } from './LookSample';
 import { Swatches } from './Swatches';
 
 const PLAIN: Look = { accent: '', tint: 'none' };
-/** Kéo trong bảng màu của hệ điều hành thì mỗi giây có hàng chục màu. */
+/** Dragging in the system color picker gives dozens of colors a second. */
 const DELAY = 250;
 
-/** Màu nhấn, độ phủ nền, và ai thấy màu đó. */
+/** Accent color, background tint, and who sees the color. */
 export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
   const { id, ownLook, sharedLook } = workspace;
   const [trying, setTrying] = useState<Look | null>(null);
@@ -43,7 +43,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
   };
   const choose = (accent: string) => {
     if (accent) return paint({ accent, tint: look.accent ? look.tint : 'soft' }, isShared);
-    // Màu chung vẫn còn trong file, nên máy này phải nhớ là mình không muốn dùng nó.
+    // The shared color is still in the file, so this machine has to remember not to use it.
     paint(!isShared && sharedLook ? PLAIN : null, isShared);
   };
   const move = (next: 'own' | 'shared') => {
@@ -118,7 +118,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
   );
 }
 
-/** Một theme sáng và một theme tối, ưu tiên những theme người dùng đang chọn. */
+/** One light and one dark theme, preferring the ones the user has chosen. */
 function useSampleThemes(): Theme[] {
   const settings = useSettings();
   if (settings.theme === 'system') {

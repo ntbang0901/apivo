@@ -25,20 +25,23 @@ export const blankCheck = (row: Partial<CheckDoc> = {}): CheckDoc => ({
 export const jsonCheck = (path: string, is: string, value = ''): CheckDoc =>
   blankCheck({ check: 'json', path, is, value });
 
-/** Rộng hơn `soundsSecret`, vì bảng này nằm trong file workspace, đoán nhầm chỉ mất một phép so. */
+/**
+ * Broader than `soundsSecret`, because this table is in the workspace file and a wrong guess only loses one
+ * comparison.
+ */
 const SECRET_NAME =
   /token|secret|passw|pwd|api.?key|credential|authori[sz]ation|cookie|session|jwt|private|mat.?khau|mật.?khẩu/i;
 
-/** Giá trị dài hơn mức này thì so từng chữ chỉ làm bảng khó đọc. */
+/** Beyond this length, comparing character by character just makes the table unreadable. */
 const LONGEST = 200;
 
 interface Checked {
   row: CheckDoc;
-  /** Chỉ kiểm tra kiểu, vì giá trị trông như bí mật, quá dài, hoặc sẽ bị hiểu là biến. */
+  /** Only checks the type, because the value looks secret, is too long or would read as a variable. */
   onlyKind: boolean;
 }
 
-/** Dòng kiểm tra đúng giá trị này. `raw` là chữ JSON của nó. */
+/** A row checking exactly this value. `raw` is its JSON text. */
 export function checkOfValue(path: Path, raw: string): Checked {
   const kind = kindOf(raw);
   const text = kind === 'string' ? (JSON.parse(raw) as string) : raw;
@@ -52,12 +55,12 @@ export function checkOfValue(path: Path, raw: string): Checked {
   if (kind === 'object' || kind === 'array') {
     return { row: jsonCheck(at, 'equals', compact(raw)), onlyKind };
   }
-  // Chuỗi trông như số hay `true` viết trong ngoặc kép, để đổi kiểu thì test hỏng.
+  // A string looking like a number or `true` is written in quotes, so changing the type fails the test.
   const looksTyped = kind === 'string' && /^(true|false|null|-?\d+(\.\d+)?)$|^".*"$/.test(text);
   return { row: jsonCheck(at, 'equals', looksTyped ? raw : text), onlyKind };
 }
 
-/** Bảng nằm trong file của workspace, nên không được chép vào đó thứ có thể là bí mật. */
+/** The table is in a workspace file, so nothing possibly secret may be copied there. */
 function holdsSecret(path: Path, kind: string, raw: string): boolean {
   if (kind === 'object' || kind === 'array') {
     const names = raw.matchAll(/"((?:[^"\\]|\\.)*)"\s*:/g);
@@ -66,7 +69,7 @@ function holdsSecret(path: Path, kind: string, raw: string): boolean {
   return path.some((part) => typeof part === 'string' && SECRET_NAME.test(part));
 }
 
-/** JSON trên một dòng, giữ nguyên từng chữ số. */
+/** JSON on one line, keeping every digit. */
 const compact = (raw: string): string =>
   raw.replace(/("(?:[^"\\]|\\.)*")|\s+/g, (_, string?: string) => string ?? '');
 
@@ -81,15 +84,15 @@ function kindOf(raw: string): 'object' | 'array' | 'string' | 'number' | 'boolea
 export const headerExists = ({ name }: Pair): CheckDoc =>
   blankCheck({ check: 'header', path: name, is: 'exists', value: '' });
 
-/** Dòng kiểm tra đúng giá trị của header này, `null` khi giá trị đó không nên nằm trong file. */
+/** A row checking exactly this header's value, `null` when the value should not be in a file. */
 export function headerCheck({ name, value, secret }: Pair, received: Pair[]): CheckDoc | null {
   if (secret || looksSecret(value) || value.includes('{{')) return null;
   const isSame = (other: Pair) => other.name.toLowerCase() === name.toLowerCase();
-  // Header lặp lại được đọc thành một chuỗi nối bằng dấu phẩy.
+  // A repeated header is read as one comma-joined string.
   if (received.filter(isSame).length > 1) {
     return blankCheck({ check: 'header', path: name, is: 'contains', value });
   }
-  // Cặp ngoặc kép ngoài cùng nghĩa là "đúng chuỗi này", mà `ETag` thì có sẵn ngoặc của nó.
+  // Outer quotes mean "exactly this string", while an `ETag` already has its own.
   const expected = /^".*"$/.test(value) ? JSON.stringify(value) : value;
   return blankCheck({ check: 'header', path: name, is: 'equals', value: expected });
 }
@@ -97,12 +100,12 @@ export function headerCheck({ name, value, secret }: Pair, received: Pair[]): Ch
 export const cookieCheck = (name: string): CheckDoc =>
   blankCheck({ check: 'cookie', path: name, is: 'exists', value: '' });
 
-/** ID của request mà kết quả này thuộc về, sau khi mở nó ra nếu cần. */
+/** ID of the request this result belongs to, opening it if needed. */
 async function requestFor(key: string): Promise<string | null> {
   const isHere = whileHere();
   const id = requestOf(key);
   if (id !== key) {
-    // Response này hiện ở ngoài khung soạn, nên mở request ra để thấy bảng vừa được thêm gì.
+    // This response shows outside the editor, so open the request to see what the table gained.
     if (!nodeOf(id)) return null;
     openItem(id);
     await openDoc(id);
@@ -111,7 +114,7 @@ async function requestFor(key: string): Promise<string | null> {
   return docOf(id)?.doc.kind === 'request' ? id : null;
 }
 
-/** Mở mục Kiểm tra của request, folder hoặc collection. */
+/** Opens the Checks section of a request, folder or collection. */
 export function showChecks(id: string): void {
   openItem(id);
   showSection(
@@ -121,7 +124,7 @@ export function showChecks(id: string): void {
   );
 }
 
-/** Thêm vào bảng của request những dòng chưa có. `key` là tên của kết quả đang xem. */
+/** Adds the missing rows to the request's table. `key` is the name of the result being viewed. */
 export async function addChecks(key: string, rows: CheckDoc[], note?: string): Promise<void> {
   const id = await requestFor(key);
   if (id === null) return;
@@ -133,7 +136,7 @@ export async function addChecks(key: string, rows: CheckDoc[], note?: string): P
   undoable(
     t('Added {count} {count:row|rows} to the Checks table', { count: fresh.length }),
     () =>
-      // Người dùng có thể đã sửa bảng tiếp, nên chỉ bỏ đúng những dòng vừa thêm.
+      // The user may have edited the table since, so only remove the rows just added.
       editDoc<'request'>(id, ({ checks }) => ({
         checks: checks.filter((row) => !fresh.some((one) => equal(one, row))),
       })),
@@ -144,7 +147,7 @@ export async function addChecks(key: string, rows: CheckDoc[], note?: string): P
 const contentType = (report: SendReport): string =>
   report.response?.headers.find(({ name }) => name.toLowerCase() === 'content-type')?.value ?? '';
 
-/** Thêm một bộ dòng hợp lý dựng từ response đang xem, để người dùng bỏ bớt. */
+/** Adds a sensible set of rows built from the response shown, for the user to trim. */
 export async function checksFromResponse(key: string): Promise<void> {
   const report = useSends.getState().reports[key];
   if (!report?.response) return;

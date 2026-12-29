@@ -13,8 +13,8 @@ function skipBlank(text: string, from: number): number {
 }
 
 /**
- * Những khoảng trắng phải đổi để `old` thành `next`. Đổi từng khoảng thì con trỏ đứng yên cạnh chữ
- * cũ. `null` khi hai bên khác nhau cả ở chữ, tức là không còn chỉ là trình bày lại.
+ * The whitespace to change so `old` becomes `next`. Changing one run at a time keeps the cursor beside the
+ * same text. `null` when the two also differ in text, so it is no longer just layout.
  */
 export function layoutChanges(old: string, next: string): Change[] | null {
   const changes: Change[] = [];

@@ -6,6 +6,9 @@ interface Props {
   name: string | undefined;
 }
 
-/** Tên một phần tử của workspace. File biến toàn cục không có tên riêng nên mang tên chung. */
+/**
+ * The name of a workspace item. The global variables file has no name of its own so it carries the common
+ * one.
+ */
 export const NodeName = ({ id, name }: Props) =>
   id === GLOBALS ? nameOf({ id, name: '' }) : <ItemName name={name} />;

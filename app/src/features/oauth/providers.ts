@@ -2,12 +2,12 @@ import type { AuthDoc, ProviderView } from '@/engine/api';
 import { grantOf } from '@/features/parts/oauth/kinds';
 import { t } from '@/i18n';
 
-/** Những ô mà việc điền sẵn được phép thay. */
+/** The fields prefilling may replace. */
 export type Filling = Partial<AuthDoc>;
 
 export interface Provider {
   name: string;
-  /** Phần riêng của từng công ty phải hỏi người dùng. */
+  /** Each company's own part has to be asked of the user. */
   asks?: { label: () => string; placeholder: string; initial?: string };
   fill: (answer: string) => Filling;
 }
@@ -19,14 +19,14 @@ const extra = (key: string, value: string) => ({
   send_as: 'request_url',
 });
 
-/** Bỏ phần thừa khi người dùng dán cả địa chỉ vào chỗ chỉ cần tên miền. */
+/** Drops the excess when the user pastes a whole address where only a domain is needed. */
 export const hostOf = (text: string): string =>
   text
     .trim()
     .replace(/^https?:\/\//i, '')
     .replace(/\/.*$/, '');
 
-/** Địa chỉ công khai của các nhà cung cấp hay gặp, theo tài liệu của chính họ. */
+/** Public addresses of common providers, from their own documentation. */
 export const PROVIDERS: Provider[] = [
   {
     name: 'Google',
@@ -35,7 +35,7 @@ export const PROVIDERS: Provider[] = [
       accessTokenUrl: 'https://oauth2.googleapis.com/token',
       deviceAuthUrl: 'https://oauth2.googleapis.com/device/code',
       scope: 'openid email profile',
-      // Thiếu hai tham số này thì Google không đưa refresh token.
+      // Without these two parameters Google gives no refresh token.
       authRequestParams: [extra('access_type', 'offline'), extra('prompt', 'consent')],
     }),
   },
@@ -106,7 +106,7 @@ export const PROVIDERS: Provider[] = [
   },
 ];
 
-/** Địa chỉ mô tả nhà cung cấp theo chuẩn OpenID Connect hoặc OAuth 2.0. */
+/** The provider discovery address of OpenID Connect or OAuth 2.0. */
 export const isDiscovery = (text: string): boolean =>
   /\/\.well-known\/(openid-configuration|oauth-authorization-server)\b/.test(text);
 
@@ -126,8 +126,8 @@ const isBlank = (value: AuthDoc[string] | undefined) =>
   value === undefined || value === '' || (Array.isArray(value) && !value.length);
 
 /**
- * Đặt các địa chỉ vào `auth`. Scope và tham số người dùng đã điền thì giữ, và token của riêng ứng dụng
- * không có người dùng nào để xin `openid`.
+ * Puts the addresses into `auth`. Scopes and parameters the user filled are kept, and an app's own token has
+ * no user to ask `openid` for.
  */
 export function filled(auth: AuthDoc, { scope, authRequestParams, ...rest }: Filling): AuthDoc {
   const hasUser = grantOf(auth) !== 'client_credentials';
@@ -139,7 +139,7 @@ export function filled(auth: AuthDoc, { scope, authRequestParams, ...rest }: Fil
   } as AuthDoc;
 }
 
-/** Trả vài ô của `now` về như trong `before`, các ô sửa sau đó vẫn giữ. */
+/** Puts some fields of `now` back to what they were in `before`, keeping fields edited since. */
 export function putBack(now: AuthDoc, before: AuthDoc, keys: string[]): AuthDoc {
   const next: AuthDoc = { ...now };
   for (const key of keys) {

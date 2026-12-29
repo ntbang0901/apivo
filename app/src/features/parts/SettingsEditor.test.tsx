@@ -21,15 +21,15 @@ const ofRequest = (change: Partial<SendSettings>) =>
     <SettingsEditor settings={{ ...blankSettings(), ...change }} onChange={vi.fn()} levels={[]} />,
   );
 
-describe('cách mã hóa URL', () => {
-  it('nằm ngay trên công tắc tự mã hóa', () => {
+describe('how the URL is encoded', () => {
+  it('sits right above the auto-encode switch', () => {
     const { container } = app({});
     const rows = [...container.querySelectorAll<HTMLElement>('[data-setting]')];
     const names = rows.map(({ dataset }) => dataset.setting);
     expect(names[names.indexOf(ENCODE) - 1]).toBe('URL encoding rules');
   });
 
-  it('chọn cách cũ thì công tắc tự mã hóa luôn bật, không gạt được và nói vì sao', () => {
+  it('choosing the old way keeps auto-encode on, locked, with the reason', () => {
     app({ urlRules: 'old', encodeUrl: false });
     const encode = screen.getByRole('switch', { name: /Encode special characters/ });
     expect(encode).toHaveAccessibleName(/The old rules always encode/);
@@ -37,14 +37,14 @@ describe('cách mã hóa URL', () => {
     expect(encode).toHaveAttribute('data-disabled');
   });
 
-  it('ở request, ô tự mã hóa khóa theo cách cũ của chính nó', () => {
+  it('on a request, auto-encode locks according to its own old way', () => {
     ofRequest({ urlRules: 'old', encodeUrl: false });
     const encode = screen.getByRole('combobox', { name: ENCODE });
     expect(encode).toBeDisabled();
     expect(encode).toHaveTextContent('On');
   });
 
-  it('request chọn cách mới thì vẫn tự tắt mã hóa được dù app dùng cách cũ', () => {
+  it('a request on the new way can still turn encoding off although the app uses the old way', () => {
     fillWorld([], { send: { ...appSettings().send, urlRules: 'old' } });
     ofRequest({ urlRules: 'new', encodeUrl: false });
     const encode = screen.getByRole('combobox', { name: ENCODE });

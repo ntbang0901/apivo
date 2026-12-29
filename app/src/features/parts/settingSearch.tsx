@@ -3,13 +3,13 @@ import { includesWords } from '@/search/match';
 
 interface Search {
   query: string;
-  /** Tên trang và tên nhóm đang chứa dòng này, để gõ tên trang là ra cả trang. */
+  /** The page and group names holding this row, so typing a page name brings up the whole page. */
   place: string;
 }
 
 const Context = createContext<Search>({ query: '', place: '' });
 
-/** Bên trong chỉ còn hiện những dòng khớp với `query`. */
+/** Inside, only rows matching `query` still show. */
 export function SettingSearch({
   query,
   place,

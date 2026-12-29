@@ -1,9 +1,9 @@
-/** Những dòng đang chọn trong một danh sách. */
+/** The selected rows of a list. */
 export interface Picked {
   ids: string[];
-  /** Dòng mà phím mũi tên đi từ đó. */
+  /** The row arrow keys move from. */
   cursor: string | null;
-  /** Đầu kia của vùng chọn bằng Shift. */
+  /** The other end of a Shift selection. */
   anchor: string | null;
 }
 
@@ -27,8 +27,8 @@ export function pick(order: string[], picked: Picked, id: string, mode: PickMode
 }
 
 /**
- * Bỏ những dòng không còn trong danh sách. Khi không còn dòng nào đang chọn thì chọn dòng thế chỗ
- * dòng cũ, để làm tiếp được mà không phải bấm lại.
+ * Drops rows no longer in the list. With none left selected, select the row taking the old one's place, to
+ * carry on without clicking again.
  */
 export function keepPicked(before: string[], order: string[], picked: Picked): Picked {
   const ids = picked.ids.filter((id) => order.includes(id));

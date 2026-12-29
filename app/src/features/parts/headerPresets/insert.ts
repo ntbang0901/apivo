@@ -6,13 +6,13 @@ const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.tri
 export interface Inserted {
   rows: Field[];
   added: string[];
-  /** Tên những header đang có mà đã đổi giá trị hoặc được bật lại. */
+  /** Names of existing headers whose value changed or that were turned back on. */
   changed: string[];
-  /** Đưa những dòng vừa chèn về như trước, giữ những gì người dùng sửa sau đó. */
+  /** Puts the inserted rows back as before, keeping what the user edited since. */
   undo: (now: Field[]) => Field[];
 }
 
-/** Header trùng tên thì lấy giá trị của mẫu ngay tại chỗ, còn lại thì thêm xuống cuối. */
+/** A header of the same name takes the preset's value in place; the rest go at the end. */
 export function insertPreset(rows: Field[], preset: Field[]): Inserted {
   const next = [...rows];
   const appended = new Set<Field>();
@@ -41,7 +41,7 @@ export function insertPreset(rows: Field[], preset: Field[]): Inserted {
   return { rows: next, added, changed, undo };
 }
 
-/** Mật khẩu hay token ghi thẳng, nên nó sẽ nằm trong file mà cả nhóm đọc được. */
+/** A literal password or token, so it will sit in a file the whole team reads. */
 export function isWrittenSecret({ name, value }: Field): boolean {
   if (!value?.trim() || value.includes('{{')) return false;
   const isAuth = same(name, 'authorization') || same(name, 'cookie');

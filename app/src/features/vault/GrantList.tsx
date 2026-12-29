@@ -37,7 +37,7 @@ function useGrants() {
   return { grants, problem };
 }
 
-/** Những collection mà script được dùng két không cần hỏi. */
+/** Collections whose scripts may use the vault without asking. */
 export function GrantList() {
   const { grants, problem } = useGrants();
   const isNever = useSettings((settings) => settings.vault.scripts === 'never');

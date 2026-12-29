@@ -12,19 +12,19 @@ import { useActiveEnvironment, useVariables } from '@/state/variables';
 export interface Definition {
   view: GrpcDefinitionView | null;
   loading: boolean;
-  /** Không đọc được, ví dụ mất kết nối với phần ruột. */
+  /** Could not be read, for example the engine connection was lost. */
   failed: string | null;
 }
 
 const NONE: Definition = { view: null, loading: false, failed: null };
 
-/** Định nghĩa protobuf đang dùng cho từng tab gRPC. */
+/** The protobuf definition in use for each gRPC tab. */
 export const useDefinitions = create<Record<string, Definition>>(() => ({}));
 
 const latest = new Map<string, number>();
 const asking = new Map<string, { of: string; done: Promise<void> }>();
 
-/** Những gì người dùng soạn làm câu trả lời của server đổi. */
+/** What the user composes that changes the server's answer. */
 function inputsOf(id: string): string {
   const doc = docOf(id)?.doc;
   if (doc?.kind !== 'grpc') return '';
@@ -32,11 +32,11 @@ function inputsOf(id: string): string {
 }
 
 interface How {
-  /** Chưa giữ bản nào thì hỏi server. */
+  /** Asks the server when nothing is kept yet. */
   ask?: boolean;
-  /** Bỏ bản đã giữ. */
+  /** Discards the kept copy. */
   refresh?: boolean;
-  /** App tự hỏi, không phải người dùng bấm. */
+  /** The app is asking on its own, not a user click. */
   auto?: boolean;
 }
 
@@ -46,7 +46,7 @@ export async function readDefinition(id: string, how: How = {}): Promise<void> {
     asking.set(id, { of: inputsOf(id), done });
     return done;
   }
-  // Đọc bản đã giữ lúc đang hỏi server mà không đợi thì câu trả lời của server bị bỏ.
+  // Reading the kept copy while asking the server without waiting would discard the server's answer.
   const pending = asking.get(id);
   if (pending && pending.of === inputsOf(id)) await pending.done;
   return read(id, how);
@@ -73,7 +73,7 @@ async function read(id: string, how: How): Promise<void> {
   }
 }
 
-/** Đọc lại bản đã giữ không được xóa mất câu nói vì sao lần hỏi server vừa rồi hỏng. */
+/** Rereading the kept copy must not erase the sentence saying why the last server request failed. */
 function keepReason(
   before: GrpcDefinitionView | null,
   view: GrpcDefinitionView,
@@ -89,8 +89,8 @@ export const methodsOf = (view: GrpcDefinitionView | null | undefined): GrpcMeth
 const TYPING = 300;
 
 /**
- * Định nghĩa của tab, đọc lại khi địa chỉ, nguồn định nghĩa, biến hay môi trường đổi. Chỉ đọc bản
- * đã giữ và file trên máy; hỏi server là việc của {@link readDefinition} với `ask`.
+ * The tab's definition, read again when the address, definition source, variables or environment change. Only
+ * reads the kept copy and local files; asking the server is {@link readDefinition} with `ask`.
  */
 export function useDefinition(id: string): Definition {
   const doc = useDoc<'grpc'>(id);
@@ -108,12 +108,12 @@ export function useDefinition(id: string): Definition {
     variables.map((variable) => [variable.name, variable.value]),
   ]);
   const isKnown = doc !== undefined;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` gói những gì làm câu trả lời đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` packs what makes the answer change
   useEffect(() => {
     if (!isKnown) return;
     const known = useDefinitions.getState()[id];
     const timer = setTimeout(() => void readDefinition(id), known ? TYPING : 0);
-    // File .proto có thể vừa được sửa ở app khác.
+    // The .proto file may just have been edited in another app.
     const again = () => void readDefinition(id);
     window.addEventListener('focus', again);
     const stop = onEngine('itemsChanged', again);

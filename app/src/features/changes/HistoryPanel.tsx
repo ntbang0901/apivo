@@ -11,7 +11,7 @@ import { restoreTree } from './TreeRestore';
 import { openVersion } from './VersionDialog';
 import { VersionList } from './VersionList';
 
-/** Lịch sử thay đổi của phần tử đang mở; của collection và folder là của mọi thứ bên trong. */
+/** Change history of the open item; for a collection or folder, of everything inside. */
 export function HistoryPanel({ tab }: { tab: TabData }) {
   const node = useTree(() => nodeOf(tab.id));
   const stamp = useStamp();

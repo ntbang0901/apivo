@@ -11,7 +11,10 @@ import { namedOr } from '@/ui/ItemName';
 import { toast, toastError } from '@/ui/toast';
 import { RestoreDialog } from './RestoreDialog';
 
-/** Đưa về chỗ cũ. Chỗ cũ không còn thì hỏi chỗ khác, vì thứ đã xóa không được kẹt lại ở đây. */
+/**
+ * Restores to the original place. If that is gone, ask for another, since deleted things must not be stuck
+ * here.
+ */
 export async function restore(items: TrashItem[]): Promise<void> {
   const done: Restored[] = [];
   const homeless: TrashItem[] = [];
@@ -49,13 +52,13 @@ export async function restoreTo(items: TrashItem[], destination: Destination): P
     for (const { id } of items) {
       const restored = await call('trash.restore', { id, workspace: path, place: {}, ...place });
       done.push(restored);
-      // Collection mới chỉ được tạo một lần, những thứ sau vào chung với thứ đầu tiên.
+      // The new collection is created once; later things join the first.
       if (restored.parent) place = { place: { parent: restored.parent } };
     }
     return true;
   });
   announce(items, done);
-  // Đã về được một phần thì phần còn lại vẫn nằm trong thùng rác, hộp chọn này không còn đúng nữa.
+  // After a partial restore the rest is still in the trash, and this picker is no longer right.
   return isDone !== null || done.length > 0;
 }
 
@@ -89,7 +92,7 @@ function titleOf({ name, count, target }: { name?: string; count: number; target
     : t('Restored “{name}”', { name });
 }
 
-/** Việc duy nhất ở đây không lấy lại được, nên luôn hỏi trước. */
+/** The only thing here that cannot be undone, so it always asks. */
 export async function purge(items: TrashItem[]): Promise<void> {
   const [first] = items;
   if (!first) return;

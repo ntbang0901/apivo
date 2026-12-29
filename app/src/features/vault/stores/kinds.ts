@@ -25,7 +25,7 @@ export const kindAbout = (kind: StoreKind): string =>
 
 export interface Template {
   label: string;
-  /** Chương trình phải có trên máy. */
+  /** The program must be present on the machine. */
   tool: string;
   line: string;
   field: string;
@@ -49,7 +49,7 @@ export const TEMPLATES: Template[] = [
   { label: 'bws', tool: 'bws', line: 'bws secret get {name} --output json', field: 'value' },
 ];
 
-/** Ví dụ về chỗ lấy, đúng kiểu viết của từng kho. */
+/** An example place, written the way each store writes it. */
 export const placeExample = (kind: StoreKind): string =>
   ({
     hashiCorp: 'secret/app/prod#password',

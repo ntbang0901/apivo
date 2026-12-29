@@ -19,7 +19,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px 40px;
   width: min(600px, 100%);
-  /* Căn giữa bằng lề, để danh sách dài hơn cửa sổ vẫn cuộn được tới đầu. */
+  /* Centered with margins, so a list longer than the window can still scroll to the top. */
   margin: auto;
 }
 
@@ -44,7 +44,7 @@
   min-width: 0;
 }
 
-/* Việc chính của màn chào, nên nó nổi trên nền còn các đường khác thì không. */
+/* The welcome screen's main task, so it stands out while other paths do not. */
 .try {
   display: grid;
   gap: 10px;
@@ -70,8 +70,10 @@
   align-self: flex-start;
 }
 
-/* Người đã có workspace thấy chúng ngay cạnh, không phải cuộn xuống. Cửa sổ hẹp thì chúng đứng ngay
-   dưới ô gửi thử. */
+/*
+ * People with a workspace see them beside, without scrolling down. In a narrow window they sit right under
+ * the try-it box.
+ */
 @container (min-width: 760px) {
   .card[data-returning] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

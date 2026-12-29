@@ -17,7 +17,7 @@ const MAC_NAMES: Record<string, string> = {
   Right: '→',
 };
 
-/** `Mod+Shift+P` thành `⇧⌘P` trên macOS và `Ctrl+Shift+P` ở nơi khác. */
+/** `Mod+Shift+P` becomes `⇧⌘P` on macOS and `Ctrl+Shift+P` elsewhere. */
 export function formatShortcut(keys: string, onMac = mac): string {
   const parts = keys.split('+').map((part) => part || '+');
   if (!onMac) return parts.map((part) => (part === 'Mod' ? 'Ctrl' : part)).join('+');

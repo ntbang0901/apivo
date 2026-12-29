@@ -9,7 +9,7 @@
   font-weight: 500;
 }
 
-/* Viền bo góc cần `separate`, nên mỗi ô chỉ kẻ cạnh trên và cạnh trái. */
+/* Rounded borders need `separate`, so each cell only draws its top and left edges. */
 .table {
   width: 100%;
   border: 1px solid var(--border);
@@ -68,7 +68,7 @@
   height: 22px;
 }
 
-/* Nút chép chừa sẵn chỗ, để rê vào không làm chữ xuống dòng khác. */
+/* The copy button's room is reserved, so hovering does not rewrap text. */
 .tools {
   display: flex;
   flex: none;

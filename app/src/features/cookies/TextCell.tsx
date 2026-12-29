@@ -10,7 +10,7 @@ export interface CellProps {
 
 interface Props extends CellProps {
   value: string;
-  /** Trả về lý do giá trị chưa dùng được, lúc đó chữ vừa gõ ở lại trong ô. */
+  /** Returns why the value cannot be used yet; the typed text then stays in the field. */
   onCommit: (text: string) => Promise<string | null>;
 }
 
@@ -25,7 +25,7 @@ export function TextCell({ field, label, value, problem, onCommit, onProblem }: 
     if (text === null || text === value) return forget();
     const found = await onCommit(text);
     onProblem(found);
-    // Chỉ bỏ đúng chữ vừa ghi, vì trong lúc chờ có thể đã gõ tiếp.
+    // Only clears the exact text just saved, since more may have been typed while waiting.
     if (!found) setText((now) => (now === text ? null : now));
   };
   return (

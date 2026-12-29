@@ -13,8 +13,8 @@ interface Flaw {
 }
 
 /**
- * Chuỗi, ghi chú và `{{biến}}` được bỏ qua; bên trong chúng không có gì là hỏng. Ngoặc đơn cong còn
- * là dấu phẩy trên của tiếng Anh, nên chỗ đóng phải đứng trước dấu của JSON.
+ * Strings, comments and `{{variables}}` are skipped; nothing inside them is broken. A curly single quote is
+ * also the English apostrophe, so a closing one must come before a JSON sign.
  */
 const TOKEN = new RegExp(
   [
@@ -31,7 +31,7 @@ const TOKEN = new RegExp(
 );
 const CLOSING = /^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*[}\]]/;
 
-/** Những lỗi hay gặp khi chép JSON từ chat, trang web hay từ code. */
+/** Common mistakes when copying JSON from chat, web pages or code. */
 export function findFlaws(text: string): Flaw[] {
   const flaws: Flaw[] = [];
   for (const match of text.matchAll(TOKEN)) {
@@ -53,14 +53,16 @@ export function findFlaws(text: string): Flaw[] {
 }
 
 const LOOK_AHEAD = 2000;
-/** Body lớn hơn thế thì thường được sinh ra bằng máy, dò theo từng phím gõ chỉ làm chậm. */
+/**
+ * Bodies larger than this are usually machine generated, and checking on every keystroke only slows things.
+ */
 const MOST = 2_000_000;
-/** Dán nhầm một file lớn thì đánh dấu vài trăm chỗ đầu là đủ. */
+/** Pasting a large wrong file, marking the first few hundred places is enough. */
 const MOST_MARKS = 300;
 
 const known = new WeakMap<Text, Flaw[]>();
 
-/** Dời con trỏ thôi thì không phải dò lại cả body. */
+/** Merely moving the cursor does not require rechecking the body. */
 export function flawsIn(doc: Text): Flaw[] {
   const old = known.get(doc);
   if (old) return old;
@@ -72,7 +74,8 @@ export function flawsIn(doc: Text): Flaw[] {
 const checked = new WeakMap<Text, Wrong | null>();
 
 /**
- * Chỗ sai cú pháp đầu tiên, khi không còn lỗi chép dán nào. `null` khi con trỏ còn ở chỗ đang gõ.
+ * The first syntax error once no pasting mistakes remain. `null` while the cursor is still where you are
+ * typing.
  */
 export function wrongIn({ state, hasFocus }: EditorView): Wrong | null {
   const { doc } = state;
@@ -108,7 +111,7 @@ const WHY: Record<Why, (what: string) => string> = {
 
 export const whyWrong = ({ why, what = '' }: Wrong): string => WHY[why](what);
 
-/** Sửa hết trong một lần, để hoàn tác cũng chỉ một lần. */
+/** Fixes everything at once, so undo is one step too. */
 export function fixAll(view: EditorView): void {
   view.dispatch({ changes: flawsIn(view.state.doc), userEvent: 'input.fix' });
 }
@@ -162,13 +165,13 @@ function structural(wrong: Wrong): Diagnostic {
         },
       ]
     : [];
-  // Lỗi ở cuối chữ thì không có gì để gạch, gạch ký tự đứng trước.
+  // An error at the end of the text has nothing to underline, so underline the character before.
   const at = to > from ? from : Math.max(0, from - 1);
   return { from: at, to: Math.max(to, from), severity: 'error', message: whyWrong(wrong), actions };
 }
 
 export const jsonLint = linter(diagnose, {
   delay: 400,
-  // Rời chỗ đang gõ thì mới báo, nên con trỏ dời cũng phải xét lại.
+  // Only reports after leaving the place being typed, so cursor moves need rechecking.
   needsRefresh: (update) => update.selectionSet || update.focusChanged,
 });

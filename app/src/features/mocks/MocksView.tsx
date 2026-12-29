@@ -27,7 +27,7 @@ export const useMockMatches = (query: string): number =>
     ({ mocks, nodes }) => mocks.filter((id) => score(query, nodes[id]?.name ?? '') > 0).length,
   );
 
-/** Đầu mục đang gập vẫn cho biết có mock nào đang chạy. */
+/** A collapsed section heading still shows which mock is running. */
 export function RunningNote() {
   const count = useMocks((state) => state.running.length);
   if (!count) return null;
@@ -42,7 +42,7 @@ export function RunningNote() {
 export function MocksView() {
   const { collections, mocks, nodes } = useTree();
   const query = useSidebarQuery((state) => state.query);
-  // Mock chạy từ terminal ngay trong app thì cửa sổ không hề mất rồi lấy lại tiêu điểm.
+  // Running a mock from the in-app terminal never blurs and refocuses the window.
   useEffect(() => void refresh(), []);
   const shown = mocks
     .map((id) => nodes[id])
@@ -95,7 +95,7 @@ export function MocksView() {
   );
 }
 
-/** Mũi tên đi giữa các dòng, Enter mở. */
+/** Arrows move between rows, Enter opens. */
 function moveInList(event: React.KeyboardEvent<HTMLUListElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row]')];

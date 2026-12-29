@@ -23,7 +23,7 @@ interface Props {
   view: RefObject<EditorView | null>;
 }
 
-/** Ô soạn một tin bằng JSON, gợi ý và kiểm theo kiểu nhận của method. */
+/** The JSON editor of one message, suggesting and checking against the method's input type. */
 export function JsonMessage({
   id,
   index,

@@ -28,7 +28,7 @@ body {
   color: var(--text);
   font: var(--text-md) / 1.45 var(--font);
   -webkit-font-smoothing: antialiased;
-  /* Đây là app chứ không phải trang web: chỉ nội dung mới chọn được bằng chuột. */
+  /* This is an app, not a web page: only content can be selected with the mouse. */
   -webkit-user-select: none;
   user-select: none;
   cursor: default;
@@ -81,7 +81,7 @@ p {
   outline: none;
 }
 
-/* Vòng cách phần tử 1 px, nên nổi cả khi nằm quanh nút cùng màu với nó. */
+/* The ring is 1 px off the element, so it shows even around a button of its own color. */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -107,7 +107,7 @@ a:hover {
   font-size: var(--text-sm);
 }
 
-/* Ghim vào góc, vì để nguyên chỗ thì nó làm khung ngoài mọc thêm một thanh cuộn. */
+/* Pinned to the corner, since left in place it makes the outer frame grow a scroll bar. */
 .sr-only {
   position: absolute;
   top: 0;

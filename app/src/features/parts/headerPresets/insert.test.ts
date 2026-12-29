@@ -9,7 +9,7 @@ const row = (name: string, value: string, enabled = true): Field => ({
   enabled,
 });
 
-it('header trùng tên, không kể hoa thường, được thay tại chỗ, còn lại thêm xuống cuối', () => {
+it('a header of the same name, ignoring case, is replaced in place, the rest appended', () => {
   const rows = [row('accept', 'text/html', false), row('X-Giữ', '1')];
   const preset = [row('Accept', 'application/json'), row('X-Team', 'kho 📦'), row('x-giữ', '1')];
   const done = insertPreset(rows, preset);
@@ -21,12 +21,12 @@ it('header trùng tên, không kể hoa thường, được thay tại chỗ, c�
   expect([done.added, done.changed]).toEqual([['X-Team'], ['accept']]);
 });
 
-it('hai dòng cùng tên trong mẫu không đè lên nhau', () => {
+it('two rows of the same name in a preset do not overwrite each other', () => {
   const preset = [row('Cookie', 'a=1'), row('Cookie', 'b=2')];
   expect(insertPreset([row('Cookie', 'cu=1')], preset).rows).toEqual(preset);
 });
 
-it('hoàn tác chỉ bỏ những gì vừa chèn, dòng người dùng sửa sau đó thì giữ', () => {
+it('undo only removes what was inserted, keeping rows the user edited since', () => {
   const rows = [row('Accept', 'text/html')];
   const done = insertPreset(rows, [row('Accept', 'application/json'), row('X-Team', '1')]);
   const [accept, team] = done.rows;
@@ -37,7 +37,7 @@ it('hoàn tác chỉ bỏ những gì vừa chèn, dòng người dùng sửa sa
   expect(done.undo([accept, edited])).toEqual([...rows, edited]);
 });
 
-it('token ghi thẳng thì phải nhắc, viết bằng biến thì không', () => {
+it('a literal token is warned about, one written as a variable is not', () => {
   expect(isWrittenSecret(row('Authorization', 'Bearer abc'))).toBe(true);
   expect(isWrittenSecret(row('X-API-Key', 'abc'))).toBe(true);
   expect(isWrittenSecret(row('Authorization', 'Bearer {{token}}'))).toBe(false);

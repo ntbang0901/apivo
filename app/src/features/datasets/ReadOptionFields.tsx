@@ -15,7 +15,7 @@ interface Props {
 const DELIMITERS = [',', ';', '\t', '|'];
 const ENCODINGS = ['utf-8', 'windows-1258', 'windows-1252', 'utf-16le', 'utf-16be'];
 
-/** Cách đọc file. Ô nào chưa đụng tới thì hiện đúng cái app đã đoán. */
+/** How the file is read. Untouched fields show what the app guessed. */
 export function ReadOptionFields({ look, options, onChange }: Props) {
   const csv = { ...look.options.csv, ...options.csv };
   const setCsv = (next: ReadOptions['csv']) =>
@@ -84,7 +84,7 @@ export function ReadOptionFields({ look, options, onChange }: Props) {
   );
 }
 
-/** Đường tới mảng chỉ áp dụng khi rời ô, để đang gõ dở không báo lỗi. */
+/** The path to the array applies only on leaving the field, so a half-typed one raises no error. */
 function RowsPath({ look, options, onChange }: Props) {
   const [typed, setTyped] = useState(options.json?.rows ?? '');
   const apply = () => {

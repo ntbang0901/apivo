@@ -1,11 +1,11 @@
 import type { BodyDoc } from '@/engine/api';
 
-/** Biến đứng ngoài ngoặc kép làm JSON không đọc được, nên thay tạm bằng một số. */
+/** A variable outside quotes makes JSON unreadable, so a number stands in temporarily. */
 const BARE = /("(?:[^"\\]|\\.)*")|\{\{[^{}]*\}\}/g;
 
 /**
- * Cả khối JSON bị dán vào ô tên của body dạng form: đúng một dòng có chữ, ô giá trị trống, ô tên là
- * object hay mảng JSON. Trả về khối đó đúng nguyên văn.
+ * A whole JSON block pasted into a form name cell: exactly one row with text, empty value, and a name that is
+ * a JSON object or array. Returns the block verbatim.
  */
 export function jsonInKey(body: BodyDoc): string | null {
   if (body.type !== 'form' && body.type !== 'multipart') return null;

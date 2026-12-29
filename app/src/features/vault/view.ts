@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
-/** Phần đang xem của trang két. */
+/** The part of the vault page being viewed. */
 export const useVaultView = create<{
   view: 'items' | 'stores' | 'grants';
-  /** Chỉ hiện những mục lấy từ kho này. */
+  /** Shows only items taken from this store. */
   store: string | null;
 }>(() => ({ view: 'items', store: null }));

@@ -9,7 +9,7 @@ import { useTokenStatus } from './status';
 import styles from './TokenCard.module.css';
 import { titleOf } from './words';
 
-/** Token lấy từ request đăng nhập. Bỏ nó đi là cách bắt app đăng nhập lại ở lần gửi sau. */
+/** The token taken from the sign-in request. Removing it makes the app sign in again on the next send. */
 export function LoginRequestToken({ request }: { request: Compose }) {
   const { status, problem } = useTokenStatus(request);
   const token = status?.tokens.find(({ active }) => active);

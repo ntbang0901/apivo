@@ -30,8 +30,8 @@ function show(...start: Partial<Field>[]) {
 const cell = (name: string) => screen.getByRole('combobox', { name });
 const names = () => rows.map((row) => row.name);
 
-describe('bảng tên và giá trị', () => {
-  it('ô tích chung có ba trạng thái và bật tắt mọi dòng', async () => {
+describe('the name and value table', () => {
+  it('the header checkbox has three states and toggles every row', async () => {
     const user = show({ name: 'a' }, { name: 'b', enabled: false });
     const all = screen.getByRole('checkbox', { name: 'Use all rows' });
     expect(all).toHaveAttribute('aria-checked', 'mixed');
@@ -42,7 +42,7 @@ describe('bảng tên và giá trị', () => {
     expect(rows.some((row) => row.enabled)).toBe(false);
   });
 
-  it('Enter đi từ tên sang giá trị rồi xuống dòng sau', async () => {
+  it('Enter goes from name to value, then to the next row', async () => {
     const user = show();
     await user.type(cell('Name, row 1'), 'page{Enter}');
     expect(cell('Value, row 1')).toHaveFocus();
@@ -51,17 +51,17 @@ describe('bảng tên và giá trị', () => {
     expect(rows).toMatchObject([{ name: 'page', value: '2' }]);
   });
 
-  it('Alt+mũi tên đổi chỗ dòng đang đứng', async () => {
+  it('Alt+arrow moves the current row', async () => {
     const user = show({ name: 'a' }, { name: 'b' });
     cell('Name, row 1').focus();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(names()).toEqual(['b', 'a']);
-    // Dòng cuối không đẩy xuống dưới dòng trống được nữa.
+    // The last row cannot be pushed below the blank row.
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(names()).toEqual(['b', 'a']);
   });
 
-  it('Mod+Backspace ở ô trống xóa dòng, và hoàn tác được', async () => {
+  it('Mod+Backspace in an empty cell removes the row, and it can be undone', async () => {
     const user = show({ name: 'a', value: '1' }, { name: 'b', value: '' });
     cell('Value, row 1').focus();
     await user.keyboard('{Meta>}{Backspace}{/Meta}');
@@ -73,7 +73,7 @@ describe('bảng tên và giá trị', () => {
     expect(names()).toEqual(['a', 'b']);
   });
 
-  it('xóa dòng xong thì con trỏ sang dòng thế chỗ, cùng cột', async () => {
+  it('after removing a row the cursor moves to the row that takes its place, same column', async () => {
     const user = show({ name: 'a', value: '' }, { name: 'b', value: '2' });
     cell('Value, row 1').focus();
     await user.keyboard('{Meta>}{Backspace}{/Meta}');
@@ -81,11 +81,11 @@ describe('bảng tên và giá trị', () => {
     expect(cell('Value, row 1')).toHaveValue('2');
     screen.getByRole('button', { name: 'Delete b' }).focus();
     await user.keyboard('{Enter}');
-    // Không còn dòng nào thì đứng ở dòng trống.
+    // With no rows left it stays on the blank row.
     await waitFor(() => expect(cell('Name, row 1')).toHaveFocus());
   });
 
-  it('bảng bị gỡ rồi dựng lại thì không còn nút hoàn tác, để chữ gõ sau không bị chép đè', async () => {
+  it('a table removed and rebuilt has no undo button, so later typing is not overwritten', async () => {
     fakeEngine({ 'variables.dynamic': () => [] });
     function Switching() {
       const [value, setValue] = useState([blankField({ name: 'cũ' })]);
@@ -112,7 +112,7 @@ describe('bảng tên và giá trị', () => {
     expect(names()).toEqual(['mới']);
   });
 
-  it('dán a=1&b=2 vào ô tên trống thì thành hai dòng', async () => {
+  it('pasting a=1&b=2 into an empty name cell makes two rows', async () => {
     const user = show();
     await user.click(cell('Name, row 1'));
     await user.paste('page=1&size=20');
@@ -122,7 +122,7 @@ describe('bảng tên và giá trị', () => {
     ]);
   });
 
-  it('dán cả khối JSON thì giữ nguyên văn trong một ô, không tách thành dòng', async () => {
+  it('pasting a whole JSON block keeps it as is in one cell, without splitting into rows', async () => {
     const user = show();
     const json = '{\n  "id": 1,\n  "name": "Bưởi 🍊"\n}';
     await user.click(cell('Name, row 1'));

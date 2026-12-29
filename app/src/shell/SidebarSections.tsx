@@ -17,12 +17,12 @@ import styles from './SidebarSections.module.css';
 import { LEAST_SECTION, useSectionSizes } from './sectionSizes';
 import { SectionSlot } from './sectionSlot';
 
-/** Đầu mục gập, cả nét kẻ của nó. */
+/** A collapsible section header, divider included. */
 const SHUT = 25;
 
 /**
- * Những mục thật sự mở: đủ chỗ thì mọi mục người dùng mở, không thì gập bớt những mục lâu chưa đụng
- * tới. Chỉ là cách vẽ, cửa sổ cao lại thì chúng mở lại.
+ * The sections really open: with room every section the user opened, otherwise the least recently used
+ * collapse. Only a matter of drawing; a taller window opens them again.
  */
 export function fitting(open: string[], shown: string[], height: number): Set<string> {
   const mine = open.filter((id) => shown.includes(id));
@@ -32,7 +32,10 @@ export function fitting(open: string[], shown: string[], height: number): Set<st
   return new Set(mine.slice(mine.length - room));
 }
 
-/** Các mục gập của tab Mục. Mục mở chia nhau chỗ trống và cuộn riêng, mục gập chỉ còn đầu mục. */
+/**
+ * The Items tab's collapsible sections. Open ones share the free room and scroll on their own; collapsed ones
+ * are only a header.
+ */
 export function SidebarSections({ views }: { views: SidebarView[] }) {
   const stack = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
@@ -107,7 +110,10 @@ function Section({ view, open, size }: SectionProps) {
       className={styles.section}
       style={open ? { flex: `${size} 1 0px`, minHeight: LEAST_SECTION } : undefined}
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ để mở mục khi kéo thứ gì ngang qua */}
+      {/*
+       * biome-ignore lint/a11y/noStaticElementInteractions: only to open a section when something is dragged
+       * over it
+       */}
       <header
         className={styles.header}
         onDragEnter={openLater}
@@ -134,7 +140,7 @@ function Section({ view, open, size }: SectionProps) {
         <span ref={setSlot} className={styles.actions} />
       </header>
       {open && View && (
-        // Làm việc trong mục nào thì mục đó là mục mới đụng tới: nó gập sau cùng khi chật.
+        // Working in a section makes it the most recently used: it collapses last when tight.
         <div
           className={styles.body}
           data-body
@@ -152,7 +158,7 @@ function Section({ view, open, size }: SectionProps) {
   );
 }
 
-/** Đang lọc thì mục gập ghi số dòng khớp, không tự mở ra. */
+/** While filtering, a collapsed section shows the number of matches and does not open by itself. */
 function Matches({
   useMatches,
   note: Note,

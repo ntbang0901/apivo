@@ -3,7 +3,7 @@ import { platform } from '@/platform';
 import { wearTheme } from '@/styles/look';
 import { type ThemeKind, type ThemeSettings, themeById, themeFor, themeOr } from '@/styles/themes';
 
-/** `public/theme-boot.js` đọc khóa này trước khi vẽ trang. */
+/** `public/theme-boot.js` reads this key before the page draws. */
 const BOOT = 's1post.theme';
 const DARK = '(prefers-color-scheme: dark)';
 
@@ -14,16 +14,17 @@ let preview: string | null = null;
 
 export function applyTheme(settings: ThemeSettings): void {
   chosen = settings;
-  // Khung cửa sổ, hộp chọn file và menu của hệ điều hành đi theo. Theo máy thì phải thả cho máy lo,
-  // nếu không `prefers-color-scheme` trả lời theo cửa sổ chứ không theo máy nữa.
+  // The window frame, file pickers and menus of the system follow. Following the machine it has to be left to
+  // the machine, or `prefers-color-scheme` answers for the window instead of the machine.
   platform.setTheme(settings.theme === 'system' ? 'system' : themeFor(settings, 'light').kind);
   keepForBoot(settings);
-  // Chọn đúng theme đang xem thử là xem xong, nếu không máy hay cửa sổ khác đổi thì app đứng yên.
+  // Choosing the previewed theme ends the preview, or the app would stay put when the machine or another
+  // window changes.
   if (themeFor(settings, systemKind()).id === preview) preview = null;
   paint();
 }
 
-/** Mặc thử một theme mà không đổi cài đặt. `null` là về theme đang chọn. */
+/** Wears a theme without changing settings. `null` returns to the chosen one. */
 export function previewTheme(id: string | null): void {
   if (preview === id) return;
   preview = id;
@@ -47,7 +48,7 @@ function keepForBoot(settings: ThemeSettings): void {
   try {
     localStorage.setItem(BOOT, JSON.stringify(worn));
   } catch {
-    // Không ghi được thì lần mở sau chỉ lóe theme mặc định một nhịp.
+    // If it cannot be written the next launch only flashes the default theme briefly.
   }
 }
 
@@ -61,5 +62,5 @@ follow(() => {
   paint();
 });
 
-/** Sáng hay tối của máy, vẽ lại khi máy đổi. */
+/** The machine's light or dark, redrawn when the machine changes. */
 export const useSystemKind = (): ThemeKind => useSyncExternalStore(follow, systemKind);

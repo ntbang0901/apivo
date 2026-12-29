@@ -23,7 +23,7 @@ beforeEach(() => {
   fillWorld([{ id: 'saved', open: true, doc }]);
 });
 
-test('ví dụ sửa dở cũng tính là chưa lưu', () => {
+test('a half-edited example counts as unsaved', () => {
   show([example]);
   const { result } = renderHook(useUnsavedCount);
   expect(result.current).toBe(0);
@@ -32,7 +32,7 @@ test('ví dụ sửa dở cũng tính là chưa lưu', () => {
   expect(isUnsavedTab(example)).toBe(true);
 });
 
-test('request và ví dụ của nó cùng mở thì đếm một lần', () => {
+test('a request and its example both open count once', () => {
   show([request, example, { type: 'settings', id: 'settings' }]);
   const { result } = renderHook(useUnsavedCount);
   act(() => editDoc<'request'>('saved', { url: 'https://a.test' }));

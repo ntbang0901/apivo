@@ -10,10 +10,10 @@ export const httpTone = (status: number): PillTone => {
   return status >= 200 ? 'ok' : 'plain';
 };
 
-/** Lớp của viên, cho chỗ chỉ đọc chứ không bấm được. */
+/** The pill's class, for places that only read and cannot be clicked. */
 export const pillClass = (tone: PillTone) => clsx(styles.pill, styles[tone]);
 
-/** Viên mã trạng thái trên hàng đầu. */
+/** The status code pill on the first row. */
 export function StatusPill({
   tone,
   className,

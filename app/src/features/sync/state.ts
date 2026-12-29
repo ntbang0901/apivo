@@ -4,7 +4,7 @@ import { call, errorMessage, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
-/** `null` khi chưa đọc xong lần đầu. */
+/** `null` until the first read finishes. */
 export const useSync = create<{ state: LinkState | null; problem: string | null }>(() => ({
   state: null,
   problem: null,
@@ -17,7 +17,7 @@ export async function refresh(): Promise<void> {
     const state = await call('sync.state');
     if (here()) useSync.setState({ state, problem: null });
   } catch (error) {
-    // Đọc không được thì thanh trạng thái để trống, mục Đồng bộ có nút thử lại.
+    // If it cannot be read the status bar stays empty, and the Sync section has a retry button.
     if (here()) useSync.setState({ state: null, problem: errorMessage(error) });
   }
 }

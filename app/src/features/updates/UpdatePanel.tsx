@@ -13,7 +13,7 @@ import styles from './UpdatePanel.module.css';
 import { update } from './update';
 
 interface Face {
-  /** Thiếu là đang làm dở, có vòng quay thế chỗ. */
+  /** Missing means in progress, with a spinner in its place. */
   icon?: LucideIcon;
   tone?: 'ok' | 'error' | 'accent';
   title: string;
@@ -23,8 +23,8 @@ interface Face {
 }
 
 /**
- * Mọi bước của việc cập nhật diễn ra trong đúng khung này: chữ và nút đổi tại chỗ, không có gì mở ra
- * hay nhảy đi giữa chừng.
+ * Every update step happens in this very panel: text and button change in place, nothing opens or jumps
+ * midway.
  */
 export function UpdatePanel({ bare = false }: { bare?: boolean }) {
   const state = useUpdates();
@@ -34,7 +34,7 @@ export function UpdatePanel({ bare = false }: { bare?: boolean }) {
 
   const { icon: Icon, tone, title, hint, label, run } = faceOf(state, current);
   const isLoading = stage === 'loading';
-  // Chưa biết gói nặng bao nhiêu, hoặc đã tải xong và đang cài: không có con số nào để chỉ.
+  // The package size is unknown, or it is downloaded and installing: there is no number to show.
   const isUncounted = percent === 0 || percent === 100;
   return (
     <div className={clsx(styles.panel, bare && styles.bare)}>
@@ -53,7 +53,7 @@ export function UpdatePanel({ bare = false }: { bare?: boolean }) {
             </div>
             {tone === 'error' && <div className={styles.hint}>{hint}</div>}
           </div>
-          {/* Số phần trăm đổi liên tục, nên nằm ngoài vùng mà trình đọc màn hình đọc to. */}
+          {/* The percentage changes constantly, so it sits outside the region screen readers announce. */}
           {tone !== 'error' && <div className={styles.hint}>{hint}</div>}
         </div>
         <Button

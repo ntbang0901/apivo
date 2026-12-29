@@ -6,7 +6,7 @@ import { openSample } from '../sample';
 import { closeIntro } from '../state';
 import styles from './steps.module.css';
 
-/** Ô gửi thử của màn chào, điền sẵn một địa chỉ chạy được không cần mạng. */
+/** The try-it field of the welcome screen, prefilled with an address that works offline. */
 export function TryIt() {
   const { value, problem } = useLoaded('sample', openSample);
   if (!value && !problem) return <Skeleton shape="lines" />;

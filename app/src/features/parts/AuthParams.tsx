@@ -25,11 +25,11 @@ interface ParamsProps {
   variables: VisibleVariable[];
   place: string | null;
   onChange: (key: string, value: JsonValue) => void;
-  /** Đứng giữa các ô chính và phần mở rộng. */
+  /** Sits between the main fields and the advanced part. */
   children?: ReactNode;
 }
 
-/** Các ô điền của một kiểu xác thực. Ô ít người cần nằm trong phần mở rộng. */
+/** The fields of one authorization type. Rarely needed ones are in the advanced part. */
 export function AuthParams({ params, auth, children, ...rest }: ParamsProps) {
   const shown = params.filter((param) => param.shown?.(auth) ?? true);
   const more = shown.filter((param) => isAdvanced(param, auth));
@@ -64,14 +64,14 @@ export function AuthParams({ params, auth, children, ...rest }: ParamsProps) {
   );
 }
 
-/** File nhập từ nơi khác hay ghi cả những ô đang ở giá trị mặc định. */
+/** Files imported from elsewhere often record fields still at their default. */
 function isTouched({ key, initial }: AuthParam, auth: AuthDoc): boolean {
   const value = auth[key];
   if (value === undefined || value === '' || value === (initial ?? '')) return false;
   return !(Array.isArray(value) && value.length === 0);
 }
 
-/** Một dòng của khung xác thực: tên ở trái, chỗ điền ở phải. */
+/** One row of the authorization pane: name on the left, input on the right. */
 export function AuthRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className={styles.param}>
@@ -194,7 +194,7 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
   );
 }
 
-/** Gõ thẳng giá trị thật thay vì dùng `{{biến}}`. */
+/** Typing the real value instead of using `{{variables}}`. */
 const isPlain = (text: string) => text.trim() !== '' && !text.includes('{{');
 
 interface ExposedProps {

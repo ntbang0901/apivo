@@ -94,7 +94,7 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const result = () => screen.getByRole('region', { name: 'Merge result' });
 const choices = (name: string) => within(screen.getByRole('radiogroup', { name }));
 
-it('hai chỗ đụng: mặc định bản đang dùng, chọn riêng từng chỗ và thấy ngay kết quả', async () => {
+it('two clashing places: the current version by default, choose each and see the result at once', async () => {
   await show(question('Đăng nhập', [URL, HEADER, SCRIPT]));
   expect(choices('URL').getByRole('radio', { name: /Current version/ })).toBeChecked();
   expect(result()).toHaveTextContent('Same as the current version');
@@ -108,7 +108,7 @@ it('hai chỗ đụng: mặc định bản đang dùng, chọn riêng từng ch�
   await userEvent.click(button('Reset'));
   expect(choices('URL').getByRole('radio', { name: /Current version/ })).toBeChecked();
 
-  // Mũi tên trong một chỗ là đổi bản của chỗ đó.
+  // Arrows inside one place change that place's version.
   choices('URL')
     .getByRole('radio', { name: /Current version/ })
     .focus();
@@ -124,7 +124,7 @@ it('hai chỗ đụng: mặc định bản đang dùng, chọn riêng từng ch�
   );
 });
 
-it('mỗi chỗ gọi đúng tên, bản không có và dòng đang tắt đều nói ra', async () => {
+it('each place is named properly, and a missing version and a disabled row are stated', async () => {
   await show(question('Đăng nhập', [URL, HEADER, SCRIPT]));
   const header = choices('Headers › X-Auth');
   expect(header.getByRole('radio', { name: /Lan’s version/ })).toHaveTextContent(
@@ -135,7 +135,7 @@ it('mỗi chỗ gọi đúng tên, bản không có và dòng đang tắt đều
   await userEvent.click(button('Close'));
 });
 
-it('hai giá trị bí mật che rồi trông như nhau thì nói là chúng khác nhau', async () => {
+it('two secret values that look alike once masked are said to differ', async () => {
   const secret = { ...HEADER, current: side('Bearer ****'), other: side('Bearer ****') };
   await show(question('Đăng nhập', [URL, secret], { hidden: true }));
   const row = screen.getByRole('region', { name: 'Headers › X-Auth' });
@@ -148,7 +148,7 @@ it.each([
   ['Keep all current', 'mine'],
   ['Use all other', 'theirs'],
   ['Use merge result', 'mine'],
-])('có nhiều chỗ thì "%s" vẫn là một lần bấm', async (name, take) => {
+])('with several places "%s" is still one press', async (name, take) => {
   await show(question('Đăng nhập', [URL, HEADER]));
   await userEvent.click(button(name));
   await waitFor(() =>
@@ -159,7 +159,7 @@ it.each([
   );
 });
 
-it('một chỗ đụng thì không có ô chọn hay khung kết quả, bấm là xong', async () => {
+it('a single clash has no options or result pane; one press is enough', async () => {
   await show(question('Đăng nhập', [URL]));
   expect(screen.queryByRole('radiogroup', { name: 'URL' })).toBeNull();
   expect(screen.queryByRole('region', { name: 'Merge result' })).toBeNull();
@@ -168,7 +168,7 @@ it('một chỗ đụng thì không có ô chọn hay khung kết quả, bấm l
   await waitFor(() => expect(engine.paramsOf('sync.answer')).toHaveLength(1));
 });
 
-it('nhiều mục thì gom theo collection, qua lại không mất chỗ đã chọn, chọn lại được mục vừa xong', async () => {
+it('several items group by collection, moving back and forth keeps choices, and the finished item can be chosen again', async () => {
   const node = (id: string, kind: string, parent: string | null, children: string[] = []) => ({
     id,
     kind,
@@ -227,7 +227,7 @@ it('nhiều mục thì gom theo collection, qua lại không mất chỗ đã ch
   await userEvent.click(button('Close'));
 });
 
-it('ghép tay bắt đầu từ những chỗ đã chọn, và hỏi trước khi bỏ chữ vừa sửa', async () => {
+it('hand merging starts from the chosen places, and asks before discarding the edited text', async () => {
   await show(question('Đăng nhập', [URL, HEADER]));
   await userEvent.click(choices('URL').getByRole('radio', { name: /Lan’s version/ }));
   await userEvent.click(button('Merge manually'));

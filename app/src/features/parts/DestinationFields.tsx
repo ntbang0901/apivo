@@ -7,16 +7,16 @@ import { Select } from '@/ui/Select';
 import { Field } from '@/ui/TextField';
 import { useOtherWorkspaces } from './otherWorkspaces';
 
-/** Nơi sẽ đặt một phần tử vào, có thể ở workspace khác. */
+/** Where an item will be put, possibly in another workspace. */
 export interface Destination {
-  /** Thư mục của workspace nhận. */
+  /** The receiving workspace's folder. */
   path: string | null;
   parent: string | null;
-  /** Tên của collection sẽ được tạo ở workspace khác. */
+  /** The name of the collection to be created in the other workspace. */
   made: string | null;
 }
 
-/** Phần chỗ đặt trong lời gọi tới phần ruột. */
+/** The destination part of the engine call. */
 export function placeOf({ parent, made }: Destination) {
   if (parent === TO_BE_MADE) return made ? { newCollection: made } : {};
   return parent ? { place: { parent } } : {};
@@ -25,18 +25,18 @@ export function placeOf({ parent, made }: Destination) {
 interface Props {
   value: Destination;
   onChange: (value: Destination) => void;
-  /** Collection và môi trường đứng ở cấp ngoài cùng, nên chỉ cần chọn workspace. */
+  /** Collections and environments live at the top level, so only the workspace has to be chosen. */
   isRoot: boolean;
-  /** Bỏ workspace đang mở ra khỏi danh sách. */
+  /** Leaves the open workspace out of the list. */
   hideHere?: boolean;
-  /** Các chỗ đặt được ở workspace khác. `null` khi chưa đọc xong. */
+  /** Destinations in another workspace. `null` until read. */
   places: Places | null;
   problem: string | null;
-  /** Những phần tử không chọn được làm chỗ đặt. */
+  /** Items that cannot be chosen as a destination. */
   without?: string[];
 }
 
-/** Chọn workspace, rồi chọn collection hoặc folder trong đó. */
+/** Choose a workspace, then a collection or folder in it. */
 export function DestinationFields({
   value,
   onChange,

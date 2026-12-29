@@ -19,7 +19,7 @@ import { RowList } from './RowList';
 import { lapsOf } from './rows';
 import { useWide } from './useWide';
 
-/** Kết quả của một lần chạy, đang chạy dở cũng xem được. */
+/** The results of a run, viewable while still running. */
 export function Results({ tab, run }: { tab: string; run: number }) {
   const loaded = useRuns(({ opened }) => opened[run]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,7 +56,7 @@ function Shown({ tab, loaded }: { tab: string; loaded: Loaded }) {
   useEffect(() => {
     if (compared) changeLook(run, { comparison: compared });
   }, [run, compared]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` lớn lên tại chỗ, `version` mới báo nó đã đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` grows in place, `version` says it changed
   const laps = useMemo(
     () => lapsOf(rows, items, { filter, query, comparison }),
     [rows, version, items, filter, query, comparison],
@@ -100,7 +100,7 @@ function Halves({ list, detail }: { list: ReactNode; detail: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const isWide = useWide(box, 760);
   const [share] = useState(() => recall(SHARE, 45, 'app'));
-  // Nhiều tab cùng nằm trong trang, nên mỗi tab phải có ID riêng cho hai khung của nó.
+  // Many tabs are in the page, so each needs its own IDs for its two panes.
   const own = useId();
   const [first, second] = [`${own}list`, `${own}detail`];
   return (

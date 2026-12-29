@@ -4,7 +4,7 @@ import { Banner } from '@/ui/Notice';
 import { runCommand } from './registry';
 import { startCreating } from './workspaces';
 
-/** Dải nhắc đang ở khu nháp, cùng những cách rời khỏi đó mà không mất gì. */
+/** The banner saying you are in the scratch area, with ways to leave without losing anything. */
 export function ScratchStrip({ onLeave }: { onLeave?: () => void }) {
   const run = (work: () => unknown) => () => {
     onLeave?.();
@@ -31,7 +31,7 @@ export function ScratchStrip({ onLeave }: { onLeave?: () => void }) {
   );
 }
 
-/** Thay cho phần cần một thư mục do người dùng chọn. */
+/** Stands in for parts that need a user-chosen folder. */
 export function ScratchOnly() {
   return (
     <Banner

@@ -30,7 +30,7 @@ beforeEach(() => {
   fillWorld([]);
 });
 
-test('lần đầu dừng lại cho xem, bấm lần nữa mới commit; việc máy tự làm thì luôn dừng', async () => {
+test('the first time it stops to show, pressing again commits; automatic runs always stop', async () => {
   fakeEngine({ 'scan.commit': () => found('auto') });
   expect(await commitCheck.allows(['r'], true)).toBe(false);
   expect(await commitCheck.allows(['r'])).toBe(false);
@@ -38,7 +38,7 @@ test('lần đầu dừng lại cho xem, bấm lần nữa mới commit; việc 
   expect(await commitCheck.allows(['r'], true)).toBe(false);
 });
 
-test('ở mức chặn thì không bao giờ commit, và khung Git cho cất ngay', async () => {
+test('in block mode it never commits, and the Git panel offers to store right away', async () => {
   const engine = fakeEngine({
     'scan.commit': () => found('block'),
     'scan.move': () => ({
@@ -65,7 +65,7 @@ test('ở mức chặn thì không bao giờ commit, và khung Git cho cất nga
   ]);
 });
 
-test('khung Git: mở hết danh sách rồi mới bỏ qua được cả loạt, kể cả file không phải phần tử', async () => {
+test('the Git panel: the whole list has to be opened before ignoring in bulk, including non-item files', async () => {
   const [one] = found('block').findings;
   if (!one) throw new Error('thiếu mẫu');
   const readme = { ...one, item: 'README.md', pointer: '', from: 7, field: '' };
@@ -93,7 +93,7 @@ test('khung Git: mở hết danh sách rồi mới bỏ qua được cả loạt
   });
 });
 
-test('khóa trong mẫu header nói rõ header nào, và mở được mẫu đó', async () => {
+test('a key in a header preset names the header and opens that preset', async () => {
   const [one] = found('auto').findings;
   if (!one) throw new Error('thiếu mẫu');
   const inPreset = { ...one, item: 's1post.yaml', pointer: '', field: 'X-Api-Key' };

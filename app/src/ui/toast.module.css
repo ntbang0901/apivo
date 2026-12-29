@@ -10,8 +10,8 @@
 }
 
 /*
- * Đang có hộp thoại thì lên góc trên bên trái: đáy là hàng nút của hộp, góc trên bên phải là nút
- * đóng của nó, và cửa sổ hẹp thì lời báo đứng chỗ nào trong hai chỗ đó cũng che mất nút.
+ * With a dialog open it goes to the top left: the bottom holds the dialog's buttons, the top right its close
+ * button, and in a narrow window a message in either place would cover buttons.
  */
 :global(body:has([data-dialog])) .viewport {
   top: 8px;
@@ -115,7 +115,7 @@
   white-space: pre-line;
 }
 
-/* Câu dài mà đứng chung hàng với nút thì bị ép thành cột chữ hẹp. */
+/* A long sentence on the same row as a button is squeezed into a narrow column. */
 .below {
   margin-top: 8px;
 }

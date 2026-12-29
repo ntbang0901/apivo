@@ -8,8 +8,8 @@ import styles from './BodyBar.module.css';
 import { Toggle } from './Toggle';
 
 /**
- * Nút sang những phần xem khác nằm dưới mục body, ví dụ trang do script dựng. Kết quả chạy collection
- * bày các phần đó thành mục riêng nên không cần nút.
+ * A button to other views nested under the body, for example a script-built page. Collection run results show
+ * those as their own sections, so no button is needed.
  */
 export function useViewToggles(id: string): ReactNode[] {
   const views = sectionsFor('responseSections', 'request').filter(({ under }) => under === 'body');
@@ -38,7 +38,7 @@ interface Props {
   onChange: (section: string) => void;
 }
 
-/** Hàng hai khi đang xem một phần nằm dưới body, để về lại được. */
+/** The second row while viewing a part nested under the body, to get back. */
 export function ViewBar({ parent, current, onChange }: Props) {
   return (
     <div className={styles.bar} data-response-row="view">

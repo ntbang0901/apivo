@@ -24,7 +24,7 @@ import { useQuestions } from './questions/useQuestions';
 import { DONE, mySide, theirSide } from './questions/words';
 import { fieldName } from './words';
 
-/** Mở hộp chọn, bắt đầu từ mục `item` khi có. */
+/** Opens the choice dialog, starting at item `item` when given. */
 export async function openQuestions(item?: string): Promise<void> {
   if (isDialogOpen()) return;
   await openDialog((close) => <Questions start={item ?? null} close={close} />);
@@ -40,7 +40,7 @@ async function undo(id: string): Promise<boolean> {
   }
 }
 
-/** Bản đang ghép tay. `from` là bản trong file lúc bắt đầu, `start` là chữ đặt sẵn vào khung. */
+/** A copy being merged by hand. `from` is the file version at the start, `start` the text prefilled. */
 interface Merging {
   from: string;
   start: string;
@@ -51,7 +51,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
   const [reveal, setReveal] = useState(false);
   const [at, setAt] = useState<string | null>(null);
   const [look, setLook] = useState<Look>('spots');
-  /** Theo từng mục, để đi qua lại mà không mất những chỗ đã chọn. */
+  /** Per item, so moving back and forth keeps the choices made. */
   const [picked, setPicked] = useState<Record<string, string[]>>({});
   const [merging, setMerging] = useState<Merging | null>(null);
   const [answered, setAnswered] = useState<Answered | null>(null);
@@ -70,10 +70,11 @@ function Questions({ start, close }: { start: string | null; close: () => void }
     spots.some((spot) => spot.key === key),
   );
   const canPick = spots.length > 1;
-  // Đã có danh sách thì giữ nó tới khi đóng hộp, để cột bên phải không đổi bề ngang giữa chừng.
+  // Once there is a list keep it until the dialog closes, so the right column does not change width midway.
   const [hasList, setHasList] = useState(false);
   if (ordered.length > 1 && !hasList) setHasList(true);
-  // Danh sách tới sau, mục đang xem là mục đầu: ghim lại để lượt đọc sau không nhảy sang mục khác.
+  // The list arrives later and the viewed item is the first: pin it so the next read does not jump to
+  // another.
   const shown = question?.id;
   useEffect(() => {
     if (shown && !at) setAt(shown);
@@ -134,14 +135,14 @@ function Questions({ start, close }: { start: string | null; close: () => void }
     reload();
     setBusy(false);
   };
-  // Ghép tay phải sửa trên chữ thật, không phải trên chữ đã che.
+  // Hand merging must edit the real text, not the masked one.
   const merge = async () => {
     if (!question || busy) return;
     setBusy(true);
     try {
       const all = await call('sync.questions', { reveal: true });
       const now = all.find(({ id }) => id === question.id);
-      // Máy khác vừa chọn xong câu này.
+      // Another machine just answered this question.
       if (!now) return reload();
       const mixed = picks?.length
         ? await call('sync.mixed', { question: now.id, other: picks, reveal: true })
@@ -155,7 +156,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
       setBusy(false);
     }
   };
-  /** Chữ đang ghép tay chưa nằm ở đâu cả, nên bỏ nó phải hỏi. */
+  /** Text being merged by hand is stored nowhere yet, so discarding it has to ask. */
   const leaveMerge = async (then: () => void) => {
     if (merging && merging.text !== merging.start) {
       const agreed = await confirm({

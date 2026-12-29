@@ -1,17 +1,17 @@
 import type { ComparedAnswers, DifferenceKind } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 
-/** Một dòng trong danh sách chỗ khác. */
+/** One line of the difference list. */
 export interface Difference {
   kind: DifferenceKind;
-  /** Chỗ nào: đường dẫn trong JSON, tên header, hay số dòng. */
+  /** Where: a JSON path, a header name, or a line number. */
   place: string;
-  /** `true` khi `place` là chữ của máy, như đường dẫn. */
+  /** `true` when `place` is machine text, such as a path. */
   isCode: boolean;
   words: string;
-  /** Thêm vào danh sách bỏ qua thì chỗ này không tính nữa. Trống khi không bỏ qua được. */
+  /** Adding it to the ignore list stops it counting. Empty when it cannot be ignored. */
   ignores: string[];
-  /** Tới đâu khi bấm vào. */
+  /** Where clicking goes. */
   target:
     | { type: 'body'; left: number | null; right: number | null }
     | { type: 'header'; name: string }
@@ -24,7 +24,7 @@ interface Values {
   right: string | null;
 }
 
-/** Câu ngắn nói bên phải khác bên trái ra sao. */
+/** A short sentence on how the right differs from the left. */
 export function wordsFor({ kind, left, right }: Values): string {
   if (kind === 'order') return t('Order changed');
   if (kind === 'added') return t('Added {value}', { value: right ?? '' });

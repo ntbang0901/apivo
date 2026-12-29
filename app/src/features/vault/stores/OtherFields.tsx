@@ -108,7 +108,7 @@ export function AwsFields({ tools, ...props }: Props) {
 }
 
 interface ToolProps extends Props {
-  /** Tìm lại chương trình trên máy. */
+  /** Looks for the program on the machine again. */
   lookAgain: () => void;
 }
 

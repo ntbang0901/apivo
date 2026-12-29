@@ -24,7 +24,10 @@ const KIND_ICONS: Partial<Record<Kind, LucideIcon>> = {
 
 type Shown = Pick<TreeNode, 'id' | 'kind' | 'method' | 'color'>;
 
-/** Để vẽ hình của một mục đang sửa: nháp không có trong cây, method vừa đổi thì chưa lưu. */
+/**
+ * To draw the icon of an item being edited: a draft is not in the tree, and a just changed method is not
+ * saved.
+ */
 export const iconNode = ({ id, doc }: OpenDoc): Shown => ({
   id,
   kind: doc.kind,
@@ -35,11 +38,11 @@ export const iconNode = ({ id, doc }: OpenDoc): Shown => ({
 interface Props {
   node: Shown;
   open?: boolean;
-  /** Đang nằm trong một danh sách dọc, nên các tên phải thẳng cột. */
+  /** Sits in a vertical list, so names must line up in a column. */
   column?: boolean;
 }
 
-/** Hình nhận ra loại phần tử: tên method của request, nhãn của loại mục khác, hoặc biểu tượng. */
+/** An icon identifying the item kind: a request's method name, another kind's label, or an icon. */
 export function ItemIcon({ node, open, column = false }: Props) {
   if (isItem(node.kind)) {
     const method = node.kind === 'request' ? (node.method ?? 'GET') : kindLabel(node.kind);

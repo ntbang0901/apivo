@@ -24,19 +24,19 @@ import { methodsOf, readDefinition, useDefinitions } from './definitions';
 
 export interface Running {
   send: string;
-  /** Tên kho tin của lời gọi. */
+  /** The name of the call's message store. */
   log: string;
-  /** Luồng còn nhận thêm tin từ app. */
+  /** The stream still accepts messages from the app. */
   canSend: boolean;
 }
 
 interface Calls {
   running: Record<string, Running>;
-  /** Kho tin của một kết quả, theo ID của kết quả nên lưu nháp xong vẫn tìm ra. */
+  /** The message store of a result, keyed by result ID so it is still found after saving the draft. */
   logs: Record<string, string>;
-  /** Tin đang chọn để soạn và gửi, theo tab. */
+  /** The message selected for editing and sending, per tab. */
   chosen: Record<string, number>;
-  /** Số lần các tin đã soạn của tab bị xóa hay đổi chỗ. */
+  /** How many times a tab's composed messages were deleted or reordered. */
   arranged: Record<string, number>;
 }
 
@@ -55,7 +55,7 @@ export const composeGrpc = ({ doc, ...place }: Outgoing): GrpcCompose | null => 
   return { doc: grpc, ...place };
 };
 
-/** `null` khi chưa biết định nghĩa. */
+/** `null` while the definition is unknown. */
 function kindOf(id: string, path: string): GrpcMethodKind | null {
   const methods = methodsOf(useDefinitions.getState()[id]?.view);
   return methods.find((method) => method.path === path)?.kind ?? null;
@@ -68,8 +68,8 @@ const tabOf = (running: Record<string, Running>, send: string): string | undefin
   Object.entries(running).find(([, one]) => one.send === send)?.[0];
 
 /**
- * Hai cửa sổ mở cùng một request thì mỗi cửa sổ có kho tin riêng, không xóa của nhau. Tải lại trang
- * dùng lại tên cũ, nếu không kho của lần trước nằm lại trong bộ nhớ.
+ * Two windows on the same request each have their own message store and do not clear the other's. Reloading
+ * the page reuses the old name, or the previous store would stay in memory.
  */
 function logOf(id: string): string {
   const owner = readOwn(LOGS) ?? WINDOW;
@@ -79,12 +79,12 @@ function logOf(id: string): string {
 const LOGS = 'grpcLogs';
 
 /**
- * Những lời gọi mà phần ruột chưa trả lời. Lúc tải lại trang, trình duyệt làm hỏng lời gọi trước khi
- * báo là trang sắp mất, nên `running` khi đó đã trống dù luồng vẫn mở.
+ * Calls the engine has not answered. When reloading, the browser fails the call before announcing the page is
+ * going, so `running` is already empty while the stream is open.
  */
 const unanswered = new Set<string>();
 
-/** Đang hỏi người dùng trước khi gọi, nên bấm lần nữa không mở thêm hộp thoại. */
+/** The user is being asked before calling, so pressing again does not open another dialog. */
 const asking = new Set<string>();
 
 export async function startCall(id: string): Promise<void> {
@@ -103,7 +103,7 @@ export async function startCall(id: string): Promise<void> {
   }
   if (!request) return;
   await cancelCall(id);
-  // Tab mở tạm bị thay thì luồng bị hủy theo, nên gọi là giữ tab lại.
+  // Replacing a temporary tab cancels its stream, so calling keeps the tab.
   const tab = allTabs().find((one) => one.id === id && one.preview);
   if (tab) keepTab(tab);
   const send = crypto.randomUUID();
@@ -114,7 +114,7 @@ export async function startCall(id: string): Promise<void> {
   noteSend(send, id);
   useSends.setState(({ sending, reports: { [id]: old, ...reports } }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
-    // Luồng hiện tin đang tới, nên kết quả của lần trước phải nhường chỗ.
+    // The stream shows messages arriving, so the previous result has to make way.
     reports: isStreaming(kind) || !old ? reports : { ...reports, [id]: old },
   }));
   useCalls.setState(({ running }) => ({
@@ -147,14 +147,14 @@ export async function startCall(id: string): Promise<void> {
   }
 }
 
-/** Không chọn sẵn thì lúc luồng đóng khung nhảy về mục xem lần trước. */
+/** Without preselecting, the pane jumps to the last viewed section when the stream closes. */
 function showStream(id: string, kind: GrpcMethodKind): void {
   if (kind !== 'unary') showSection('grpc-response', id, 'grpc-stream');
 }
 
 /**
- * Chưa có định nghĩa thì phần ruột hỏi server ngay trong lời gọi, nên luồng mở rồi mới biết có gửi
- * thêm tin được không. Trả về hàm ngừng đợi.
+ * Without a definition the engine asks the server within the call itself, so only once the stream opens is it
+ * known whether more messages can be sent. Returns a function that stops waiting.
  */
 function learnKind(send: string, log: string, method: string): () => void {
   let isDone = false;
@@ -200,7 +200,7 @@ onCarry((from, to) => {
   useCalls.setState({ running: { ...rest, [to]: moved } });
 });
 
-/** Không cửa sổ nào khác biết tới những luồng này, nên rời đi mà không hủy là chúng mở mãi. */
+/** No other window knows these streams, so leaving without cancelling keeps them open forever. */
 async function hangUp(): Promise<void> {
   const sends = [...unanswered];
   unanswered.clear();
@@ -209,7 +209,7 @@ async function hangUp(): Promise<void> {
 beforeLeaving(hangUp);
 beforeClosing(hangUp);
 
-// Đóng tab thì không còn chỗ nào dừng được luồng, nên dừng luôn.
+// Closing the tab leaves nowhere to stop the stream, so it stops.
 useTabs.subscribe(() => {
   const ids = Object.keys(useCalls.getState().running);
   if (!ids.length) return;

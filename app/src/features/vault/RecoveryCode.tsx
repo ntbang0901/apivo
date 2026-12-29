@@ -13,8 +13,8 @@ import { attempt } from '../parts/items';
 import styles from './dialogs.module.css';
 
 /**
- * Mã chỉ có mặt ở đây, đóng hộp này rồi thì app cũng không biết nó là gì. `false` khi người dùng
- * đóng mà chưa nói là đã cất.
+ * The code exists only here; once the dialog closes the app does not know it either. `false` when closed
+ * without saying it was saved.
  */
 export async function showCode(code: string): Promise<boolean> {
   return (await openDialog<true>((close) => <RecoveryCode code={code} close={close} />)) ?? false;
@@ -41,7 +41,7 @@ function RecoveryCode({ code, close }: { code: string; close: (kept?: true) => v
       )}
       onClose={() => close(kept || undefined)}
       extra={
-        // Mật khẩu đã đổi rồi, nên ở đây không có gì để hủy.
+        // The password already changed, so there is nothing to cancel here.
         <div className={styles.answers}>
           <Button variant="primary" disabled={!kept} onClick={() => close(true)}>
             {t('Done')}

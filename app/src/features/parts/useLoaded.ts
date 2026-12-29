@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '@/engine/client';
 
 interface Loaded<T> {
-  /** `null` khi chưa đọc xong. */
+  /** `null` while unread. */
   value: T | null;
   problem: string | null;
 }
 
 /**
- * Đọc lại mỗi khi `key` đổi, `null` là không đọc gì. Trong lúc đọc lần sau thì chưa có giá trị, và
- * câu trả lời tới trễ của lần trước bị bỏ. `wait` là số ms `key` phải đứng yên rồi mới đọc.
+ * Reads again when `key` changes, `null` reads nothing. During the next read there is no value, and late
+ * answers of the previous one are dropped. `wait` is the ms `key` must hold still before reading.
  */
 export function useLoaded<T>(key: string | null, load: () => Promise<T>, wait = 0): Loaded<T> {
   const latest = useRef({ load, wait });
@@ -35,10 +35,10 @@ export function useLoaded<T>(key: string | null, load: () => Promise<T>, wait = 
   return answer?.key === key ? answer : { value: null, problem: null };
 }
 
-/** Lâu hơn chừng này thì phải cho người dùng biết là đang làm. */
+/** Longer than this the user has to be told something is happening. */
 const SLOW = 200;
 
-/** Như `useLoaded`, nhưng giá trị cũ còn lại cho tới khi có giá trị mới, để màn hình không nháy. */
+/** Like `useLoaded`, but keeps the old value until there is a new one, so the screen does not flash. */
 export function useRefreshed<T>(
   key: string | null,
   load: () => Promise<T>,

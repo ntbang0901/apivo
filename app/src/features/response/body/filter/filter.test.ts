@@ -19,8 +19,8 @@ const picked = (text: string, language: FilterLanguage, label: string) => {
   return found && text.slice(0, found.from) + found.text + text.slice(found.to);
 };
 
-describe('gợi ý khóa cho JSONPath', () => {
-  it('theo chỗ con trỏ đang đứng', () => {
+describe('key suggestions for JSONPath', () => {
+  it('by where the cursor is', () => {
     expect(names('', 'jsonpath')).toEqual(['items', 'total', 'tác giả']);
     expect(names('$.', 'jsonpath')).toEqual(['items', 'total', 'tác giả']);
     expect(names('$.items[0].t', 'jsonpath')).toEqual(['title', 'author']);
@@ -35,7 +35,7 @@ describe('gợi ý khóa cho JSONPath', () => {
     expect(names('items[?@.i', 'jsonpath')).toEqual(['id', 'title']);
   });
 
-  it('tên có dấu cách được viết trong ngoặc', () => {
+  it('a name with spaces is written in brackets', () => {
     expect(picked('$.t', 'jsonpath', 'tác giả')).toBe("$['tác giả']");
     expect(picked('$["t', 'jsonpath', 'total')).toBe('$["total"]');
     expect(picked('', 'jsonpath', 'items')).toBe('$.items');
@@ -43,8 +43,8 @@ describe('gợi ý khóa cho JSONPath', () => {
   });
 });
 
-describe('gợi ý khóa cho jq', () => {
-  it('đi theo dấu ống và các hàm hay dùng', () => {
+describe('key suggestions for jq', () => {
+  it('follows pipes and common functions', () => {
     expect(names('.', 'jq')).toEqual(['items', 'total', 'tác giả']);
     expect(names('.items[] | .', 'jq')).toEqual(['id', 'title', 'author']);
     expect(names('.items | map(.author.', 'jq')).toEqual(['name']);
@@ -54,12 +54,12 @@ describe('gợi ý khóa cho jq', () => {
     expect(picked('.', 'jq', 'tác giả')).toBe('.["tác giả"]');
   });
 
-  it('không chắc đang ở đâu thì gợi ý mọi khóa', () => {
+  it('not knowing where it is, it suggests every key', () => {
     expect(names('to_entries | .na', 'jq')).toEqual(['name']);
   });
 });
 
-describe('đoán ngôn ngữ theo chữ đang gõ', () => {
+describe('guesses the language from what is typed', () => {
   it.each([
     '',
     '$',
@@ -70,7 +70,7 @@ describe('đoán ngôn ngữ theo chữ đang gõ', () => {
     '[*].id',
     '[0].id',
     "['a b']",
-  ])('%j là JSONPath', (text) => expect(guessLanguage(text)).toBe('jsonpath'));
+  ])('%j is JSONPath', (text) => expect(guessLanguage(text)).toBe('jsonpath'));
   it.each([
     '.',
     '.items[]',
@@ -81,14 +81,14 @@ describe('đoán ngôn ngữ theo chữ đang gõ', () => {
     'test("[*]")',
     '[.[] | .id]',
     '["a"]',
-  ])('%j là jq', (text) => expect(guessLanguage(text)).toBe('jq'));
+  ])('%j is jq', (text) => expect(guessLanguage(text)).toBe('jq'));
 });
 
 const BOOKS = `<shop xmlns:x="urn:x"><book id="1"><title>Số đỏ</title></book><book id="2" x:lang="vi"><title>Tắt &amp; đèn</title></book><x:note>ghi</x:note></shop>`;
 const xml = (text: string) => parseMarkup(text, false);
 
 describe('XPath', () => {
-  it('trả về phần tử, thuộc tính, chữ và số', () => {
+  it('returns elements, attributes, text and numbers', () => {
     const run = (expression: string) => runXPath(xml(BOOKS), expression);
     expect(run('//title/text()')).toEqual({ text: 'Số đỏ\nTắt & đèn', count: 2 });
     expect(run('/shop/book[2]/@id')).toEqual({ text: '2', count: 1 });
@@ -98,7 +98,7 @@ describe('XPath', () => {
     expect(run('//khong').count).toBe(0);
   });
 
-  it('tên trần thấy được thẻ trong không gian tên mặc định', () => {
+  it('bare names find elements in the default namespace', () => {
     const feed = xml('<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>1</id></entry></feed>');
     expect(runXPath(feed, '//entry/id/text()')).toEqual({ text: '1', count: 1 });
     expect(inDefaultSpace('//a[@b="or" and position() > 1]/child::c | x:d')).toBe(
@@ -107,7 +107,7 @@ describe('XPath', () => {
     expect(inDefaultSpace('or or div div 2')).toBe('_:or or _:div div 2');
   });
 
-  it('chỉ ra dấu chưa có cặp', () => {
+  it('points out an unmatched bracket or quote', () => {
     const fails = (expression: string) => {
       try {
         runXPath(xml(BOOKS), expression);
@@ -120,13 +120,13 @@ describe('XPath', () => {
     expect(() => xml('<a>')).toThrow(ExpressionError);
   });
 
-  it('chạy trên HTML viết không chặt', () => {
+  it('runs on loosely written HTML', () => {
     const page = parseMarkup('<ul><li class=a>Một<li>Hai</ul>', true);
     expect(runXPath(page, '//li/text()').text).toBe('Một\nHai');
     expect(runXPath(page, '//li[@class="a"]').text).toBe('<li class="a">Một</li>');
   });
 
-  it('gợi ý thẻ và thuộc tính có thật', () => {
+  it('suggests real elements and attributes', () => {
     const shape = shapeOf(xml(BOOKS));
     const at = (text: string) =>
       suggestionsFor(text, text.length, 'xpath', shape).map(({ label }) => label);

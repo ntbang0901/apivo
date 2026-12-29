@@ -11,7 +11,7 @@ import { Segmented } from '@/ui/Toggle';
 import { copiesData } from '../make';
 import styles from '../NewMock.module.css';
 
-/** Dữ liệu cho mock: file trên máy, hoặc một dataset của workspace. */
+/** Data for the mock: a file on the machine, or a dataset of the workspace. */
 export function DataSource({
   datasets,
   dataset,
@@ -20,7 +20,7 @@ export function DataSource({
   onPaths,
 }: {
   datasets: string[];
-  /** `null` là đang chọn file. */
+  /** `null` means a file is being chosen. */
   dataset: string | null;
   paths: string[];
   onDataset: (dataset: string | null) => void;
@@ -104,7 +104,7 @@ function RowsSource({ paths, onChange }: { paths: string[]; onChange: (paths: st
 
 export type CodeStart = 'blank' | 'postman';
 
-/** Tự viết từ khung mẫu, hoặc mang thư mục mock đã có của Postman sang. */
+/** Write your own from a starter, or bring over an existing Postman mock folder. */
 export function CodeSource({
   start,
   folder,

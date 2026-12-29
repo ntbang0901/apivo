@@ -18,7 +18,7 @@ export async function chooseFile(): Promise<void> {
   if (path) openFile(path);
 }
 
-/** File trong thư mục workspace mà không phải phần tử: `.gitignore`, dữ liệu CSV… */
+/** Files in the workspace folder that are not items: `.gitignore`, CSV data… */
 function OtherFiles({ close }: { close: (path?: string) => void }) {
   const [query, setQuery] = useState('');
   const { value, problem } = useLoaded('files', () => call('file.list'));

@@ -44,7 +44,7 @@ export function hasBody(body: BodyDoc): boolean {
 
 const WITHOUT_BODY = new Set(['GET', 'HEAD', 'COPY', 'PURGE', 'UNLOCK']);
 
-/** Body có nội dung nhưng sẽ không được gửi, vì method này thường không có body. */
+/** The body has content but will not be sent, because this method usually has no body. */
 export function isDropped(method: string, body: BodyDoc, alwaysSend: boolean): boolean {
   return !alwaysSend && hasBody(body) && WITHOUT_BODY.has(method.trim().toUpperCase());
 }

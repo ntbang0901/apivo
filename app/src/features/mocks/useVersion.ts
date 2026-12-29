@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AppEvent } from '@/engine/api';
 import { onEngine } from '@/state/events';
 
-/** Số đổi mỗi khi phần ruột báo một trong những tin này, để biết khi nào phải đọc lại. */
+/** A number changing whenever the engine reports one of these events, to know when to reread. */
 export function useVersion(...kinds: AppEvent['type'][]): number {
   const [version, setVersion] = useState(0);
   const key = kinds.join(' ');

@@ -10,35 +10,36 @@ import { HeadTool } from './Table';
 import styles from './TableSection.module.css';
 
 interface Props<R> {
-  /** Tên của bảng: Params, Headers… Cũng là khóa để nhớ bảng đang ở dạng chữ hay dạng dòng. */
+  /** The table's name: Params, Headers… Also the key that remembers whether it is in text or row form. */
   label: string;
-  /** Chữ trên tiêu đề khi khác `label`. */
+  /** The title text when it differs from `label`. */
   title?: string | undefined;
-  /** Không vẽ tiêu đề, khi ngay phía trên đã nói bảng này là gì. */
+  /** Draws no title, when the line above already says what this table is. */
   untitled?: boolean | undefined;
   rows: R[];
   onChange: (rows: R[]) => void;
   variables: VisibleVariable[];
-  /** Thiếu thì bảng chỉ sửa được theo từng dòng. */
+  /** Without it the table can only be edited row by row. */
   format?: TextFormat<R> | undefined;
-  /** Địa chỉ của bảng trong phần tử đang sửa. */
+  /** Address of the table in the item being edited. */
   place?: string | undefined;
-  /** Phần nằm cạnh tiêu đề của bảng. */
+  /** What sits beside the table title. */
   tools?: ReactNode;
-  /** Bảng ở dạng từng dòng. */
+  /** The table in row form. */
   children: ReactNode;
 }
 
-/** Khung của một bảng: tiêu đề, và nút đổi giữa sửa theo từng dòng với sửa dưới dạng chữ. */
+/** The frame of one table: title and the button that switches between row editing and text editing. */
 export function TableSection<R>(props: Props<R>) {
   const { label, title = label, untitled, format, place, tools, children } = props;
   const [bulk, setBulk] = useMemory(`bulk ${label}`, false, 'app');
-  // Dạng chữ không cho biết đoạn nào thuộc dòng nào, nên phải về dạng từng dòng.
+  // The text form does not say which stretch belongs to which row, so switch to row form.
   useRevealWithin(place, () => setBulk(false));
   const button = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
-  // Hai dạng đặt nút ở hai chỗ, nên nút vừa bấm bằng bàn phím biến mất cùng con trỏ.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ xét đúng lúc đổi dạng
+  // The two forms put the button in two places, so a button pressed by keyboard vanishes along with the
+  // focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the moment of switching matters
   useEffect(() => {
     if (pressed.current) button.current?.focus();
     pressed.current = false;
@@ -91,8 +92,8 @@ function AsText<R>({
 }: Props<R> & { format: TextFormat<R> }) {
   const text = format.write(rows);
   const [typed, setTyped] = useState(text);
-  // Chữ đang gõ dở như `a:` hay `//` đọc ra bảng rồi viết lại thì khác đi. Chừng nào nó còn nói đúng
-  // bảng đang có thì phải để nguyên, không thì chữ đổi ngay dưới con trỏ.
+  // Half-typed text like `a:` or `//` comes out different after being read into the table and written back.
+  // While it still says what the table holds it has to stay, or the text changes under the cursor.
   const isCurrent = format.write(format.read(typed, rows)) === text;
   return (
     <CodeEditor

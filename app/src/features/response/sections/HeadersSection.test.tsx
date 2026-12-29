@@ -31,14 +31,14 @@ beforeEach(() => {
 
 const search = (text: string) => userEvent.type(screen.getByRole('searchbox'), text);
 
-test('header trùng tên hiện đủ, trailer nằm riêng', () => {
+test('headers of the same name all show, trailers apart', () => {
   expect(screen.getAllByText('Vary')).toHaveLength(2);
   expect(screen.getByRole('region', { name: 'Trailers, sent after the body' })).toHaveTextContent(
     'abc',
   );
 });
 
-test('bảng có hàng tiêu đề Key và Value, mỗi dòng chép được giá trị hoặc cả dòng', async () => {
+test('the table has Key and Value headings, each row copies the value or the whole line', async () => {
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
   const [table] = screen.getAllByRole('table');
   const columns = within(table as HTMLElement).getAllByRole('columnheader');
@@ -50,30 +50,30 @@ test('bảng có hàng tiêu đề Key và Value, mỗi dòng chép được gi�
   expect(copy).toHaveBeenLastCalledWith('X-Tên: xin chào');
 });
 
-test('giá trị bí mật che tới khi bấm xem', async () => {
+test('secret values are masked until pressed', async () => {
   expect(screen.queryByText('id=rat-kin')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
   expect(screen.getByText('id=rat-kin')).toBeVisible();
 });
 
-test('tìm theo tên lẫn giá trị, không phân biệt hoa thường', async () => {
+test('searches name and value, ignoring case', async () => {
   await search('XIN');
   expect(screen.getByText('X-Tên')).toBeVisible();
   expect(screen.queryByText('Vary')).toBeNull();
 });
 
-test('tìm không lộ ra giá trị đang che có gì', async () => {
+test('searching does not reveal what masked values hold', async () => {
   await search('rat-kin');
   expect(screen.getByText('No matching headers')).toBeVisible();
 });
 
-test('xem được header đã gửi', async () => {
+test('the sent headers can be viewed', async () => {
   await userEvent.click(screen.getByRole('radio', { name: 'Sent' }));
   expect(screen.getByText('Accept')).toBeVisible();
   expect(screen.queryByText('Vary')).toBeNull();
 });
 
-test('chép tất cả thì chỉ chép những dòng đang hiện, và che bí mật', async () => {
+test('copy all copies only the rows shown, with secrets masked', async () => {
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
   await search('e');
   await userEvent.click(screen.getByRole('button', { name: 'Copy all' }));

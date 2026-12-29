@@ -29,15 +29,15 @@ import { ReplaceHost } from './ReplaceHost';
 import { fileNameFor } from './save';
 import styles from './UrlBar.module.css';
 
-/** Method, địa chỉ và nút gửi. */
+/** Method, address and send button. */
 export function UrlBar({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const variables = useVariables(useParent(id));
   const sending = useSends((state) => state.sending[id]);
   const { offers, ask } = useAddressOffers(id);
-  /** Gửi xong ngay thì nút không kịp đổi thành Hủy rồi đổi lại. */
+  /** A send finishing at once does not flip the button to Cancel and back. */
   const isSlow = useSlow(sending !== undefined);
-  /** Dán xong là có đủ địa chỉ rồi, danh sách gợi ý chỉ che mất phần bên dưới. */
+  /** A paste already has the full address; the suggestion list would only cover what is below. */
   const pasted = useRef(false);
   if (!doc) return null;
 
@@ -59,7 +59,7 @@ export function UrlBar({ id }: { id: string }) {
   const spots: Spot[] = host
     ? [{ from: 0, to: host.value.length, tone: 'suggest' }, ...paths]
     : paths;
-  /** Bấm vào `:tên` trong địa chỉ là tới ô giá trị của nó. */
+  /** Clicking a `:name` in the address goes to its value field. */
   const toValue = ({ from }: { from: number }) => {
     const spot = paths.find((one) => one.from === from);
     if (!spot || spot.row < 0) return;
@@ -107,7 +107,7 @@ export function UrlBar({ id }: { id: string }) {
         {host && <ReplaceHost id={id} url={address} host={host} busy={sending !== undefined} />}
       </div>
       <div className={styles.action}>
-        {/* Nút Gửi vẫn giữ chỗ trong lúc gửi, để ô địa chỉ không đổi bề rộng. */}
+        {/* The Send button keeps its room while sending, so the address bar keeps its width. */}
         <div className={styles.place} inert={isSlow} aria-hidden={isSlow || undefined}>
           <Send id={id} />
         </div>
@@ -117,7 +117,7 @@ export function UrlBar({ id }: { id: string }) {
   );
 }
 
-/** Ô địa chỉ của khung đang dùng. */
+/** The address bar of the pane in use. */
 export function focusAddress(): void {
   document.querySelector<HTMLElement>('[data-tabset-active] [data-address] textarea')?.focus();
 }
@@ -172,7 +172,7 @@ function Send({ id }: { id: string }) {
         variant="primary"
         shortcut={keys}
         onClick={() => {
-          // Nút Hủy hiện trễ một chút, nên cú bấm thứ hai của bấm đúp rơi vào đây.
+          // The Cancel button appears a little late, so the second click of a double click lands here.
           if (!useSends.getState().sending[id]) void send(id);
         }}
       >
@@ -212,7 +212,7 @@ function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
       className={styles.cancel}
     >
       {isReceiving ? t('Stop receiving') : t('Cancel')}
-      {/* Đang nhận thì chữ trên nút đã dài, và khung response đang đếm. */}
+      {/* While receiving, the button text is already long, and the response pane is counting. */}
       {!isReceiving && <span className={styles.elapsed}>{elapsed(now - startedAt)}</span>}
     </Button>
   );

@@ -15,30 +15,33 @@ import { looksSecret, soundsSecret } from './secrets';
 import { nameProblem } from './variableName';
 
 interface Props {
-  /** Request có response này, hoặc phần tử đang sửa. `null` khi chữ không thuộc phần tử nào. */
+  /** The request with this response, or the item being edited. `null` when the text belongs to no item. */
   id: string | null;
   name: string;
-  /** Thiếu thì hộp thoại có ô để gõ giá trị. */
+  /** Without it the dialog has a field to type the value. */
   value?: string;
-  /** Bật sẵn "Là bí mật". */
+  /** Turns on "Secret" in advance. */
   secret?: boolean;
-  /** Số chỗ khác có đúng giá trị này, để mời thay luôn. */
+  /** How many other places hold exactly this value, to offer replacing them too. */
   others?: number;
 }
 
 export interface SavedValue {
   name: string;
-  /** Thay cả những chỗ giống hệt khác. */
+  /** Also replaces the other identical places. */
   all: boolean;
 }
 
-/** Hỏi tên và nơi cất rồi lưu một giá trị vào biến. `undefined` khi người dùng đổi ý. */
+/**
+ * Asks for a name and where to keep it, then saves a value into a variable. `undefined` when the user changes
+ * their mind.
+ */
 export const saveToVariable = (props: Props): Promise<SavedValue | undefined> =>
   openDialog<SavedValue>((close) => <SaveValue {...props} close={close} />);
 
 const PREVIEW = 300;
 
-/** Ngắn hơn thì thường chỉ tình cờ giống nhau, như số `1` trong địa chỉ và số `1` của một param. */
+/** Anything shorter usually matches only by chance, like a `1` in an address and a `1` in a param. */
 const TELLING = 4;
 
 function SaveValue({
@@ -67,7 +70,7 @@ function SaveValue({
   const known = useVariables(place, environments.includes(scope) ? scope : null).find(
     (variable) => variable.scope === scope && variable.name === name.trim(),
   );
-  // Biến đang là bí mật thì không được lặng lẽ biến nó thành chữ ai cũng đọc được.
+  // A secret variable must not silently become text anyone can read.
   const isKept = known?.secret ?? false;
   const secret = isKept || (chosen ?? (soundsSecret(name) || looksSecret(value)));
   const problem = nameProblem(name);

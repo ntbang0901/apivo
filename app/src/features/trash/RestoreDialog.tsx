@@ -13,12 +13,12 @@ import { restoreTo } from './actions';
 
 interface Props {
   items: TrashItem[];
-  /** Vì sao không về được chỗ cũ. */
+  /** Why it could not return to its old place. */
   reason?: string | undefined;
   close: () => void;
 }
 
-/** Chọn chỗ khác để đưa những thứ đã xóa về. */
+/** Choose another place to bring deleted things back to. */
 export function RestoreDialog({ items, reason, close }: Props) {
   const { workspace } = useSession();
   const [destination, setDestination] = useState<Destination>({

@@ -17,7 +17,7 @@ import { Menu } from '@/ui/Menu';
 import styles from './ItemHeader.module.css';
 import { ShareButtons } from './ShareButtons';
 
-/** Loại mục, đường dẫn trong cây, tên sửa được tại chỗ, các nút lưu và chia sẻ. */
+/** Item kind, tree path, name editable in place, save and share buttons. */
 export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
   const open = useDocs(({ docs }) => docs[id]);
   const parent = useParent(id);

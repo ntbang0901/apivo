@@ -4,7 +4,7 @@ import type { GrpcShape } from '@/engine/api';
 import { enumNamed, formOf, messageNamed, type Slot, slotAt, typeText } from './shape';
 import { containerAt, nameOfProperty, pathTo } from './tree';
 
-/** Gợi ý tên trường còn thiếu, giá trị enum và true/false theo kiểu của chỗ đang gõ. */
+/** Suggests missing field names, enum values and true/false from the type at the cursor. */
 export function protoCompletion(shape: GrpcShape) {
   return (context: CompletionContext): CompletionResult | null => {
     const { state, pos } = context;
@@ -41,12 +41,12 @@ const single = (from: number, label: string): CompletionResult => ({
   options: [{ label, apply: insert(label, 1) }],
 });
 
-/** Chèn chữ rồi đặt con trỏ cách đầu đoạn vừa chèn `caret` ký tự. */
+/** Inserts text, then places the cursor `caret` characters from the start of the inserted part. */
 function insert(text: string, caret = text.length) {
   return (view: EditorView, _: Completion, from: number, to: number) => {
     const at = (position: number) => view.state.sliceDoc(position, position + 1);
-    // Gõ trong cặp nháy vừa tự đóng thì dấu đóng cũng bị thay. Không đưa nó vào đoạn của kết
-    // quả, vì CodeMirror lọc gợi ý theo đúng đoạn đó.
+    // Typing inside freshly auto-closed quotes also replaces the closing quote. It is not put in the result's
+    // range, because CodeMirror filters suggestions by that range.
     const closing = to > from && at(from) === '"' && at(to) === '"' ? 1 : 0;
     view.dispatch({
       changes: { from, to: to + closing, insert: text },
@@ -70,12 +70,12 @@ function keys(shape: GrpcShape, slot: Slot | null, used: string[]): Completion[]
       const [value, inside] = skeleton(own);
       const text = `${JSON.stringify(field.name)}: ${value}`;
       const completion = key(field.name, typeText(own), text, text.length - value.length + inside);
-      // Giữ thứ tự khai báo trong .proto.
+      // Keeps the declaration order of the .proto.
       return { ...completion, boost: -index / 1000, info: field.comment || undefined };
     });
 }
 
-/** Giá trị trống hợp kiểu, và chỗ con trỏ nên đứng trong đó. */
+/** An empty value fitting the type, and where the cursor should sit inside it. */
 function skeleton(slot: Slot): [string, number] {
   if (slot.list) return ['[]', 1];
   if (slot.map) return ['{}', 1];
@@ -86,7 +86,10 @@ function skeleton(slot: Slot): [string, number] {
   return ['', 0];
 }
 
-/** Nhãn có dấu nháy để khớp được cả khi người dùng đã gõ dấu mở, còn dòng gợi ý hiện tên trần. */
+/**
+ * The label is quoted so it matches even when the opening quote was typed, while the suggestion row shows the
+ * bare name.
+ */
 const key = (name: string, detail: string, text: string, caret: number): Completion => ({
   label: JSON.stringify(name),
   displayLabel: name,
@@ -104,7 +107,7 @@ function values(shape: GrpcShape, slot: Slot): Completion[] {
   if (form !== 'enum') return [];
   const found = enumNamed(shape, slot.value.type)?.values ?? [];
   return found.map(({ name, number, comment }, index) => ({
-    // Nhãn có dấu nháy để khớp được cả khi người dùng đã gõ dấu mở.
+    // The label is quoted so it matches even when the opening quote was typed.
     label: JSON.stringify(name),
     detail: String(number),
     info: comment || undefined,

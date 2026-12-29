@@ -4,7 +4,7 @@ import { platform } from '@/platform';
 import { toast } from '@/ui/toast';
 import { attempt } from '../items';
 
-/** Ghi ra máy một file mà nội dung nằm ngay trong request. */
+/** Writes to disk a file whose content is inside the request. */
 export async function saveEmbedded(name: string, content: string): Promise<void> {
   await attempt(t("Couldn't save the file"), async () => {
     const path = await platform.pickSavePath({ title: t('Save the file to this machine'), name });

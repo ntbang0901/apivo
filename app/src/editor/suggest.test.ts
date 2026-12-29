@@ -29,25 +29,25 @@ const labels = (value: string, caret = value.length) =>
   suggestionsAt(value, caret, sources).map(({ label }) => label);
 
 describe('suggestionsAt', () => {
-  it('sau {{ hiện mọi biến dùng được, mỗi tên một lần', () => {
+  it('after {{ every usable variable is listed, each name once', () => {
     expect(labels('{{')).toEqual(['baseUrl', 'userId', 'token', '$guid']);
   });
 
-  it('lọc theo chữ đang gõ, tên bắt đầu bằng chữ đó đứng trước', () => {
+  it('filters by what is typed, names starting with it first', () => {
     expect(labels('x{{u')).toEqual(['userId', 'baseUrl', '$guid']);
   });
 
-  it('chọn xong thì thay cả chỗ đang gõ, kể cả }} đã có sẵn', () => {
+  it('choosing replaces everything being typed, including an existing }}', () => {
     const [first] = suggestionsAt('a/{{ba}}/b', 6, sources);
     expect(first).toMatchObject({ from: 2, to: 8, text: '{{baseUrl}}' });
   });
 
-  it('không lộ giá trị của biến bí mật', () => {
+  it('does not reveal values of secret variables', () => {
     const token = suggestionsAt('{{tok', 5, sources)[0];
     expect(token?.detail).toBe('••••••');
   });
 
-  it('sau dấu gạch đứng gợi ý hàm, và bôi chọn phần phải điền', () => {
+  it('after a pipe it suggests functions and selects the part to fill in', () => {
     const functions = [
       { name: 'base64', args: '', about: 'Mã hóa Base64' },
       { name: 'hmacSha256', args: 'khóa', about: 'Ký' },
@@ -73,7 +73,7 @@ describe('suggestionsAt', () => {
     expect(found('{{$res')[0]?.picker).toBe('response');
   });
 
-  it('gợi ý cho cả ô, ví dụ tên header', () => {
+  it('suggests for the whole field, for example header names', () => {
     const list = { ...sources, suggestions: ['Accept', 'Content-Type', 'X-Content'] };
     const found = (value: string) => suggestionsAt(value, value.length, list);
     expect(found('cont').map(({ label }) => label)).toEqual(['Content-Type', 'X-Content']);

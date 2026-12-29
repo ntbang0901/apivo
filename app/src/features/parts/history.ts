@@ -7,12 +7,10 @@ import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { attempt } from './items';
 
-/** Kiểu dữ liệu khi kéo các lần gửi, để cây collection nhận ra và lưu chúng vào chỗ thả. */
+/** The data type when dragging sends, so the collection tree recognizes them and saves them where dropped. */
 export const HISTORY_DRAG = 'application/x-s1post-history';
 
-/**
- * Lưu request của các lần gửi vào cây, lần gửi trước đứng trước. `name` chỉ dùng khi lưu một cái.
- */
+/** Saves the requests of sends into the tree, earlier sends first. `name` is only used when saving one. */
 export async function saveSends(ids: number[], place: Spot, name?: string): Promise<void> {
   const created: string[] = [];
   let unreadable = 0;
@@ -27,7 +25,7 @@ export async function saveSends(ids: number[], place: Spot, name?: string): Prom
       created.push(item.id);
     }
   });
-  // Giữa chừng bị lỗi thì những request đã lưu vẫn còn, nên vẫn báo và vẫn cho hoàn tác.
+  // If it fails midway the requests already saved stay, so it still reports them and offers undo.
   if (!created.length) return;
   const where = nodeOf(place.parent)?.name ?? '';
   toast(
@@ -45,7 +43,7 @@ export async function saveSends(ids: number[], place: Spot, name?: string): Prom
   );
 }
 
-/** Xóa hẳn mọi lần gửi chưa ghim. Không lấy lại được nên phải hỏi. */
+/** Deletes every unpinned send. Cannot be recovered, so it asks. */
 export async function clearHistory(): Promise<void> {
   const usage = await attempt(t("Couldn't read the history"), () => call('history.usage'));
   if (!usage) return;

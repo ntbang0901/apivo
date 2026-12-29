@@ -15,13 +15,13 @@ const progress = (run: number, rows: RunRow[]) => ({
   now: null,
 });
 
-it('dòng tới giữa lúc đang đọc không bị mất và không bị lặp', async () => {
+it('rows arriving during a read are neither lost nor duplicated', async () => {
   const running = runEntry(7, { state: 'running' });
   const engine = fakeEngine({
     'run.open': () => openedRun(7, { entry: running }),
     'run.rows': async ({ from }) => {
       if (from > 0) return [];
-      // Phần ruột đọc xong hai dòng đầu rồi mới báo thêm, và dòng 1 nằm ở cả hai nơi.
+      // The engine reads the first two rows before reporting more, with row 1 in both places.
       engine.emit(progress(7, [runRow(1), runRow(2)]));
       return [runRow(0), runRow(1)];
     },
@@ -35,7 +35,7 @@ it('dòng tới giữa lúc đang đọc không bị mất và không bị lặp
   expect(useRuns.getState().active[0]?.elapsed).toBe(5);
 });
 
-it('chạy xong thì có phần tổng kết và không còn nằm trong những lần đang chạy', async () => {
+it('a finished run has a summary and leaves the running ones', async () => {
   const running = runEntry(3, { state: 'running' });
   const ended = runEntry(3);
   let isOver = false;
@@ -54,7 +54,7 @@ it('chạy xong thì có phần tổng kết và không còn nằm trong những
   expect(useRuns.getState().active).toEqual([]);
 });
 
-it('danh sách theo tin báo: mới lên đầu, xóa thì đọc lại', async () => {
+it('the list follows events: new on top, deleting rereads', async () => {
   let list = [runEntry(2), runEntry(1)];
   const engine = fakeEngine({ 'run.list': () => list });
   await readList();
@@ -66,7 +66,7 @@ it('danh sách theo tin báo: mới lên đầu, xóa thì đọc lại', async 
   await expect.poll(ids).toEqual([5]);
 });
 
-it('lần chạy của monitor không lẫn vào những lần người dùng tự chạy', async () => {
+it('monitor runs do not mix with the runs the user started', async () => {
   const engine = fakeEngine({ 'run.list': () => [runEntry(1)] });
   await readList();
   const watched = runEntry(2, { state: 'running', monitor: 'm1', trigger: 'schedule' });

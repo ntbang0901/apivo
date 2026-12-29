@@ -6,7 +6,7 @@ const write = () => vi.fn(async () => {});
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-test('nhiều lần đổi liền nhau chỉ thành một lần ghi, bằng việc sau cùng', () => {
+test('several changes in a row become one write, of the last work', () => {
   const [first, second, other] = [write(), write(), write()];
   writeLater('a', 100, first);
   vi.advanceTimersByTime(60);
@@ -18,7 +18,7 @@ test('nhiều lần đổi liền nhau chỉ thành một lần ghi, bằng vi�
   expect(other).toHaveBeenCalledOnce();
 });
 
-test('writeNow ghi ngay những gì còn chờ và đợi cả lần đang ghi dở', async () => {
+test('writeNow writes what is waiting at once and waits for the one in progress', async () => {
   const done: string[] = [];
   const slow = (name: string) => async () => {
     await new Promise((ready) => setTimeout(ready, 50));
@@ -33,7 +33,7 @@ test('writeNow ghi ngay những gì còn chờ và đợi cả lần đang ghi d
   expect(done).toEqual(['đang ghi', 'còn chờ', 'xong']);
 });
 
-test('hai lần ghi cùng một thứ thì lần sau đợi lần trước, để bản cũ không đè lên bản mới', async () => {
+test('of two writes of one thing the later waits, so the old does not overwrite the new', async () => {
   const done: string[] = [];
   const slow = (name: string, ms: number) => async () => {
     await new Promise((ready) => setTimeout(ready, ms));
@@ -46,7 +46,7 @@ test('hai lần ghi cùng một thứ thì lần sau đợi lần trước, đ�
   expect(done).toEqual(['cũ', 'mới']);
 });
 
-test('trang sắp mất thì gửi lại cả lần đang ghi dở, và chỉ gửi bản mới nhất', async () => {
+test('a page about to go resends the write in progress too, only the newest', async () => {
   const slow = () => vi.fn(() => new Promise((ready) => setTimeout(ready, 1000)));
   const [halfDone, old, fresh, later] = [slow(), slow(), write(), write()];
   writeLater('dở', 10, halfDone);
@@ -62,7 +62,7 @@ test('trang sắp mất thì gửi lại cả lần đang ghi dở, và chỉ g�
   await vi.runAllTimersAsync();
 });
 
-test('lần ghi hỏng được thử lại lúc rời đi, hỏng nữa thì thôi', async () => {
+test('a failed write is retried on leaving, and not again after another failure', async () => {
   const run = vi.fn(async () => {
     throw new Error('mất liên lạc');
   });
@@ -75,7 +75,7 @@ test('lần ghi hỏng được thử lại lúc rời đi, hỏng nữa thì th
   expect(run).toHaveBeenCalledTimes(2);
 });
 
-test('lần ghi hỏng không được thử lại khi đã có bản mới hơn', async () => {
+test('a failed write is not retried when there is a newer one', async () => {
   const [old, fresh] = [vi.fn(() => Promise.reject(new Error('mất liên lạc'))), write()];
   writeLater('a', 10, old);
   await vi.advanceTimersByTimeAsync(20);
@@ -87,7 +87,7 @@ test('lần ghi hỏng không được thử lại khi đã có bản mới hơn
   expect(fresh).toHaveBeenCalledOnce();
 });
 
-test('ghi xong mới sinh thêm việc thì việc đó cũng được ghi, và một lần hỏng không chặn lần khác', async () => {
+test('work arising after a write finishes is written too, and one failure blocks no other', async () => {
   const last = write();
   writeLater('a', 5000, async () => {
     writeLater('b', 5000, last);

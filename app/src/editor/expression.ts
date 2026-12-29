@@ -1,7 +1,7 @@
 import type { DynamicVariable, VariableFunction } from '@/engine/api';
 import { known } from './dynamic';
 
-/** Chỗ mà `{{…}}` lấy giá trị, trước khi đưa qua các hàm. */
+/** Where a `{{…}}` takes its value from, before passing through the functions. */
 export type Source =
   | { kind: 'variable'; name: string }
   | { kind: 'question'; name: string; masked: boolean }
@@ -10,17 +10,17 @@ export type Source =
 
 export interface Expression {
   source: Source;
-  /** Các hàm theo thứ tự chạy, viết như người dùng đã viết. */
+  /** The functions in running order, written as the user wrote them. */
   calls: string[];
-  /** Tên các biến được đọc, kể cả trong ngoặc của hàm. */
+  /** Names of the variables read, including those inside function arguments. */
   variables: string[];
-  /** Tên hàm không có thật. */
+  /** A function name that does not exist. */
   strange: string | null;
 }
 
 /**
- * Đọc phần nằm giữa hai cặp ngoặc nhọn theo đúng cách của phần ruột, để tô màu và gợi ý. `null` khi
- * đó chỉ là một tên biến. Phần ruột vẫn là nơi tính giá trị và báo lỗi.
+ * Reads what is between the two pairs of braces exactly as the engine does, for highlighting and suggestions.
+ * `null` when it is just a variable name. The engine still computes the value and reports errors.
  */
 export function readExpression(
   text: string,
@@ -57,8 +57,8 @@ function finish(
 const nameOfCall = (call: string): string => call.split('(')[0]?.trim() ?? '';
 
 /**
- * Lựa chọn và hàm cùng dùng dấu `|`. Chỉ những đoạn cuối trùng tên một hàm có thật, đứng sau dấu
- * cách, mới là hàm.
+ * Choices and functions share the `|` sign. Only the trailing parts that name a real function, after a space,
+ * are functions.
  */
 function question(text: string, functions: readonly VariableFunction[]): Expression | null {
   const parts = split(text, '|');
@@ -93,7 +93,7 @@ function unquote(text: string): string {
   return (inside ?? '').replace(/\\(['"\\])/g, '$1');
 }
 
-/** Cắt ở `separator` nằm ngoài dấu nháy và ngoài ngoặc. Dấu nháy chỉ có nghĩa ở trong ngoặc. */
+/** Cuts at `separator` outside quotes and parentheses. Quotes only mean something inside parentheses. */
 function split(text: string, separator: '|' | ','): string[] {
   const parts: string[] = [];
   let start = 0;
@@ -115,22 +115,22 @@ function split(text: string, separator: '|' | ','): string[] {
   return [...parts, text.slice(start)];
 }
 
-/** Chỗ của dấu `|` cuối cùng tách các hàm. `-1` khi chưa có dấu nào. */
+/** Position of the last `|` separating functions. `-1` when there is none. */
 export function lastPipe(text: string): number {
   const parts = split(text, '|');
   return parts.length < 2 ? -1 : text.length - (parts.at(-1)?.length ?? 0) - 1;
 }
 
-/** Viết một chữ thành tham số có dấu nháy của hàm. */
+/** Writes text as a quoted argument of a function. */
 export function quoteArgument(text: string): string {
   const quote = text.includes("'") && !text.includes('"') ? '"' : "'";
   return quote + text.replaceAll('\\', '\\\\').replaceAll(quote, `\\${quote}`) + quote;
 }
 
-/** Tên request như người dùng đặt, bỏ phần ID mà bộ chọn thêm vào để đổi tên không làm hỏng. */
+/** The request name as the user set it, without the ID the picker adds so renaming does not break it. */
 export const plainName = (request: string): string => request.replace(/ #[\w-]{6,}$/, '');
 
-/** Biến không cần ai khai báo. */
+/** Variables nobody has to declare. */
 export const isBuiltIn = (name: string): boolean => /^(\$|env:)/.test(name);
 
 export type { DynamicVariable, VariableFunction };

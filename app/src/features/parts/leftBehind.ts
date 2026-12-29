@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 export const variableNames = (left: LeftVariables[]): string =>
   left.map(({ name, variables }) => `${variables.join(', ')} (${name})`).join('; ');
 
-/** Những gì không theo được sang chỗ mới, để người dùng biết phải làm tiếp gì. */
+/** What could not carry over to the new place, so the user knows what to do next. */
 export function leftBehind(
   secrets: LeftVariables[],
   detached = 0,

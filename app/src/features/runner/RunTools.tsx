@@ -18,14 +18,17 @@ import { canRunAgain, environmentOf, runAgain, runNow, runTab, stopRun } from '.
 import { changeTab, openSetup, type RunState } from './tab';
 import { badOf, stateWords } from './words';
 
-/** Bỏ cái bấm thứ hai của bấm đúp: nó rơi vào nút vừa hiện ra ở đúng chỗ đó và chạy thêm một lần nữa. */
+/**
+ * Drops the second click of a double click: it lands on the button that just appeared in the same place and
+ * would run again.
+ */
 const once =
   (work: () => unknown) =>
   ({ detail }: { detail: number }) => {
     if (detail < 2) void work();
   };
 
-/** Nút trong trang của collection và folder. */
+/** A button on the collection and folder pages. */
 export function RunButton({ id }: { id: string }) {
   const keys = useShortcut('run.open');
   return (
@@ -43,7 +46,7 @@ export function RunButton({ id }: { id: string }) {
   );
 }
 
-/** Các nút đầu trang khi đang chọn cách chạy. */
+/** The page header buttons while configuring a run. */
 export function SetupTools({ id, state }: { id: string; state: RunState }) {
   const { targets, config } = state;
   const nodes = useTree((tree) => tree.nodes);
@@ -72,7 +75,7 @@ export function SetupTools({ id, state }: { id: string; state: RunState }) {
   );
 }
 
-/** Các nút đầu trang khi đang xem một lần chạy. */
+/** The page header buttons while viewing a run. */
 export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
   const { entry } = loaded;
   const again = useShortcut('run.again');
@@ -83,7 +86,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
         size="sm"
         icon={Square}
         onClick={() => {
-          // Dừng xong thì nút này mất, mang theo cả con trỏ bàn phím.
+          // Stopping removes this button, taking the keyboard focus with it.
           aimAt(resultList(entry.id));
           void stopRun(entry.id);
         }}
@@ -126,7 +129,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
   );
 }
 
-/** Nói trước rằng chạy lại vẫn dùng môi trường cũ, khi app đã sang môi trường khác. */
+/** Says up front that running again still uses the old environment, when the app has moved to another. */
 function sameEnvironment({ entry, setup }: Loaded): string | undefined {
   if (environmentOf(setup.config) === entry.environment) return undefined;
   return entry.environment
@@ -136,7 +139,7 @@ function sameEnvironment({ entry, setup }: Loaded): string | undefined {
 
 const MOST = 12;
 
-/** Chuyển nhanh sang lần chạy khác của cùng những thứ này. */
+/** Quickly switch to another run of the same things. */
 function OtherRuns({ id, loaded: { entry } }: { id: string; loaded: Loaded }) {
   const list = useRuns((runs) => runs.list);
   const today = useToday();

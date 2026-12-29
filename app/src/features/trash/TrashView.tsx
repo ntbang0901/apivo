@@ -14,14 +14,14 @@ import { TrashList } from './TrashList';
 import { TrashPreview } from './TrashPreview';
 import styles from './TrashView.module.css';
 
-/** Mọi thứ đã xóa trên máy này, của mọi workspace. */
+/** Everything deleted on this machine, from every workspace. */
 export function TrashView() {
   const { items, problem, reload } = useTrash();
   const [query, setQuery] = useState('');
   const [workspace, setWorkspace] = useState<string | null>(null);
   const all = items ?? [];
   const workspaces = new Map(all.map((item) => [item.workspace, item.workspaceName]));
-  // Khôi phục hết đồ của một workspace thì nó rời khỏi ô chọn, và điều kiện lọc cũng hết theo.
+  // Restoring all of one workspace's things removes it from the picker, and the filter with it.
   const only = workspace && workspaces.has(workspace) ? workspace : null;
   const shown = useMemo(
     () =>
@@ -32,7 +32,7 @@ export function TrashView() {
   );
   const [picked, setPicked] = usePicked(shown);
   const chosen = shown.filter(({ id }) => picked.ids.includes(id));
-  // Danh sách hiện lại sau khi lọc thì con trỏ phải ở yên trong ô tìm.
+  // When the list reappears after filtering, focus must stay in the search box.
   const isJustOpened = useRef(true);
   useEffect(() => {
     if (items) isJustOpened.current = false;
@@ -124,7 +124,7 @@ export function TrashView() {
   );
 }
 
-/** Lựa chọn luôn nằm trong những gì đang hiện, dù danh sách vừa đổi. */
+/** The selection is always among what is shown, even as the list changes. */
 function usePicked(shown: TrashItem[]) {
   const [picked, setPicked] = useState<Picked>(NOTHING);
   const before = useRef<string[]>([]);

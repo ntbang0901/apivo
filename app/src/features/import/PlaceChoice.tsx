@@ -22,7 +22,7 @@ const nameOfPlace = (id: string) =>
     .map(({ name }) => name)
     .join(' / ');
 
-/** Đứng riêng ở cấp ngoài cùng, hay nằm trong một collection đang có. */
+/** Stands on its own at the top level, or inside an existing collection. */
 export function PlaceChoice({ choice, hasCollections, hasRequests, onChange }: Props) {
   const place = nodeOf(choice.place)?.id;
   const pick = async () => {

@@ -1,11 +1,11 @@
-/** Dáng thụt vào của cả body, tính một lần để gấp mở được mà không phải phân tích cú pháp. */
+/** The indent outline of the whole body, computed once so folding works without parsing. */
 export interface Outline {
   /**
-   * Với mỗi dòng mở được: số thứ tự (từ 1) của dòng đầu tiên không còn nằm trong nó. 0 là dòng
-   * không có gì bên trong.
+   * For each foldable line: the number (from 1) of the first line no longer inside it. 0 means nothing
+   * inside.
    */
   ends: Uint32Array;
-  /** Dòng này nằm trong bao nhiêu cấp. */
+  /** How many levels this line is inside. */
   depths: Uint8Array;
 }
 
@@ -13,13 +13,16 @@ const NEWLINE = 10;
 const SPACE = 32;
 const TAB = 9;
 
-/** `text` chỉ dùng `\n` để xuống dòng. */
+/**
+ * `text` only uses `
+ * ` for line breaks.
+ */
 export function outlineOf(text: string): Outline {
   let lines = 1;
   for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) lines++;
   const ends = new Uint32Array(lines);
   const depths = new Uint8Array(lines);
-  // Các dòng còn đang mở, ngoài cùng đứng trước.
+  // Lines still open, outermost first.
   const open: { line: number; indent: number; filled: boolean }[] = [];
   let start = 0;
   for (let line = 1; line <= lines; line++) {

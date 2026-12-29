@@ -36,7 +36,7 @@ interface Props {
   row: RunRow;
 }
 
-/** Mọi thứ về một dòng: đã gửi gì, nhận gì, test nào hỏng, script in ra gì. */
+/** Everything about one row: what was sent, received, which tests failed, what scripts printed. */
 export function Detail({ tab, loaded, row }: Props) {
   const { entry, items, setup } = loaded;
   const { id: run } = entry;
@@ -45,7 +45,7 @@ export function Detail({ tab, loaded, row }: Props) {
   const { value, problem } = useLoaded(`${run} ${row.seq}`, () =>
     call('run.item', { run, seq: row.seq }),
   );
-  // Đi từng dòng bằng phím thì dòng trước đứng yên tới khi dòng sau đọc xong, thay vì nháy trắng.
+  // Stepping through rows by key, the previous one stays until the next is read, instead of flashing blank.
   const last = useRef<{ view: RunItemView; item: string | null; row: RunRow } | null>(null);
   if (value) last.current = { view: value, item: item?.id ?? null, row };
   const shown = problem ? null : last.current;
@@ -114,7 +114,7 @@ export function Detail({ tab, loaded, row }: Props) {
           name={key}
           row={row}
           view={shown.view}
-          // Dòng trước còn hiện thì nút của nó cũng phải chạy lại đúng dòng đó.
+          // While the previous row shows, its button has to rerun that row.
           fixes={rowFixes(tab, loaded, shown.row, shown.view.report)}
         />
       )}
@@ -122,7 +122,7 @@ export function Detail({ tab, loaded, row }: Props) {
   );
 }
 
-/** Các mục của khung response, chỉ giữ những mục có gì để xem, và thêm những gì script in ra. */
+/** The response pane's sections, keeping only those with something to see, plus what scripts printed. */
 function shownSections({ report, lines, data }: RunItemView): EditorSection[] {
   const has: Record<string, boolean> = {
     body: report.response !== null,
@@ -156,7 +156,7 @@ function shownSections({ report, lines, data }: RunItemView): EditorSection[] {
   ].toSorted((a, b) => a.order - b.order);
 }
 
-/** Dòng dữ liệu vòng này đã nhận, giá trị bí mật đã được che. */
+/** The data row this iteration received, secret values masked. */
 function RowData({ cells }: { cells: RunItemView['data'] }) {
   return (
     <dl className={styles.row}>
@@ -180,7 +180,7 @@ interface SectionsProps {
 function Sections({ name, row, view, fixes }: SectionsProps) {
   const { report, bodySaved } = view;
   const sections = useMemo(() => shownSections(view), [view]);
-  // Hỏng vì script viết sai thì lỗi cũng nằm ở mục kiểm tra, dù chẳng phép kiểm tra nào chạy.
+  // Failing because of a broken script, the error is also in the test section even though no test ran.
   const checked = report.tests.length + report.scriptErrors.length;
   const first = checked && row.outcome === 'failed' ? 'tests' : (sections[0]?.id ?? '');
   const [wanted, choose] = useSection(TYPE, name, first);
@@ -191,7 +191,7 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
     <>
       {current && (
         <SectionBar
-          // Mỗi mục gọi hook riêng, nên danh sách mục khác đi thì phải dựng lại.
+          // Each section calls its own hook, so a different list of sections has to rebuild.
           key={sections.map(({ id }) => id).join(' ')}
           id={name}
           label={t('Result sections')}
@@ -228,7 +228,7 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
   );
 }
 
-/** Vì sao dòng này hỏng và làm gì tiếp được. Đã có response thì chỉ còn việc két chặn script. */
+/** Why this row failed and what to do next. With a response, only the vault blocking the script is left. */
 function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
   const { response, error, barred, tests, lockedScript } = report;
   const failure = response ? null : error;
@@ -255,7 +255,7 @@ function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
           )}
         </>
       )}
-      {/* Nút nằm cùng cột với chữ để xuống dòng được khi khung hẹp. */}
+      {/* The button shares the column with the text so it can wrap in a narrow pane. */}
       <div className={styles.fixes}>
         {fixes.map(({ label, primary, run }) => (
           <Button key={label} size="sm" variant={primary ? 'primary' : 'default'} onClick={run}>

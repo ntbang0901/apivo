@@ -19,11 +19,11 @@ it.each([
   ['a', 'a'],
   ['', ''],
   ['{"tên":"🙂 x"}', '{ "tên": "🙂 x" }'],
-])('đổi %j thành %j mà chỉ đụng tới khoảng trắng', (old, next) => {
+])('turns %j into %j touching only whitespace', (old, next) => {
   expect(apply(old, next)).toBe(next);
 });
 
-it('khác nhau ở chỗ khác ngoài khoảng trắng thì không dám đổi', () => {
+it('differing in more than whitespace, it does not dare change', () => {
   expect(layoutChanges('a b', 'a c')).toBeNull();
   expect(layoutChanges('ab', 'a')).toBeNull();
   expect(layoutChanges('a', 'a;')).toBeNull();

@@ -9,7 +9,7 @@ interface FieldProps {
   label: string;
   hint?: ReactNode;
   error?: string | null | undefined;
-  /** `false` khi nhãn đã nằm ở chỗ khác; nhãn vẫn được đọc cho trình đọc màn hình. */
+  /** `false` when the label is elsewhere; it is still read to screen readers. */
   showLabel?: boolean;
 }
 
@@ -22,7 +22,7 @@ interface Props
   mono?: boolean;
   selectOnFocus?: boolean;
   size?: 'sm' | 'md';
-  /** Nút nằm ngay sau ô, ví dụ để chọn file. */
+  /** A button right after the field, for example to choose a file. */
   action?: ReactNode;
 }
 
@@ -100,7 +100,7 @@ interface AreaProps extends FieldProps {
   autoFocus?: boolean;
 }
 
-/** Ô nhiều dòng, cao dần theo chữ tới một mức rồi cuộn. */
+/** A multiline field growing with its text up to a limit, then scrolling. */
 export function TextArea({ label, hint, error, showLabel = true, onChange, ...rest }: AreaProps) {
   const id = useId();
   return (
@@ -127,7 +127,7 @@ interface SearchProps {
   onKeyDown?: ComponentProps<'input'>['onKeyDown'];
   ref?: Ref<HTMLInputElement>;
   placeholder?: string;
-  /** Thay cho biểu tượng kính lúp, ví dụ nút điều kiện lọc. */
+  /** Replaces the magnifier icon, for example with a filter conditions button. */
   lead?: ReactNode;
 }
 
@@ -152,7 +152,7 @@ export function SearchField({ label, value, onChange, className, lead, ...rest }
   );
 }
 
-/** Phần ruột giữ các con số này trong 32 bit. */
+/** The engine keeps these numbers in 32 bits. */
 const MOST = 4_294_967_295;
 
 interface NumberProps extends FieldProps {
@@ -160,14 +160,14 @@ interface NumberProps extends FieldProps {
   onChange: (value: number | null) => void;
   min?: number;
   max?: number;
-  /** Rời ô hoặc bấm Enter, cho nơi mà số đang gõ dở chưa được có tác dụng. */
+  /** Leaving the field or pressing Enter, for places where a half-typed number must not take effect yet. */
   onDone?: () => void;
-  /** Đơn vị hiện sau ô, ví dụ `ms`. */
+  /** The unit shown after the field, for example `ms`. */
   unit?: string;
   placeholder?: string;
 }
 
-/** Ô trống là `null`, nghĩa là dùng giá trị mặc định. */
+/** An empty field is `null`, meaning the default value. */
 export function NumberField({
   value,
   onChange,
@@ -179,7 +179,7 @@ export function NumberField({
   ...field
 }: NumberProps) {
   const id = useId();
-  // Chữ đang gõ có thể chưa thành số dùng được: ô vừa xóa trống, hay mới gõ chữ số đầu của 14.
+  // The text being typed may not be a usable number yet: a field just cleared, or only the first digit of 14.
   const [typed, setTyped] = useState<string | null>(null);
   const change = (text: string) => {
     if (!/^\d*$/.test(text)) return;

@@ -1,15 +1,15 @@
 /**
- * Biến CSS của mọi theme. Chạy lúc build (xem `vite.config.ts`), nên màu có sẵn ngay lần vẽ đầu và
- * đổi theme chỉ là đổi `data-theme`.
+ * CSS variables of every theme. Run at build time (see `vite.config.ts`), so colors are there at first paint
+ * and changing theme only changes `data-theme`.
  */
 
-/** Theme của người chưa chọn gì, và chỗ thay cho tên theme mà bản này không có. */
+/** The theme of someone who chose nothing, and the stand-in for a theme name this version lacks. */
 export const DEFAULT_THEMES: Record<'light' | 'dark', string> = {
   light: 'ember-light',
   dark: 'ember-dark',
 };
 
-/** Biến màu theme nào cũng phải có, đủ và đúng. Thiếu một biến là chỗ dùng nó mất màu. */
+/** Color variables every theme must have, complete and right. A missing one leaves its use colorless. */
 export const THEME_VARIABLES = [
   ...['bg', 'surface', 'surface-2', 'surface-3', 'border', 'border-strong'],
   ...['text', 'text-2', 'text-3'],
@@ -21,10 +21,10 @@ export const THEME_VARIABLES = [
     (name) => `syntax-${name}`,
   ),
   ...['shadow-1', 'shadow-2', 'shadow-3', 'scrim', 'stamp-red', 'stamp-blue'],
-  // Nền theo trạng thái: đang rê, đang chọn, đang bấm.
+  // State backgrounds: hover, selected, pressed.
   ...['hover', 'selected', 'selected-hover', 'button', 'button-hover', 'accent-fill-active'],
   ...['highlight', 'on-highlight', 'danger-fill', 'on-danger-fill', 'unsaved', 'ok-dot'],
-  // Màu chuỗi và cờ trong khung mã của request.
+  // Colors of strings and flags in the request's code pane.
   ...['code-string', 'code-flag'],
 ];
 
@@ -43,8 +43,8 @@ const variables = (colors: Record<string, string>) =>
 const rule = (selector: string, lines: string) => `${selector} {\n${lines}\n}`;
 
 /**
- * Trang chưa có `data-theme` thì mặc theme mặc định theo chế độ của máy. Bộ chọn của phần tăng tương
- * phản phải mạnh bằng bộ chọn thường, nếu không màu của theme đè lại nó.
+ * A page without `data-theme` wears the default for the machine's mode. The contrast selector has to be as
+ * strong as the plain one, or the theme's colors override it.
  */
 export function themeCss(themes: Source[]): string {
   const { light, dark } = DEFAULT_THEMES;

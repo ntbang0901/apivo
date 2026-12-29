@@ -14,7 +14,7 @@ import { toast } from '@/ui/toast';
 import { blankConfig } from '../config';
 import { changeTab, type RunState, useRunTab } from '../tab';
 
-/** Collection chứa mọi thứ được chọn. `null` khi chúng nằm ở nhiều collection. */
+/** The collection holding everything chosen. `null` when they are in several. */
 function homeOf(targets: string[]): string | null {
   const roots = new Set(targets.flatMap((id) => pathTo(id)[0]?.id ?? []));
   const [only] = roots;
@@ -27,14 +27,14 @@ const change = (home: string, work: (runs: RunConfig[]) => RunConfig[]) =>
     return true;
   });
 
-/** Cấu hình ở dạng cất vào collection: có cả những gì được chọn để chạy. */
+/** The configuration as stored in a collection, including what is chosen to run. */
 const kept = ({ targets, config }: RunState, home: string, name: string): RunConfig => ({
   ...config,
   name,
   items: targets.length === 1 && targets[0] === home ? [] : targets,
 });
 
-/** Các cách chạy đã đặt tên của collection. Cả đội và dòng lệnh dùng lại được. */
+/** The collection's named runs, reusable by the team and the command line. */
 export function SavedRuns({ tab }: { tab: string }) {
   const state = useRunTab(tab);
   const home = homeOf(state.targets);

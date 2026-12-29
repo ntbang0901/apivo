@@ -8,10 +8,10 @@ const SHOWN_NOTES = 5;
 export const unlistedWords = (count: number) =>
   t('{count} more {count:note|notes} not listed here', { count });
 
-/** Vài trăm lời chú mà hiện hết thì đẩy mọi lựa chọn bên dưới ra khỏi màn hình. */
+/** Showing hundreds of notes would push every option below off the screen. */
 export function FileNotes({ notes, unlisted }: { notes: ImportNote[]; unlisted: number }) {
   const [isAll, setIsAll] = useState(false);
-  // Giấu đúng một dòng thì nút mở ra còn dài bằng chính dòng đó.
+  // When exactly one line is hidden, the button to show it is as long as the line.
   const shown = isAll || notes.length <= SHOWN_NOTES + 1 ? notes : notes.slice(0, SHOWN_NOTES);
   const more = notes.length - shown.length;
   return (

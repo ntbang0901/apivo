@@ -1,13 +1,13 @@
 import { type RefObject, useLayoutEffect } from 'react';
 
-/** Nấc cuối cùng một thứ trên hàng còn có thể bị bớt. */
+/** The last step at which something on the row can still be dropped. */
 const LEVELS = 10;
-/** Từ nấc này các mục gom thành một nút. */
+/** From this step the sections collapse into one button. */
 const COLLAPSE = 3;
 
 /**
- * Bớt chữ trên một hàng cho tới khi vừa. Phần tử mang `data-shed="n"` ẩn từ nấc `n`, theo thứ tự đó;
- * từ nấc gom mục thì hàng mang `data-collapsed`.
+ * Drops text on a row until it fits. An element with `data-shed="n"` hides from step `n`, in that order; from
+ * the collapse step the row carries `data-collapsed`.
  */
 export function fitRow(row: HTMLElement): void {
   for (const gone of row.querySelectorAll('[data-gone]')) gone.removeAttribute('data-gone');
@@ -19,7 +19,7 @@ export function fitRow(row: HTMLElement): void {
   }
 }
 
-/** Đo lại khi hàng đổi bề ngang hoặc chữ trên hàng đổi. */
+/** Measures again when the row's width or its text changes. */
 export function useFitRow(ref: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const row = ref.current;
@@ -27,7 +27,7 @@ export function useFitRow(ref: RefObject<HTMLElement | null>): void {
     const fit = () => fitRow(row);
     const sizes = new ResizeObserver(fit);
     sizes.observe(row);
-    // Chỉ nghe chữ và phần tử thêm bớt, vì chính việc bớt chữ đổi thuộc tính.
+    // Listens only for text and element changes, because dropping text itself changes attributes.
     const content = new MutationObserver(fit);
     content.observe(row, { childList: true, characterData: true, subtree: true });
     fit();

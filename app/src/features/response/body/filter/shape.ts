@@ -1,6 +1,6 @@
 /**
- * Đường dẫn tới tên các khóa ở đó, như phần ruột trả về: `/items/*` là mọi phần tử của danh sách
- * `items`; `~` và `/` trong tên được viết thành `~0` và `~1`. Với XML, thuộc tính có `@` ở đầu.
+ * Paths to the key names there, as the engine returns them: `/items/*` is every element of list `items`; `~`
+ * and `/` in names are written `~0` and `~1`. In XML, attributes start with `@`.
  */
 export type Shape = Record<string, string[] | undefined>;
 
@@ -9,7 +9,7 @@ export const below = (path: string, name: string) =>
 
 const MOST_ELEMENTS = 20_000;
 
-/** Dáng của một tài liệu XML hoặc HTML. Phần đầu là đủ để gợi ý. */
+/** The shape of an XML or HTML document. The first part is enough to suggest from. */
 export function shapeOf(document: Document): Shape {
   const found = new Map<string, Set<string>>();
   let left = MOST_ELEMENTS;
@@ -29,6 +29,6 @@ export function shapeOf(document: Document): Shape {
   return Object.fromEntries([...found].map(([path, names]) => [path, [...names]]));
 }
 
-/** Tên thẻ trong tài liệu HTML được đọc ra bằng chữ hoa, còn người dùng gõ chữ thường. */
+/** HTML element names are read back uppercase, while users type lowercase. */
 const nameOf = (element: Element) =>
   element instanceof HTMLElement ? element.localName : element.tagName;

@@ -7,11 +7,11 @@ import { openItem } from '@/state/tabs';
 import { isItem, nodeOf } from '@/state/tree';
 import { contributions, itemKindOf, sectionsFor } from './registry';
 
-/** Luôn hiện ở đầu khung soạn, không nằm trong mục nào. */
+/** Always shown at the top of the editor, inside no section. */
 const ALWAYS_SHOWN = ['name', 'url'];
 
 function sectionsOf(kind: Kind) {
-  // Loại chưa soạn được thì chưa mục nào sửa được nó.
+  // A kind that cannot be edited yet has no section that can edit it.
   if (isItem(kind)) {
     return kind === 'request' || itemKindOf(kind) ? sectionsFor('requestSections', kind) : [];
   }
@@ -26,7 +26,7 @@ function sectionOf(kind: Kind, pointer: string): string | null {
 const partEditorOf = (kind: Kind, pointer: string) =>
   contributions('partEditors').find(({ holds }) => holds(kind, pointer));
 
-/** Khung soạn có chỗ sửa đoạn chữ này. */
+/** The editor has a place to edit this stretch. */
 export function hasPlace(kind: Kind, pointer: string): boolean {
   const [, part = ''] = pointer.split('/');
   return (
@@ -39,8 +39,8 @@ export function hasPlace(kind: Kind, pointer: string): boolean {
 }
 
 /**
- * Mở phần tử ở đúng mục, đúng ô, và bôi chọn đoạn chữ. Phải đọc nội dung mới biết là đoạn nào thì
- * `where` là hàm.
+ * Opens the item at the right section and field and selects the text. When the content has to be read to know
+ * which stretch, `where` is a function.
  */
 export async function openPlace(
   id: string,
@@ -59,7 +59,7 @@ export async function openPlace(
   openItem(id, options);
   await openDoc(id);
   const doc = docOf(id)?.doc;
-  // Không đọc được file thì tab đang hiện lý do.
+  // If the file cannot be read the tab shows why.
   if (!doc) return;
   const spot = typeof where === 'function' ? where(doc) : where;
   const section = sectionOf(doc.kind, spot.pointer);

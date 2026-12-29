@@ -40,7 +40,7 @@ async function attempt(problem: string, work: () => Promise<unknown>): Promise<b
 export const isCurrent = ({ id }: Pick<Known, 'id'>): boolean =>
   useSession.getState().workspace?.id === id;
 
-/** Cửa sổ mới bắt đầu từ những tab đã ghi, nên phải ghi xong cái vừa mở. */
+/** The new window starts from the recorded tabs, so what was just opened must be recorded first. */
 export async function openApart(path: string): Promise<void> {
   await writeNow();
   await attempt(t("Couldn't open a new window"), async () => platform.openWindow?.(path));
@@ -82,7 +82,7 @@ export async function renameWorkspace({ id, name }: Known): Promise<void> {
   await attempt(t("Couldn't rename it"), () => call('workspace.update', { id, name: next }));
 }
 
-/** Người dùng chỉ cho app thư mục đang ở đâu. */
+/** The user tells the app where the folder now is. */
 export async function locate({ id, name }: Known): Promise<void> {
   const path = await platform.pickFolder({ title: t('Which folder is {name} in?', { name }) });
   if (!path) return;
@@ -93,13 +93,13 @@ export async function locate({ id, name }: Known): Promise<void> {
   await attempt(t("Couldn't locate it"), work);
 }
 
-/** Vì sao workspace này chưa mở được, nói ngắn để hiện trong các danh sách. */
+/** Why this workspace cannot open yet, said briefly for lists. */
 export function troubleOf({ presence }: KnownWorkspace): string | null {
   if (presence === 'missing') return t('Folder is missing');
   return presence === 'broken' ? t("Can't read {manifest}") : null;
 }
 
-/** Bấm vào một dòng trong danh sách. Thư mục đã mất thì mở không được, chỉ có thể tìm lại. */
+/** Clicking a row in the list. A lost folder cannot be opened, only located. */
 export const visit = (known: KnownWorkspace): Promise<unknown> =>
   known.presence === 'missing' ? locate(known) : openWorkspace(known.path);
 
@@ -109,11 +109,11 @@ export const startMoving = (known: Known): Promise<unknown> =>
 export const startRemoving = (known: Known): Promise<unknown> =>
   openDialog((close) => <RemoveWorkspace known={known} close={close} />);
 
-/** Mọi việc làm được với một workspace, dùng cho menu ở mọi danh sách. */
+/** Everything that can be done with a workspace, for the menu in every list. */
 export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
   const { path, starred, archivedAt } = known;
   const isMissing = known.presence === 'missing';
-  /** Đổi tên, chuyển và xóa đều phải đọc được file của workspace. */
+  /** Rename, move and delete all need to read the workspace's files. */
   const isWhole = !troubleOf(known);
   return [
     { heading: known.name, detail: path },

@@ -56,8 +56,8 @@ async function paste(text: string): Promise<void> {
   await userEvent.paste(text);
 }
 
-describe('đổi lệnh cURL sang mã', () => {
-  it('dán là có mã, giá trị viết đúng như trong lệnh và không lấy gì từ workspace', async () => {
+describe('turning a cURL command into code', () => {
+  it('pasting gives code, with values exactly as in the command and nothing from the workspace', async () => {
     void openCurlConverter();
     await waitFor(async () => expect(await command()).toHaveFocus());
     expect(screen.getByText('The code will show up here')).toBeVisible();
@@ -75,7 +75,7 @@ describe('đổi lệnh cURL sang mã', () => {
     expect(screen.queryByRole('switch', { name: 'Replace variables with values' })).toBeNull();
   });
 
-  it('nhớ ngôn ngữ riêng, không đổi ngôn ngữ của khung Mã', async () => {
+  it("remembers its own language without changing the Code panel's", async () => {
     void openCurlConverter('curl a.test');
     await waitFor(() => expect(code()).toHaveTextContent('python-requests'));
     await userEvent.click(screen.getByRole('combobox', { name: 'Code language' }));
@@ -85,7 +85,7 @@ describe('đổi lệnh cURL sang mã', () => {
     expect(recall('snippet target', 'chưa đổi', 'app')).toBe('chưa đổi');
   });
 
-  it('lệnh sai thì nói sai ở đâu, còn mã của lần đọc được trước vẫn để đó', async () => {
+  it('a wrong command says where, while the code of the last good one stays', async () => {
     void openCurlConverter('curl a.test');
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://a.test/đơn'));
     await userEvent.type(await command(), ' hỏng');
@@ -98,7 +98,7 @@ describe('đổi lệnh cURL sang mã', () => {
     ).toBeDisabled();
   });
 
-  it('nhiều lệnh thì chọn xem từng lệnh', async () => {
+  it('several commands can be viewed one by one', async () => {
     parsed.requests = ['một', 'hai'].map((name) => blankRequest({ url: `https://${name}.test` }));
     void openCurlConverter('curl một.test; curl hai.test');
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://một.test'));
@@ -107,13 +107,13 @@ describe('đổi lệnh cURL sang mã', () => {
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://hai.test'));
   });
 
-  it('chỗ không chuyển được hiện ngay cạnh lệnh', async () => {
+  it('what could not convert shows beside the command', async () => {
     parsed.notes = [{ place: 'lệnh 2', text: 'bỏ qua cờ --proxy' }];
     void openCurlConverter('curl a.test');
     expect(await screen.findByRole('status')).toHaveTextContent('Lệnh 2: bỏ qua cờ --proxy');
   });
 
-  it('tạo được request từ lệnh đang xem rồi đóng hộp', async () => {
+  it('a request can be created from the command being viewed, then the dialog closes', async () => {
     void openCurlConverter('curl a.test');
     const dialog = await screen.findByRole('dialog', { name: 'Convert a cURL command to code' });
     const make = within(dialog).getByRole('button', {

@@ -7,7 +7,7 @@ import { Field, NumberField } from '@/ui/TextField';
 import styles from './Scenarios.module.css';
 
 interface Props {
-  /** Địa chỉ của phần này trong mock. */
+  /** This part's address inside the mock. */
   place: string;
   faults: MockFaults;
   onChange: (faults: MockFaults) => void;
@@ -15,7 +15,7 @@ interface Props {
 
 type Numeric = 'delayMs' | 'delayMaxMs' | 'failFirst' | 'status' | 'perMinute' | 'chaosPercent';
 
-/** Các lỗi giả của một kịch bản. */
+/** The faults of one scenario. */
 export function Faults({ place, faults, onChange }: Props) {
   const own = useId();
   const only = useRef<HTMLTextAreaElement>(null);
@@ -35,7 +35,7 @@ export function Faults({ place, faults, onChange }: Props) {
       hint={hint}
       value={faults[key] ?? null}
       placeholder={t('No')}
-      // Mã dưới 200 không phải một câu trả lời lỗi.
+      // A code below 200 is not an error response.
       min={key === 'status' ? 200 : 0}
       max={max}
       {...(unit ? { unit } : {})}

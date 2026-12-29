@@ -9,7 +9,7 @@ const automatic = () => t('Leave empty to let the app generate it');
 const isRsa = (auth: AuthDoc) => /^RSA/.test(own(auth, 'signatureMethod', 'HMAC-SHA1'));
 const isHmac = (auth: AuthDoc) => /^HS/.test(own(auth, 'algorithm', 'HS256'));
 
-/** Tên các tham số giống hệt trong file Postman, vì engine đọc theo đúng tên đó. */
+/** The parameter names are exactly those in Postman files, since the engine reads those names. */
 export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'bearer',

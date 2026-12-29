@@ -11,14 +11,14 @@ export interface VaultTarget {
 }
 
 interface VaultProps {
-  /** Những gì cần để gợi ý tên. */
+  /** What is needed to suggest a name. */
   finding: Pick<ScanFinding, 'label' | 'rule' | 'field'>;
   host: string;
   close: (target?: VaultTarget) => void;
 }
 
 export function VaultDialog({ finding, host, close }: VaultProps) {
-  // Khóa của nhà cung cấp thì gọi theo loại, còn lại gọi theo ô đang chứa nó.
+  // A provider's key is named by its type, others by the field holding them.
   const isProvider = finding.label && finding.rule !== 'custom';
   const [name, setName] = useState(isProvider ? finding.rule : finding.field.toLowerCase());
   const [hosts, setHosts] = useState(host);
@@ -48,7 +48,7 @@ export function VaultDialog({ finding, host, close }: VaultProps) {
 }
 
 interface ReasonProps {
-  /** Giá trị không còn nằm trong file nào nên không ghi được vào workspace. */
+  /** The value is no longer in any file, so it cannot be written into the workspace. */
   isGone?: boolean;
   close: (reason?: string) => void;
 }

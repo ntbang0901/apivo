@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { sendAgain } from './sendAgain';
 
-/** Server từ chối một giá trị đã giữ từ lâu: rất có thể mật khẩu vừa đổi trong kho. */
+/** The server rejects a long-held value: the password was probably just changed in the store. */
 export function StaleNotice({ id, report }: { id: string; report: SendReport }) {
   const [used, setUsed] = useState<string | null>(null);
   const { stale } = report;

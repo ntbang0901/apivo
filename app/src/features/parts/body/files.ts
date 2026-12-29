@@ -6,7 +6,10 @@ function relativeTo(path: string, root: string): string | null {
   return file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : null;
 }
 
-/** File nằm trong workspace thì ghi đường dẫn tương đối, để người khác mở workspace vẫn gửi được. */
+/**
+ * A file inside the workspace is written as a relative path, so others opening the workspace can still send
+ * it.
+ */
 export function toStored(path: string, root: string): string {
   return relativeTo(path, root) ?? path;
 }

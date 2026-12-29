@@ -33,9 +33,9 @@ export function otherName({ otherBy: who }: QuestionView): string {
 export const theirSide = (question: QuestionView): string =>
   `${otherName(question)} · ${formatAgo(question.at)}`;
 
-/** "URL", "Headers › X-Auth", "Scripts › Trước khi gửi". */
+/** "URL", "Headers › X-Auth", "Scripts › Pre-request". */
 export function spotTitle({ part, inner, row }: SpotView): string {
-  // `text` là chữ của body hay của tin, tên đó không nói thêm được gì.
+  // `text` is body or message text, a name that adds nothing.
   const within = inner && inner !== 'text' ? nameIn(part, inner) : null;
   const line = row && (nodeOf(row)?.name || row);
   return [fieldName(part), within, line].filter(Boolean).join(' › ');
@@ -49,5 +49,5 @@ const DETAILS: Record<string, () => string> = {
 
 export const detailName = (key: string): string => DETAILS[key]?.() ?? partName(key);
 
-/** Trường chỉ giữ ID của một mục thì hiện tên mục đó. */
+/** A field holding only an item's ID shows that item's name. */
 export const spotText = (text: string): string => nodeOf(text)?.name || text;

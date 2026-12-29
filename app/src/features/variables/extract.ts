@@ -7,7 +7,7 @@ import { saveToVariable } from '../parts/SaveValue';
 import { undoable } from '../parts/undo';
 import { countSame, replaceSame } from './sameValue';
 
-/** Cất chữ đang chọn vào một biến, rồi dùng biến ở đúng chỗ đó. */
+/** Stores the selected text into a variable, then uses the variable right there. */
 export async function extract(field: FocusedText): Promise<void> {
   const value = field.selected();
   if (!value) return;
@@ -22,7 +22,7 @@ export async function extract(field: FocusedText): Promise<void> {
   });
   if (!saved) return;
   const before = item !== null && saved.all ? docOf(item) : undefined;
-  // Chỗ đang chọn có thể chỉ là một phần của giá trị dài hơn, nên nó được thay riêng.
+  // The selection may be only part of a longer value, so it is replaced on its own.
   const isUsed = putBack(field, value, saved.name);
   if (isUsed === false) {
     toast(t('The script was left as it is'), {
@@ -33,7 +33,7 @@ export async function extract(field: FocusedText): Promise<void> {
   if (before) replaceOthers(before, value, saved.name, isUsed ? 1 : 0);
 }
 
-/** `before` là request trước khi chỗ đang chọn đổi, để hoàn tác trả lại cả chỗ đó. */
+/** `before` is the request before the selection changed, so undo restores that too. */
 function replaceOthers(before: OpenDoc, value: string, name: string, replaced: number): void {
   const { id } = before;
   const current = docOf(id);

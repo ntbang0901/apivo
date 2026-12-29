@@ -16,14 +16,14 @@ import styles from './value.module.css';
 interface Props {
   id: string;
   body: Body;
-  /** Chỗ con trỏ đang đứng, nếu giá trị ở đó có đường dẫn. */
+  /** The place of the cursor, if the value there has a path. */
   place: Place | null;
-  /** Những việc làm được ở chỗ con trỏ, cho người không dùng chuột. */
+  /** What can be done at the cursor, for people not using the mouse. */
   menu: (() => MenuEntry[]) | null;
   lines: number | null;
 }
 
-/** Có biến của môi trường thì chọn ngay một cái, không thì hỏi tên trong hộp thoại. */
+/** With environment variables present pick one at once, otherwise ask for a name in a dialog. */
 function SaveButton({ id, work }: { id: string; work: ReturnType<typeof valueWork> }) {
   const item = requestOf(id);
   const environment = useActiveEnvironment();
@@ -55,10 +55,10 @@ function SaveButton({ id, work }: { id: string; work: ReturnType<typeof valueWor
   );
 }
 
-/** Giữ phím mũi tên thì chỉ hỏi chỗ dừng lại. */
+/** Holding an arrow key only asks about where it stops. */
 const MOVING = 60;
 
-/** Chân khung: đường dẫn của giá trị đang đứng, việc làm với nó, và số dòng. */
+/** The pane footer: the path of the value under the cursor, actions on it, and the line count. */
 export function ValueFoot({ id, body, place, menu, lines }: Props) {
   const [path, setPath] = useState<string | null>(null);
   const { view } = body.wanted;
@@ -79,7 +79,7 @@ export function ValueFoot({ id, body, place, menu, lines }: Props) {
   const work = place && valueWork(id, body, place);
   return (
     <div className={styles.foot} data-response-row="foot">
-      {/* Đường dẫn tới sau một nhịp, nên chỗ của nó giữ sẵn để các nút đứng yên. */}
+      {/* The path arrives a moment later, so its room is kept and buttons hold still. */}
       <span className={styles.path}>{path && place && <code>{path}</code>}</span>
       {work && (
         <>

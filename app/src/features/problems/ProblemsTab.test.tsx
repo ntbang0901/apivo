@@ -18,8 +18,8 @@ const finding: Finding = {
 
 beforeEach(() => useProblems.setState({ list: null, problem: null, checking: false }));
 
-describe('tab Vấn đề', () => {
-  it('bấm sửa xong thì soát lại và hết dòng đó', async () => {
+describe('the Problems tab', () => {
+  it('after fixing it rechecks and the line is gone', async () => {
     let left = [finding];
     const engine = fakeEngine({
       'problem.list': () => left,

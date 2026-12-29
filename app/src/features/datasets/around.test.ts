@@ -40,19 +40,19 @@ beforeEach(() => {
   fillWorld([{ id: 'd1', doc, open: true }]);
 });
 
-it('chỗ dùng biến trong câu SQL gọi đúng là view, bấm vào thì mở đúng view đó', async () => {
+it('a variable use in SQL names the view, and clicking it opens that view', async () => {
   expect(describePlace(hit)).toBe('View · ở tỉnh');
   await openHit({ id: 'd1', kind: 'dataset', name: 'Khách' }, hit);
   expect(pickedOf('d1')).toEqual({ kind: 'view', id: 'v2' });
   expect(useTarget.getState().target).toMatchObject({ id: 'd1', pointer: '/views/1/query' });
 });
 
-it('đang mở dataset mà tạo request mới thì request không nằm trong dataset', () => {
+it('creating a request while a dataset is open does not put it inside the dataset', () => {
   useTabs.setState({ active: { type: 'item', id: 'd1' } });
   expect(parentForNew()).toBeNull();
 });
 
-it('Git gom dataset cùng file dữ liệu của nó, thùng rác và lịch sử gọi tên bằng lời', () => {
+it('Git groups a dataset with its data file, and trash and history name it in words', () => {
   const change = (kind: FileChange['kind'], path: string): FileChange => ({
     key: path,
     item: null,

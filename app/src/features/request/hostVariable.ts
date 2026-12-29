@@ -6,9 +6,9 @@ export interface HostVariable {
 }
 
 /**
- * Biến nên thay cho phần máy chủ viết cứng ở đầu địa chỉ: giá trị có `://`, khớp trọn tới dấu `/`,
- * `?` hoặc hết. Nhiều biến khớp thì lấy giá trị dài nhất, rồi biến được ưu tiên hơn. Biến bí mật
- * không được gợi ý, vì gợi ý là để lộ giá trị của nó.
+ * The variable that should replace a hardcoded host at the start of the address: its value contains `://` and
+ * matches up to a `/`, `?` or the end. With several matches take the longest value, then the higher priority
+ * variable. Secret variables are not suggested, since suggesting would reveal their value.
  */
 export function hostVariable(url: string, variables: VisibleVariable[]): HostVariable | null {
   let found: HostVariable | null = null;
@@ -25,7 +25,7 @@ export function hostVariable(url: string, variables: VisibleVariable[]): HostVar
 export const swapped = (url: string, { name, value }: HostVariable): string =>
   `{{${name}}}${url.slice(value.length)}`;
 
-/** Chỉ đổi lại phần máy chủ, giữ những gì gõ thêm sau đó. `null` khi phần đó đã bị sửa. */
+/** Only changes back the host part, keeping what was typed after. `null` when that part was edited. */
 export function swappedBack(url: string, { name, value }: HostVariable): string | null {
   const token = `{{${name}}}`;
   return url.startsWith(token) ? `${value}${url.slice(token.length)}` : null;

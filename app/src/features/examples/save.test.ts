@@ -12,7 +12,7 @@ import { saveAsExample } from './save';
 
 afterEach(() => enterWorkspace(null));
 
-it('sang workspace khác khi chưa lưu xong thì nói là chưa lưu, và không ghi gì vào workspace mới', async () => {
+it('switching workspaces before saving finishes says it was not saved, and writes nothing into the new workspace', async () => {
   enterWorkspace('một');
   const told = vi.spyOn(toasts, 'toastError');
   const engine = fakeEngine({

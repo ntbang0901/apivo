@@ -42,7 +42,7 @@
   background: var(--selected);
 }
 
-/* Chữ mờ nằm trên nền xanh thì không đủ tương phản. */
+/* Faded text on a blue background lacks contrast. */
 .table tr[aria-selected='true'] :is(.none, .when, .note) {
   color: var(--text-2);
 }
@@ -205,9 +205,9 @@
   justify-content: flex-end;
 }
 
-/* Chỗ hẹp thì nhường cho giá trị và các nút. Danh sách máy vẫn xem được khi mở mục ra. */
+/* Narrow spots give room to value and buttons. The host list still shows when the item is opened. */
 @container (width < 780px) {
-  /* Cột giá trị hẹp, tên kho ở dòng dưới đã nói đây là kho ngoài. */
+  /* The value column is narrow, and the store name on the line below already says it is external. */
   .from svg {
     display: none;
   }

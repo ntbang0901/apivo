@@ -1,9 +1,9 @@
 import { type RefObject, useLayoutEffect, useState } from 'react';
 
-/** Kéo cửa sổ quanh mức đó thì bố cục không nhảy qua nhảy lại. */
+/** Dragging the window around this point does not make the layout jump back and forth. */
 const SLACK = 40;
 
-/** Khung này có rộng từ `width` điểm ảnh không. */
+/** Whether this pane is `width` pixels wide or more. */
 export function useWide(box: RefObject<HTMLElement | null>, width: number): boolean {
   const [isWide, setWide] = useState(true);
   useLayoutEffect(() => {
@@ -11,7 +11,7 @@ export function useWide(box: RefObject<HTMLElement | null>, width: number): bool
     if (!element) return;
     const check = () => {
       const now = element.offsetWidth;
-      // Tab đang ẩn thì đo ra 0.
+      // A hidden tab measures 0.
       if (now) setWide((was) => now >= (was ? width - SLACK : width));
     };
     check();

@@ -8,7 +8,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** Lời phủ lên cửa sổ trong lúc đang kéo file. */
+/** The words laid over the window while files are dragged. */
 export function DropHint({ icon: Icon, title, children }: Props) {
   return (
     <div className={styles.hint}>

@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 
-/** Những header app luôn đặt khi xin mở WebSocket, dòng người dùng gõ trùng tên không được gửi. */
+/** Headers the app always sets when opening a WebSocket; a typed row of the same name is not sent. */
 export const HANDSHAKE: Record<string, () => string> = {
   connection: () => t('Asks to switch protocols'),
   upgrade: () => t('Asks to switch protocols'),

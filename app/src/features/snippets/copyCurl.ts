@@ -9,7 +9,7 @@ import { attempt } from '../parts/items';
 import { explain } from './notes';
 import { CURL, choicesFor } from './state';
 
-/** Chép lệnh cURL của một request, kể cả khi nó chưa mở. Bí mật không bao giờ đi kèm. */
+/** Copies a request's cURL command, even unopened. Secrets never go along. */
 export async function copyAsCurl(id: string): Promise<void> {
   const view = await attempt(t("Couldn't create the cURL command"), async () => {
     const request = composeOf(id) ?? (await savedCompose(id));

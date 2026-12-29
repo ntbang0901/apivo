@@ -16,27 +16,27 @@ import { WorkspaceMark } from '../WorkspaceMark';
 import { troubleOf, visit } from '../workspaceActions';
 import { pathOf } from './address';
 
-/** Một dòng chọn được của bảng lệnh. */
+/** One selectable row of the command palette. */
 export interface Entry {
   key: string;
   kind: keyof typeof GROUPS | 'typed';
   title: string;
   detail: string;
   picture: () => ReactNode;
-  /** Việc mà Enter làm, hiện ở chân bảng. */
+  /** What Enter does, shown at the foot of the palette. */
   action: string;
-  /** Thiếu thì dòng chỉ để đọc, không chọn được. */
+  /** Without it the row is read only and cannot be selected. */
   run?: () => unknown;
-  /** ID trong cây, khi mở được sang khung bên cạnh. */
+  /** The tree ID, when it can open in the side group. */
   item?: string;
-  /** Mở rồi gửi luôn được bằng phím. */
+  /** Can be opened and sent by key. */
   sends?: boolean;
   shortcut?: string | undefined;
   preview?: Command['preview'];
-  /** Đang được dùng, ví dụ môi trường hiện tại. */
+  /** In use, for example the current environment. */
   active?: boolean;
   text: Prepared;
-  /** Đường dẫn API của request, để tìm bằng dấu `/`. */
+  /** The request's API path, for searching with `/`. */
   path?: string;
   tags?: string[];
 }
@@ -56,7 +56,7 @@ export const GROUPS = {
 type Draft = Omit<Entry, 'text'>;
 const entry = (draft: Draft): Entry => ({ ...draft, text: prepare(draft.title, draft.detail) });
 
-/** Mọi thứ tìm được khi gõ chữ thường, theo thứ tự các nhóm. */
+/** Everything found when typing plain text, in group order. */
 export function allEntries(): Entry[] {
   const { nodes, collections, datasets } = useTree.getState();
   const inTree = collections.flatMap((id) => under(id, nodes));
@@ -136,7 +136,7 @@ function workspaceEntry(known: KnownWorkspace): Entry {
   });
 }
 
-/** Các lệnh, rồi tới các trang cài đặt cùng từng dòng bên trong. */
+/** Commands, then settings pages with each row inside. */
 export function commandEntries(): Entry[] {
   const commands = contributions('commands')
     .filter((command) => !command.hidden && isUsable(command))
@@ -177,7 +177,7 @@ export function commandEntries(): Entry[] {
   return [...commands, ...settings];
 }
 
-/** Chọn môi trường để dùng, khác với mở môi trường ra sửa. */
+/** Choosing an environment to use, as opposed to opening it to edit. */
 export function environmentEntries(): Entry[] {
   const active = activeEnvironment();
   const one = (id: string | null, title: string, picture: Entry['picture']) =>

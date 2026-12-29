@@ -2,7 +2,7 @@ import type { HistoryEntry } from '@/engine/api';
 import { t } from '@/i18n';
 import { Badge, StatusBadge } from '@/ui/Labels';
 
-/** Mã trạng thái, hoặc vì sao không có mã nào. */
+/** The status code, or why there is none. */
 export function SendStatus({ entry: { status, error } }: { entry: HistoryEntry }) {
   if (status !== null) return <StatusBadge status={status} />;
   return error === null ? (

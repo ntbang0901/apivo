@@ -11,7 +11,7 @@ interface Props {
   className?: string | undefined;
 }
 
-/** Nhãn tự đặt, để lọc trong cây. Enter hoặc dấu phẩy là thêm nhãn. */
+/** Custom labels for filtering the tree. Enter or a comma adds one. */
 export function TagsField({ tags, onChange, className }: Props) {
   const [text, setText] = useState('');
   const add = () => {

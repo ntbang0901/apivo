@@ -6,12 +6,12 @@ import { isLinked, useSync } from './state';
 import styles from './sync.module.css';
 import { statusOf } from './words';
 
-/** Đồng bộ tới đâu rồi, ở thanh dưới. Chưa nối thì không hiện gì. */
+/** Where sync stands, in the status bar. Shows nothing when not connected. */
 export function SyncStatus() {
   const state = useSync((sync) => sync.state);
   if (!isLinked(state)) return null;
   const { icon: Icon, text, alert, spinning } = statusOf(state);
-  // Mục biến mất đứng trước chỗ cần chọn, như câu chữ ở `statusOf`.
+  // Vanished items come before places to choose, like the sentence in `statusOf`.
   const asks = state.questions > 0 && state.why !== 'removals';
   const open = () => {
     if (asks) void openQuestions();

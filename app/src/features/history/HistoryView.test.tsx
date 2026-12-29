@@ -36,7 +36,7 @@ function open(settings?: Parameters<typeof fillWorld>[1]) {
 }
 
 beforeEach(() => {
-  // jsdom không dựng trang nên danh sách cao 0 điểm ảnh, tức là không vẽ dòng nào.
+  // jsdom lays nothing out, so the list is 0 pixels high and draws no rows.
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
   useFeeds.setState({}, true);
   useHistoryView.setState({ filter: NO_FILTER, selected: new Set(), cursor: null, anchor: null });
@@ -49,15 +49,15 @@ beforeEach(() => {
 
 const row = (name: RegExp) => screen.findByRole('option', { name });
 
-describe('mục Lịch sử', () => {
-  it('đọc đủ kết quả cho trình đọc màn hình, không chỉ bằng màu', async () => {
+describe('the History section', () => {
+  it('reads the whole result to screen readers, not by color alone', async () => {
     open();
     expect(await row(/POST a\.test\/3, 503, Đơn hàng/)).toBeVisible();
     expect(await row(/a\.test\/2, 200, .*Pinned/)).toBeVisible();
     expect(await row(/a\.test\/1, không kết nối được/)).toHaveTextContent('Error');
   });
 
-  it('chọn một dải bằng Shift và mũi tên, xóa rồi hoàn tác được', async () => {
+  it('select a range with Shift and arrows, delete and undo', async () => {
     const engine = open();
     await row(/a\.test\/3/);
     select([3]);
@@ -72,7 +72,7 @@ describe('mục Lịch sử', () => {
     expect(engine.paramsOf('history.restore')).toEqual([{ ids: [3, 2] }]);
   });
 
-  it('mở bằng phím tắt thì gõ tìm được ngay, mũi tên xuống là vào danh sách', async () => {
+  it('opened by shortcut you can search at once, arrow down enters the list', async () => {
     askForFocus();
     open();
     await row(/a\.test\/3/);
@@ -82,7 +82,7 @@ describe('mục Lịch sử', () => {
     expect(await row(/a\.test\/3/)).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('tìm không thấy thì có nút bỏ lọc', async () => {
+  it('finding nothing offers to clear the filters', async () => {
     open();
     await row(/a\.test\/3/);
     await userEvent.type(screen.getByRole('searchbox'), 'khong co');
@@ -92,7 +92,7 @@ describe('mục Lịch sử', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 
-  it('đang tắt mà chưa có gì thì bật lại được ngay tại chỗ', async () => {
+  it('turned off with nothing yet, it can be turned on right there', async () => {
     entries = [];
     const off = { enabled: false, saveResponses: true, maxResponseMb: 5, keep: 1000 };
     open({ history: off });
@@ -101,7 +101,7 @@ describe('mục Lịch sử', () => {
     expect(await screen.findByText('Nothing sent yet')).toBeVisible();
   });
 
-  it('xóa hết phải hỏi, và nói rõ những lần đã ghim được giữ', async () => {
+  it('clearing all asks, and says pinned sends are kept', async () => {
     const engine = open();
     await userEvent.click(screen.getByRole('button', { name: 'More actions for history' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Clear all…' }));

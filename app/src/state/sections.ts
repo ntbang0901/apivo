@@ -26,7 +26,7 @@ export function useSection(
   return [current, (section) => showSection(kind, id, section)];
 }
 
-/** Mục đang mở, hoặc sẽ mở, của một khung. `undefined` là chưa ai chọn mục nào. */
+/** The section open, or about to be, in a pane. `undefined` when nobody chose one. */
 export function openSection(kind: string, id: string): string | undefined {
   const { own, last } = useSections.getState();
   return (own[`${kind} ${id}`] ?? last[kind]) || undefined;

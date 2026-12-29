@@ -8,7 +8,7 @@
   font-size: var(--text-sm);
 }
 
-/* Khung thấp thì cuộn, chứ không ép các gợi ý chồng lên nhau. */
+/* A short pane scrolls rather than stacking the suggestions on each other. */
 .middle {
   display: flex;
   flex: 1;
@@ -40,7 +40,7 @@
   color: var(--text-3);
 }
 
-/* Khung hẹp thì nhãn xuống dòng, không để mất chữ hai đầu. */
+/* A narrow pane wraps labels instead of cutting both ends. */
 .next > button {
   max-width: 100%;
   height: auto;
@@ -48,7 +48,7 @@
   white-space: normal;
 }
 
-/* Gợi ý đứng lùi lại, chỉ sáng lên khi người dùng tới gần. */
+/* Suggestions stand back and light up only as the user approaches. */
 .next button:not(:hover, :focus-visible) {
   color: var(--text-2);
 }

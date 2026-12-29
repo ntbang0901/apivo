@@ -9,7 +9,7 @@ import { showRun } from './tab';
 import { answerWaiting, useWaiting, waitingWords } from './waiting';
 import { badOf } from './words';
 
-/** Lần chạy còn dở, để thấy tiến độ khi đang làm việc ở tab khác. */
+/** A run still in progress, to see it while working in another tab. */
 export function RunStatus() {
   const active = useRuns((runs) => runs.active);
   const [asked] = useWaiting(active.map(({ id }) => id));

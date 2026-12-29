@@ -9,7 +9,7 @@ import { DataPage } from './DataPage';
 const days = () => screen.getByRole('textbox', { name: 'Keep deleted items in the trash' });
 const saved = () => useSettings.getState().trashDays;
 
-test('số ngày đang gõ dở chưa có tác dụng, vì số nhỏ hơn là xóa hẳn những thứ đã cũ', async () => {
+test('a half-typed number of days has no effect, since a smaller number deletes old things', async () => {
   fakeEngine();
   fillWorld([], { trashDays: 30 });
   render(<DataPage />);
@@ -24,7 +24,7 @@ test('số ngày đang gõ dở chưa có tác dụng, vì số nhỏ hơn là x
   expect(saved()).toBe(75);
 });
 
-test('gõ 0 là giữ mãi', async () => {
+test('typing 0 keeps forever', async () => {
   fakeEngine();
   fillWorld([], { trashDays: 30 });
   render(<DataPage />);

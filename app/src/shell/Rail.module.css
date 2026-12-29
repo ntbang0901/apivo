@@ -23,7 +23,7 @@
     color var(--quick);
 }
 
-/* Gạch ngăn giữa các biểu tượng. */
+/* The divider between icons. */
 .item + .item {
   margin-left: 1px;
 }
@@ -56,7 +56,7 @@
   background: var(--selected-hover);
 }
 
-/* Hình bên trong không nhận chuột, để kéo ngang qua nút chỉ tính là một lần vào và một lần ra. */
+/* The inner icon does not catch the mouse, so dragging across the button counts one enter and one leave. */
 .item svg {
   pointer-events: none;
 }

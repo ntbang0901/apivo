@@ -4,7 +4,7 @@ import { blankBody, blankRequest, blankSettings } from '@/state/blank';
 
 export const blankGrpc = (grpc: Partial<GrpcDoc> = {}): Doc => ({
   kind: 'grpc',
-  // Cùng tên mặc định với request HTTP, để nháp chưa đặt tên lấy tên theo địa chỉ.
+  // The same default name as HTTP requests, so an unnamed draft takes its name from the address.
   name: t('New request'),
   description: '',
   tags: [],
@@ -19,7 +19,7 @@ export const blankGrpc = (grpc: Partial<GrpcDoc> = {}): Doc => ({
   ...grpc,
 });
 
-/** Giữ những gì dùng được cho cả hai: tên, địa chỉ, header, xác thực và body JSON. */
+/** Keeps what works for both: name, address, headers, authorization and JSON body. */
 export function grpcFromRequest(request: RequestDoc): Doc {
   const { name, description, tags, url, headers, auth, body, settings } = request;
   const json = body.type === 'json' && body.text.trim() !== '';
@@ -37,7 +37,7 @@ export function grpcFromRequest(request: RequestDoc): Doc {
 
 export function requestFromGrpc(grpc: GrpcDoc): Doc {
   const { name, description, tags, metadata, auth, messages, settings } = grpc;
-  // HTTP không hiểu `grpc://` và `grpcs://`.
+  // HTTP does not understand `grpc://` and `grpcs://`.
   const url = grpc.url.replace(/^grpc(s?):\/\//i, 'http$1://');
   const text = messages[0]?.text ?? '';
   return {

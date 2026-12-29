@@ -14,7 +14,7 @@ export async function say(id: string, texts: string[]): Promise<void> {
   }
 }
 
-/** Bấm nút gửi không được lấy con trỏ khỏi khung soạn, để gõ tiếp tin sau. */
+/** Pressing send must not take focus from the editor, so the next message can be typed. */
 export const keepCaret = (event: { preventDefault: () => void }) => event.preventDefault();
 
 export function chooseMessage(id: string, index: number): void {
@@ -22,8 +22,8 @@ export function chooseMessage(id: string, index: number): void {
 }
 
 /**
- * Gọi khi tin bị xóa hay đổi chỗ. Ô soạn đi theo vị trí, nên giữ lịch sử của nó thì Mod+Z chép
- * chữ của tin vừa rời chỗ đè lên tin đang nằm đó.
+ * Called when a message is deleted or moved. The editor follows positions, so keeping its history would let
+ * Mod+Z copy the moved message's text over the one now there.
  */
 export function rearranged(id: string): void {
   useCalls.setState(({ arranged }) => ({
@@ -31,7 +31,7 @@ export function rearranged(id: string): void {
   }));
 }
 
-/** Những tin đã soạn, theo thứ tự. */
+/** The composed messages, in order. */
 export function composedMessages(id: string): string[] {
   const doc = outgoingOf(id)?.doc;
   return doc?.kind === 'grpc' ? doc.messages.map((message) => message.text) : [];

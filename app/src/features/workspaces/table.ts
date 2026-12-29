@@ -7,7 +7,7 @@ export type Shown = 'all' | 'git' | 'archived';
 export interface TableView {
   shown: Shown;
   by: Column;
-  /** Từ lớn tới bé, từ mới tới cũ. */
+  /** Largest first, newest first. */
   down: boolean;
 }
 
@@ -24,7 +24,7 @@ export const pick = (list: KnownWorkspace[], shown: Shown): KnownWorkspace[] =>
 
 const words = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
 
-/** Những dòng khớp với ô tìm, đã xếp theo cột. Dòng chưa biết giá trị luôn nằm cuối. */
+/** Rows matching the search, sorted by column. Rows with unknown values are always last. */
 export function arrange(
   list: KnownWorkspace[],
   { shown, by, down }: TableView,

@@ -12,8 +12,8 @@ const row = (name: string, value: string | null, extra: Partial<Field> = {}): Fi
   ...extra,
 });
 
-describe('sửa bảng dưới dạng chữ', () => {
-  it('đi và về không mất gì', () => {
+describe('editing a table as text', () => {
+  it('a round trip loses nothing', () => {
     const rows = [
       row('Accept', 'application/json'),
       row('X-Off', 'a: b', { enabled: false }),
@@ -25,7 +25,7 @@ describe('sửa bảng dưới dạng chữ', () => {
     expect(read(write(rows), rows)).toEqual(rows);
   });
 
-  it('giữ mô tả của dòng cùng tên khi đổi giá trị và thứ tự', () => {
+  it('keeps the description of the row with the same name when values and order change', () => {
     const old = [row('a', '1', { description: 'A' }), row('b', '2', { description: 'B' })];
     expect(read('b: 3\na: 1\nc: 4', old).map(({ description }) => description)).toEqual([
       'B',
@@ -34,25 +34,25 @@ describe('sửa bảng dưới dạng chữ', () => {
     ]);
   });
 
-  it('bỏ dòng trống', () => {
+  it('drops blank rows', () => {
     expect(write([row('', ''), row('a', '')])).toBe('a: ');
     expect(read('\n a :  1 \n\n', [])).toEqual([row('a', '1')]);
   });
 });
 
 describe('rowsFromPaste', () => {
-  it('nhận nhiều dòng tên: giá trị', () => {
+  it('accepts several name: value lines', () => {
     expect(rowsFromPaste('A: 1\nB: 2')).toEqual([row('A', '1'), row('B', '2')]);
   });
 
-  it('nhận hai cột chép từ bảng tính', () => {
+  it('accepts two columns copied from a spreadsheet', () => {
     expect(rowsFromPaste('A\t1\tghi chú\nB\t2')).toEqual([
       row('A', '1', { description: 'ghi chú' }),
       row('B', '2'),
     ]);
   });
 
-  it('chữ bình thường thì để ô nhập tự lo', () => {
+  it('ordinary text is left to the input', () => {
     expect(rowsFromPaste('Content-Type')).toBeNull();
     expect(rowsFromPaste('một câu\nhai rows')).toBeNull();
     expect(rowsFromPaste('A: 1')).toBeNull();

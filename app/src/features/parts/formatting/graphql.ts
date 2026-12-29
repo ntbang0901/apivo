@@ -1,23 +1,23 @@
 import { EngineError } from '@/engine/client';
 import { t } from '@/i18n';
 
-/** Biến `{{…}}`, ghi chú, chuỗi, số và tên đi nguyên khối; ký tự còn lại đứng một mình. */
+/** `{{…}}` variables, comments, strings, numbers and names go as blocks; other characters stand alone. */
 const TOKEN =
   /\{\{[^{}\n]*\}\}|#[^\n]*|"""(?:\\"""|[\s\S])*?"""|"(?:\\.|[^"\\\n])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[A-Za-z_]\w*|\.\.\.|\S/g;
 const WORD = /^(?:[A-Za-z_]|-?\d|\{\{)/;
 const PUNCTUATION = /^[!$&():=@[\]{|},]$|^\.\.\.$/;
 const CLOSERS: Record<string, string> = { '}': '{', ')': '(', ']': '[' };
 
-/** `fields` là khối trường, mỗi trường một dòng. `{` nằm trong tham số là một giá trị. */
+/** `fields` is a field block, one field per line. `{` inside arguments is a value. */
 type Level = { open: string; fields: boolean };
 
 interface Token {
   text: string;
-  /** Khoảng trắng người dùng đặt trước nó. */
+  /** The whitespace the user put before it. */
   gap: string;
 }
 
-/** Chỉ đổi khoảng trắng. Ngoặc hay chuỗi không đóng thì ném lỗi kèm dòng và cột. */
+/** Only whitespace changes. An unclosed bracket or string throws with line and column. */
 export function prettyGraphql(source: string, indent: string): string {
   const open: Level[] = [];
   let out = '';
@@ -81,7 +81,7 @@ function inline(last: string, text: string, gap: string): string {
   return ' ';
 }
 
-/** `{{n}}0`, hay một ký tự lạ: tách ra là đổi nghĩa. */
+/** `{{n}}0`, or an odd character: splitting it changes the meaning. */
 const isGlued = (last: string, text: string): boolean =>
   [last, text].some((one) => one.startsWith('{{')) ||
   [last, text].some((one) => !PUNCTUATION.test(one) && !WORD.test(one) && !one.startsWith('"'));

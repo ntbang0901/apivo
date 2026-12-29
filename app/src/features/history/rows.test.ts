@@ -9,7 +9,7 @@ const sentAt = (id: number, ...when: [number, number, number, number, number]): 
   entryOf(id, { at: new Date(...when).getTime() });
 
 describe('rowsOf', () => {
-  it('gom theo ngày trên lịch chứ không theo 24 giờ', () => {
+  it('grouped by calendar day, not by 24 hours', () => {
     const rows = rowsOf(
       [
         sentAt(6, 2026, 4, 20, 8, 59),
@@ -36,7 +36,7 @@ describe('rowsOf', () => {
     ]);
   });
 
-  it('đủ nhanh cho trăm nghìn lần gửi, và mỗi dòng có khóa riêng', () => {
+  it('fast enough for a hundred thousand sends, each row with its own key', () => {
     const many = Array.from({ length: 100_000 }, (_, index) =>
       entryOf(100_000 - index, { at: now - index * 60_000 }),
     );
@@ -45,23 +45,23 @@ describe('rowsOf', () => {
   });
 });
 
-describe('địa chỉ', () => {
-  it('bỏ phần giao thức để dành chỗ cho đường dẫn', () => {
+describe('address', () => {
+  it('drops the scheme to leave room for the path', () => {
     expect(shownAddress('https://a.test/x')).toBe('a.test/x');
     expect(shownAddress('http://localhost:80/x')).toBe('localhost:80/x');
     expect(shownAddress('{{host}}/x')).toBe('{{host}}/x');
   });
 
-  it('hiện chữ có dấu, và chịu được địa chỉ mã hóa sai', () => {
+  it('shows accented text and survives badly encoded addresses', () => {
     expect(shownAddress('https://a.test/s%C3%A1ch?q=%E2%9C%93')).toBe('a.test/sách?q=✓');
     expect(shownAddress('https://a.test/100%')).toBe('a.test/100%');
   });
 
-  it('cắt địa chỉ quá dài', () => {
+  it('cuts overlong addresses', () => {
     expect(shownAddress(`https://a.test/${'x'.repeat(5000)}`)).toHaveLength(300);
   });
 
-  it('tách ở đoạn cuối của đường dẫn, dấu gạch chéo trong query không tính', () => {
+  it('splits at the last path segment, ignoring slashes in the query', () => {
     expect(splitAddress('a.test/v1/orders?next=/a/b')).toEqual(['a.test/v1', '/orders?next=/a/b']);
     expect(splitAddress('a.test/v1/orders/')).toEqual(['a.test/v1', '/orders/']);
     expect(splitAddress('a.test/')).toEqual(['a.test/', '']);
@@ -70,8 +70,8 @@ describe('địa chỉ', () => {
   });
 });
 
-describe('tên của lần gửi', () => {
-  it('chưa đặt tên thì bỏ trống, dù tên mặc định được tạo lúc app dùng ngôn ngữ nào', () => {
+describe('the name of a send', () => {
+  it('unnamed stays empty, whatever language the default name was created in', () => {
     expect(nameOfEntry(entryOf(1, { name: 'New request' }))).toBe('');
     expect(nameOfEntry(entryOf(1, { name: 'New request' }))).toBe('');
     expect(nameOfEntry(entryOf(1, { name: 'Orders' }))).toBe('Orders');
@@ -79,7 +79,7 @@ describe('tên của lần gửi', () => {
 });
 
 describe('momentOf', () => {
-  it('đọc được trong một câu', () => {
+  it('reads as a sentence', () => {
     expect(momentOf(new Date(2026, 4, 19, 14, 5).getTime(), now)).toBe('02:05 PM yesterday');
     expect(momentOf(new Date(2026, 4, 2, 14, 5).getTime(), now)).toBe('02:05 PM on May 2');
   });

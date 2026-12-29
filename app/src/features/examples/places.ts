@@ -18,7 +18,7 @@ const SECTIONS: Record<string, string> = {
   body: 'body',
 };
 
-/** Mở ví dụ ở đúng mục chứa ô cần tới. */
+/** Opens the example at the section holding the wanted field. */
 export function openInExample(
   request: string,
   pointer: string,

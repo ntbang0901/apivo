@@ -59,14 +59,14 @@ beforeEach(() => {
   ]);
 });
 
-/** Nút nhớ lần bấm trước nên test sau có thể đã thấy bảng mở sẵn. */
+/** The button remembers its last press, so later tests may find the table already open. */
 async function showAutomatic() {
   const button = await screen.findByRole('button', { name: /auto-generated/ });
   if (button.getAttribute('aria-expanded') === 'false') await userEvent.click(button);
 }
 
 describe('HeadersSection', () => {
-  it('mỗi header chỉ hiện ở một nơi, và header đăng nhập bị che', async () => {
+  it('each header shows in one place only, and the auth header is masked', async () => {
     render(<HeadersSection id="list" />);
     await showAutomatic();
     const added = await screen.findByRole('region', { name: 'Added by the app when sending' });
@@ -79,7 +79,7 @@ describe('HeadersSection', () => {
     expect(within(added).queryByText('Sent instead of the row you typed above')).toBeNull();
   });
 
-  it('header đã gõ mà mục Xác thực đặt đè thì nói rõ cái nào được gửi', async () => {
+  it('a typed header overridden by the Authorization section says which one is sent', async () => {
     hasTyped = true;
     render(<HeadersSection id="list" />);
     await showAutomatic();
@@ -88,7 +88,7 @@ describe('HeadersSection', () => {
     hasTyped = false;
   });
 
-  it('dòng bị header gõ tay đè thì gạch đi, header khác ghi đè được thành một dòng', async () => {
+  it('a row overridden by a typed header is struck through, and others can be overridden into a row', async () => {
     hasTyped = true;
     render(<HeadersSection id="list" />);
     await showAutomatic();
@@ -102,9 +102,9 @@ describe('HeadersSection', () => {
     hasTyped = false;
   });
 
-  it('số trên tab đếm mọi header sẽ được gửi, không chỉ dòng gõ tay', async () => {
+  it('the tab count counts every header to be sent, not only typed rows', async () => {
     const { result } = renderHook(() => useHeaderCount('list'));
-    // Ba header app tự thêm hay nhận từ cấp trên.
+    // Three headers the app adds or inherits from parents.
     await waitFor(() => expect(result.current).toBe(3));
     act(() =>
       editDoc<'request'>('list', {
@@ -116,11 +116,11 @@ describe('HeadersSection', () => {
         ],
       }),
     );
-    // Authorization vừa gõ tay vừa do mục Xác thực đặt: vẫn là một header.
+    // Authorization both typed and set by the Authorization section: still one header.
     await waitFor(() => expect(result.current).toBe(4));
   });
 
-  it('số trên tab và bảng cùng chờ một lượt hỏi phần ruột', async () => {
+  it('the tab count and the table wait for the same engine request', async () => {
     const Both = () => (
       <>
         <output>{useHeaderCount('list')}</output>
@@ -142,7 +142,7 @@ describe('HeadersSection', () => {
     expect(seen[0]).toBe(3);
   });
 
-  it('lời nhắc về dòng gõ tay đứng ngay dưới bảng, trước các header tự thêm', async () => {
+  it('the note about a typed row sits right under the table, before the added headers', async () => {
     editDoc<'request'>('list', { headers: [blankField({ name: 'X Sai', value: '1' })] });
     render(<HeadersSection id="list" />);
     await showAutomatic();

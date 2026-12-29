@@ -134,7 +134,7 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
   },
 ];
 
-/** Khóa trong file của những dòng có cách sửa riêng. */
+/** File keys of the rows with their own editor. */
 const OWN_KEYS = {
   http: 'httpVersion',
   urlRules: 'urlRules',
@@ -142,7 +142,7 @@ const OWN_KEYS = {
   ciphers: 'ciphers',
 } as const;
 
-/** Tên của một khóa trong `settings`, như ở khung soạn. */
+/** The name of a key in `settings`, as in the editor. */
 export function settingTitle(key: string): string | undefined {
   if (key === 'hiddenHeaders') return t('Auto headers turned off');
   if (key === 'proxy') return t('Proxy');

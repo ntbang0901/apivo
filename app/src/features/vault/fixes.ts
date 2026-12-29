@@ -6,7 +6,7 @@ import { allowHost } from '../parts/allowHost';
 import { sendAgain } from '../parts/sendAgain';
 import { askToUnlock } from './unlock';
 
-/** Máy nhận chưa có trong danh sách của mục thì gửi lại suông vẫn bị giữ, nên cho phép đứng trước. */
+/** A receiving host not on the item's list would still be held on resend, so allowing comes first. */
 export function barredFixes(id: string, { error }: SendReport) {
   const barred = error?.barred;
   if (!barred) return [];
@@ -25,7 +25,7 @@ async function allowAndSend(id: string, barred: BarredView): Promise<void> {
   if (await allowHost(barred)) await sendAgain(id);
 }
 
-/** Cùng những cách sửa đó cho một dòng của lần chạy, kể cả request do script của dòng đó gửi. */
+/** The same fixes for a run row, including requests sent by that row's script. */
 export function barredRowFixes(report: SendReport, { run }: RowRedo): FixStep[] {
   const { error, barred, lockedScript } = report;
   if (error?.kind === 'vaultLocked' || lockedScript) {

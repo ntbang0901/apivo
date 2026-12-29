@@ -5,7 +5,7 @@ import { useSends } from '@/state/send';
 import { EmptyState } from '@/ui/Notice';
 import styles from './sections.module.css';
 
-/** Chuyện gì đã xảy ra trên đường truyền, từng lượt đi về một. */
+/** What happened on the wire, one round trip at a time. */
 export function NetworkSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const scroll = useHeldScroll(`network ${id}`);
@@ -19,7 +19,7 @@ export function NetworkSection({ id }: { id: string }) {
           name={`${id} ${index}`}
           hop={hop}
           open={index === hops.length - 1}
-          // Response không trọn vẹn thì mục body không có gì để xem.
+          // With an incomplete response the body section has nothing to show.
           withReceivedBody={!response}
         />
       ))}

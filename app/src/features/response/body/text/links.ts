@@ -1,14 +1,14 @@
 export interface Link {
   from: number;
   to: number;
-  /** Địa chỉ đã bỏ các dấu thoát của JSON hay HTML. */
+  /** The address with JSON or HTML escapes removed. */
   url: string;
 }
 
 const ADDRESS = /https?:(?:\\?\/){2}(?:\\\/|\\u[0-9a-fA-F]{4}|[^\s"'<>\\`|^{}])+/gi;
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[' };
 
-/** Các đường link trong một đoạn chữ. `offset` là chỗ đoạn này bắt đầu trong cả body. */
+/** The links in a stretch of text. `offset` is where the stretch starts in the whole body. */
 export function linksIn(text: string, offset = 0, isMarkup = false): Link[] {
   return [...text.matchAll(ADDRESS)].flatMap((match) => {
     const shown = trimEnd(match[0]);
@@ -19,7 +19,10 @@ export function linksIn(text: string, offset = 0, isMarkup = false): Link[] {
   });
 }
 
-/** Dấu câu đứng ngay sau link là của câu văn, trừ dấu đóng ngoặc có dấu mở nằm trong link. */
+/**
+ * Punctuation right after a link belongs to the sentence, except a closing bracket whose opening one is
+ * inside the link.
+ */
 function trimEnd(text: string): string {
   let end = text.length;
   for (; end > 0; end--) {

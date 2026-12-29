@@ -15,15 +15,15 @@ interface Props {
   busy: boolean;
 }
 
-/** Nửa soạn và nửa trả lời: xếp dọc, xếp ngang, hoặc chỉ một nửa. */
+/** The editor half and the response half: stacked, side by side, or only one. */
 export function Halves({ id, sections, answer, busy }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const across = useAcross(box);
   const pane = usePane();
   const wasBusy = useRef(busy);
   useEffect(() => {
-    // Gửi mà không thấy response thì tưởng là chưa gửi. Chỉ hiện lúc bắt đầu gửi: phóng to lại trong
-    // lúc đợi là người dùng muốn thế.
+    // Sending without seeing the response looks like not sending. Only shown when a send starts: maximizing
+    // again while waiting is the user's wish.
     if (busy && !wasBusy.current && pane === 'request') showPane('both');
     wasBusy.current = busy;
   }, [busy, pane]);
@@ -46,7 +46,7 @@ export function Halves({ id, sections, answer, busy }: Props) {
   );
 }
 
-/** Chỗ của nửa đang bị cất, để người dùng biết nó còn đó và mở lại được. */
+/** The place of the hidden half, so the user knows it is still there and can reopen it. */
 function Strip({ id, pane }: { id: string; pane: 'request' | 'response' }) {
   const isTop = pane === 'request';
   const keys = useShortcut(isTop ? 'view.maximizeResponse' : 'view.maximizeRequest');

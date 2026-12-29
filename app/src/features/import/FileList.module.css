@@ -62,7 +62,7 @@
   display: flex;
 }
 
-/* Hết chỗ thì đường dẫn co lại trước, vì tên file mới giúp nhận ra nó. */
+/* Short of room, the path shrinks first, since the file name is what identifies it. */
 .folder,
 .file {
   flex: 0 1 auto;

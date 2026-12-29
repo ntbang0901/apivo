@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 
-/** Phần đầu của một danh sách có thể dài hàng nghìn dòng: vẽ hết một lúc thì app đứng hình. */
+/** The start of a list that may be thousands of rows long: drawing it all at once freezes the app. */
 export function useFirst<T>(all: T[], page: number) {
   const [shown, setShown] = useState(page);
   return {

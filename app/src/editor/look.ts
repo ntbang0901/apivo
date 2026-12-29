@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { EditorSettings } from '@/engine/api';
 
-/** Cỡ và phông chữ mà `editorTheme` đọc, theo cài đặt soạn thảo của người dùng. */
+/** The font size and family `editorTheme` reads, from the user's editor settings. */
 export const codeLook = ({ fontSize, fontFamily }: EditorSettings): CSSProperties =>
   ({
     '--code-size': `${fontSize}px`,

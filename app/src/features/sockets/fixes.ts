@@ -12,7 +12,7 @@ export interface Fix {
   run: () => void;
 }
 
-/** Những cách sửa ngay được khi bắt tay hỏng. Cách hay dùng nhất đứng đầu. */
+/** What can be fixed at once when the handshake fails. The most common first. */
 export function fixesFor(id: string, report: SendReport): Fix[] {
   const { error, response } = report;
   if (!error) return [];
@@ -68,7 +68,7 @@ export function fixesFor(id: string, report: SendReport): Fix[] {
 function plainSocket(id: string): Fix[] {
   const doc = docOf(id)?.doc;
   const secure = /^\s*wss:/i;
-  // Địa chỉ mở đầu bằng biến thì phải sửa ở biến.
+  // An address starting with a variable has to be fixed in the variable.
   if (doc?.kind !== 'websocket' || !secure.test(doc.url)) return [];
   const run = () => {
     editDoc<'websocket'>(id, ({ url }) => ({ url: url.replace(secure, 'ws:') }));

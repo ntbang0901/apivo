@@ -3,7 +3,7 @@ import { useSends } from '@/state/send';
 import { isStreaming, useCalls } from '../calls';
 import { methodsOf, useDefinitions } from '../definitions';
 
-/** Kiểu của lời gọi đang hiện: của kết quả, không thì của method đang chọn. */
+/** The kind of the call shown: from the result, else from the selected method. */
 function useKind(id: string) {
   const report = useSends((state) => state.reports[id]?.grpc?.kind);
   const method = useDoc<'grpc'>(id)?.method;
@@ -14,8 +14,8 @@ function useKind(id: string) {
 }
 
 /**
- * Danh sách tin có ích khi server gửi nhiều, và khi app đang gửi nhiều. Client gửi nhiều xong rồi
- * thì chỉ còn một tin trả về, đọc ở mục Phản hồi.
+ * The message list is useful when the server sends many, and while the app is sending many. Once a client
+ * stream is done there is only one reply, read in the Response section.
  */
 export function useStreamShown(id: string): boolean {
   const kind = useKind(id);
@@ -28,7 +28,7 @@ export function useStreamShown(id: string): boolean {
   return kind === 'serverStream' || kind === 'bidi' || (isRunning && isStreaming(kind));
 }
 
-/** Có kết quả để xem body, metadata và trailer. */
+/** There is a result, to see body, metadata and trailers. */
 export function useAnswered(id: string): boolean {
   return useSends((state) => state.reports[id] !== undefined);
 }

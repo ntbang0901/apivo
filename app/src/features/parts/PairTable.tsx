@@ -11,17 +11,17 @@ import { HeaderName } from './HeaderName';
 import { ShowSecrets } from './Masked';
 import styles from './PairTable.module.css';
 
-/** Cookie hay token dài cả nghìn ký tự không được đẩy các dòng khác ra khỏi màn hình. */
+/** A cookie or token thousands of characters long must not push other rows off screen. */
 const LONG = 400;
 
 interface Props {
   title?: string;
   pairs: Pair[];
-  /** Menu chuột phải của một dòng. */
+  /** The context menu of a row. */
   menu?: ((pair: Pair) => MenuEntry[]) | undefined;
 }
 
-/** Header, metadata hay trailer của response, đúng thứ tự trên đường truyền. */
+/** Response headers, metadata or trailers, in wire order. */
 export function PairTable({ title, pairs, menu }: Props) {
   if (!pairs.length) return null;
   const items = (target: Element) => {

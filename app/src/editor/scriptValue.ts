@@ -3,8 +3,8 @@ import type { EditorState } from '@codemirror/state';
 import { vaultItemOf } from '@/state/vault';
 
 /**
- * Đoạn script phải thay để đọc một biến thay cho giá trị viết thẳng: cả chuỗi chứa phần đang chọn,
- * hoặc con số đang chọn. `null` khi chỗ đó không phải một giá trị trọn vẹn.
+ * The stretch of script to replace to read a variable instead of a literal: the whole string holding the
+ * selection, or the selected number. `null` when it is not a complete value.
  */
 export function literalAround(
   code: string,
@@ -20,7 +20,7 @@ export function literalAround(
   return isWhole ? { from, to } : null;
 }
 
-/** Lời gọi đọc một biến, hoặc một mục trong két. */
+/** The call that reads a variable, or a vault item. */
 export function readsVariable(name: string): string {
   const item = vaultItemOf(name);
   return item === null
@@ -29,8 +29,8 @@ export function readsVariable(name: string): string {
 }
 
 /**
- * Cách đổi phần đang chọn thành lời gọi đọc `name`. `null` khi đó không phải một giá trị trọn vẹn,
- * hoặc hàm ở chỗ đó không đợi được két trả lời.
+ * How to turn the selection into a call reading `name`. `null` when it is not a complete value, or the
+ * function there cannot wait for the vault.
  */
 export function readInstead(
   state: EditorState,
@@ -47,11 +47,11 @@ export function readInstead(
   return { ...literal, insert: isChained ? `(${insert})` : insert };
 }
 
-/** Ở ngoài mọi hàm, hoặc hàm gần nhất là `async`. */
+/** Outside every function, or the nearest function is `async`. */
 function canAwait(state: EditorState, at: number): boolean {
   const tree = ensureSyntaxTree(state, state.doc.length, 100) ?? syntaxTree(state);
   for (let node = tree.resolveInner(at, 1); node.parent; node = node.parent) {
-    // Mọi kiểu hàm đều có danh sách tham số, kể cả hàm viết gọn trong một object.
+    // Every kind of function has a parameter list, including shorthand methods in an object.
     if (!node.getChild('ParamList')) continue;
     return /^async\b(?!\s*=>)/.test(state.sliceDoc(node.from, node.from + 40));
   }

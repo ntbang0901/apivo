@@ -1,4 +1,4 @@
-/** Tên chuẩn của các mã trạng thái hay gặp, để người dùng chỉ phải gõ số. */
+/** Standard names of common status codes, so users only type the number. */
 const REASONS: Record<number, string> = {
   200: 'OK',
   201: 'Created',
@@ -47,8 +47,8 @@ export const showStatus = ({ status, reason }: Status): string =>
   [status || '', reason].join(' ').trim();
 
 /**
- * Đọc `404 Not Found`, hay chỉ `404`. Tên chuẩn của mã cũ không được dính sang mã mới. `null` khi chữ
- * bắt đầu bằng số mà không phải một mã, như `20` hay `2000`.
+ * Reads `404 Not Found`, or just `404`. The old code's standard name must not stick to the new code. `null`
+ * when the text starts with a number that is not a code, like `20` or `2000`.
  */
 export function readStatus(text: string): Status | null {
   const [, digits = '', rest = ''] = /^(\d*)(.*)$/s.exec(text.trim()) ?? [];

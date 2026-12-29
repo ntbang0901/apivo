@@ -17,7 +17,7 @@
   white-space: nowrap;
 }
 
-/* Tab hẹp: tên mờ dần ở mép thay vì ba chấm, để còn đọc được thêm vài chữ. */
+/* A narrow tab: the name fades at the edge instead of an ellipsis, so a few more letters can be read. */
 :global([data-tab][data-narrow]) .label:not(:has([data-tail])) {
   mask-image: linear-gradient(90deg, #000 55%, transparent);
 }
@@ -34,7 +34,7 @@
   overflow-wrap: anywhere;
 }
 
-/* URL có thể dài cả nghìn chữ, mà tooltip thì không cuộn được. */
+/* A URL can be thousands of characters, and a tooltip cannot scroll. */
 .full,
 .line {
   display: -webkit-box;
@@ -83,7 +83,7 @@
   color: var(--text);
 }
 
-/* Còn thay đổi chưa lưu: dấu chấm thay cho dấu đóng, tới khi rê hay đi phím vào tab. */
+/* Unsaved changes: a dot replaces the close mark, until the tab is hovered or keyboard focused. */
 .dirty::after {
   position: absolute;
   width: 6px;

@@ -13,7 +13,7 @@ import {
   tabsets,
 } from './tabStore';
 
-/** Chuyển tab sang một khung mới ở cạnh khung hiện tại. */
+/** Moves the tab into a new group beside the current one. */
 export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
   const set = tabsetOf(tab);
   if (!set) return;
@@ -22,7 +22,7 @@ export function splitTab(tab: TabData, region: 'right' | 'bottom'): void {
   goToTab(tabKey(tab));
 }
 
-/** Dồn mọi tab về một khung, không đóng tab nào. */
+/** Gathers every tab into one group, closing none. */
 export function joinPanes(): void {
   if (!handle) return;
   const sets = tabsets(handle.getModel().root);
@@ -35,8 +35,8 @@ export function joinPanes(): void {
 }
 
 /**
- * Chia khung như trong `model`. Từ lúc đó tới giờ người dùng có thể đã mở và đóng thêm: tab đang mở vẫn
- * mở, tab đã đóng vẫn đóng.
+ * Splits as in `model`. Since then the user may have opened and closed more: open tabs stay open, closed ones
+ * stay closed.
  */
 export function restoreModel(model: TabsModel): void {
   if (!handle) return;
@@ -53,7 +53,7 @@ export function restoreModel(model: TabsModel): void {
   followModel(handle.getModel());
 }
 
-/** Phóng to khung tab đang làm việc, che các khung khác. Gọi lần nữa thì trả lại. */
+/** Maximizes the tab group being worked in, hiding the others. Calling again restores. */
 export function togglePaneSize(): void {
   const set = currentSet();
   if (!handle || !set) return;

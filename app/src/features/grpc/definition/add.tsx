@@ -12,7 +12,7 @@ import { Conflicts } from './Conflicts';
 
 type Chosen = Pick<GrpcAddParams, 'files' | 'paths' | 'missing'>;
 
-/** Những gì thêm vào định nghĩa: đường dẫn file và đường import. */
+/** What gets added to a definition: file paths and import paths. */
 export interface Extra {
   files: string[];
   importPaths: string[];
@@ -20,7 +20,10 @@ export interface Extra {
 
 const NOTHING: Extra = { files: [], importPaths: [] };
 
-/** Chép vào workspace, hỏi trước khi đè lên file khác nội dung. `null` khi người dùng thôi. */
+/**
+ * Copies into the workspace, asking before overwriting a file with different content. `null` when the user
+ * gives up.
+ */
 async function copyIn(chosen: Chosen): Promise<Extra | null> {
   let added: GrpcAdded = await call('grpc.add', chosen);
   if (added.conflicts.length) {
@@ -51,13 +54,13 @@ export async function addDropped(data: DataTransfer): Promise<Extra | null> {
   }
 }
 
-/** Đường dẫn tính từ gốc workspace, `null` khi nằm ngoài. */
+/** Path from the workspace root, `null` when outside. */
 function inside(path: string): string | null {
   const root = useSession.getState().workspace?.path;
   return root && path.startsWith(`${root}/`) ? path.slice(root.length + 1) : null;
 }
 
-/** Nằm ngoài workspace thì chép vào (mặc định) hay dùng tại chỗ. */
+/** Outside the workspace, copy it in (default) or use it in place. */
 async function place(paths: string[], asFolder: boolean): Promise<Extra | null> {
   const known = paths.map(inside);
   if (known.every((path) => path !== null)) {
@@ -104,13 +107,13 @@ export async function pickFolder(): Promise<Extra | null> {
   }
 }
 
-/** Đường import: thư mục mà các dòng `import` tính từ đó. */
+/** Import path: the folder `import` lines are resolved from. */
 export async function pickImportFolder(): Promise<Extra | null> {
   const found = await pickFolder();
   return found && { ...NOTHING, importPaths: found.importPaths };
 }
 
-/** Chọn thư mục chứa các file đang thiếu, chỉ chép phần cần. */
+/** Choose the folder holding the missing files, copying only what is needed. */
 export async function pickMissing(missing: string[]): Promise<Extra | null> {
   try {
     const path = await platform.pickFolder({

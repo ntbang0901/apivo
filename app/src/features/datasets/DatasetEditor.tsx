@@ -21,7 +21,7 @@ import { openYaml } from './yaml';
 export function DatasetEditor({ id }: { id: string }) {
   const doc = useDoc<'dataset'>(id);
   const sources = JSON.stringify(doc?.sources ?? []);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: nguồn đổi thì hỏi lại tình trạng
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ask about the state again when sources change
   useEffect(() => void readShape(id), [id, sources]);
   const picked = usePicked(id);
   if (!doc) return null;
@@ -67,7 +67,7 @@ export function DatasetEditor({ id }: { id: string }) {
   );
 }
 
-/** Phần người dùng chọn, hoặc phần đầu tiên khi phần đó không còn. */
+/** The part the user chose, or the first one when it is gone. */
 function shown(doc: DatasetDoc, picked: Picked | null): Picked | null {
   if (picked?.kind === 'draft') return picked;
   const list = picked?.kind === 'view' ? doc.views : doc.sources;

@@ -1,7 +1,7 @@
 import { EditorState, type Extension } from '@codemirror/state';
 import { t } from '@/i18n';
 
-/** Chữ của các phần CodeMirror dựng sẵn: lời đọc khi tìm, gập dòng, gợi ý, vấn đề. */
+/** Text of CodeMirror's built-in parts: search announcements, folding, completion, problems. */
 export function phrases(): Extension {
   return EditorState.phrases.of({
     close: t('Close'),

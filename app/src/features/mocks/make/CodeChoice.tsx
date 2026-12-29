@@ -5,7 +5,7 @@ import styles from '../NewMock.module.css';
 
 export type Answers = 'examples' | MockMode;
 
-/** Mock trả lời bằng ví dụ đã lưu, hay bằng code sinh ra từ nguồn. */
+/** The mock answers with saved examples, or with code generated from a source. */
 export function CodeChoice({
   value,
   sync,
@@ -15,7 +15,7 @@ export function CodeChoice({
 }: {
   value: Answers;
   sync: boolean;
-  /** Nguồn còn đọc lại được để sinh lại. */
+  /** The source can still be read, to generate again. */
   canSync: boolean;
   onChange: (value: Answers) => void;
   onSync: (sync: boolean) => void;

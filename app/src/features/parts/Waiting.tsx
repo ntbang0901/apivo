@@ -1,4 +1,4 @@
 import { Skeleton } from '@/ui/Skeleton';
 
-/** Một khung hay một tab đang đọc danh sách của nó. */
+/** A panel or tab reading its list. */
 export const Waiting = () => <Skeleton />;

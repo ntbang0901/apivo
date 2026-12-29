@@ -15,10 +15,10 @@ function entryOf({ title, icon, keywords, command, run }: Creator): MenuAction {
   };
 }
 
-/** Mọi thứ tạo được, mỗi thứ một dòng. */
+/** Everything that can be created, one row each. */
 export const creatorEntries = (): MenuEntry[] => contributions('creators').map(entryOf);
 
-/** Như trên nhưng các loại request gom vào một mục, để danh sách ngắn và dễ đọc. */
+/** As above but with request kinds grouped into one, keeping the list short and readable. */
 export function groupedCreators(): MenuEntry[] {
   const all = contributions('creators');
   const items = all.flatMap((creator) => {

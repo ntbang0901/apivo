@@ -9,10 +9,10 @@ import { nameOfProperty, pathTo } from './tree';
 
 const MOST_VALUES = 12;
 
-/** Những giá trị đơn; rê lên ngoặc của object, mảng thì không hiện gì cho đỡ che chữ. */
+/** Scalar values; hovering an object's or array's braces shows nothing, to avoid covering text. */
 const LEAVES = ['String', 'Number', 'True', 'False', 'Null'];
 
-/** Trường chứa chỗ đang rê, kèm đoạn chữ được rê. `slot` là kiểu khai báo của trường. */
+/** The field holding the hovered place, with the hovered stretch. `slot` is the field's declared type. */
 export function hovered(shape: GrpcShape, state: EditorState, pos: number, side: -1 | 1) {
   let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side);
   while (node && node.name !== 'PropertyName' && !LEAVES.includes(node.name)) node = node.parent;
@@ -22,7 +22,7 @@ export function hovered(shape: GrpcShape, state: EditorState, pos: number, side:
   if (!container) return null;
   const path = pathTo(state, container);
   const around = slotAt(shape, path);
-  // Khóa của map không phải tên trường, nên thuộc về chính trường map bao ngoài.
+  // A map key is not a field name, so it belongs to the enclosing map field itself.
   const slot = around?.map
     ? around
     : slotAt(shape, [...path, property ? nameOfProperty(state, property) : null]);
@@ -30,7 +30,7 @@ export function hovered(shape: GrpcShape, state: EditorState, pos: number, side:
   return { from: node.from, to: node.to, slot: fieldSlot(slot.field), name: slot.field.name };
 }
 
-/** Rê chuột lên tên trường hay giá trị thì thấy kiểu, số thứ tự, ghi chú và các giá trị enum. */
+/** Hovering a field name or value shows type, field number, comments and enum values. */
 export const protoHover = (shape: GrpcShape, style: string) =>
   hoverTooltip((view, pos, side) => {
     const found = hovered(shape, view.state, pos, side);

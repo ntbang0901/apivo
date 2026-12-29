@@ -12,7 +12,7 @@ const make = (className = '', text = '') => {
   return element;
 };
 
-/** Hiện nhãn cạnh mọi chỗ bấm được và gõ được, rồi đợi gõ một nhãn. Gọi lần nữa thì cất đi. */
+/** Shows labels beside everything clickable or typable, then waits for a label. Calling again hides them. */
 export function toggleJump(): void {
   if (stop) stop();
   else start();
@@ -22,7 +22,7 @@ function start(): void {
   const targets = findTargets();
   if (targets.length === 0) return;
   const labels = makeLabels(targets.length);
-  // Nhãn một chữ dành cho ô gõ chữ và nút chính, là nơi hay tới nhất.
+  // Single-letter labels go to text inputs and primary buttons, the most common destinations.
   const rank = ({ element, isText }: Target) =>
     isText || element.matches('[data-primary], [type="submit"]') ? 0 : 1;
   const byLabel = new Map(
@@ -32,7 +32,7 @@ function start(): void {
   const layer = make(styles.layer ?? '');
   layer.dataset.jump = '';
   document.body.append(layer);
-  // Giao diện phóng to thì một đơn vị CSS không còn là một điểm trên khung nhìn.
+  // With a zoomed interface one CSS unit is no longer one viewport point.
   const scale = layer.getBoundingClientRect().width / layer.offsetWidth || 1;
   const badges = [...byLabel].map(([label, { x, y }]) => {
     const badge = make(styles.badge);
@@ -46,7 +46,7 @@ function start(): void {
   hint.setAttribute('role', 'status');
   layer.append(...badges.map(({ badge }) => badge), hint);
 
-  // Con trỏ còn nằm trong ô chữ thì bộ gõ nhận phím trước cả app.
+  // While the cursor is in a text field the input method gets keys before the app.
   const from = document.activeElement;
   const isTyping =
     from instanceof HTMLElement && from.matches('input, textarea, [contenteditable]');
@@ -59,7 +59,7 @@ function start(): void {
   };
   const press = (event: KeyboardEvent) => {
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(event.key)) return;
-    // Phím tắt thì vẫn làm việc của nó, chỉ cất nhãn đi.
+    // Shortcuts still do their job; they only hide the labels.
     if (event.metaKey || event.ctrlKey || event.altKey) return end(!event.defaultPrevented);
     event.preventDefault();
     event.stopImmediatePropagation();

@@ -5,7 +5,7 @@ import { fillTree } from '@/state/tree';
 import { fillWorld } from '../../../tests/world';
 import { runner } from '.';
 
-test('mục chỉ có WebSocket thì không mời chạy, chọn lẫn với request thì vẫn chạy được', () => {
+test('a folder with only WebSockets is not offered to run, mixed with requests it still can', () => {
   fillWorld();
   register(runner);
   const node = (id: string, kind: Kind) =>

@@ -17,7 +17,7 @@ import { FEATURES } from '../..';
 import { ItemFrame } from './ItemFrame';
 
 const calls: string[] = [];
-// Thử việc chung của một loại mục bằng loại giả, nên để tính năng WebSocket thật ra ngoài.
+// Tests what an item kind shares with a fake kind, so the real WebSocket feature stays out.
 register(...FEATURES.filter(({ id }) => id !== 'sockets'), {
   id: 'fakeSocket',
   itemKinds: [fakeSocketKind(calls)],
@@ -27,7 +27,7 @@ const current = (id: string) => docOf(id)?.doc as unknown as WebSocketDoc & { ki
 
 beforeEach(() => {
   document.documentElement.lang = 'en';
-  // Trong jsdom mọi thứ nằm ở góc (0, 0) nên thanh chia nuốt mất cú bấm chuột.
+  // In jsdom everything sits at corner (0, 0), so the divider swallows the click.
   showPane('request');
   calls.length = 0;
   fakeEngine({
@@ -54,8 +54,8 @@ const show = (id: string) =>
     />,
   );
 
-describe('khung chung của một mục', () => {
-  it('chỉ hiện những mục mà loại này dùng được và sửa đúng phần chung', async () => {
+describe('the shared frame of an item', () => {
+  it('shows only the sections this kind can use and edits the right shared part', async () => {
     const id = newDraft(socket({ url: 'wss://a.test/phòng' }));
     show(id);
     const bar = screen.getByRole('tablist', { name: 'WebSocket sections' });
@@ -71,7 +71,7 @@ describe('khung chung của một mục', () => {
     expect(screen.getByRole('textbox', { name: 'Item name' })).toHaveValue('/phòng');
   });
 
-  it('nháp trống thì không kể, gõ địa chỉ rồi thì thành một nháp mang tên theo địa chỉ', () => {
+  it('an empty draft is not counted; typing an address makes it a draft named after the address', () => {
     const id = newDraft(socket(), null, { blank: true });
     let drafts: { name: string; kind: string; method: string | null }[] = [];
     function Drafts() {
@@ -90,12 +90,12 @@ describe('khung chung của một mục', () => {
   });
 });
 
-describe('đổi loại', () => {
+describe('switching kind', () => {
   const open = async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Method: GET' }));
   };
 
-  it('đổi một request chưa lưu, giữ địa chỉ và header, hoàn tác được', async () => {
+  it('switching an unsaved request keeps address and headers and can be undone', async () => {
     const id = newRequest({
       url: 'https://a.test/phòng',
       headers: [{ name: 'X-A', value: '1', description: '', enabled: true }],
@@ -117,7 +117,7 @@ describe('đổi loại', () => {
     expect(current(id).kind).toBe('request');
   });
 
-  it('request đã lưu thì tạo một bản mới bên cạnh, bản cũ giữ nguyên', async () => {
+  it('a saved request gets a new copy beside it and the old one stays', async () => {
     render(<ItemTab tab={{ type: 'item', id: 'saved' }} />);
     await open();
     await userEvent.click(

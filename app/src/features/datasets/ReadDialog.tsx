@@ -10,7 +10,7 @@ import { PreviewTable } from './PreviewTable';
 import { change } from './parts';
 import { ReadOptionFields } from './ReadOptionFields';
 
-/** Sửa cách đọc file của một nguồn đã có. */
+/** Edits how an existing source's file is read. */
 export const editReading = (id: string, source: SourceDoc) =>
   openDialog<void>((close) => <ReadDialog id={id} source={source} close={close} />);
 
@@ -37,7 +37,7 @@ function ReadDialog({ id, source, close }: { id: string; source: SourceDoc; clos
       async (error) => {
         if (stale) return;
         setProblem(errorMessage(error));
-        // Cách đọc đã lưu không còn hợp với file: vẫn cần các ô để chọn lại.
+        // The saved reading settings no longer fit the file: the fields are still needed to choose again.
         const guessed = await call('dataset.look', { path: source.path, options: {} }).catch(
           () => null,
         );

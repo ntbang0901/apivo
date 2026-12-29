@@ -2,7 +2,7 @@ import type { AuthDoc } from '@/engine/api';
 import { t } from '@/i18n';
 import type { AuthKind } from '../authTypes';
 
-/** Khóa lấy từ `~/.aws`. Ô tên để trống vẫn tính, khi đó là profile mặc định. */
+/** Keys taken from `~/.aws`. An empty name still counts, meaning the default profile. */
 export const isFromProfile = (auth: AuthDoc): boolean =>
   auth.type === 'awsv4' && auth.profile !== undefined && auth.profile !== null;
 const isTyped = (auth: AuthDoc) => !isFromProfile(auth);

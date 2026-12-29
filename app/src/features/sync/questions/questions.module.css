@@ -63,7 +63,7 @@
   background: var(--selected-hover);
 }
 
-/* Danh sách cắt phần tràn, nên vòng sáng phải nằm trong dòng. */
+/* The list clips overflow, so the focus ring has to sit inside the row. */
 .item:focus-visible {
   outline-offset: -2px;
 }
@@ -153,12 +153,15 @@
   display: grid;
 }
 
-/* Tên hai bản đứng yên ở đầu khung: phím đi ngược lên thì ô đang chọn không được chui xuống dưới nó. */
+/*
+ * The two version names stay at the top of the pane: moving up by key, the selected cell must not slide under
+ * them.
+ */
 .spots {
   scroll-padding: 64px 0 12px;
 }
 
-/* Ít chỗ thì khung kết quả ở dưới được phần còn lại, nhiều chỗ thì hai khung chia nhau. */
+/* With few places the result pane below gets the rest; with many the two panes share. */
 .spots:has(+ .result) {
   flex: 0 1 auto;
 }
@@ -275,7 +278,7 @@
   min-width: 0;
 }
 
-/* Hai cột đã có tên ở đầu bảng, nên tên của từng ô chỉ dành cho trình đọc màn hình. */
+/* The two columns have names at the head of the table, so each cell's name is only for screen readers. */
 .whose {
   position: absolute;
   top: 0;
@@ -287,7 +290,7 @@
   white-space: nowrap;
 }
 
-/* Chữ dài nằm trong khung so ở dưới, ô ở trên chỉ còn để chọn thì phải có tên. */
+/* Long text is in the comparison below, so the cell above, left only for choosing, needs a name. */
 .above .whose {
   position: static;
   display: block;
@@ -380,7 +383,7 @@
 }
 
 @container (max-width: 460px) {
-  /* Ba khung chồng nhau thì khung nào cũng chỉ còn vài dòng, nên để cả hộp cuộn. */
+  /* Three stacked panes would each be only a few lines, so the whole dialog scrolls. */
   .question {
     display: block;
   }

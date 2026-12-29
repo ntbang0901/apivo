@@ -6,8 +6,8 @@ import { composeOf } from '@/state/send';
 import { activeEnvironment } from '@/state/variables';
 
 /**
- * Nơi cần token, ở dạng phần ruột đọc được. `id` là request, folder hay collection đang sửa, `auth`
- * trống là lấy của cấp trên.
+ * Where a token is needed, as the engine reads it. `id` is the request, folder or collection being edited; an
+ * empty `auth` means inherit.
  */
 export function composeAuth(
   id: string | null,
@@ -16,7 +16,7 @@ export function composeAuth(
 ): Compose {
   const own = id ? composeOf(id) : null;
   const name = (id && docOf(id)?.doc.name) || '';
-  // Phần còn lại của request không liên quan tới việc lấy token, mà body thì có thể rất lớn.
+  // The rest of the request has nothing to do with getting a token, and the body can be very large.
   const doc = blankRequest({ name, auth, ...(own ? { settings: own.doc.settings } : {}) });
   if (own) return { ...own, doc };
   const environment = activeEnvironment();
@@ -25,5 +25,5 @@ export function composeAuth(
 
 const BY_ITSELF = ['client_credentials', 'password_credentials', 'password'];
 
-/** Phải có người bấm đăng nhập thì mới có token. */
+/** Someone has to press sign in to get a token. */
 export const needsPerson = (auth: AuthDoc): boolean => !BY_ITSELF.includes(grantOf(auth));

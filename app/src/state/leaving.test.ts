@@ -25,7 +25,7 @@ afterEach(() => {
   adoptPlatform(original);
 });
 
-test('đóng app thì ghi hết rồi mới tắt', async () => {
+test('closing the app writes everything before quitting', async () => {
   saveBeforeLeaving();
   const write = vi.fn(async () => {});
   writeLater('a', 5000, write);
@@ -33,7 +33,7 @@ test('đóng app thì ghi hết rồi mới tắt', async () => {
   expect(write).toHaveBeenCalledOnce();
 });
 
-test('một lần ghi bị treo không giữ app mở mãi', async () => {
+test('a hung write does not keep the app open forever', async () => {
   saveBeforeLeaving();
   let finish = () => {};
   const stuck = new Promise<void>((done) => {
@@ -49,7 +49,7 @@ test('một lần ghi bị treo không giữ app mở mãi', async () => {
   finish();
 });
 
-test('một server không trả lời lời chào không giữ app mở mãi', async () => {
+test('a server not answering the goodbye does not keep the app open forever', async () => {
   saveBeforeLeaving();
   const goodbye = vi.fn(() => new Promise(() => {}));
   beforeLeaving(goodbye);
@@ -60,7 +60,7 @@ test('một server không trả lời lời chào không giữ app mở mãi', a
   expect(closed).toHaveBeenCalledOnce();
 });
 
-test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa hủy', async () => {
+test('a reloaded page resends the write the browser just cancelled', async () => {
   saveBeforeLeaving();
   const write = vi.fn(() => Promise.reject(new TypeError('Load failed')));
   writeLater('a', 100, write);
@@ -70,7 +70,7 @@ test('trang bị tải lại thì gửi lại lần ghi mà trình duyệt vừa
   expect(write).toHaveBeenCalledTimes(2);
 });
 
-test('trang bị tải lại thì việc dọn dẹp vẫn được gọi, vì không ai báo trước cho app', () => {
+test('a reloaded page still calls the cleanup, since nobody warns the app', () => {
   saveBeforeLeaving();
   const tidy = vi.fn(async () => {});
   beforeClosing(tidy);
@@ -78,7 +78,7 @@ test('trang bị tải lại thì việc dọn dẹp vẫn được gọi, vì k
   expect(tidy).toHaveBeenCalled();
 });
 
-test('rời cửa sổ là ghi luôn, vì tắt từ Dock không báo trước cho app', () => {
+test('leaving the window writes at once, since quitting from the Dock gives no warning', () => {
   saveBeforeLeaving();
   const write = vi.fn(async () => {});
   writeLater('a', 5000, write);
@@ -86,7 +86,7 @@ test('rời cửa sổ là ghi luôn, vì tắt từ Dock không báo trước c
   expect(write).toHaveBeenCalledOnce();
 });
 
-test('cửa sổ mất đi thì luồng đang nhận dừng lại, giữ phần đã có', async () => {
+test('when the window goes the receiving stream stops, keeping what arrived', async () => {
   const engine = fakeEngine({ 'request.send': () => new Promise<never>(() => {}) });
   fillWorld([{ id: 'a', doc: { kind: 'request', ...blankRequest() }, open: true }]);
   saveBeforeLeaving();
@@ -104,7 +104,7 @@ test('cửa sổ mất đi thì luồng đang nhận dừng lại, giữ phần 
       events: 1,
       done,
     });
-  // Lời chào của tính năng khác có thể treo, nên cửa sổ chỉ đóng sau khi đồng hồ chạy tiếp.
+  // Another feature's goodbye can hang, so the window closes only after the clock moves on.
   const closed = async () => {
     const done = close();
     await vi.advanceTimersByTimeAsync(1000);

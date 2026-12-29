@@ -4,7 +4,7 @@ import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { locate } from './workspaceActions';
 
-/** Thư mục đang mở bị dời đi thì mọi việc đọc và ghi đều hỏng, nên phải nói ngay và chỉ cách sửa. */
+/** If the open folder is moved every read and write fails, so say so at once and how to fix it. */
 export function LostFolder() {
   const { workspace, lost } = useSession();
   if (!workspace || !lost) return null;

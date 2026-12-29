@@ -4,22 +4,22 @@ import { type TextSpot, textAt } from '@/state/reveal';
 import { nodeOf } from '@/state/tree';
 
 interface ScriptLine {
-  /** Nơi chứa script, theo báo cáo của phần ruột. */
+  /** The place holding the script, as the engine reports it. */
   owner: string | null;
   phase: ScriptPhase;
-  /** Tính từ 1. */
+  /** Counted from 1. */
   line: number | null;
 }
 
-/** Mở đúng dòng trong script. `request` là request đã chạy script đó. */
+/** Opens the right line in the script. `request` is the request that ran it. */
 export function showScript(request: string, { owner, phase, line }: ScriptLine): Promise<void> {
-  // Request chưa lưu thì phần ruột đặt cho nó một ID riêng, không có trong cây.
+  // The engine gives an unsaved request its own ID, which is not in the tree.
   const id = nodeOf(owner)?.id ?? request;
   const pointer = `/scripts/${phase}`;
   return openPlace(id, (doc) => ({ pointer, ...startOf(textAt(doc, pointer), line ?? 1) }));
 }
 
-/** Chữ đầu tiên của một dòng. Script có thể đã được sửa ngắn đi sau lần chạy. */
+/** The first word of a line. The script may have been shortened after the run. */
 function startOf(text: string, line: number): Omit<TextSpot, 'pointer'> {
   const lines = text.split('\n');
   const row = Math.min(line, lines.length) - 1;

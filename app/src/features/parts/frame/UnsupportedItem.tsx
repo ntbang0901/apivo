@@ -10,7 +10,7 @@ import frame from './ItemFrame.module.css';
 import { ItemHeader } from './ItemHeader';
 import styles from './UnsupportedItem.module.css';
 
-/** Khung của một file mà bản app này đọc được nhưng chưa soạn được. */
+/** The frame of a file this app version can read but not edit yet. */
 export function UnsupportedItem({ id }: { id: string }) {
   const doc = useCommon(id);
   const kind = useDocs(({ docs }) => docs[id]?.doc.kind);

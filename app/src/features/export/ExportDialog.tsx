@@ -52,12 +52,12 @@ export function ExportDialog({
   const formats = known ?? [{ id: format, options: [] }];
   const key = JSON.stringify([selection, attempt]);
   const plan = useRefreshed(key, async () => {
-    // Chữ vừa gõ có thể còn đang chờ ghi.
+    // What was just typed may still be waiting to be written.
     await writeNow();
     return { key, plan: await call('export.plan', selection) };
   });
   const value = plan.value?.plan;
-  // Kế hoạch cũ còn trên màn hình cho khỏi nháy, nhưng tên file và số file của nó không còn đúng.
+  // The old plan stays on screen to avoid flicker, but its file name and count are no longer right.
   const isStale = plan.value?.key !== key;
   const specs = formats.find(({ id }) => id === format)?.options ?? [];
   const isEmpty = value?.files.length === 0;
@@ -114,7 +114,7 @@ export function ExportDialog({
           label={t('What to export')}
           value={isWide ? 'all' : 'here'}
           options={[
-            // Không ghi tên ở đây: tên dài làm vỡ hàng nút, mà tiêu đề đã có tên rồi.
+            // No name here: a long name breaks the button row, and the title already has it.
             { value: 'here', label: t('The open item') },
             { value: 'all', label: t('All data') },
           ]}

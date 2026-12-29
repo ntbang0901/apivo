@@ -15,18 +15,18 @@ import { PresetForm } from './PresetForm';
 import styles from './presets.module.css';
 
 export interface Draft {
-  /** Trống là mẫu mới. */
+  /** Empty means a new preset. */
   id: string;
   name: string;
   headers: Field[];
 }
 
 interface Props {
-  /** Header của chỗ đang sửa, để nói trước chèn vào sẽ đổi gì. */
+  /** The headers of the place being edited, to say beforehand what inserting changes. */
   rows: Field[];
   variables: VisibleVariable[];
   onInsert: (preset: HeaderPreset) => void;
-  /** Mở thẳng khung sửa mẫu này thay vì danh sách. */
+  /** Opens this preset's editor directly instead of the list. */
   start?: Draft | undefined;
   close: () => void;
 }
@@ -38,7 +38,7 @@ function usePresets() {
   const [presets, setPresets] = useState<HeaderPreset[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `tries` đổi là đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `tries` means read again
   useEffect(() => {
     let isGone = false;
     const read = () =>

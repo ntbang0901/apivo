@@ -9,7 +9,10 @@ import { GroupChecks, RequestChecks } from './ChecksSection';
 import { useCheckMark } from './results';
 import { vietnamese } from './vietnamese';
 
-/** Request đang mở mà đã có response để dựng bảng. Lời gọi gRPC cũng có response, nhưng không có bảng. */
+/**
+ * The open request that already has a response to build the table from. A gRPC call has a response too, but
+ * no table.
+ */
 function answered(): string | null {
   const id = activeItem();
   if (!id || docOf(id)?.doc.kind !== 'request') return null;

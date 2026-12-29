@@ -9,7 +9,7 @@ interface Props {
   onChange: (color: string) => void;
 }
 
-/** Màu giúp nhận ra ngay đang đứng ở môi trường nào, nhất là môi trường chạy thật. */
+/** The color shows at a glance which environment you are in, especially production. */
 export function ColorPicker({ value, onChange }: Props) {
   const options = [{ value: '', name: () => t('No color') }, ...COLORS];
   const isKnown = options.some((option) => option.value === value);
@@ -19,7 +19,9 @@ export function ColorPicker({ value, onChange }: Props) {
         const chosen = option.value === value;
         return (
           <Tooltip key={option.value} content={option.name()}>
-            {/* biome-ignore lint/a11y/useSemanticElements: ô màu không vẽ được bằng input radio */}
+            {/*
+             * biome-ignore lint/a11y/useSemanticElements: a color swatch cannot be drawn with a radio input
+             */}
             <button
               type="button"
               role="radio"

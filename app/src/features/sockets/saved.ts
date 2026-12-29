@@ -5,13 +5,13 @@ import { formatNumber, t } from '@/i18n';
 import { docOf, editDoc } from '@/state/docs';
 import { namedOr } from '@/ui/ItemName';
 
-/** Tin đã lưu nào đang nằm trong khung soạn của từng tab. */
+/** Which saved message is in each tab's editor. */
 export const useLoadedMessage = create<Record<string, string>>(() => ({}));
 
 const markLoaded = (id: string, message: string): void =>
   useLoadedMessage.setState({ [id]: message });
 
-/** Tin đã lưu đang được đổi tên. */
+/** The saved message being renamed. */
 export const useRenaming = create<{ message: string | null }>(() => ({ message: null }));
 
 export const rename = (message: string | null): void => useRenaming.setState({ message });
@@ -24,19 +24,19 @@ const messagesOf = (id: string): SavedMessage[] => {
 const change = (id: string, next: (messages: SavedMessage[]) => SavedMessage[]) =>
   editDoc<'websocket'>(id, ({ messages }) => ({ messages: next(messages) }));
 
-/** Tên gợi ý: dòng đầu của nội dung. */
+/** The suggested name: the first line of the content. */
 function nameOf({ text }: SocketMessage, count: number): string {
   const line = text
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean);
   if (!line) return t('Message {number}', { number: formatNumber(count + 1) });
-  // Cắt giữa một emoji thì còn lại nửa ký tự, và file không ghi được nữa.
+  // Cutting in the middle of an emoji leaves half a character, and the file cannot be written.
   const letters = [...line];
   return letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : line;
 }
 
-/** Cất tin đang soạn thành một tin mới, rồi mở ô đặt tên cho nó. */
+/** Saves the message being written as a new one, then opens its naming field. */
 export function saveComposed(id: string): void {
   const doc = docOf(id)?.doc;
   if (doc?.kind !== 'websocket') return;
@@ -56,7 +56,7 @@ export function updateSaved(id: string, message: string): void {
   change(id, (all) => all.map((one) => (one.id === message ? { ...one, ...doc.message } : one)));
 }
 
-/** Đưa một tin đã lưu vào khung soạn. Chữ đang soạn mà chưa lưu ở đâu thì lấy lại được. */
+/** Puts a saved message into the editor. Unsaved text there can be brought back. */
 export function loadSaved(id: string, saved: SavedMessage): void {
   const doc = docOf(id)?.doc;
   if (doc?.kind !== 'websocket') return;

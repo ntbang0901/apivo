@@ -38,7 +38,7 @@
   white-space: nowrap;
 }
 
-/* Danh sách bên cạnh đã có hai số này, còn tên và các nút thì không được mất. */
+/* The list beside already has these two figures, while the name and buttons must not be lost. */
 @container (max-width: 560px) {
   .size {
     display: none;

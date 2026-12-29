@@ -13,10 +13,10 @@ import { useReread } from '../useReread';
 import styles from './LiveResponse.module.css';
 import { leaveAt } from './place';
 
-/** Cách đáy chừng này điểm ảnh vẫn tính là đang xem phần mới nhất. */
+/** Within this many pixels of the bottom still counts as watching the newest. */
 const NEAR_END = 24;
 
-/** Một dòng rất dài chỉ được đo khi đã cuộn tới, nên phải cuộn theo chiều cao vừa đo được. */
+/** A very long line is only measured once scrolled to, so scroll by the height just measured. */
 export function toEnd(view: EditorView): void {
   view.requestMeasure({
     key: toEnd,
@@ -27,7 +27,7 @@ export function toEnd(view: EditorView): void {
   });
 }
 
-/** Chữ của phần đã nhận, tự cuộn theo tới khi người dùng cuộn lên đọc. */
+/** The text received so far, following until the user scrolls up to read. */
 export function LiveText({ receiving }: { receiving: Receiving }) {
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -37,7 +37,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
   const [wrap] = useWrap();
   const lineNumbers = useSettings((settings) => settings.editor.lineNumbers);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: dựng một lần, chữ được nối thêm
+  // biome-ignore lint/correctness/useExhaustiveDependencies: built once, text is appended
   useLayoutEffect(() => {
     if (!box.current) return;
     const since = Date.now();
@@ -47,7 +47,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
         viewerExtensions(t('Body being received'), reading(wrap, lineNumbers)),
         EditorView.domEventHandlers({
           scroll: (_, { scrollDOM: { scrollTop, scrollHeight, clientHeight } }) => {
-            // Chỉ người dùng mới cuộn lên. Chữ dài thêm thì đáy lùi xa mà chỗ đang xem đứng yên.
+            // Only the user scrolls up. Growing text moves the bottom away while the view holds still.
             if (scrollHeight - scrollTop - clientHeight < NEAR_END) follows.current = true;
             else if (scrollTop < top) follows.current = false;
             top = scrollTop;
@@ -69,7 +69,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
   useReread(receiving.id, `${receiving.turn} ${receiving.bytes}`, async () => {
     const now = read.current;
     for (let more = true; more; ) {
-      // Vừa nhận xong thì không còn gì để đọc, và response thường sắp hiện ra thay.
+      // Just finished, so there is nothing left to read and the normal response is about to appear.
       const tail = await call('response.tail', { id: receiving.id, from: now.next }).catch(
         () => null,
       );

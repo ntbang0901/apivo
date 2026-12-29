@@ -24,7 +24,7 @@ function engine(places: FoundData['places']) {
   });
 }
 
-test('nói sẽ đọc thư mục nào và chỉ tìm khi được bấm', async () => {
+test('says which folders will be read and only searches when pressed', async () => {
   const { calls } = engine([place]);
   render(<FindHere app="insomnia" name="Insomnia" />);
   expect(await screen.findByText(searched[0] as string)).toBeVisible();
@@ -33,7 +33,7 @@ test('nói sẽ đọc thư mục nào và chỉ tìm khi được bấm', async
   ]);
 });
 
-test('chọn chỗ tìm thấy thì đọc nó như một nguồn bình thường', async () => {
+test('choosing a found place reads it like any source', async () => {
   const user = userEvent.setup();
   const { calls } = engine([place]);
   begin({ page: 'migrate' });
@@ -46,7 +46,7 @@ test('chọn chỗ tìm thấy thì đọc nó như một nguồn bình thườn
   });
 });
 
-test('không thấy gì thì nói rõ', async () => {
+test('finding nothing says so plainly', async () => {
   const user = userEvent.setup();
   engine([]);
   render(<FindHere app="insomnia" name="Insomnia" />);

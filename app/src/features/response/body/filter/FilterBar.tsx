@@ -22,16 +22,16 @@ import type { BodyProblem } from '../useBody';
 import type { Shape } from './shape';
 import { type FilterLanguage, suggestionsFor } from './suggest';
 
-/** Ngừng gõ chừng này thì lọc. */
+/** Filters after this long without typing. */
 const PAUSE = 250;
 
 interface Props {
   isMarkup: boolean;
-  /** Body đủ nhỏ để lọc ngay trong lúc gõ. */
+  /** A body small enough to filter while typing. */
   isLive: boolean;
   draft: string;
   language: FilterLanguage;
-  /** Biểu thức đang áp dụng. */
+  /** The expression in effect. */
   filter: Expression | null;
   results: number | null;
   problem: BodyProblem | null;
@@ -41,7 +41,7 @@ interface Props {
   input: RefObject<HTMLInputElement | null>;
   onDraft: (draft: string) => void;
   onLanguage: (language: FilterLanguage) => void;
-  /** `isAsked` khi người dùng tự bảo lọc, không phải lọc theo chữ đang gõ. */
+  /** `isAsked` when the user asked to filter, not filtering as they type. */
   onApply: (expression: Expression, isAsked: boolean) => void;
   onClear: () => void;
   onClose: () => void;
@@ -58,7 +58,7 @@ export function FilterBar(props: Props) {
     let stale = false;
     loadShape().then(
       (found) => !stale && setShape(found),
-      // Không có gợi ý thì vẫn gõ được.
+      // Without suggestions typing still works.
       () => {},
     );
     return () => {
@@ -74,11 +74,11 @@ export function FilterBar(props: Props) {
   const pointed = Math.min(current, found.length - 1);
   const close = () => setCaret(null);
   const pick = ({ from, to, text }: Suggestion) => {
-    // Đặt lại chữ rồi mới dời con trỏ thì người gõ nhanh bị chen chữ vào giữa.
+    // Setting the text before moving the cursor makes fast typists' characters land in the middle.
     if (input.current) replaceText(input.current, from, to, text);
     close();
   };
-  // Đang gõ dở thì chỗ sai là chuyện thường, chỉ khi người dùng tự bảo lọc mới nói rõ.
+  // Errors are normal while half typed; only say so clearly when the user asked to filter.
   const [isAsked, setAsked] = useState(true);
   const isTyped = useRef(false);
   const apply = () => {
@@ -93,7 +93,7 @@ export function FilterBar(props: Props) {
   useEffect(() => {
     if (!isLive || !isTyped.current) return;
     const timer = setTimeout(() => {
-      // Người dùng vừa tự bảo lọc hay bỏ lọc thì lượt theo nhịp gõ không còn việc gì.
+      // The user just filtered or cleared, so the typing-driven run has nothing left to do.
       if (!isTyped.current) return;
       setAsked(false);
       if (draft.trim()) latest.current.onApply({ language, text: draft.trim() }, false);
@@ -136,7 +136,7 @@ export function FilterBar(props: Props) {
               { value: 'jq', label: 'jq' },
             ]}
             onChange={(next) => {
-              // Cùng một chữ mà đọc bằng ngôn ngữ kia là một biểu thức khác, nên lọc lại.
+              // The same text read in the other language is a different expression, so filter again.
               isTyped.current = true;
               onLanguage(next);
             }}
@@ -232,9 +232,9 @@ const EXAMPLES: Record<FilterLanguage, string> = {
   xpath: '//item[@id="1"]/name',
 };
 
-/** Biểu thức kèm chỗ sai được tô lên. */
+/** The expression with the error highlighted. */
 function Fault({ text, problem: { message, at } }: { text: string; problem: BodyProblem }) {
-  // Phần ruột đếm theo ký tự, còn chuỗi của JavaScript tính emoji là hai.
+  // The engine counts characters, while JavaScript strings count an emoji as two.
   const letters = [...text];
   return (
     <div role="alert" className={styles.fault}>

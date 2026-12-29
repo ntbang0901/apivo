@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 
-/** Bộ cột có sẵn, để sinh được ngay mà chưa cần biết cú pháp. */
+/** Ready-made column sets, to generate at once without knowing the syntax. */
 export const presets = () => [
   {
     name: 'khach_hang',

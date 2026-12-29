@@ -16,24 +16,24 @@ export interface Size {
   rows: number;
 }
 
-/** `latest` là chữ cần tìm vừa đổi, nên tìm lại từ dòng dưới cùng. */
+/** `latest` means the searched text just changed, so search again from the bottom line. */
 export type FindStep = 'latest' | 'older' | 'newer';
 
 export interface Screen {
-  /** Gắn vào trang, trả về hàm gỡ ra. Lúc không ở trên trang vẫn nhận chữ mới như thường. */
+  /** Attaches to the page and returns the detach function. While off the page it still takes new text. */
   mount: (parent: HTMLElement) => () => void;
-  /** `replay` là vẽ lại chữ cũ, và câu hỏi của chương trình trong đó đã được trả lời từ trước. */
+  /** `replay` redraws old text, whose program queries were already answered. */
   write: (bytes: Uint8Array, replay: boolean) => Promise<void>;
   paste: (text: string) => void;
-  /** Lời của app, không phải của shell. */
+  /** The app's words, not the shell's. */
   note: (text: string) => void;
   reset: () => void;
   clear: () => void;
-  /** `false` khi không thấy. */
+  /** `false` when not found. */
   find: (text: string, step: FindStep) => boolean;
   selection: () => string;
   selectAll: () => void;
-  /** Chưa ở trên trang thì đợi tới lúc được gắn vào. */
+  /** Not on the page yet, so wait until attached. */
   focus: () => void;
   hasFocus: () => boolean;
   dispose: () => void;
@@ -56,7 +56,7 @@ export function createScreen({ onType, onResize }: Hooks): Screen {
     cursorBlink: true,
     scrollback: 10_000,
     lineHeight: 1.2,
-    // Nhiều chương trình tô màu cho nền đen, ở nền sáng sẽ không đọc được.
+    // Many programs color for a black background, unreadable on a light one.
     minimumContrastRatio: 4.5,
     linkHandler: links,
     ...look(),
@@ -67,7 +67,7 @@ export function createScreen({ onType, onResize }: Hooks): Screen {
   terminal.loadAddon(search);
   terminal.loadAddon(new Unicode11Addon());
   terminal.loadAddon(new WebLinksAddon(links.activate, links));
-  // Bảng độ rộng mặc định quá cũ, emoji sẽ đè lên chữ đứng sau.
+  // The default width table is too old; emoji would cover the text after them.
   terminal.unicode.activeVersion = '11';
 
   let isReplaying = false;
@@ -84,7 +84,7 @@ export function createScreen({ onType, onResize }: Hooks): Screen {
     return false;
   });
   const fitToPage = () => {
-    // Khung đang thu về không thì đừng ép chữ thành một cột.
+    // While the pane is shrinking to nothing, do not squeeze text into one column.
     if (host.isConnected && host.clientHeight) fit.fit();
   };
   const stopFollowing = onLookChange(() => {
@@ -146,7 +146,7 @@ export function createScreen({ onType, onResize }: Hooks): Screen {
   };
 }
 
-/** Bấm thường là để chọn chữ, nên phải giữ thêm phím mới mở, và rê chuột vào thì thấy địa chỉ thật. */
+/** A plain click selects text, so opening needs a modifier, and hovering shows the real address. */
 function linksOf(host: HTMLElement) {
   return {
     activate(event: MouseEvent, url: string) {

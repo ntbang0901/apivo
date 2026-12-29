@@ -3,8 +3,8 @@ import { checkOfValue, headerCheck } from './checks';
 
 const row = (path: (string | number)[], raw: string) => checkOfValue(path, raw).row;
 
-describe('kiểm tra từ một giá trị', () => {
-  it('so đúng giá trị đang thấy', () => {
+describe('checks from a value', () => {
+  it('compares exactly the value shown', () => {
     expect(row(['items', 0, 'giá'], '12.50')).toMatchObject({
       check: 'json',
       path: '$.items[0].giá',
@@ -16,12 +16,12 @@ describe('kiểm tra từ một giá trị', () => {
     expect(row(['a'], '{\n  "b c": 1,\n  "d": "x y"\n}').value).toBe('{"b c":1,"d":"x y"}');
   });
 
-  it('viết chuỗi trông như số trong ngoặc kép, để đổi kiểu thì hỏng', () => {
+  it('writes a number-like string in quotes, so changing the type fails', () => {
     expect(row(['id'], '"5"').value).toBe('"5"');
     expect(row(['ok'], '"true"').value).toBe('"true"');
   });
 
-  it('không ghi vào bảng thứ trông như bí mật, quá dài hay sẽ bị hiểu là biến', () => {
+  it('does not put into the table what looks secret, too long or would read as a variable', () => {
     const token = checkOfValue(['access_token'], '"rất bí mật"');
     expect(token.onlyKind).toBe(true);
     expect(token.row).toMatchObject({ is: 'type', value: 'string' });
@@ -34,17 +34,17 @@ describe('kiểm tra từ một giá trị', () => {
   });
 });
 
-describe('kiểm tra từ một header', () => {
+describe('checks from a header', () => {
   const pair = (name: string, value: string, secret = false) => ({ name, value, secret });
 
-  it('giữ ngoặc kép của ETag, vì ngoặc ngoài cùng nghĩa là đúng chuỗi này', () => {
+  it("keeps an ETag's quotes, since outer quotes mean exactly this string", () => {
     const etag = pair('ETag', '"b7f1"');
     expect(headerCheck(etag, [etag])).toMatchObject({ is: 'equals', value: '"\\"b7f1\\""' });
     const type = pair('Content-Type', 'text/html');
     expect(headerCheck(type, [type, etag])).toMatchObject({ is: 'equals', value: 'text/html' });
   });
 
-  it('header lặp lại thì chỉ đòi có giá trị đó', () => {
+  it('a repeated header only requires containing that value', () => {
     const received = [pair('Vary', 'Origin'), pair('vary', 'Accept')];
     expect(headerCheck(received[0] as never, received)).toMatchObject({
       is: 'contains',
@@ -52,7 +52,7 @@ describe('kiểm tra từ một header', () => {
     });
   });
 
-  it('không chép giá trị bí mật vào bảng', () => {
+  it('does not copy secret values into the table', () => {
     const cookie = pair('Set-Cookie', 'phien=1', true);
     const login = pair('X-Login', 'Bearer rat-kin-123');
     expect(headerCheck(cookie, [cookie])).toBeNull();

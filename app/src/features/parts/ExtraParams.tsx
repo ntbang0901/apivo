@@ -7,7 +7,7 @@ import { Select } from '@/ui/Select';
 import type { ExtraPlace } from './authTypes';
 import styles from './ExtraParams.module.css';
 
-/** Một dòng như trong file, gồm cả những ô mà app không dùng tới. */
+/** A row as in the file, including fields the app does not use. */
 interface Row {
   [name: string]: JsonValue;
 }
@@ -17,7 +17,7 @@ interface Props {
   hint?: string | undefined;
   rows: JsonValue;
   places: readonly ExtraPlace[];
-  /** Địa chỉ của bảng trong phần tử đang sửa. */
+  /** Address of the table in the item being edited. */
   place: string;
   variables: VisibleVariable[];
   onChange: (rows: JsonValue) => void;
@@ -26,7 +26,7 @@ interface Props {
 const text = (value: JsonValue | undefined) =>
   typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value);
 
-/** Bảng tham số tự thêm vào một bước lấy token, mỗi dòng chọn được chỗ gửi. */
+/** The table of extra parameters added to a token step, each row choosing where it goes. */
 export function ExtraParams({ label, hint, rows, places, place, variables, onChange }: Props) {
   const usual = places[0] ?? 'request_body';
   const names: Record<ExtraPlace, string> = {

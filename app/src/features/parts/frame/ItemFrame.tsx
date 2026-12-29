@@ -6,21 +6,21 @@ import { ItemSections } from './ItemSections';
 
 interface Props {
   id: string;
-  /** Đứng trên cùng, ví dụ lời báo bản gốc đã mất. */
+  /** Stands on top, for example a notice that the original is gone. */
   notice?: ReactNode;
-  /** Đứng sau tên, ví dụ huy hiệu theo bản gốc. */
+  /** Stands after the name, for example the badge of following an original. */
   badge?: ReactNode;
-  /** Thanh địa chỉ. Ô gõ địa chỉ nằm trong phần tử mang `data-address`. */
+  /** The address bar. The address input sits in the element carrying `data-address`. */
   address: ReactNode;
-  /** Chen dưới hàng tên mục, theo mục đang mở. */
+  /** Slipped under the item name row, by open section. */
   underSections?: (section: string) => ReactNode;
-  /** Nửa dưới: response, hoặc danh sách tin nhắn. */
+  /** The lower half: response, or message list. */
   answer: ReactNode;
-  /** Đang gửi hay đang nối. */
+  /** Sending or connecting. */
   busy: boolean;
 }
 
-/** Khung soạn một mục có địa chỉ: tên, thanh địa chỉ, các mục phải điền, và phần trả lời. */
+/** The editor of an item with an address: name, address bar, sections to fill in, and the answer. */
 export function ItemFrame({ id, notice, badge, address, underSections, answer, busy }: Props) {
   return (
     <div className={styles.editor} data-item-editor>

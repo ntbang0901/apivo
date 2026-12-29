@@ -1,6 +1,6 @@
 /**
- * Chỗ trong danh sách của những mục đứng được trên một hàng rộng `room`. Mục không đứng được thì nơi
- * gọi dồn vào một nút rộng `more`. Mục đang mở (`current`) luôn được đứng.
+ * The positions of the sections that fit on a row `room` wide. The rest the caller gathers into a button
+ * `more` wide. The open section (`current`) is always on the row.
  */
 export function fitting(widths: number[], room: number, more: number, current: number): number[] {
   const all = widths.map((_, index) => index);

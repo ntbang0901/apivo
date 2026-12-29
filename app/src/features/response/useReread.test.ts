@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { usePages } from '../parts/table/pages';
 import { useReread } from './useReread';
 
-/** Những lượt đọc đang chờ, trả lời từng lượt một. */
+/** Reads in flight, answered one at a time. */
 function reads<T>() {
   const waiting: ((value: T) => void)[] = [];
   return {
@@ -16,7 +16,7 @@ function reads<T>() {
   };
 }
 
-test('nguồn đổi nhanh hơn lượt đọc thì mỗi lượt vẫn được dùng, không chồng lên nhau', async () => {
+test('a source changing faster than a read still uses every read, without overlapping', async () => {
   const { ask, count, answer } = reads<string>();
   const shown: string[] = [];
   const { rerender, unmount } = renderHook(
@@ -44,7 +44,7 @@ test('nguồn đổi nhanh hơn lượt đọc thì mỗi lượt vẫn được
   expect(count()).toBe(4);
 });
 
-test('danh sách dài thêm trong lúc đang đọc trang cuối thì trang đó được đọc lại', async () => {
+test('a list growing while its last page is read has that page read again', async () => {
   const { ask, count, answer } = reads<string[]>();
   const { result, rerender } = renderHook(({ grown }) => usePages('a', 10, ask, grown), {
     initialProps: { grown: 1 },

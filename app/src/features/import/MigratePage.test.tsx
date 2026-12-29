@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { MigratePage } from './MigratePage';
 import { useImport } from './state';
 
-test('chỉ hướng dẫn những app mà phần ruột đọc được file', () => {
+test('only guides apps whose files the engine can read', () => {
   const formats = ['Postman', 'Postman data dump', 'Bruno'].map((name) => ({
     id: name,
     name,
@@ -18,7 +18,7 @@ test('chỉ hướng dẫn những app mà phần ruột đọc được file', 
   expect(screen.getByRole('button', { name: 'Choose the Bruno folder' })).toBeVisible();
 });
 
-test('người dùng SoapUI và JMeter được chỉ file cần chọn', () => {
+test('SoapUI and JMeter users are told which file to choose', () => {
   const formats = ['SoapUI', 'JMeter'].map((name) => ({ id: name, name, options: [] }));
   useImport.setState({ formats });
   render(<MigratePage />);

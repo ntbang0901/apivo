@@ -5,7 +5,7 @@ import { toast } from '@/ui/toast';
 export interface RowSlot<T> {
   key: string;
   row: T;
-  /** Dòng trống ở cuối bảng, chưa nằm trong dữ liệu. */
+  /** The blank row at the end of the table, not yet in the data. */
   extra: boolean;
 }
 
@@ -13,7 +13,7 @@ interface Options<T> {
   rows: T[];
   onChange: (rows: T[]) => void;
   blank: () => T;
-  /** Bảng có số dòng cố định thì không có dòng trống ở cuối. */
+  /** A table with a fixed number of rows has no blank row at the end. */
   fixed?: boolean;
 }
 
@@ -21,16 +21,16 @@ let nextKey = 0;
 const newKey = () => `row-${nextKey++}`;
 
 /**
- * Sửa một danh sách theo từng dòng. Dữ liệu không có ID, nên hook này giữ khóa cho từng dòng để
- * con trỏ không nhảy khi thêm, xóa hay đổi chỗ.
+ * Edits a list row by row. The data has no IDs, so this hook keeps a key per row so the cursor does not jump
+ * on add, remove or reorder.
  */
 export function useRows<T extends object>({ rows, onChange, blank, fixed = false }: Options<T>) {
   const keys = useRef<string[]>([]);
-  // Nút hoàn tác còn đó sau khi người dùng sửa tiếp, nên phải chèn lại vào bảng mới nhất.
+  // The undo button stays after further edits, so it has to insert back into the latest table.
   const latest = useRef({ rows, onChange });
   latest.current = { rows, onChange };
-  // Bảng bị gỡ ra (đổi mục, sửa dạng chữ) thì bản đang nhớ thành cũ: chèn vào đó sẽ chép đè
-  // những gì sửa sau này, nên cất nút hoàn tác theo bảng.
+  // When the table is removed (section switch, text editing) the remembered copy goes stale: inserting into
+  // it would overwrite later edits, so the undo button is tied to the table.
   const offers = useRef<(() => void)[]>([]);
   useEffect(
     () => () => {
@@ -51,7 +51,7 @@ export function useRows<T extends object>({ rows, onChange, blank, fixed = false
 
   return {
     list,
-    /** Sửa dòng trống ở cuối là thêm một dòng mới. */
+    /** Editing the blank row at the end adds a row. */
     update(index: number, change: Partial<T>): void {
       if (index >= rows.length) onChange([...rows, { ...blank(), ...change }]);
       else onChange(rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
@@ -68,7 +68,7 @@ export function useRows<T extends object>({ rows, onChange, blank, fixed = false
       const action = { label: t('Undo'), run };
       offers.current.push(toast(t('Row deleted'), { action }));
     },
-    /** `over` thì những dòng mới thế chỗ dòng đang đứng, vì dòng đó còn trống. */
+    /** With `over` the new rows replace the current one, since it is still blank. */
     insert(index: number, added: T[], over = false): void {
       const gone = over && index < rows.length ? 1 : 0;
       keys.current.splice(index, gone, ...added.map(newKey));

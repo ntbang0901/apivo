@@ -10,7 +10,7 @@ export interface Filter {
   method: string | null;
   outcome: HistoryOutcome | null;
   kept: boolean;
-  /** ID của collection. */
+  /** Collection ID. */
   within: string | null;
 }
 
@@ -22,13 +22,13 @@ export const NO_FILTER: Filter = {
   within: null,
 };
 
-/** Bộ lọc và những dòng đang chọn của mục Lịch sử trong thanh bên. */
+/** The filter and selected rows of the History section in the sidebar. */
 export const useHistoryView = create<{
   filter: Filter;
   selected: ReadonlySet<number>;
-  /** Dòng mà phím mũi tên đi từ đó. */
+  /** The row arrow keys move from. */
   cursor: number | null;
-  /** Đầu cố định khi chọn một dải bằng Shift. */
+  /** The fixed end when selecting a range with Shift. */
   anchor: number | null;
 }>(() => ({ filter: NO_FILTER, selected: new Set(), cursor: null, anchor: null }));
 
@@ -45,7 +45,7 @@ function paramsOf({ text, method, outcome, kept, within }: Filter): HistoryFilte
   };
 }
 
-/** Gõ nhanh thì chỉ tìm một lần. */
+/** Fast typing searches only once. */
 const TYPING_DELAY = 120;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
@@ -63,7 +63,7 @@ export function changeFilter(change: Partial<Filter>): void {
 
 let isAskedToFocus = false;
 
-/** Mở bằng phím tắt thì con trỏ phải vào ô tìm, không thì còn phải bấm Tab nhiều lần mới tới. */
+/** Opened by shortcut, focus has to go to the search box, or it takes many Tabs to reach it. */
 export function askForFocus(): void {
   isAskedToFocus = true;
 }
@@ -90,7 +90,10 @@ function placeName(id: string): string {
   return node ? nameOf(node) : t('Deleted collection');
 }
 
-/** Bộ lọc viết thành chữ, để không quên là danh sách đang bị lọc. Chữ đang tìm đã thấy ở ô tìm. */
+/**
+ * The filter written out, so it is not forgotten that the list is filtered. The search text is visible in the
+ * box.
+ */
 export function filterWords({ method, outcome, kept, within }: Filter): string[] {
   return [
     method,
@@ -112,7 +115,7 @@ export function toggle(id: number): void {
   });
 }
 
-/** Chọn từ đầu cố định tới dòng này. */
+/** Selects from the fixed end to this row. */
 export function extendTo(id: number, entries: HistoryEntry[]): void {
   const { anchor } = useHistoryView.getState();
   const at = (one: number | null) => entries.findIndex((entry) => entry.id === one);

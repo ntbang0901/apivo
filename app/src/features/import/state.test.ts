@@ -56,7 +56,7 @@ const drop = (...names: string[]) =>
 
 beforeEach(end);
 
-test('đọc xong trễ hơn lần dán sau thì bị bỏ', async () => {
+test('a read finishing after a later paste is dropped', async () => {
   const waiting: ((plan: ImportPlan) => void)[] = [];
   fakeEngine({
     'import.formats': () => [],
@@ -71,7 +71,7 @@ test('đọc xong trễ hơn lần dán sau thì bị bỏ', async () => {
   expect(useImport.getState().plan?.files[0]?.name).toBe('Hai');
 });
 
-test('bấm dừng thì phần ruột cũng thôi đọc và kết quả về sau không hiện ra', async () => {
+test('pressing stop makes the engine stop reading and later results do not appear', async () => {
   let finish = (_: ImportPlan) => {};
   const engine = fakeEngine({
     'import.formats': () => [],
@@ -90,7 +90,7 @@ test('bấm dừng thì phần ruột cũng thôi đọc và kết quả về sa
   expect(useImport.getState()).toMatchObject({ page: 'input', plan: null, reading: false });
 });
 
-test('ghi hỏng thì vẫn ở bước xem trước với đủ lựa chọn', async () => {
+test('a failed write stays on the preview step with every choice', async () => {
   fakeEngine({
     'import.formats': () => [],
     'import.read': () => planOf('Đơn'),
@@ -102,7 +102,7 @@ test('ghi hỏng thì vẫn ở bước xem trước với đủ lựa chọn', 
   expect(useImport.getState()).toMatchObject({ page: 'preview', applying: false });
 });
 
-test('có chỗ cần xem lại thì ở lại để hiện danh sách', async () => {
+test('with things to review it stays to show the list', async () => {
   const done: ImportDone = {
     items: [],
     globals: 0,
@@ -123,7 +123,7 @@ test('có chỗ cần xem lại thì ở lại để hiện danh sách', async (
   expect(useImport.getState()).toMatchObject({ page: 'done', finished: { done } });
 });
 
-test('thả thêm file khi lần trước còn đang đọc thì đủ cả hai lần', async () => {
+test('dropping more files while the previous ones are read keeps both', async () => {
   const engine = fakeEngine({ 'import.formats': () => [], 'import.read': () => planOf('Đơn') });
   begin();
   const first = addFiles(drop('một.json'));
@@ -134,7 +134,7 @@ test('thả thêm file khi lần trước còn đang đọc thì đủ cả hai 
   expect(names?.sort()).toEqual(['hai.json', 'một.json']);
 });
 
-test('đóng hộp lúc file còn đang mở dở thì chúng không vào lần nhập sau', async () => {
+test('files still opening when the box closes do not enter the next import', async () => {
   const engine = fakeEngine({ 'import.formats': () => [], 'import.read': () => planOf('Đơn') });
   begin();
   const dropping = addFiles(drop('một.json'));
@@ -145,7 +145,7 @@ test('đóng hộp lúc file còn đang mở dở thì chúng không vào lần 
   expect(useImport.getState().reading).toBe(false);
 });
 
-test('thêm file thì giữ lựa chọn cũ, trừ file đã đổi nội dung', async () => {
+test('adding files keeps old choices, except for files whose content changed', async () => {
   let plan = planOf('Đơn');
   fakeEngine({ 'import.formats': () => [], 'import.read': () => plan });
   begin();
@@ -160,7 +160,7 @@ test('thêm file thì giữ lựa chọn cũ, trừ file đã đổi nội dung'
   expect(useImport.getState().choices['0']?.collections).toEqual(['add', 'add']);
 });
 
-test('thêm file thì mở ra file vừa thêm', async () => {
+test('adding a file opens the newly added one', async () => {
   const [one] = planOf('Đơn').files;
   if (!one) throw new Error('thiếu file');
   let files = [one];
@@ -175,7 +175,7 @@ test('thêm file thì mở ra file vừa thêm', async () => {
   expect(useImport.getState().current).toBe('1');
 });
 
-test('đổi hai cách đọc liền nhau thì cả hai đều được dùng', async () => {
+test('changing two reading options in a row applies both', async () => {
   const engine = fakeEngine({
     'import.formats': () => [],
     'import.read': () => planOf('Đơn'),
@@ -197,7 +197,7 @@ test('đổi hai cách đọc liền nhau thì cả hai đều được dùng', 
   expect(useImport.getState().choices['0']).toMatchObject({ place: 'c', group: 'Riêng' });
 });
 
-test('đổi cách đọc thì giữ cách xử lý phần trùng, trừ khi bên trong đã khác', async () => {
+test('changing how to read keeps the clash treatment unless the contents differ', async () => {
   let names = ['Đơn'];
   let answer = () => {};
   const file = (): ImportFile => {
@@ -235,7 +235,7 @@ test('đổi cách đọc thì giữ cách xử lý phần trùng, trừ khi bê
   expect(useImport.getState().choices['0']?.collections).toEqual(['add', 'add']);
 });
 
-test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => {
+test('pressing Import twice in a row imports once', async () => {
   const engine = fakeEngine({
     'import.formats': () => [],
     'import.read': () => planOf('Đơn'),
@@ -248,7 +248,7 @@ test('bấm Nhập hai lần liền nhau chỉ nhập một lần', async () => 
   expect(engine.paramsOf('import.apply')).toHaveLength(1);
 });
 
-test('sang workspace khác thì không còn mời xem lại lần nhập cũ', () => {
+test('switching workspaces stops offering the old import for review', () => {
   const done: ImportDone = { items: [], globals: 0, headerPresets: 0, notes: [], unlisted: 0 };
   useImport.setState({ finished: { id: 'a', done } });
   useSession.setState({ workspace: opened('khác') });
@@ -256,7 +256,7 @@ test('sang workspace khác thì không còn mời xem lại lần nhập cũ', (
   useSession.setState({ workspace: null });
 });
 
-test('thư mục có cả .env lẫn collection thì mở collection trước', async () => {
+test('a folder with both .env and collections opens the collection first', async () => {
   const [api] = planOf('kho/bruno.json').files as [ImportFile];
   const env = { ...api, id: 'env', name: 'kho/.env', format: 'dotenv', collections: [] };
   fakeEngine({

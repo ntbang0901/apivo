@@ -16,7 +16,7 @@ interface Props {
   index: number;
 }
 
-/** Giá trị bí mật được cất ngay khi rời ô, không chờ lưu file vì nó không nằm trong file. */
+/** A secret value is stored on leaving the field, without saving the file, since it is not in the file. */
 export function SecretValue({ scope, name, saved, index }: Props) {
   const [shown, setShown] = useState(false);
   const save = async (typed: string) => {
@@ -58,7 +58,7 @@ export function SecretValue({ scope, name, saved, index }: Props) {
         icon={shown ? EyeOff : Eye}
         size="sm"
         disabled={!has && text === null}
-        // Giữ focus ở ô nhập, để bấm nút này không bị coi là đã gõ xong.
+        // Keeps focus in the input, so pressing this button does not count as finishing typing.
         onPointerDown={(event) => event.preventDefault()}
         onClick={() => void toggle()}
       />

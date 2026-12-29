@@ -5,15 +5,15 @@ import { aimAt, resultList } from '../aim';
 import { type Loaded, useRuns } from '../runs';
 import { type Filter, lapsOf, nextBad } from './rows';
 
-/** Người dùng đang xem gì trong kết quả của một lần chạy. */
+/** What the user is viewing in a run's results. */
 export interface Look {
   filter: Filter;
   query: string;
-  /** `seq` của dòng đang xem chi tiết. */
+  /** The `seq` of the row in detail. */
   selected: number | null;
-  /** Dòng con trỏ bàn phím đang đứng, có thể là tên của một vòng. */
+  /** The row the keyboard cursor is on, possibly an iteration name. */
   cursor: string | null;
-  /** Những vòng người dùng đã tự mở hay gập. */
+  /** Iterations the user opened or folded. */
   laps: Record<number, boolean>;
   comparison: RunComparison | null;
 }
@@ -38,7 +38,7 @@ export const changeLook = (run: number, change: Partial<Look>): void =>
 
 export const keyOfRow = ({ seq }: Pick<RunRow, 'seq'>): string => `row ${seq}`;
 
-/** Mở chi tiết của một dòng, và mở vòng chứa nó nếu vòng đó đang gập. */
+/** Opens a row's details, and its iteration if folded. */
 export function select(run: number, row: Pick<RunRow, 'seq' | 'iteration'>): void {
   const { laps } = lookOf(run);
   changeLook(run, {
@@ -51,23 +51,23 @@ export function select(run: number, row: Pick<RunRow, 'seq' | 'iteration'>): voi
 export const selectedRow = (run: number): RunRow | null =>
   useRuns.getState().opened[run]?.rows[lookOf(run).selected ?? -1] ?? null;
 
-/** Tới dòng hỏng kế tiếp hoặc ngay trước. `false` khi không có dòng hỏng nào. */
+/** Goes to the next or previous failed row. `false` when there is none. */
 export function goToBad(run: number, step: 1 | -1): boolean {
   const loaded = useRuns.getState().opened[run];
   if (!loaded) return false;
   const look = lookOf(run);
   const find = (some: Look) =>
     nextBad(lapsOf(loaded.rows, loaded.items, some), look.selected, step);
-  // Bộ lọc đang giấu hết các dòng hỏng thì bỏ lọc, vì người dùng vừa đòi xem chúng.
+  // A filter hiding every failed row is cleared, since the user asked to see them.
   const row = find(look) ?? find(NOTHING);
   if (!row) return false;
   if (!find(look)) changeLook(run, { filter: 'all', query: '' });
   select(run, row);
-  // Để R và Enter làm việc ngay với dòng vừa tới.
+  // So R and Enter work at once on the row just reached.
   aimAt(resultList(run));
   return true;
 }
 
-/** Những dòng không đạt, để chạy lại riêng chúng. */
+/** The rows that did not pass, to rerun only them. */
 export const badRows = ({ rows }: Loaded): RunRow[] =>
   rows.filter((row) => row && (row.outcome === 'failed' || row.outcome === 'error'));

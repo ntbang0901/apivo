@@ -3,12 +3,12 @@ import type { Ask, AskAnswer } from '@/engine/api';
 import { answerAsk, presentAsks } from '@/state/asks';
 import { openDialog } from '@/ui/dialogs';
 
-/** `'later'` là cất câu hỏi đi, không trả lời. */
+/** `'later'` sets the question aside without answering. */
 export type Reply = (answer: AskAnswer | 'later') => void;
 
 /**
- * Hỏi một loại câu bằng hộp thoại, trả lời xong câu này mới tới câu sau. Đóng hộp mà không chọn gì
- * là từ chối.
+ * Asks one kind of question in a dialog, the next only after this one is answered. Closing without choosing
+ * refuses.
  */
 export function askInTurn(
   type: Ask['about']['type'],

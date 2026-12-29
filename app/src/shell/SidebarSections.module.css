@@ -23,7 +23,7 @@
   padding: 0 4px 0 7px;
 }
 
-/* Mục gập nằm dưới có kẻ ngăn phía trên. */
+/* A collapsible section below has a divider above. */
 .section:not([data-open]) .header {
   height: 25px;
   border-top: 1px solid var(--border);
@@ -86,7 +86,7 @@
   font-size: var(--text-xs);
 }
 
-/* Nút của mục chỉ hiện khi rê hay đi phím vào đầu mục, nhưng vẫn giữ chỗ. */
+/* A section's buttons only show on hover or keyboard focus of the header, but keep their room. */
 .actions {
   display: flex;
   flex: none;

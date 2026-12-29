@@ -39,7 +39,7 @@ function Pane() {
 
 beforeEach(() => useCharts.setState({ count: 0 }));
 
-test('mục chỉ hiện khi có gì để xem', () => {
+test('a section shows only when there is something to view', () => {
   render(<Pane />);
   expect(screen.queryByRole('tab', { name: /Biểu đồ/ })).toBeNull();
 
@@ -48,7 +48,7 @@ test('mục chỉ hiện khi có gì để xem', () => {
   expect(screen.getByRole('tab', { name: /Biểu đồ/ })).toHaveTextContent('Biểu đồ3');
 });
 
-test('mục đang mở biến mất thì về mục đầu, có lại thì mở lại', async () => {
+test('an open section that disappears falls back to the first, and reopens when it returns', async () => {
   useCharts.setState({ count: 1 });
   render(<Pane />);
   await userEvent.click(screen.getByRole('tab', { name: /Biểu đồ/ }));
@@ -61,7 +61,7 @@ test('mục đang mở biến mất thì về mục đầu, có lại thì mở 
   expect(screen.getByText('đang xem biểu đồ')).toBeVisible();
 });
 
-test('mục được đánh dấu mở đầu tiên vẫn mở ra dù có mục đứng trước', () => {
+test('the section marked to open first still opens even with sections before it', () => {
   const [body, chart] = SECTIONS as [EditorSection, EditorSection];
   const sections = [body, { ...chart, first: true, useShown: () => true }];
   function Wanted() {

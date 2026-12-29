@@ -13,18 +13,18 @@ import styles from './ResponsePart.module.css';
 import { showCall } from './state';
 import { useVersion } from './useVersion';
 
-/** Giá trị header mock gắn vào mỗi câu trả lời: lần chạy rồi tới số thứ tự lời gọi. */
+/** Header values the mock adds to each response: the run, then the call number. */
 const markOf = (report: SendReport | undefined): string | undefined =>
   report?.response?.headers.find(({ name }) => name.toLowerCase() === 'x-s1post-mock')?.value;
 
 export const useFromMock = (id: string): boolean =>
   useSends(({ reports }) => markOf(reports[id]) !== undefined);
 
-/** Mock đã chọn ví dụ nào cho response này, và vì sao. */
+/** Which example the mock picked for this response, and why. */
 export function MockResponse({ id }: { id: string }) {
   const mark = useSends(({ reports }) => markOf(reports[id])) ?? '';
   const [run = 0, seq = 0] = mark.split('-').map(Number);
-  // Số lần chạy là 0 khi mock không ghi nhật ký vào app, ví dụ chạy bằng dòng lệnh.
+  // The run number is 0 when the mock does not log into the app, for example when run from the command line.
   if (!run) {
     return (
       <p className={styles.note}>
@@ -38,7 +38,7 @@ export function MockResponse({ id }: { id: string }) {
 }
 
 function Logged({ run, seq }: { run: number; seq: number }) {
-  // Nhật ký ghi theo từng đợt, nên lời gọi vừa xong có thể tới chậm một chút.
+  // The log is written in batches, so a call just made may arrive a little late.
   const version = useVersion('mockCalls');
   const { value, problem } = useRefreshed(`${run} ${seq} ${version}`, () =>
     call('mock.call', { run, seq }),

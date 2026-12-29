@@ -100,7 +100,7 @@ export function Welcome() {
   );
 }
 
-/** Lối quay lại khu nháp, chỉ có khi lần trước để lại gì đó. */
+/** The way back to the scratch area, only when something was left there. */
 function Unfinished({ contents }: { contents: ScratchContents }) {
   return (
     <div className={styles.list}>

@@ -1,6 +1,6 @@
 /**
- * Địa chỉ mà trang hiển thị xin mở ở trình duyệt ngoài. Lời xin đến từ JavaScript lạ nên chỉ nhận địa
- * chỉ web và thư, và không nhận địa chỉ trỏ lại chính app.
+ * The address a displayed page asks to open in the external browser. The request comes from untrusted
+ * JavaScript, so only web and mail addresses are accepted, never ones pointing back at the app.
  */
 export function requestedLink(message: unknown): string | null {
   if (typeof message !== 'object' || message === null) return null;
@@ -15,6 +15,6 @@ export function requestedLink(message: unknown): string | null {
   }
 }
 
-/** Trang tự giới thiệu kênh của nó bằng lời nhắn này. */
+/** The page introduces its channel with this message. */
 export const isHandshake = (message: unknown): boolean =>
   (message as { s1post?: unknown } | null)?.s1post === 'visualizer';

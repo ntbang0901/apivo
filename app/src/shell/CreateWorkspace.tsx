@@ -15,7 +15,7 @@ import { CloneProgress, cloneInto, useClone } from './cloning';
 import { runCommand } from './registry';
 import { type Source, Sources } from './Sources';
 
-/** `git@host:nhom/kho.git` thành `kho`. */
+/** `git@host:team/repo.git` becomes `repo`. */
 const repoName = (url: string) =>
   url
     .trim()
@@ -46,10 +46,10 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
   const opens = !isGit && folder?.isWorkspace === true;
   const scratch = useScratchContents();
   const [takes, setTakes] = useState(true);
-  // Mẫu có sẵn thì là một workspace mới tinh, còn lấy từ Git đã có nội dung của nó.
+  // A template makes a brand new workspace, while a Git clone already has its content.
   const offers = (source === 'empty' || source === 'import') && !opens && scratch?.something;
   const isPlaced = chosen === null || chosen.trim() !== '';
-  /** Lỗi của lần trước không còn đúng khi người dùng đã sửa gì đó. */
+  /** The previous error no longer applies once the user changed something. */
   const afresh =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
@@ -62,13 +62,13 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
     setBusy(true);
     setProblem(null);
     try {
-      // Gõ tên rồi bấm Enter ngay thì gợi ý đang hiện vẫn là của những chữ trước đó.
+      // Typing a name and pressing Enter at once, the shown suggestion is still for the earlier text.
       const target = chosen ?? (await suggest(title));
       let isOpen = true;
       if (isGit) await cloneInto(url.trim(), target, clone.begin());
       else if (opens) isOpen = await openWorkspace(target);
       else if (offers && takes) isOpen = await adoptScratch(target, title);
-      // `false` là người dùng đã bỏ giữa chừng, hộp này đóng rồi.
+      // `false` means the user gave up midway and the dialog is closed.
       else if (!(await createWorkspace(target, title, templateOf(source)))) return;
       close();
       if (isOpen && source === 'import') runCommand(importWith);
@@ -83,10 +83,10 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
     if (picked) afresh(setChosen)(picked);
   };
   const leave = () => {
-    // Đang lấy từ Git thì đóng hộp là dừng, không để nó chạy tiếp mà không ai thấy.
+    // Closing the dialog while cloning stops it, rather than letting it run unseen.
     clone.stop();
-    // Ổ đĩa có thể không bao giờ trả lời, không bỏ lượt tạo thì mọi lượt mở sau phải đợi nó. Đang chuyển
-    // đồ từ khu nháp thì không bỏ ngang, để dữ liệu không nằm dở hai nơi.
+    // A drive may never answer; without abandoning, every later open waits for it. While moving from the
+    // scratch area it is not abandoned, so data does not end up split in two places.
     if (busy && !(offers && takes)) abandonOpening();
     close();
   };
@@ -153,13 +153,13 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
   );
 }
 
-/** Hỏi một lần lúc mở hộp, để biết có gì trong khu nháp đáng mang theo. */
+/** Asked once when the dialog opens, to know whether the scratch area has anything worth taking. */
 function useScratchContents() {
   useEffect(() => void loadScratch().catch(() => {}), []);
   return useScratch((state) => state.contents);
 }
 
-/** Workspace trống và workspace sắp nhận dữ liệu từ app khác đều không có mẫu nào. */
+/** An empty workspace and one about to receive another app's data have no template. */
 const templateOf = (source: Source) =>
   source === 'project' || source === 'testing' || source === 'playground' ? source : undefined;
 
@@ -168,7 +168,7 @@ function submitLabel(isGit: boolean, opens: boolean): string {
   return opens ? t('Open') : t('Create');
 }
 
-/** Thư mục còn trống trong `~/s1post`, đặt theo tên. */
+/** A still-empty folder in `~/s1post`, named after the name. */
 const suggest = (name: string) => call('workspace.suggest', { name: name || 'workspace' });
 
 function useSuggestion(name: string): string {
@@ -192,7 +192,7 @@ function useFolder(path: string): FolderInfo | null {
     if (!path) return;
     call('workspace.inspect', { path })
       .then((info) => !stale && setFolder(info))
-      // Đường dẫn đang gõ dở thì chưa nói được gì về nó.
+      // A half-typed path says nothing yet.
       .catch(() => !stale && setFolder(null));
     return () => {
       stale = true;

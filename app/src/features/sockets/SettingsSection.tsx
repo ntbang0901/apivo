@@ -10,7 +10,7 @@ import { showSection } from '@/state/sections';
 import { NumberField, TextField } from '@/ui/TextField';
 import styles from './SettingsSection.module.css';
 
-/** Những cài đặt gửi có tác dụng lúc bắt tay. */
+/** Send settings that take effect at the handshake. */
 const HANDSHAKE: readonly (keyof SendSettings)[] = [
   'timeoutMs',
   'verifyTls',
@@ -24,7 +24,7 @@ const HANDSHAKE: readonly (keyof SendSettings)[] = [
   'useCookies',
 ];
 
-/** Mở mục Cài đặt và đưa con trỏ vào đúng ô. */
+/** Opens the Settings section and focuses the right field. */
 export function showSetting(id: string, name: keyof SocketConnection): void {
   showSection('websocket', id, 'settings');
   reveal({ id, pointer: `/connection/${name}`, from: 0, to: 0, focus: true });
@@ -39,7 +39,7 @@ function Setting({ name, children }: { name: keyof SocketConnection; children: R
   return <div ref={box}>{children}</div>;
 }
 
-/** Dấu phẩy vừa gõ phải còn đó để gõ tiếp tên sau. */
+/** A comma just typed has to stay so the next name can be typed. */
 const split = (text: string) => (text.trim() ? text.split(',').map((name) => name.trim()) : []);
 
 export function SettingsSection({ id }: { id: string }) {

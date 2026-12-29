@@ -7,10 +7,10 @@ import { activeTerminal, openTerminals, startTerminal, useTerminals } from './se
 
 const isInside = () => !!document.activeElement?.closest('[data-terminal]');
 
-/** Khu nháp không có terminal, khung chỉ nói vì sao. */
+/** The scratch area has no terminal; the panel only says why. */
 const isScratch = () => useSession.getState().workspace?.scratch === true;
 
-/** Mở khung và đưa con trỏ vào. Đang ở trong terminal thì đóng khung lại. */
+/** Opens the panel and focuses it. From inside the terminal it closes the panel. */
 export async function toggleTerminal(): Promise<void> {
   if (recall('drawer', null) === 'terminal' && isInside()) {
     showArea('drawer', null);
@@ -31,7 +31,7 @@ export async function newTerminal(): Promise<void> {
   if (isScratch()) return;
   await openTerminals();
   if (useTerminals.getState().problem) return;
-  // Mở khung lần đầu thì đã tự có một terminal mới.
+  // Opening the panel the first time already creates a terminal.
   if (!isFirst || !activeTerminal()?.startedAt) {
     try {
       await startTerminal();

@@ -25,10 +25,10 @@ import { openEntry } from './open';
 import { heightOf, keyOf, rowsOf } from './rows';
 import { extendTo, select, toggle, useHistoryView } from './view';
 
-/** ID của danh sách trong trang. */
+/** The list's ID in the page. */
 export const LIST = 'history-list';
 
-/** Còn chừng này dòng nữa là hết thì tải tiếp, để người cuộn nhanh không phải đợi. */
+/** Loads more when this many rows remain, so a fast scroller does not wait. */
 const AHEAD = 60;
 
 const idAt = (target: EventTarget | null) => {
@@ -53,11 +53,11 @@ export function HistoryList({ feed }: { feed: Feed }) {
     estimateSize: (index) => heightOf(rows[index]),
     overscan: 10,
     getItemKey: useCallback((index: number) => rows[index]?.key ?? index, [rows]),
-    // Có dòng mới ở trên thì giữ nguyên chỗ đang đọc. Đang ở đầu danh sách thì để dòng mới hiện ra.
+    // New rows on top keep the reading place. At the top of the list, new rows are shown.
     anchorTo: box.current?.scrollTop ? 'end' : 'start',
   });
   const { filter } = feed;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: lọc theo cách khác thì xem lại từ đầu
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a different filter starts from the top
   useEffect(() => list.scrollToOffset(0), [filter]);
   const items = list.getVirtualItems();
   const end = items.at(-1)?.index ?? 0;

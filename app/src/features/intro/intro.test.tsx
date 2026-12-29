@@ -26,7 +26,7 @@ function open(change = fresh, list: ReturnType<typeof known>[] = []) {
   render(<App />);
 }
 
-/** Như `App`: đổi ngôn ngữ thì vẽ lại tất cả. */
+/** Like `App`: changing the language redraws everything. */
 function App() {
   const language = useSettings((settings) => settings.language);
   return (
@@ -43,8 +43,8 @@ beforeEach(() => {
   Object.assign(kept, { greeted: false, choosing: -1 });
 });
 
-describe('giới thiệu lần đầu', () => {
-  it('máy mới thì thấy, đi tới đi lui và nhớ đang đứng ở bước nào', async () => {
+describe('first-run introduction', () => {
+  it('a new machine sees it, moves back and forth and remembers the step', async () => {
     open();
     expect(await screen.findByRole('dialog', { name: /^Welcome/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
@@ -55,14 +55,14 @@ describe('giới thiệu lần đầu', () => {
     expect(remembered().step).toBe(1);
   });
 
-  it('tắt giữa chừng rồi mở lại thì vào đúng bước đó', async () => {
+  it('closed midway and reopened, it resumes at the same step', async () => {
     open({ ...fresh, step: 2 });
     expect(
       await screen.findByRole('dialog', { name: 'What do you use today?' }),
     ).toBeInTheDocument();
   });
 
-  it.each([1, 2, 3])('bỏ qua được ở bước %i, và không hiện lại', async (step) => {
+  it.each([1, 2, 3])('can be skipped at step %i and does not show again', async (step) => {
     open({ ...fresh, step });
     await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
     await waitFor(() => expect(dialog()).toBeNull());
@@ -71,7 +71,7 @@ describe('giới thiệu lần đầu', () => {
 
   const name = () => document.querySelector('svg.naming [data-part="landed"]') as SVGElement;
 
-  it('tên biến thành dấu một lần, đổi ngôn ngữ không chạy lại', async () => {
+  it('the name turns into the mark once, and changing language does not replay it', async () => {
     open();
     await screen.findByRole('dialog');
     expect(name()).toHaveAttribute('display', 'none');
@@ -79,7 +79,7 @@ describe('giới thiệu lần đầu', () => {
     await waitFor(() => expect(name()).not.toHaveAttribute('display', 'none'));
   });
 
-  it('đổi ngôn ngữ bằng bàn phím thì con trỏ ở lại chỗ đang chọn', async () => {
+  it('changing language by keyboard keeps focus on the choice', async () => {
     open();
     await screen.findByRole('dialog');
     screen.getAllByRole('radio', { name: 'System' })[0]?.focus();
@@ -89,7 +89,7 @@ describe('giới thiệu lần đầu', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: 'English' })).toHaveFocus());
   });
 
-  it('phím Esc là bỏ qua', async () => {
+  it('Esc skips', async () => {
     open();
     await screen.findByRole('dialog');
     await userEvent.keyboard('{Escape}');
@@ -97,14 +97,14 @@ describe('giới thiệu lần đầu', () => {
     expect(remembered().done).toBe(true);
   });
 
-  it('người đã có workspace không bị chặn, cũng không được mời dạo', async () => {
+  it('someone with a workspace is not blocked, nor offered a tour', async () => {
     open(fresh, [known('kho')]);
     await waitFor(() => expect(remembered().done).toBe(true));
     expect(dialog()).toBeNull();
     expect(remembered().tourDue).toBe(false);
   });
 
-  it('xem lại thì bắt đầu từ bước đầu và không đụng tới điều đã nhớ', async () => {
+  it('replaying starts at the first step and leaves what was remembered alone', async () => {
     open({ step: 3, done: true, tourDue: false }, [known('kho')]);
     expect(dialog()).toBeNull();
     replayIntro();
@@ -115,7 +115,7 @@ describe('giới thiệu lần đầu', () => {
     expect(remembered()).toEqual({ step: 3, done: true, tourDue: false });
   });
 
-  it('xem lại rồi mở workspace từ đó thì phần giới thiệu nhường chỗ, không mời dạo nữa', async () => {
+  it('replaying and opening a workspace from it makes the introduction step aside, without offering a tour', async () => {
     open({ step: 0, done: true, tourDue: false }, [known('kho')]);
     replayIntro();
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
@@ -126,7 +126,7 @@ describe('giới thiệu lần đầu', () => {
     expect(remembered()).toEqual({ step: 0, done: true, tourDue: false });
   });
 
-  it('mở lại từ thanh menu khi lần đầu chưa đi hết thì bỏ qua một lần là xong', async () => {
+  it('reopened from the menu before the first run finished, skipping once is enough', async () => {
     open({ ...fresh, step: 2 });
     await screen.findByRole('dialog');
     act(replayIntro);

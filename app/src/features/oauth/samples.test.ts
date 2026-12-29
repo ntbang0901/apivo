@@ -12,7 +12,7 @@ const sample = (body: JsonValue, more: Partial<SampleView> = {}): SampleView => 
 });
 const paths = (body: JsonValue) => spotsOf(sample(body)).map(({ path }) => path);
 
-it('chỉ ra từng giá trị bằng JSONPath, tên lạ nằm trong ngoặc', () => {
+it('points at each value with a JSONPath, unusual names in brackets', () => {
   const body = {
     data: { token: '****', 'hết hạn': 60, "a.b'c": true },
     list: [{ id: 1 }, 'hai'],
@@ -28,16 +28,16 @@ it('chỉ ra từng giá trị bằng JSONPath, tên lạ nằm trong ngoặc', 
   ]);
 });
 
-it('body chỉ là một chữ thì cả body là giá trị', () => {
+it('a body that is a single word is itself the value', () => {
   expect(paths('****')).toEqual(['$']);
   expect(paths(null)).toEqual([]);
 });
 
-it('body quá nhiều giá trị thì dừng lại chứ không treo', () => {
+it('a body with too many values stops instead of hanging', () => {
   expect(paths(Array.from({ length: 9_000 }, (_, at) => at))).toHaveLength(2_000);
 });
 
-it('đoán đúng chỗ có token, không nhầm sang refresh token hay loại token', () => {
+it("guesses the token's place right, without taking the refresh token or token type", () => {
   const body = {
     token_type: 'Bearer',
     refresh_token: '****',

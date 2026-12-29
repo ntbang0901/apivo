@@ -2,14 +2,16 @@ import { Component, type ReactNode } from 'react';
 
 interface Props {
   children: ReactNode;
-  /** Vẽ thay cho phần hỏng. */
+  /** Drawn instead of the broken part. */
   fallback: (retry: () => void) => ReactNode;
   onError: (error: unknown) => void;
-  /** Đổi giá trị này là vẽ lại từ đầu, vì bên trong đã là thứ khác. */
+  /** Changing this value draws from scratch, because the content inside is now something else. */
   resetKey?: string;
 }
 
-/** Chặn lỗi lúc vẽ lại ở đây. Không có nó thì React gỡ cả app khỏi trang. Chỉ class làm được việc này. */
+/**
+ * Catches render errors here. Without it React removes the whole app from the page. Only a class can do this.
+ */
 export class Guard extends Component<Props, { isBroken: boolean }> {
   override state = { isBroken: false };
 

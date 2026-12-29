@@ -7,7 +7,7 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { chooseFile } from './OtherFiles';
 
-it('gõ tên chưa có rồi Enter thì tạo file và mở ra sửa', async () => {
+it('typing a new name and Enter creates the file and opens it for editing', async () => {
   const engine = fakeEngine({
     'file.list': () => ['.gitignore'],
     'file.create': ({ path }) => ({ path }),

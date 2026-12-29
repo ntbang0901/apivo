@@ -5,12 +5,12 @@ import { fakeEngine } from '../../../../tests/engine';
 import { sendReport } from '../../../../tests/report';
 import { kindAhead, readBodyAhead, readingOf } from './reading';
 
-// jsdom không có Worker để làm đẹp.
+// jsdom has no Worker for formatting.
 vi.mock('./beautify', () => ({ beautify: async () => '<p />' }));
 
 const tools = { filter: null, language: null, draft: '' } as never;
 
-it('lựa chọn không hợp với loại nội dung mới thì về cách xem mặc định của nó', () => {
+it('a choice that does not fit the new content type falls back to its default view', () => {
   const reading = (mode: 'pretty' | 'raw' | 'hex', detected: 'json' | 'text') =>
     readingOf({ look: { mode }, tools, detected, hasPreview: false }).mode;
   expect(reading('raw', 'json')).toBe('raw');
@@ -18,7 +18,7 @@ it('lựa chọn không hợp với loại nội dung mới thì về cách xem 
   expect(reading('pretty', 'text')).toBe('raw');
 });
 
-it('chỉ đọc trước khi mục Body đang mở', async () => {
+it('only reads ahead while the Body section is open', async () => {
   const { calls } = fakeEngine({
     'response.view': () =>
       ({ kind: 'json', parts: 1, length: 2, lines: 1, hasPaths: true }) as never,
@@ -38,7 +38,7 @@ it('chỉ đọc trước khi mục Body đang mở', async () => {
   expect(calls.map(({ method }) => method)).toContain('response.view');
 });
 
-it('header nói sai loại thì lần vẽ đầu đã dùng loại đọc được từ chính body', async () => {
+it('with a wrong header the first render already uses the type read from the body itself', async () => {
   const { calls } = fakeEngine({
     'response.view': () =>
       ({ kind: 'html', detected: 'html', parts: 1, length: 4, lines: 1, hasPaths: false }) as never,

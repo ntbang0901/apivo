@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { ContextMenu } from './Menu';
 
-it('bấm chuột phải làm thứ bên trong đổi trước, rồi menu mới dựng danh sách', async () => {
+it('the right click changes what is inside first, then the menu builds its list', async () => {
   let chosen = '';
   render(
     <ContextMenu items={() => [{ label: 'Sao chép', disabled: !chosen, onSelect: () => {} }]}>

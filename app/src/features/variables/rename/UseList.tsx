@@ -8,13 +8,13 @@ import { describePlace } from '../../parts/openHit';
 import { titleOf } from '../../parts/titles';
 import styles from './UseList.module.css';
 
-/** Nhiều hơn thế này thì không ai đọc hết, mà hộp thoại mở chậm hẳn. */
+/** Nobody reads more than this, and the dialog opens much slower. */
 const MOST = 300;
 
 interface Props {
   items: UsedItem[];
   name: string;
-  /** Có thì mỗi chỗ hiện cả tên cũ lẫn tên mới. */
+  /** When present each place shows both old and new name. */
   to?: string | undefined;
   onOpen?: ((item: UsedItem, use: VariableUse) => void) | undefined;
 }
@@ -79,7 +79,7 @@ function Head({ item }: { item: UsedItem }) {
   );
 }
 
-/** Chỉ giữ vài chữ đứng ngay trước, để tên biến không bị đẩy khỏi tầm nhìn. */
+/** Keeps only a few characters before, so the variable name is not pushed out of view. */
 const LEAD = 26;
 
 function nearEnd(text: string): string {

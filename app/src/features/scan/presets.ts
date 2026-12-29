@@ -9,14 +9,16 @@ type Place = Pick<ScanFinding, 'item' | 'field'>;
 
 export const isManifest = ({ item }: Pick<Place, 'item'>): boolean => item === MANIFEST;
 
-/** File không thuộc phần tử nào thì gọi bằng đường dẫn, và app không mở được. */
+/** A file belonging to no item is called by its path, and the app cannot open it. */
 export const isPlainFile = (place: Pick<Place, 'item'>): boolean =>
   isManifest(place) || place.item.includes('/');
 
-/** Chỗ này là một header của một mẫu. Mẫu nằm ngay trong file của workspace, không phải một phần tử. */
+/** This place is a header of a preset. Presets live in the workspace file, not an item. */
 export const isInPreset = (place: Place): boolean => isManifest(place) && place.field !== '';
 
-/** Mở khung sửa của mẫu có header này. Không biết tên mẫu thì mở mẫu đầu tiên có nó. */
+/**
+ * Opens the editor of the preset with this header. With an unknown name it opens the first preset having it.
+ */
 export async function openPresetWith(field: string, name?: string): Promise<void> {
   await attempt(t("Couldn't open the preset"), async () => {
     const all = await call('presets.list');

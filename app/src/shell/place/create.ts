@@ -4,7 +4,9 @@ import { blankCollection, blankFolder } from '@/state/blank';
 import { nodeOf, whenTree } from '@/state/tree';
 import { toastError } from '@/ui/toast';
 
-/** Tạo folder trong `parent`, hoặc collection khi không có `parent`. Chưa tạo được thì đã báo, trả về `null`. */
+/**
+ * Creates a folder in `parent`, or a collection without one. On failure it has reported and returns `null`.
+ */
 export async function createPlace(name: string, parent: string | null): Promise<string | null> {
   try {
     const { id } = parent

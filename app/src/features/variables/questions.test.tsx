@@ -25,14 +25,14 @@ function start(questions: Asked[], asking?: Asking) {
   return passGates({ send: request }, asking);
 }
 
-it('không có câu hỏi thì gửi thẳng, không mở gì', async () => {
+it('with no questions it sends straight away, opening nothing', async () => {
   fillWorld();
   render(<DialogHost />);
   expect(await start([])).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('hỏi một lần cho mọi giá trị, nhớ lại lần sau trừ mật khẩu', async () => {
+it('asks once for all values and remembers them next time, except passwords', async () => {
   fillWorld();
   render(<DialogHost />);
   const list = [
@@ -55,7 +55,7 @@ it('hỏi một lần cho mọi giá trị, nhớ lại lần sau trừ mật kh
   expect(await second).toBeNull();
 });
 
-it('câu đầu là danh sách chọn thì con trỏ đứng ở đó, chọn bằng phím rồi Enter là gửi', async () => {
+it('when the first question is a choice list focus sits there; choose by key and Enter sends', async () => {
   fillWorld();
   render(<DialogHost />);
   const sent = start([
@@ -74,7 +74,7 @@ it('câu đầu là danh sách chọn thì con trỏ đứng ở đó, chọn b�
   expect((await sent)?.answers).toEqual({ Miền: 'Nam', Khóa: '' });
 });
 
-it('gửi lại nhiều request thì mỗi tên chỉ hỏi một lần', async () => {
+it('resending several requests asks each name only once', async () => {
   fillWorld();
   render(<DialogHost />);
   const asking = newAsking();

@@ -7,7 +7,7 @@ import { collections } from './index';
 
 const canMove = () => collections.commands?.find(({ id }) => id === 'item.move')?.enabled?.();
 
-it('dataset không chuyển sang workspace khác được, vì file dữ liệu của nó ở lại', () => {
+it('a dataset cannot move to another workspace, since its data files stay behind', () => {
   fakeEngine({});
   fillWorld([
     { id: 'xem', doc: { kind: 'request', ...blankRequest({}) } },

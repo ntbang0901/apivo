@@ -9,7 +9,7 @@ import styles from './ScriptQuestion.module.css';
 
 export type Allowed = 'once' | 'always' | 'deny';
 
-/** Script nào đang đòi, như phần ruột kể trong câu hỏi. */
+/** Which script is asking, as the engine says in the question. */
 export interface AskingScript {
   owner: string;
   single: boolean;
@@ -23,18 +23,21 @@ export interface AskingScript {
 interface Props {
   title: string;
   about: AskingScript;
-  /** Script muốn làm gì. */
+  /** What the script wants to do. */
   wants: string;
-  /** Thêm vài dòng `dt` và `dd` sau những dòng chung. */
+  /** Adds some `dt` and `dd` lines after the common ones. */
   more?: ReactNode;
-  /** Cho phép thì điều gì có thể xảy ra. */
+  /** What could happen if allowed. */
   risk: string;
   close: (answer: Allowed) => void;
-  /** Cất câu hỏi đi để xem cái khác, chỉ khi có chỗ mở lại. */
+  /** Sets the question aside to look at something else, only where it can be reopened. */
   later: (() => void) | undefined;
 }
 
-/** Hỏi có cho script làm một việc không. Nút an toàn nhận phím trước, để Enter lỡ tay không cho phép gì. */
+/**
+ * Asks whether to let a script do something. The safe button has focus, so an accidental Enter allows
+ * nothing.
+ */
 export function ScriptQuestion({ title, about, wants, more, risk, close, later }: Props) {
   const { owner, single, place, source, phase, request, changed } = about;
   const [isReading, setIsReading] = useState(changed);
@@ -44,7 +47,7 @@ export function ScriptQuestion({ title, about, wants, more, risk, close, later }
       title={title}
       onClose={() => close('deny')}
       onDismiss={later}
-      // Đang chạy cả collection thì bấm lỡ ra ngoài không được thành lời từ chối.
+      // While running a whole collection, clicking outside by accident must not count as refusing.
       steady={later !== undefined}
       extra={
         <div className={styles.answers}>

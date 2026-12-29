@@ -31,19 +31,19 @@ beforeEach(() => {
   useSession.setState({ phase: 'welcome', workspace: null, problem: null });
 });
 
-test('thư mục đã là workspace thì mở luôn', async () => {
+test('a folder already a workspace opens at once', async () => {
   folder({ isWorkspace: true });
   expect(await openPath(path)).toBe(true);
   expect(useSession.getState().workspace?.path).toBe(path);
 });
 
-test('thư mục con của một workspace thì mở chính workspace đó', async () => {
+test('a subfolder of a workspace opens that workspace', async () => {
   folder({ inside: '/du-an' });
   expect(await openPath(path)).toBe(true);
   expect(useSession.getState().workspace?.path).toBe('/du-an');
 });
 
-test('chưa phải workspace thì hỏi, và chỉ tạo khi người dùng đồng ý', async () => {
+test('not a workspace yet, it asks, and only creates when the user agrees', async () => {
   const engine = folder({ hasFiles: true });
   render(<DialogHost />);
   const refused = openPath(path);
@@ -58,7 +58,7 @@ test('chưa phải workspace thì hỏi, và chỉ tạo khi người dùng đ�
   expect(engine.paramsOf('workspace.create')).toEqual([{ path, name: 'cửa hàng' }]);
 });
 
-test('app được mở ở thư mục chưa phải workspace thì hỏi, không báo lỗi', async () => {
+test('an app opened at a folder that is not a workspace asks, without reporting an error', async () => {
   const engine = folder({ hasFiles: true });
   render(<DialogHost />);
   void startAt(path);
@@ -68,7 +68,7 @@ test('app được mở ở thư mục chưa phải workspace thì hỏi, không
   expect(engine.paramsOf('workspace.open')).toEqual([]);
 });
 
-test('thư mục không có thì không tạo gì', async () => {
+test('a missing folder creates nothing', async () => {
   const engine = folder({ exists: false });
   expect(await openPath(path)).toBe(false);
   expect(engine.paramsOf('workspace.create')).toEqual([]);

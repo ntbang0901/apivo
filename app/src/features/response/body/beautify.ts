@@ -6,11 +6,11 @@ export interface BeautifyJob {
   indent: string;
 }
 
-/** Bộ làm đẹp HTML, CSS, JavaScript viết bằng JavaScript nên chậm hơn hẳn bộ của phần ruột. */
+/** HTML, CSS and JavaScript formatters written in JavaScript are much slower than the engine's. */
 export const MOST_BEAUTIFIED = 5 * 1024 * 1024;
 const PATIENCE = 20_000;
 
-/** `null` khi không làm được, lúc đó cứ hiện chữ gốc. */
+/** `null` when it cannot, then just show the original text. */
 export function beautify(job: BeautifyJob): Promise<string | null> {
   if (job.text.length > MOST_BEAUTIFIED) return Promise.resolve(null);
   const worker = new Worker(new URL('./beautify.worker.ts', import.meta.url), { type: 'module' });

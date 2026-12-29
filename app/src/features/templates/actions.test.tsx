@@ -11,8 +11,8 @@ beforeEach(() => {
   fillWorld();
 });
 
-describe('tạo collection từ mẫu', () => {
-  it('nói file định nghĩa nào workspace giữ bản của mình', async () => {
+describe('creating a collection from a template', () => {
+  it('says which definition files the workspace keeps its own copy of', async () => {
     fakeEngine({
       'template.use': () => ({ id: 'c1', kept: ['proto/shop.proto'] }),
       'item.tree': () => ({

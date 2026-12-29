@@ -44,7 +44,7 @@ function start(...args: Parameters<typeof fakeVault>) {
   render(<DialogHost />);
 }
 
-it('nói rõ script nào muốn mục nào, và Enter lỡ tay là từ chối', async () => {
+it('says which script wants which item, and an accidental Enter refuses', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(1));
   expect(await question()).toHaveTextContent('read “Khóa”');
@@ -54,7 +54,7 @@ it('nói rõ script nào muốn mục nào, và Enter lỡ tay là từ chối',
   await waitFor(() => expect(answers()).toEqual([{ id: 1, answer: 'deny' }]));
 });
 
-it('đóng hộp cũng là từ chối', async () => {
+it('closing the dialog also refuses', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(2));
   await question();
@@ -62,7 +62,7 @@ it('đóng hộp cũng là từ chối', async () => {
   await waitFor(() => expect(answers()).toEqual([{ id: 2, answer: 'deny' }]));
 });
 
-it('nhiều câu hỏi thì hỏi lần lượt, mỗi câu một lần', async () => {
+it('several questions are asked one by one, each once', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(3));
   await ask(script(3));
@@ -79,7 +79,7 @@ it('nhiều câu hỏi thì hỏi lần lượt, mỗi câu một lần', async 
   );
 });
 
-it('lần gửi đã thôi thì cất câu hỏi đi và không trả lời thay', async () => {
+it('an abandoned send puts the question away without answering for it', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(5));
   await question();
@@ -88,7 +88,7 @@ it('lần gửi đã thôi thì cất câu hỏi đi và không trả lời thay
   expect(answers()).toEqual([]);
 });
 
-it('đọc được script ngay trong câu hỏi', async () => {
+it('the script can be read right inside the question', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(11));
   expect(await question()).not.toHaveTextContent('pm.vault.get');
@@ -99,7 +99,7 @@ it('đọc được script ngay trong câu hỏi', async () => {
   await dismiss();
 });
 
-it('script mới có hoặc bị sửa ở ngoài app thì nói ra và mở sẵn script', async () => {
+it('a new script, or one edited outside the app, is said and opened', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(6, { changed: true }));
   expect(await question()).toHaveTextContent('new or was changed outside the app');
@@ -107,7 +107,7 @@ it('script mới có hoặc bị sửa ở ngoài app thì nói ra và mở sẵ
   await dismiss();
 });
 
-it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần', async () => {
+it('several requests waiting on the vault ask the password once', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 7, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await ask({ id: 8, run: null, about: { type: 'unlock', name: 'Khóa' } });
@@ -122,7 +122,7 @@ it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần'
   );
 });
 
-it('câu hỏi tới trước tin két vừa khóa thì vẫn hỏi mật khẩu', async () => {
+it('a question arriving before the lock news still asks the password', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   act(() => useVault.setState({ state: { ...OPEN, password: true } }));
   await ask({ id: 12, run: null, about: { type: 'unlock', name: 'Khóa' } });
@@ -130,14 +130,14 @@ it('câu hỏi tới trước tin két vừa khóa thì vẫn hỏi mật khẩu
   await waitFor(() => expect(answers()).toEqual([{ id: 12, answer: 'once' }]));
 });
 
-it('két mở ra đúng lúc câu hỏi đang tới thì request vẫn được đi tiếp', async () => {
+it('the vault unlocking as the question arrives still lets the request continue', async () => {
   start([vaultItem('Khóa')], { password: true, locked: false });
   await ask({ id: 13, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await waitFor(() => expect(answers()).toEqual([{ id: 13, answer: 'once' }]));
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('hủy lần gửi thì hộp mở khóa của nó biến mất, còn hộp người dùng tự mở thì ở lại', async () => {
+it('cancelling the send removes its unlock dialog, while one the user opened stays', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 14, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await screen.findByLabelText('Vault password');
@@ -153,7 +153,7 @@ it('hủy lần gửi thì hộp mở khóa của nó biến mất, còn hộp n
   expect(answers()).toEqual([]);
 });
 
-it('không mở khóa thì mọi request đang đợi đều được trả lời', async () => {
+it('not unlocking answers every waiting request', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 9, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await ask({ id: 10, run: null, about: { type: 'unlock', name: 'Token' } });
@@ -167,7 +167,7 @@ it('không mở khóa thì mọi request đang đợi đều được trả lờ
   );
 });
 
-it('câu của một lần chạy thì cất đi được mà chưa trả lời, mở lại vẫn còn', async () => {
+it("a run's question can be set aside unanswered and is still there when reopened", async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   const waiting: Ask = { id: 20, run: 7, about: { type: 'unlock', name: 'Khóa' } };
   await ask(waiting);
@@ -181,7 +181,7 @@ it('câu của một lần chạy thì cất đi được mà chưa trả lời,
   await waitFor(() => expect(answers()).toEqual([{ id: 20, answer: 'once' }]));
 });
 
-it('lần gửi lẻ cũng đợi két cùng lần chạy thì hộp không cất đi được nữa', async () => {
+it('once a single send waits on the vault with a run, the dialog can no longer be set aside', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 22, run: 7, about: { type: 'unlock', name: 'Khóa' } });
   await screen.findByRole('button', { name: 'Later' });
@@ -191,7 +191,7 @@ it('lần gửi lẻ cũng đợi két cùng lần chạy thì hộp không cấ
   await waitFor(() => expect(answers()).toHaveLength(2));
 });
 
-it('đang chạy cả collection thì phím Escape chỉ cất câu hỏi đi', async () => {
+it('while running a whole collection Escape only sets the question aside', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 24, run: 7, about: { type: 'unlock', name: 'Khóa' } });
   await screen.findByLabelText('Vault password');
@@ -202,7 +202,7 @@ it('đang chạy cả collection thì phím Escape chỉ cất câu hỏi đi', 
   expect(answers()).toEqual([]);
 });
 
-it('câu của một lần gửi không có nút cất đi, vì không có chỗ mở lại', async () => {
+it("a single send's question has no set-aside button, since there is nowhere to reopen it", async () => {
   start([vaultItem('Khóa')]);
   await ask(script(21));
   await question();

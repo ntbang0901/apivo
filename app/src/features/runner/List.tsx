@@ -14,32 +14,35 @@ import { useAimed } from './aim';
 import styles from './List.module.css';
 
 export const ROW = 28;
-/** Khoảng hở trên dòng đầu và dưới dòng cuối. Đặt bằng CSS thì chỗ cuộn tới bị lệch đúng chừng này. */
+/**
+ * The gap above the first and below the last row. Set in CSS, scrolled positions would be off by exactly
+ * this.
+ */
 const PADDING = 4;
 
 interface Props<T> extends Omit<ComponentProps<'div'>, 'children' | 'onKeyDown'> {
   label: string;
   rows: T[];
   keyOf: (row: T) => string;
-  /** Dòng con trỏ bàn phím đang đứng. Đổi thì danh sách cuộn tới đó. */
+  /** The row the keyboard cursor is on. When it changes the list scrolls there. */
   cursor: string | null;
-  /** Tên dòng cho trình đọc màn hình, và nó có đang được chọn không. */
+  /** The row's name for screen readers, and whether it is selected. */
   describe: (row: T) => { label: string; selected?: boolean; className?: string | undefined };
   children: (row: T) => ReactNode;
   height?: number;
   many?: boolean;
-  /** Tên để hẹn đưa con trỏ bàn phím vào đây. */
+  /** The name used to promise keyboard focus here. */
   aim?: string;
-  /** `false` khi phím này không phải của danh sách. */
+  /** `false` when the key is not the list's. */
   onKey: (key: string, event: KeyboardEvent) => boolean;
   onPick: (row: T, event: { metaKey: boolean; shiftKey: boolean }) => void;
   onOpen?: (row: T) => void;
   menu?: (row: T) => MenuEntry[];
-  /** Thuộc tính thêm cho từng dòng, ví dụ để kéo thả. */
+  /** Extra attributes per row, for example for drag and drop. */
   rowProps?: (row: T) => ComponentProps<'div'>;
 }
 
-/** Danh sách chỉ vẽ những dòng đang thấy. Cả danh sách là một điểm dừng của phím Tab. */
+/** The list draws only visible rows. The whole list is one Tab stop. */
 export function List<T>({
   label,
   rows,
@@ -76,8 +79,8 @@ export function List<T>({
   });
   useAimed(aim, box);
   const at = cursor === null ? -1 : rows.findIndex((row) => keyOf(row) === cursor);
-  // Chỉ cuộn khi con trỏ đổi chỗ, không phải mỗi khi có dòng mới chen vào.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: như trên
+  // Only scrolls when the cursor moves, not whenever a new row is inserted.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as above
   useEffect(() => {
     if (at >= 0) list.scrollToIndex(at);
   }, [cursor]);
@@ -96,7 +99,7 @@ export function List<T>({
       aria-activedescendant={at >= 0 ? `${prefix}${cursor}` : undefined}
       className={clsx(styles.list, className)}
       onClick={(event) => {
-        // Ô chọn trong dòng tự làm việc của nó.
+        // A checkbox in the row does its own job.
         if ((event.target as Element).closest('[role="checkbox"], input, label')) return;
         const row = rowAt(event.target);
         if (row) onPick(row, { metaKey: event.metaKey || event.ctrlKey, shiftKey: event.shiftKey });
@@ -118,7 +121,7 @@ export function List<T>({
           if (!row) return null;
           const { label: words, selected = false, className: look } = describe(row);
           return (
-            // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
+            // biome-ignore lint/a11y/useFocusableInteractive: the list holds focus and reports the current row with aria-activedescendant
             <div
               {...rowProps?.(row)}
               key={key}
@@ -153,7 +156,7 @@ export function List<T>({
   );
 }
 
-/** Dòng mà các phím mũi tên, trang, đầu và cuối đưa tới. `null` khi phím không để di chuyển. */
+/** The row arrows, page, home and end keys lead to. `null` when the key does not move. */
 export function stepTo<T>(rows: T[], at: number, key: string): T | null {
   const last = rows.length - 1;
   const targets: Record<string, number> = {

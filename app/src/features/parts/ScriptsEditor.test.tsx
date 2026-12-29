@@ -20,7 +20,7 @@ function start() {
   return kept;
 }
 
-it('tìm một đoạn mẫu bằng chữ trong đoạn mã rồi chèn vào script', async () => {
+it('finds a snippet by text inside its code and inserts it into the script', async () => {
   const kept = start();
   await userEvent.click(screen.getByRole('combobox', { name: 'Insert snippet' }));
   const search = await screen.findByRole('combobox', { name: 'Search snippets' });

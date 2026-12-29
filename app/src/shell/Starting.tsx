@@ -10,25 +10,25 @@ import { useSlow } from '@/ui/delay';
 import { openingText, useLingering } from './Opening';
 import styles from './Starting.module.css';
 
-/** Mở nhanh hơn chừng này ms thì vào thẳng app. Khớp với `brand/boot.css`. */
+/** Opening faster than this many ms goes straight into the app. Matches `brand/boot.css`. */
 export const QUICK = 250;
 const FADE = 150;
 
 /**
- * Cửa sổ được tạo ở dạng ẩn. App mở xong sớm thì nó hiện ra đã sẵn sàng; lâu hơn thì hiện luôn cùng
- * màn khởi động. Gọi `show` cho một cửa sổ đã hiện không làm gì.
+ * The window is created hidden. If the app is ready soon it appears ready; longer, it appears with the boot
+ * screen. Calling `show` on a shown window does nothing.
  */
 export function appearIfSlow(show: () => void): void {
   setTimeout(show, Math.max(0, QUICK - performance.now()));
 }
 
-/** Màn khởi động của `index.html`, khi nó còn đó và chưa bắt đầu mờ đi. */
+/** The boot screen of `index.html`, while still there and not yet fading. */
 const bootWords = () => document.querySelector('#boot:not([data-leaving]) #boot-words');
 
 export function dismissBoot(): void {
   const boot = document.getElementById('boot');
   if (!boot || boot.dataset.leaving) return;
-  // Mờ dần một thứ chưa kịp hiện thì thành ra nháy.
+  // Fading something not yet shown looks like a flash.
   if (getComputedStyle(boot).visibility === 'hidden') {
     boot.remove();
     return;
@@ -37,17 +37,17 @@ export function dismissBoot(): void {
   setTimeout(() => boot.remove(), FADE);
 }
 
-/** Đang đọc workspace. Lần đầu thì viết vào màn khởi động đã có sẵn trên trang. */
+/** Reading the workspace. The first time, writes into the boot screen already on the page. */
 export function Starting() {
   const [boot] = useState(bootWords);
-  // Màn đầu tiên tính giờ từ lúc trang bắt đầu nạp, các lần sau từ lúc nó hiện ra.
+  // The first screen times from when the page started loading, later ones from when they appeared.
   const [since] = useState(() => (boot ? 0 : performance.now()));
   const isSlow = useSlow(true);
   useNaming(boot);
   if (boot) return createPortal(<Progress since={since} />, boot);
   return (
     <main className={styles.page}>
-      {/* Đổi workspace thường xong ngay, dấu chỉ hiện khi việc đó đáng kể là đang chờ. */}
+      {/* Switching workspaces usually finishes at once; the mark only appears when the wait is noticeable. */}
       {isSlow && <Mark size={56} writing />}
       <Progress since={since} />
     </main>
@@ -55,20 +55,21 @@ export function Starting() {
 }
 
 /**
- * Lúc mở app, tên ở màn khởi động biến thành dấu kể từ khi màn đó hiện ra. App sẵn sàng sớm hơn thì
- * chuyển động bị bỏ ngang, không ai phải chờ nó.
+ * When opening the app the name on the boot screen turns into the mark from the moment the screen appears. If
+ * the app is ready earlier the animation is cut short; nobody waits for it.
  */
 function useNaming(boot: Element | null): void {
   useEffect(() => {
     const stage = boot?.parentElement?.querySelector<SVGElement>('.naming');
     if (!stage) return;
-    // Đọc được cài đặt mà khác tiếng của máy thì cả app vẽ lại, chuyển động phải đi tiếp chứ không về đầu.
+    // If settings are read and the language differs from the machine's the whole app redraws, and the
+    // animation must continue rather than restart.
     stage.dataset.starts ??= String(Math.max(QUICK, performance.now()) + HOLD);
     return playNaming(stage, Number(stage.dataset.starts) - performance.now());
   }, [boot]);
 }
 
-/** Đợi lâu thì nói đang làm gì, lâu quá thì đưa lối ra. */
+/** A long wait says what it is doing; a very long one offers a way out. */
 function Progress({ since }: { since: number }) {
   const name = useSession((state) => state.opening);
   const wait = useLingering(since);

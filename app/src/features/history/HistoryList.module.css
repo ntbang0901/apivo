@@ -3,7 +3,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  /* Vị trí cuộn do danh sách tự giữ khi có dòng mới ở trên. */
+  /* The list keeps its own scroll position when new rows arrive on top. */
   overflow-anchor: none;
 }
 
@@ -33,7 +33,7 @@
 
 .under {
   height: 18px;
-  /* Thẳng với địa chỉ ở dòng trên, qua cột tên method. */
+  /* Aligned with the address on the row above, across the method column. */
   padding-left: 43px;
   color: var(--text-3);
   font-size: var(--text-sm);
@@ -103,8 +103,8 @@
 }
 
 /*
- * Phần đầu co trước, tới mức còn nhận ra server thì phần đuôi mới co. Mức đó là số nhỏ hơn giữa
- * `width` và bề rộng của chữ, và chỉ được tính khi `overflow` không phải là `hidden`.
+ * The head shrinks first, down to where the server is still recognizable, then the tail. That floor is the
+ * smaller of `width` and the text width, and is only computed when `overflow` is not `hidden`.
  */
 .head {
   flex: 0 1000 max-content;

@@ -8,20 +8,20 @@ import { Tooltip } from './Tooltip';
 
 type Size = 'sm' | 'md';
 
-/** Nét 1,2 px ở mọi cỡ, để biểu tượng không trông đậm hơn chữ cạnh nó. */
+/** 1.2 px strokes at every size, so icons do not look bolder than the text beside them. */
 const THIN = { strokeWidth: 1.2, absoluteStrokeWidth: true };
 
 interface ButtonProps extends ComponentProps<'button'> {
   variant?: 'default' | 'primary' | 'ghost' | 'danger';
   size?: Size;
   icon?: LucideIcon;
-  /** Đang làm: khóa nút và thay biểu tượng bằng vòng quay. */
+  /** Busy: locks the button and replaces the icon with a spinner. */
   busy?: boolean;
-  /** Phím tắt dạng `Mod+S`, hiện khi rê chuột. */
+  /** A shortcut like `Mod+S`, shown on hover. */
   shortcut?: string | undefined;
   /**
-   * Chưa bấm được, và lý do không hiển nhiên. Nút mờ đi nhưng vẫn nhận phím, rê hay Tab tới thì thấy
-   * lý do.
+   * Not pressable yet, for a reason that is not obvious. The button fades but still takes keys, and hovering
+   * or tabbing shows why.
    */
   unavailable?: string | undefined;
 }
@@ -82,12 +82,12 @@ export function Button({
 }
 
 interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
-  /** Đọc cho người dùng trình đọc màn hình, và hiện khi rê chuột. */
+  /** Read to screen reader users, and shown on hover. */
   label: string;
   icon: LucideIcon;
   size?: Size;
   active?: boolean;
-  /** Phím tắt dạng `Mod+S`, hiện cạnh tên. */
+  /** A shortcut like `Mod+S`, shown beside the name. */
   shortcut?: string | undefined;
   tooltip?: ReactNode;
 }

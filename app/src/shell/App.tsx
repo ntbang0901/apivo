@@ -25,7 +25,7 @@ export function App() {
   const language = useSettings((settings) => settings.language);
   const isStarting = useSession((state) => state.phase === 'starting');
   const workspace = useSession((state) => state.workspace?.id);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: "Hoàn tác" của workspace này mà bấm ở workspace kia là sửa nhầm chỗ
+  // biome-ignore lint/correctness/useExhaustiveDependencies: this workspace's "Undo" pressed in another would edit the wrong place
   useEffect(() => closeActions, [workspace]);
   useEffect(listenForShortcuts, []);
   useEffect(watchRegions, []);
@@ -39,7 +39,7 @@ export function App() {
   }, [isStarting]);
   return (
     <TooltipProvider delay={450} closeDelay={0}>
-      {/* Đổi ngôn ngữ thì vẽ lại tất cả, vì chữ được lấy ngay lúc vẽ. */}
+      {/* Changing language redraws everything, because text is taken at render time. */}
       <Fragment key={language}>
         <Screen />
         {contributions('hosts').map(({ id, component: Host }) => (

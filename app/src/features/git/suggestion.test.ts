@@ -19,8 +19,8 @@ const change = (name: string, extra: Partial<FileChange> = {}): FileChange => ({
   ...extra,
 });
 
-describe('lời commit gợi ý', () => {
-  it('một mục thì gọi tên, nhiều mục thì đếm và kèm collection chung', () => {
+describe('the suggested commit message', () => {
+  it('one item is named, several are counted with their common collection', () => {
     expect(suggestion([])).toBe('');
     expect(suggestion([change('Tạo đơn', { action: 'added' })])).toBe('Add Tạo đơn');
     expect(suggestion([change('A'), change('B')])).toBe('Update 2 items in Cửa hàng');
@@ -30,8 +30,8 @@ describe('lời commit gợi ý', () => {
   });
 });
 
-describe('gom mục đổi', () => {
-  it('theo collection, môi trường riêng, file khác đứng cuối', () => {
+describe('grouping changed items', () => {
+  it('by collection, environments on their own, other files last', () => {
     const groups = grouped([
       change('main.py', { own: false, kind: null, item: null, trail: [] }),
       change('Tạo đơn'),
@@ -44,7 +44,7 @@ describe('gom mục đổi', () => {
     ]);
   });
 
-  it('đường của folder không lặp lại chính tên nó', () => {
+  it('a folder path does not repeat its own name', () => {
     const trail = ['Cửa hàng', 'Đơn', 'Cũ'];
     expect(pathIn(change('x', { trail }))).toBe('Đơn / Cũ');
     expect(pathIn(change('Cũ', { trail, kind: 'folder' }))).toBe('Đơn');

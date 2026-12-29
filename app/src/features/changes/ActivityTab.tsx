@@ -8,7 +8,7 @@ import { useStamp } from './state';
 import { openVersion } from './VersionDialog';
 import { VersionList } from './VersionList';
 
-/** Dòng thời gian của cả workspace: ai tạo, sửa, chuyển, xóa, nhập gì. */
+/** The timeline of the whole workspace: who created, edited, moved, deleted or imported what. */
 export function ActivityTab() {
   const stamp = useStamp();
   const { value: versions, problem } = useRefreshed(`activity ${stamp}`, () =>

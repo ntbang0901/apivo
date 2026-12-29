@@ -12,7 +12,7 @@ import { shortcutOf } from './shortcuts';
 
 type Entries = MenuBarMenu['entries'];
 
-/** Gõ chữ làm trạng thái đổi liên tục, nên chỉ xem lại menu sau mỗi quãng này. */
+/** Typing changes state constantly, so only look at the menu again after this interval. */
 const DELAY = 150;
 
 const system = (item: SystemItem, label: string) => ({ system: item, label });
@@ -91,14 +91,14 @@ function describe(): MenuBarMenu[] {
   ];
 }
 
-/** Giữ thanh menu khớp với phím tắt, ngôn ngữ và thứ đang mở. Trả về hàm ngừng. */
+/** Keeps the menu bar matching shortcuts, language and what is open. Returns the stop function. */
 export function keepMenuBar(): () => void {
   let shown = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const draw = () => {
     timer = undefined;
     const menus = describe();
-    // Hàm không có mặt trong JSON, nên chỉ những gì nhìn thấy được mới làm menu vẽ lại.
+    // Functions are not in JSON, so only visible things redraw the menu.
     const look = JSON.stringify(menus);
     if (look === shown) return;
     shown = look;

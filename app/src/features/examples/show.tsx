@@ -13,10 +13,10 @@ import { Banner } from '@/ui/Notice';
 import { attempt } from '../parts/items';
 import styles from './Notices.module.css';
 
-/** Khung response đang hiện một ví dụ chứ không phải kết quả gửi. Theo ID của kết quả. */
+/** The response pane is showing an example rather than a send result. By result ID. */
 const useShows = create<Record<string, string>>(() => ({}));
 
-/** ID của ví dụ đang hiện trong khung response của request này. */
+/** ID of the example shown in this request's response pane. */
 export function useShown(id: string): string | null {
   const report = useSends(({ reports }) => reports[id]?.id ?? '');
   return useShows((shows) => shows[report] ?? null);
@@ -27,7 +27,7 @@ export function shownExample(id: string): string | null {
   return useShows.getState()[report] ?? null;
 }
 
-/** Hiện một ví dụ ở khung response, để xem trước hình dạng mà không phải gửi. */
+/** Shows an example in the response pane, to preview the shape without sending. */
 export async function showExample(id: string, example: string): Promise<void> {
   await attempt(t("Couldn't open this example"), async () => {
     const isHere = whileHere();
@@ -41,7 +41,7 @@ export async function showExample(id: string, example: string): Promise<void> {
   });
 }
 
-/** Trong khung response còn trống. */
+/** In the empty response pane. */
 export function ShowExample({ id }: { id: string }) {
   const examples = useDoc<'request'>(id)?.examples ?? [];
   const [first] = examples;
@@ -73,7 +73,7 @@ export function ShowExample({ id }: { id: string }) {
   );
 }
 
-/** Nói rõ đây là ví dụ, để không ai tưởng server vừa trả lời như vậy. */
+/** States clearly that this is an example, so nobody thinks the server just answered that way. */
 export function ShownNotice({ id }: { id: string }) {
   const example = useShown(id);
   return example ? <Shown id={id} example={example} /> : null;

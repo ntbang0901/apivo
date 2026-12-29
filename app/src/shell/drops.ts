@@ -1,23 +1,23 @@
 import { create } from 'zustand';
 import { contributions, type FileDrop } from './registry';
 
-/** Chỗ mà trình duyệt hoặc CodeMirror tự biết chèn thứ được thả vào. */
+/** Places where the browser or CodeMirror knows how to insert what is dropped. */
 const TAKES_TEXT = 'input, textarea, [contenteditable]';
 const TAKES_FILES = '.cm-content';
 
-/** Đi từ phần tử này sang phần tử khác cũng báo là đã rời đi, nên đợi một chút mới tin. */
+/** Moving between elements also reports leaving, so wait a moment before believing it. */
 const LEAVE_DELAY = 250;
 
-/** Nơi sẽ nhận các file đang được kéo qua cửa sổ. */
+/** Where files being dragged over the window will go. */
 export const useFileDrag = create<{ taker: FileDrop | null }>(() => ({ taker: null }));
 
 /**
- * Thả file hay đường link trượt ra ngoài chỗ nhận thì WebKit mở nó thay cho cả app. File thì đưa cho
- * tính năng đã xin nhận, còn lại thì từ chối.
+ * A file or link dropped outside a target makes WebKit open it in place of the whole app. Files go to the
+ * feature that asked, the rest are refused.
  */
 export function keepDropsInside(): () => void {
   let leaving: ReturnType<typeof setTimeout> | undefined;
-  // Kéo một tấm ảnh trong trang cũng mang theo file, nhưng đó không phải file từ ngoài.
+  // Dragging a picture in the page also carries a file, but not an outside one.
   let isOurs = false;
 
   const aim = (taker: FileDrop | null) => {
@@ -33,7 +33,7 @@ export function keepDropsInside(): () => void {
       hasFiles && !isTaken && !isOurs
         ? (contributions('fileDrops').find(({ accepts }) => accepts()) ?? null)
         : null;
-    // Hàng vừa được thả có thể đã bị vẽ lại, lúc đó `dragend` không bao giờ tới.
+    // The row just dropped may have been redrawn, and then `dragend` never arrives.
     if (type === 'drop') isOurs = false;
     aim(type === 'drop' ? null : taker);
     if (isTaken) return;

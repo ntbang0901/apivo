@@ -4,7 +4,7 @@ import { ask } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import type { Platform } from '.';
 
-/** Trình duyệt không cho biết đường dẫn thật của file, nên người dùng tự gõ. */
+/** The browser does not reveal a file's real path, so users type it. */
 const askPath = (title: string, initial = '') =>
   ask({ title, label: t('Full path'), initial, placeholder: '/Users/…' });
 
@@ -23,7 +23,7 @@ export const browserPlatform: Platform = {
   async openWindow(path) {
     const token = sessionStorage.getItem('token') ?? '';
     const hash = new URLSearchParams({ token, workspace: path });
-    // Trang mới không được nối với trang này, nếu không nó chép luôn cả tab đang mở.
+    // The new page must not be linked to this one, or it copies the open tab too.
     window.open(`${location.pathname}#${hash}`, '_blank', 'noopener');
   },
   async reveal(path) {
@@ -39,7 +39,7 @@ export const browserPlatform: Platform = {
   async notify(title, body) {
     toast(title, { description: body });
   },
-  // Trình duyệt tự lo cửa sổ và menu của nó, và không đợi app làm gì trước khi đóng.
+  // The browser handles its own window and menus, and does not wait for the app before closing.
   onClosing: () => {},
   reload: () => location.reload(),
   ready: () => {},

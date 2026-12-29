@@ -20,17 +20,17 @@ interface Props {
   items: TrashItem[];
   picked: Picked;
   onPick: (picked: Picked) => void;
-  /** Nhận phím ngay khi hiện ra. */
+  /** Takes keys as soon as it appears. */
   takesFocus: boolean;
 }
 
-/** Collection đứng ngoài cùng còn folder thì không, nên không đưa chung vào một chỗ được. */
+/** Collections are top level and folders are not, so they cannot be restored to one place together. */
 export const canGoTogether = (items: TrashItem[]): boolean =>
   new Set(items.map(({ kind }) => standsAlone(kind))).size === 1;
 
 export function TrashList({ items, picked, onPick, takesFocus }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ lúc vừa hiện, sau đó con trỏ là của người dùng
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when first shown; after that the cursor is the user's
   useEffect(() => {
     if (takesFocus) box.current?.focus();
   }, []);
@@ -39,7 +39,7 @@ export function TrashList({ items, picked, onPick, takesFocus }: Props) {
     getScrollElement: () => box.current,
     estimateSize: () => ROW,
     scrollMargin: HEAD,
-    // Hàng tên cột dính ở trên cùng, đừng cuộn dòng đang chọn vào dưới nó.
+    // The column heading row sticks on top, so do not scroll the selected row under it.
     scrollPaddingStart: HEAD,
     overscan: 8,
     getItemKey: (index) => items[index]?.id ?? index,
@@ -139,7 +139,7 @@ export function TrashList({ items, picked, onPick, takesFocus }: Props) {
             const item = items[index];
             return (
               item && (
-                // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
+                // biome-ignore lint/a11y/useFocusableInteractive: the list holds focus and reports the current row with aria-activedescendant
                 <div
                   key={key}
                   id={`trash-${item.id}`}
@@ -161,7 +161,7 @@ export function TrashList({ items, picked, onPick, takesFocus }: Props) {
 }
 
 export function TrashIcon({ item }: { item: TrashItem }) {
-  // Bản cũ của app không ghi lại method lúc xóa, và đoán là GET thì có khi nói sai.
+  // Older app versions did not record the method on deletion, and guessing GET can be wrong.
   if (item.kind === 'request' && !item.method) return <Send size={14} aria-label="Request" />;
   return <ItemIcon node={{ ...item, color: null }} />;
 }

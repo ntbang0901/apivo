@@ -29,13 +29,13 @@ interface Props {
   row: Row;
   top: number;
   selected: boolean;
-  /** Đang mở trong tab hiện tại. */
+  /** Open in the current tab. */
   current: boolean;
   renaming: boolean;
-  /** Còn chữ chưa lưu. */
+  /** Has unsaved changes. */
   unsaved: boolean;
   starred: boolean;
-  /** Dòng mà phím mũi tên đang đứng, nên Tab từ cây đi tới được nút của nó. */
+  /** The row the arrow keys are on, so Tab from the tree can reach its buttons. */
   isCursor: boolean;
   drop: DropSide | null;
   dragging: boolean;
@@ -48,7 +48,7 @@ export function TreeRow(props: Props) {
   const isCollection = type === 'item' && row.node.kind === 'collection';
   const canDrag = type !== 'empty' && type !== 'drafts' && !renaming;
   return (
-    // biome-ignore lint/a11y/useFocusableInteractive: cây giữ focus và báo dòng hiện tại bằng aria-activedescendant
+    // biome-ignore lint/a11y/useFocusableInteractive: the tree holds focus and reports the current row with aria-activedescendant
     <div
       id={`tree-${key}`}
       role="treeitem"
@@ -120,7 +120,7 @@ const rawName = ({ type, node, example }: Row): string =>
 function Icon({ row: { type, node, example, open } }: { row: Row }) {
   if (type === 'drafts') return <FilePen size={14} strokeWidth={1.2} absoluteStrokeWidth />;
   if (example) return <StatusBadge status={example.status} />;
-  // Collection đứng ngoài cùng nên tên nó đủ nói, biểu tượng chỉ làm rối.
+  // Collections are at the top level, so their names say enough; an icon would only add noise.
   if (node.kind === 'collection') return null;
   return <ItemIcon node={node} open={open === true} />;
 }
@@ -159,7 +159,7 @@ function Marks({ node, unsaved, starred }: MarksProps) {
   );
 }
 
-/** Ghim collection lên đầu bằng một cú bấm. Đã ghim thì sao hiện cả lúc nghỉ, đúng chỗ đó. */
+/** Pins a collection to the top with one click. Once pinned the star shows at rest too, in the same place. */
 function Pin({
   id,
   name,
@@ -174,7 +174,7 @@ function Pin({
   return (
     <span className={styles.pin}>
       <IconButton
-        // Tên nút đọc vào tên của dòng, nên đã có sao thì nói đúng điều đó.
+        // The button's name is read as part of the row name, so with a star it says exactly that.
         label={pinned ? t('Starred') : t('Star {name}', { name })}
         tooltip={pinned ? t('Unstar') : undefined}
         icon={Star}

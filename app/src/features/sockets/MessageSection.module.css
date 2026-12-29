@@ -22,7 +22,7 @@
   font-size: var(--text-sm);
 }
 
-/* Khung hẹp thì khung soạn cần cả bề ngang, danh sách lên trên. */
+/* In a narrow pane the editor needs the full width, so the list goes on top. */
 @container (max-width: 520px) {
   .section {
     grid-template-columns: minmax(0, 1fr);
@@ -31,7 +31,7 @@
   }
 
   .section > :first-child {
-    /* Khung thấp thì cả mục cuộn, danh sách không bị ép mất. */
+    /* In a short pane the whole section scrolls, so the list is not squeezed away. */
     min-height: auto;
     max-height: 112px;
     border-right: 0;

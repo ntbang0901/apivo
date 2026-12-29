@@ -13,9 +13,9 @@ import { isPassing, pickedChanges, problemOf, refresh, type Step, useGit } from 
 import { suggestion } from './suggestion';
 
 /**
- * Chạy một việc git, mỗi lúc một việc. Hỏng thì lời báo nằm lại trong khung Git kèm cách làm tiếp.
- * `null` khi hỏng, hoặc khi đang có việc khác. `quiet` là việc máy tự làm: lỗi rồi sẽ tự hết thì
- * không bật thông báo lên giữa lúc người dùng đang làm việc khác.
+ * Runs one git action, one at a time. On failure the message stays in the Git panel with the next step.
+ * `null` on failure or when another action is running. `quiet` is an action done by itself: errors that will
+ * go away do not pop up a notice while the user is busy with something else.
  */
 export async function during<T>(
   step: Step,
@@ -34,7 +34,7 @@ export async function during<T>(
     if (here()) {
       const problem = problemOf(failed, error, step);
       useGit.setState({ problem });
-      // Khung Git có thể đang không mở, mà im lặng thì người dùng tưởng đã xong.
+      // The Git panel may not be open, and silence makes the user think it is done.
       const isSilent =
         problem.trouble === 'Stopped' || useGit.getState().isTold || (quiet && isPassing(problem));
       if (!isSilent) toastError(failed, error);
@@ -52,7 +52,7 @@ export function stop(): void {
   if (job) void call('git.stop', { job }).catch(() => {});
 }
 
-/** Commit những gì đang chọn. Trả về số mục, `null` khi không commit. */
+/** Commits what is selected. Returns the number of items, `null` when nothing was committed. */
 async function commitPicked(quiet = false): Promise<number | null> {
   const picked = pickedChanges();
   if (!picked.length || useGit.getState().busy) return null;
@@ -81,13 +81,13 @@ export async function commit(): Promise<boolean> {
   return count !== null;
 }
 
-/** `null` khi chưa lấy về xong, kể cả khi còn xung đột chờ người dùng chọn. */
+/** `null` while the pull is not finished, including with conflicts waiting for the user. */
 async function pullNow(quiet = false): Promise<Pulled | null> {
   const done = await during('pull', t('Could not pull'), (job) => call('git.pull', { job }), quiet);
   if (!done) return null;
   const { conflicts } = done.value;
   if (!conflicts) return done.value;
-  // Máy tự lấy về thì đừng giật người dùng khỏi tab đang làm.
+  // An automatic pull must not yank the user from the tab they are working in.
   if (!quiet) openConflicts();
   toast(t('{count} {count:conflict|conflicts} need your choice', { count: conflicts }), {
     kind: 'warn',
@@ -138,8 +138,8 @@ export async function fetchRemote(quiet = false): Promise<boolean> {
 }
 
 /**
- * Commit, lấy về rồi đẩy lên. Dừng ở bước đầu tiên không xong và trả về `false`. Xong thì kể gọn
- * trong một lời báo; `quiet` mà không có gì đổi thì khỏi báo.
+ * Commit, pull, then push. Stops at the first step that fails and returns `false`. When done it reports
+ * briefly in one message; `quiet` with no changes reports nothing.
  */
 export async function sync(quiet = false): Promise<boolean> {
   const committed = pickedChanges().length ? await commitPicked(quiet) : 0;
@@ -205,7 +205,7 @@ export function openConflicts(): void {
   openTab({ type: 'gitConflicts', id: 'gitConflicts' });
 }
 
-/** Đẩy nhánh lên rồi mở trang tạo pull request trong trình duyệt. */
+/** Pushes the branch and opens the pull request page in the browser. */
 export async function openRequestPage(): Promise<void> {
   await refresh();
   const { status } = useGit.getState();

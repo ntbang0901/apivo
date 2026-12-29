@@ -1,4 +1,5 @@
-// Do `makeNaming.ts` ghi ra, đừng sửa tay. Chữ từ JetBrains Mono Bold (SIL OFL 1.1), xem `glyphs.ts`.
+// Written by `makeNaming.ts`, do not edit by hand. Letters from JetBrains Mono Bold (SIL OFL 1.1), see
+// `glyphs.ts`.
 export const SHAPES = {
   v: [
     17.16, -35.75, 18.23, -35.75, 19.31, -35.75, 20.38, -35.75, 21.45, -35.75, 22.52, -35.75, 23.6,

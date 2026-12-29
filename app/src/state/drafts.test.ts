@@ -10,7 +10,7 @@ import { tailName, useDrafts } from './drafts';
 
 beforeEach(() => fillWorld());
 
-test('danh sách nháp chỉ có bản đã gõ gì đó, lấy tên theo địa chỉ khi chưa đặt', () => {
+test('the draft list only holds ones with something typed, named by address when unnamed', () => {
   fakeEngine();
   const { result } = renderHook(() => useDrafts());
   let id = '';
@@ -22,7 +22,7 @@ test('danh sách nháp chỉ có bản đã gõ gì đó, lấy tên theo địa
   expect(result.current).toMatchObject([{ id, name: '/books', method: 'POST' }]);
 });
 
-test('bản mở ra từ lịch sử chỉ thành nháp khi đã được sửa', () => {
+test('one opened from history only becomes a draft once edited', () => {
   fakeEngine();
   const { result } = renderHook(() => useDrafts());
   let id = '';
@@ -34,7 +34,7 @@ test('bản mở ra từ lịch sử chỉ thành nháp khi đã được sửa'
   expect(result.current).toMatchObject([{ id, name: '/moi' }]);
 });
 
-test('đổi ngôn ngữ thì nháp chưa đặt tên vẫn là chưa đặt tên', () => {
+test('after changing language an unnamed draft is still unnamed', () => {
   fakeEngine();
   const { result } = renderHook(() => useDrafts());
   let id = '';
@@ -43,7 +43,7 @@ test('đổi ngôn ngữ thì nháp chưa đặt tên vẫn là chưa đặt tê
   });
   setLanguage('en');
   try {
-    // Gõ rồi xóa để danh sách được tính lại sau khi đổi ngôn ngữ.
+    // Types then erases so the list is recomputed after changing language.
     act(() => editDoc<'request'>(id, { url: 'https://a.test/books' }));
     expect(result.current).toMatchObject([{ id, name: '/books' }]);
     act(() => editDoc<'request'>(id, { url: '' }));
@@ -53,7 +53,7 @@ test('đổi ngôn ngữ thì nháp chưa đặt tên vẫn là chưa đặt tê
   }
 });
 
-test('gõ vào chỗ khác của nháp thì danh sách không phải vẽ lại', () => {
+test('typing elsewhere in a draft does not redraw the list', () => {
   fakeEngine();
   const { result } = renderHook(() => useDrafts());
   act(() => void newRequest({ url: 'https://a.test' }));
@@ -62,7 +62,7 @@ test('gõ vào chỗ khác của nháp thì danh sách không phải vẽ lại'
   expect(result.current).toBe(before);
 });
 
-test('request tách khỏi file hay lưu thành bản khác thì không còn theo bản gốc nào', async () => {
+test('a request detached from its file or saved as another no longer follows an original', async () => {
   const { paramsOf } = fakeEngine({ 'item.create': () => ({ id: 'moi' }) });
   const link = { to: 'goc', own: [] };
   fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...blankRequest(), link } }]);
@@ -91,10 +91,10 @@ test.each([
   ['{{host}}', '{{host}}'],
   ['localhost:8080/?q=1', 'localhost:8080'],
   ['/12', '12'],
-])('tab của request chưa đặt tên ở %s ghi %s', (url, shown) => {
+])('the tab of an unnamed request at %s reads %s', (url, shown) => {
   expect(tailName(url)).toBe(shown);
 });
 
-test('địa chỉ trống thì tab không có đoạn nào để ghi', () => {
+test('an empty address gives the tab no segment to show', () => {
   expect(tailName('  ')).toBe('');
 });

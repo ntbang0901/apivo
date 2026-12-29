@@ -4,16 +4,16 @@ import { call } from '@/engine/client';
 import { isJson } from '../kinds';
 import type { Body } from '../useBody';
 
-/** Giá trị trong bảng hiện trên một dòng, nên lấy từ bản chưa thụt vào. */
+/** Values in a table show on one line, so they come from the unindented version. */
 export const withoutIndent = ({ indent: _, ...view }: ViewOf): ViewOf => view;
 
-/** Đọc cả body thành bảng thì tốn, nên chỉ thử khi nó chưa quá lớn. */
+/** Reading the whole body into a table is costly, so only try when it is not too large. */
 const MOST_TABLE = 60 * 1024 * 1024;
 
-/** JSON và SVG chỉ xem trước được khi nội dung cụ thể cho phép. */
+/** JSON and SVG can only be previewed when their actual content allows. */
 export function useTableCheck(body: Body | null, onCheck: (hasPreview: boolean) => void): void {
   useEffect(() => {
-    // Chữ base64 không nói gì về việc nội dung có xem trước được không.
+    // The base64 text says nothing about whether the content can be previewed.
     if (!body || body.wanted.view.base64) return;
     const { info, wanted } = body;
     if (!isJson(info.kind)) return onCheck(info.svg);

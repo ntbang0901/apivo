@@ -8,14 +8,14 @@ import { useSession } from '@/state/session';
 import { toast } from '@/ui/toast';
 
 export interface OpenFile {
-  /** Chữ trong khung soạn. */
+  /** The text in the editor. */
   text: string;
-  /** Chữ trên đĩa lúc đọc hay lưu gần nhất. */
+  /** The text on disk at the last read or save. */
   saved: string;
   revision: string;
-  /** Vì sao chưa đọc hay chưa lưu được. */
+  /** Why it could not be read or saved. */
   problem: string | null;
-  /** File trên đĩa đã đổi trong lúc đang sửa dở. */
+  /** The file on disk changed while it was being edited. */
   outside: boolean;
   saving: boolean;
 }
@@ -34,19 +34,19 @@ const EMPTY: OpenFile = {
 export const isDirty = (file: OpenFile | undefined): boolean =>
   file !== undefined && file.text !== file.saved;
 
-/** Chữ chưa lưu được nhớ lại để tải lại trang hay tắt app không làm mất nó. */
+/** Unsaved text is remembered so reloading or closing the app does not lose it. */
 interface Draft {
   text: string;
   revision: string;
 }
 
-/** Dài hơn thế này mà ghi lại sau mỗi lần ngừng gõ thì app chậm đi. */
+/** Longer than this, recording after every pause slows the app. */
 const LONGEST = 200_000;
 const draftKey = (path: string) => `file ${path}`;
 
 /**
- * Nhớ chữ đang sửa dở. Chỉ đưa vào đây chữ đã soát và không có giá trị của biến bí mật, `null` khi có:
- * thứ đó không được nằm lại trên máy dưới dạng chữ thường.
+ * Remembers half-edited text. Only pass text already checked to hold no secret variable values, `null` when
+ * it does: those must not stay on the machine as plain text.
  */
 export function keep(path: string, text: string | null): void {
   const file = useFiles.getState().open[path];
@@ -68,7 +68,9 @@ export function forget(path: string): void {
   useFiles.setState(({ open: { [path]: _, ...open } }) => ({ open }));
 }
 
-/** Đọc từ đĩa. Đang sửa dở mà file đổi thì giữ chữ đang sửa và báo, trừ khi `discard`. */
+/**
+ * Reads from disk. If the file changed while editing, keep the edited text and report it, unless `discard`.
+ */
 export async function load(path: string, discard = false): Promise<void> {
   const here = whileHere();
   try {
@@ -93,7 +95,7 @@ export async function load(path: string, discard = false): Promise<void> {
   }
 }
 
-/** `over` là ghi đè lên bản mà chỗ khác vừa sửa. */
+/** `over` overwrites the version someone else just changed. */
 export async function save(path: string, over = false): Promise<void> {
   const file = useFiles.getState().open[path];
   if (!file || file.saving || !(over || isDirty(file))) return;

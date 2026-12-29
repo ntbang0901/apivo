@@ -10,7 +10,7 @@ interface FootProps {
   onPrefix: (prefix: Prefix) => void;
 }
 
-/** Nhắc phím dùng được với dòng đang chọn, và các ký tự thu hẹp việc tìm. */
+/** Reminds of the keys usable on the selected row, and the prefixes that narrow the search. */
 export function Foot({ entry, prefix, onPrefix }: FootProps) {
   const names: Record<Prefix, string> = {
     '>': t('commands'),

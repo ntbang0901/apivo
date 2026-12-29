@@ -50,8 +50,8 @@ beforeEach(() => {
 
 const options = () => screen.getAllByRole('option');
 
-describe('các lần gửi của request đang mở', () => {
-  it('bấm Delete liên tiếp thì xóa lần lượt từng lần, từ lần đang xem trở xuống', async () => {
+describe('the sends of the open request', () => {
+  it('pressing Delete repeatedly removes sends one by one, from the viewed one downward', async () => {
     await waitFor(() => expect(options()).toHaveLength(4));
     screen.getByRole('listbox').focus();
     await userEvent.keyboard('{Delete}');
@@ -62,7 +62,7 @@ describe('các lần gửi của request đang mở', () => {
     expect(engine.paramsOf('history.remove')).toEqual([{ ids: [4] }, { ids: [3] }]);
   });
 
-  it('đọc lại không được thì báo lỗi mà vẫn giữ danh sách đang có', async () => {
+  it('a failed reread reports the error while keeping the current list', async () => {
     await waitFor(() => expect(options()).toHaveLength(4));
     isDown = true;
     await act(() => refreshFeed(ID));
@@ -73,7 +73,7 @@ describe('các lần gửi của request đang mở', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
-  it('đang gửi lại thì không cho bấm Gửi lại lần nữa, và có nút dừng', async () => {
+  it('while resending, Send again cannot be pressed again, and there is a stop button', async () => {
     await waitFor(() => expect(options()).toHaveLength(4));
     act(() => useResending.setState({ now: { done: 0, total: 3, send: 'x' } }));
     expect(screen.getByRole('button', { name: 'Stop' })).toBeVisible();

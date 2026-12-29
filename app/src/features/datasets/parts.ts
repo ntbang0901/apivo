@@ -14,7 +14,7 @@ type Part = 'source' | 'view';
 const datasetOf = (doc: unknown): DatasetDoc | null =>
   (doc as { kind?: string } | undefined)?.kind === 'dataset' ? (doc as DatasetDoc) : null;
 
-/** Bản đang sửa và bản trong file, mở dataset nếu chưa mở. */
+/** The edited version and the file version, opening the dataset if needed. */
 async function read(id: string): Promise<{ draft: DatasetDoc; saved: DatasetDoc } | null> {
   await openDoc(id);
   const open = docOf(id);
@@ -23,8 +23,9 @@ async function read(id: string): Promise<{ draft: DatasetDoc; saved: DatasetDoc 
 }
 
 /**
- * Thêm, đổi tên hay bỏ một phần là việc người dùng coi như đã xong, nên ghi ngay vào file. Câu đang
- * viết dở ở view khác vẫn là chữ chưa lưu. `next` được gọi cho cả file lẫn bản đang sửa.
+ * Adding, renaming or removing a part is finished work to the user, so it is written to the file at once.
+ * Half-written queries in other views stay unsaved. `next` is applied to both the file and the edited
+ * version.
  */
 export async function change(id: string, next: Change): Promise<boolean> {
   const done = await attempt(t("Couldn't save"), async () => {
@@ -39,7 +40,10 @@ const writeQuery = (id: string, view: string, query: string): void =>
     views: views.map((one) => (one.id === view ? { ...one, query } : one)),
   }));
 
-/** Câu đang viết ở `from` thành view mới. Chữ đã sang view mới thì chỗ cũ trở về như trong file. */
+/**
+ * The query being written at `from` becomes a new view. Once the text has moved, the old slot returns to the
+ * file's version.
+ */
 export async function saveView(
   id: string,
   name: string,
@@ -71,7 +75,7 @@ export async function renamePart(
   }
   const docs = await read(id);
   if (!docs) return;
-  // Tên bảng đổi thì các view đang đọc nó cũng phải đổi theo, cả câu trong file lẫn câu đang sửa.
+  // When a table name changes, views reading it change too, both in the file and in the edited query.
   const queries = await attempt(t("Couldn't rename it"), async () => {
     const found = new Map<string, string>();
     for (const doc of [docs.saved, docs.draft]) {
@@ -128,9 +132,9 @@ export async function removePart(id: string, kind: Part, part: string): Promise<
   );
 }
 
-/** Xóa thì vào thùng rác nên không hỏi, trừ khi có cách chạy đã lưu sẽ hỏng theo. */
+/** Deleting goes to the trash, so no confirmation, unless a saved run would break. */
 export async function removeDataset(id: string): Promise<void> {
-  // File đang hỏng thì không kể được ai dùng nó, và vẫn phải xóa được.
+  // A broken file cannot say who uses it, and must still be deletable.
   const usage = await call('dataset.usage', { id }).catch(() => null);
   if (usage?.runs.length) {
     const sure = await confirm({

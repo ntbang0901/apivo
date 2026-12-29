@@ -5,7 +5,7 @@ import { reportKey } from '@/state/send';
 import { useTabs } from '@/state/tabs';
 import { openTool, shownBodies } from './state';
 
-/** Tên của response trong tab đang mở, kể cả khi đó là một lần chạy collection. */
+/** The name of the response in the open tab, even when it is a collection run. */
 function shownKey(): string {
   const { active } = useTabs.getState();
   return active ? reportKey(active) : '';
@@ -15,7 +15,7 @@ const shownBody = () => shownBodies.get(shownKey());
 const searchIn = (pane: HTMLElement) =>
   pane.querySelector<HTMLInputElement>('input[type="search"]');
 
-/** Khung soạn khác đang nhận phím thì phím tắt này là của ô tìm trong khung đó. */
+/** Another editor has the keyboard, so this shortcut belongs to its find box. */
 function isBusyElsewhere(pane: HTMLElement): boolean {
   const editor = document.activeElement?.closest('.cm-editor');
   return Boolean(editor && !pane.contains(editor));
@@ -36,7 +36,7 @@ export const bodyCommands: Command[] = [
     run: () => {
       const body = shownBody();
       const id = shownKey();
-      // Bảng và danh sách sự kiện có sẵn ô tìm của mình.
+      // Tables and event lists have their own find boxes.
       if (body?.canFind) openTool(id, 'findOpen');
       else if (body) searchIn(body.pane)?.focus();
     },

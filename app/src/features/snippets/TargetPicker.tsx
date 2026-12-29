@@ -10,7 +10,7 @@ interface Props {
   onChange: (id: string) => void;
 }
 
-/** Chọn ngôn ngữ và thư viện. */
+/** Choose language and library. */
 export function TargetPicker({ targets, value, onChange }: Props) {
   const groups = useMemo(() => byLanguage(targets), [targets]);
   const current = targets.find(({ id }) => id === value);
@@ -34,7 +34,7 @@ export function TargetPicker({ targets, value, onChange }: Props) {
   );
 }
 
-/** Phần ruột đã xếp các đích cùng ngôn ngữ cạnh nhau. */
+/** The engine already lists targets of one language next to each other. */
 function byLanguage(targets: SnippetTarget[]): OptionGroup<string>[] {
   const groups = new Map<string, OptionGroup<string>>();
   for (const { id, language, library } of targets) {

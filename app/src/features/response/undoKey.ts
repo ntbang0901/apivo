@@ -3,13 +3,13 @@ import { pressedKeys } from '@/shell/shortcuts';
 import { isDialogOpen } from '@/ui/dialogs';
 import { undoLast } from '../parts/undo';
 
-/** Ô đang gõ chữ có phím hoàn tác của riêng nó. Vùng chữ chỉ đọc thì không. */
+/** A field being typed has its own undo key. A read-only text area does not. */
 const isTyping = (target: Element) =>
   !!target.closest('input, textarea, [contenteditable]:not([aria-readonly="true"])');
 
 /**
- * Xóa response hay lưu giá trị vào biến xong thì phím hoàn tác làm ngược được ngay. Chỉ nhận khi đang
- * ở khung response hoặc không ở đâu, vì khung khác có phím hoàn tác của riêng nó.
+ * After clearing a response or saving a value into a variable, the undo key reverses it at once. Only taken
+ * in the response pane or nowhere, since other panes have their own undo key.
  */
 export function useUndoKey(): void {
   useEffect(() => {

@@ -2,10 +2,10 @@ import type { CodeLanguage } from '@/editor/languages';
 import type { ContentKind } from '@/engine/api';
 import { t } from '@/i18n';
 
-/** `raw` của nội dung không phải chữ là từng byte, còn `hex` là từng byte của mọi loại. */
+/** `raw` of non-text content is its bytes, while `hex` is the bytes of any kind. */
 export type Mode = 'pretty' | 'raw' | 'preview' | 'hex' | 'base64';
 
-/** Cách xem nào cũng chọn được trong menu, dù nội dung thuộc loại gì. */
+/** Every view can be chosen in the menu, whatever the content type. */
 export const isEncoded = (mode: Mode) => mode === 'hex' || mode === 'base64';
 
 const MEDIA: ContentKind[] = ['image', 'audio', 'video', 'pdf'];
@@ -13,12 +13,12 @@ const LAID_OUT: ContentKind[] = ['json', 'xml', 'html', 'javascript', 'css', 'ms
 
 export const isText = (kind: ContentKind) => kind !== 'binary' && !MEDIA.includes(kind);
 
-/** Chữ được làm đẹp ở giao diện, không phải ở phần ruột. */
+/** The text is formatted in the interface, not by the engine. */
 export const isBeautified = (kind: ContentKind) => ['html', 'javascript', 'css'].includes(kind);
 
 export const isJson = (kind: ContentKind) => kind === 'json' || kind === 'msgpack';
 
-/** `hasPreview` là khi riêng nội dung này xem trước được, ví dụ JSON có dạng bảng. */
+/** `hasPreview` is when this particular content can be previewed, for example JSON with a table shape. */
 export function modesFor(kind: ContentKind, hasPreview = false): Mode[] {
   const modes: Mode[] = [];
   if (LAID_OUT.includes(kind)) modes.push('pretty');
@@ -32,14 +32,14 @@ export function firstMode(kind: ContentKind): Mode {
   return LAID_OUT.includes(kind) ? 'pretty' : 'raw';
 }
 
-/** Tên của những cách xem không đọc theo loại nội dung. */
+/** Names of views not tied to a content type. */
 export function modeName(mode: 'raw' | 'hex' | 'base64', kind: ContentKind): string {
   if (mode === 'hex') return 'Hex';
   if (mode === 'base64') return 'Base64';
   return isText(kind) && kind !== 'msgpack' ? t('Raw') : t('Bytes');
 }
 
-/** Các loại người dùng chọn được khi app nhận sai. */
+/** Types users can choose when the app guessed wrong. */
 export const CHOICES: ContentKind[] = [
   'json',
   'xml',
@@ -76,7 +76,7 @@ export function kindName(kind: ContentKind): string {
   return names[kind];
 }
 
-/** Tên chuẩn của các bộ mã hay gặp. Bộ mã lạ hơn vẫn đọc được khi server khai trong header. */
+/** Standard names of common encodings. Rarer ones still read when the server declares them in a header. */
 export const CHARSETS = [
   'UTF-8',
   'UTF-16LE',

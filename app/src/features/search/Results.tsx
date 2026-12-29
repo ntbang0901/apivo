@@ -69,7 +69,7 @@ export function Results({ rows, cursor, onCursor, onKeyDown }: Props) {
           const row = rows[index];
           if (!row) return null;
           return (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: phím do danh sách và ô tìm nhận
+            // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the list and the search box
             <div
               key={key}
               id={`found-${index}`}

@@ -11,7 +11,7 @@ interface Props {
   close: (agreed?: boolean) => void;
 }
 
-/** File trong workspace khác với file vừa chọn: cho xem chỗ khác rồi mới ghi đè. */
+/** A workspace file differs from the one just chosen: show the difference before overwriting. */
 export function Conflicts({ conflicts, close }: Props) {
   const [path, setPath] = useState(conflicts[0]?.path ?? '');
   const shown = conflicts.find((one) => one.path === path) ?? conflicts[0];

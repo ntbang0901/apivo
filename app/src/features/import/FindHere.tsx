@@ -24,7 +24,7 @@ const WHERE: Record<OtherApp, () => string> = {
     ),
 };
 
-/** Tìm dữ liệu app khác đang cất trên máy. Chỉ đọc khi người dùng bấm, và nói trước sẽ đọc đâu. */
+/** Looks for data other apps keep on this machine. Reads only when pressed, and says beforehand where. */
 export function FindHere({ app, name }: { app: OtherApp; name: string }) {
   const [round, setRound] = useState(0);
   const where = useLoaded(app, () => call('import.find', { app, look: false }));

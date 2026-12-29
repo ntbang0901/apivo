@@ -11,7 +11,7 @@ import { UnsupportedItem } from './UnsupportedItem';
 
 register(...FEATURES);
 
-it('file mà app chưa soạn được thì thấy tên, địa chỉ, lời nói thật và nút hiện file', async () => {
+it('a file the app cannot edit yet shows its name, address, an honest note and a button to reveal it', async () => {
   const doc = socket({ name: 'Phòng chat', url: 'wss://a.test/phòng' });
   const view = { id: 'chat', kind: 'websocket' as const, ancestors: [], revision: '1' };
   fakeEngine({ 'item.read': () => ({ ...view, doc, path: '/nha/ws/Phòng chat.yaml' }) });

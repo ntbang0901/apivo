@@ -7,7 +7,7 @@ import { Menu, type MenuAction, type MenuEntry } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
 import styles from './ItemHeader.module.css';
 
-/** Nút đôi "Chia sẻ" và chép link. Request chưa có chỗ trong cây thì chỉ chia sẻ được bằng cURL. */
+/** The split Share and copy link button. A request with no place in the tree can only be shared as cURL. */
 export function ShareButtons({ id }: { id: string }) {
   const node = useTree((state) => state.nodes[id]);
   const isRequest = useDocs(({ docs }) => docs[id]?.doc.kind === 'request');

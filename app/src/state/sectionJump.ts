@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-/** Hàng mục phía trên là để soạn, hàng phía dưới là của kết quả. */
+/** The upper section row is for editing, the lower one belongs to the result. */
 export type SectionRow = 'edit' | 'answer';
 
 interface Row {
@@ -8,7 +8,7 @@ interface Row {
   open: (section: string) => void;
 }
 
-/** Các hàng mục đang hiện, theo phần tử. Mục nào hiện là do từng mục tự quyết nên chỉ hàng đó biết. */
+/** The section rows showing, per item. Each section decides whether it shows, so only that row knows. */
 const rows = new Map<string, Row>();
 
 export function useSectionJump(
@@ -28,7 +28,7 @@ export function useSectionJump(
   });
 }
 
-/** Có mục thứ `index` để mở không. */
+/** Whether there is a section at `index` to open. */
 export const hasSectionAt = (row: SectionRow, id: string | null, index: number): boolean =>
   id !== null && index < (rows.get(`${row} ${id}`)?.ids.length ?? 0);
 

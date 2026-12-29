@@ -1,15 +1,15 @@
 import { forceParsing, language } from '@codemirror/language';
 import { ViewPlugin, type ViewUpdate } from '@codemirror/view';
 
-/** Cây cú pháp của chữ dài hơn thế này tốn bộ nhớ hơn là đáng. */
+/** A syntax tree for longer text costs more memory than it is worth. */
 const MOST = 5_000_000;
-/** Mỗi lượt đọc ngắn hơn một khung hình, rồi nhường cho việc cuộn và gõ. */
+/** Each parse slice is shorter than a frame, then yields to scrolling and typing. */
 const SLICE = 10;
 const REST = 30;
 
 /**
- * Đọc cú pháp của cả body lúc rảnh. CodeMirror chỉ đọc quanh phần đang hiện, nên nhảy xa tới một kết quả
- * tìm thì chữ hiện ra trắng rồi mới có màu.
+ * Parses the whole body while idle. CodeMirror only parses around what is shown, so jumping far to a match
+ * shows blank text before colors.
  */
 export const parseAhead = ViewPlugin.define((view) => {
   let timer: ReturnType<typeof setTimeout> | undefined;

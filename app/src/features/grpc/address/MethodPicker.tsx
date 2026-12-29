@@ -10,7 +10,7 @@ import { kindName, shortMethod } from '../kinds';
 import { MethodList } from './MethodList';
 import styles from './MethodPicker.module.css';
 
-/** Method đang chọn, và danh sách method của server hoặc file để chọn. */
+/** The selected method, and the list of the server's or files' methods to choose from. */
 export function MethodPicker({ id }: { id: string }) {
   const method = useDoc<'grpc'>(id)?.method ?? '';
   const definition = useDefinitions((all) => all[id]);
@@ -20,7 +20,8 @@ export function MethodPicker({ id }: { id: string }) {
   const isMissing = !!method && !!view?.services.length && !known;
   const open = (next: boolean) => {
     setOpen(next);
-    // Mở ra là muốn thấy danh sách mới nhất: file có thể vừa sửa, server có thể vừa bật.
+    // Opening it means wanting the newest list: the file may just have changed, the server may just have
+    // started.
     if (next) void readDefinition(id, { ask: !view?.services.length });
   };
   return (

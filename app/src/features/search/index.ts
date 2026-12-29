@@ -16,10 +16,10 @@ function openSearch(change: Partial<Wanted> = {}): void {
 
 const LONGEST = 200;
 
-/** Chữ đang bôi chọn trong một khung soạn thường là chữ sắp đi tìm. */
+/** Text selected in an editor is usually the text about to be searched for. */
 function selected(): string {
   const active = document.activeElement;
-  // Ô nhập một dòng có thể là ô mật khẩu đang hiện ra, nên không lấy chữ từ đó.
+  // A one-line input may be a password field being shown, so text is not taken from there.
   if (active instanceof HTMLInputElement) return '';
   const text =
     active instanceof HTMLTextAreaElement

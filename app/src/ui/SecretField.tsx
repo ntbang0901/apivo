@@ -16,19 +16,19 @@ interface Props {
   onSeen: (seen: boolean) => void;
   placeholder?: string | undefined;
   size?: 'sm' | 'md';
-  /** Nhận phím ngay khi khung chứa nó vừa mở ra. */
+  /** Takes keys as soon as its panel opens. */
   firstFocus?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
 const MOST_ROWS = 6;
 
-/** Ô nhập một bí mật. Nhận nhiều dòng, vì khóa riêng và chứng chỉ mất dấu xuống dòng là hỏng. */
+/** An input for a secret. Multiline, since private keys and certificates break when losing line breaks. */
 export function SecretField(props: Props) {
   const { label, showLabel, hint, value, onChange, seen, onSeen, placeholder, size = 'md' } = props;
   const { firstFocus = false, ref } = props;
   const id = useId();
-  // Như mọi ô khác trong form: Enter là xong. Xuống dòng thì Shift+Enter, hoặc dán vào.
+  // Like other form fields: Enter is done. Shift+Enter or pasting adds line breaks.
   const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing || event.key !== 'Enter' || event.shiftKey) return;
     event.preventDefault();

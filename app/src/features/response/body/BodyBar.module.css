@@ -69,7 +69,7 @@
   background: var(--selected-hover);
 }
 
-/* Chữ đã ẩn vẫn là tên của nút cho trình đọc màn hình. */
+/* Hidden text is still the button's name for screen readers. */
 .bar .toggle .words:global([data-gone]) {
   position: absolute;
   display: block;
@@ -93,7 +93,7 @@
   background: var(--border);
 }
 
-/* Chấm xanh: chữ đang hiện đã qua bộ lọc. */
+/* A green dot: the text shown has been filtered. */
 .filtering {
   position: relative;
 }

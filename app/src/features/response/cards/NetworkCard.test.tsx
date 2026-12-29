@@ -6,7 +6,7 @@ import { platform } from '@/platform';
 import { hop, sendReport } from '../../../../tests/report';
 import { NetworkCard } from './NetworkCard';
 
-test('tên bộ mã hóa dài xuống dòng ở dấu gạch dưới, chép vẫn ra nguyên tên', async () => {
+test('a long cipher name wraps at underscores and still copies whole', async () => {
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
   const cipher = 'TLS_AES_256_GCM_SHA384';
   const connection = {

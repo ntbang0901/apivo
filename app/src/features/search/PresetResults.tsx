@@ -7,7 +7,10 @@ import styles from './Results.module.css';
 const open = ({ preset }: PresetHit) =>
   void openPresets({ rows: [], variables: [], onInsert: () => {}, start: preset });
 
-/** Mẫu header khớp. Chúng không nằm trong cây nên đứng riêng, và thay hàng loạt không sửa chúng. */
+/**
+ * Matching header presets. They are not in the tree so they stand apart, and replace all does not change
+ * them.
+ */
 export function PresetResults({ found }: { found: PresetHit[] }) {
   if (!found.length) return null;
   return (

@@ -3,7 +3,7 @@ import { contrast } from '@/styles/color';
 import { THEMES } from '@/styles/themes';
 import { MATCH, MATCH_INK, MATCH_TINT } from './theme';
 
-/** `color-mix` trong sRGB của `share` phần trăm màu `top` trên nền `back`. */
+/** `color-mix` in sRGB of `share` percent of `top` over `back`. */
 const mixed = (top: string, back: string, share: number) =>
   `#${[1, 3, 5]
     .map((at) => {
@@ -13,16 +13,16 @@ const mixed = (top: string, back: string, share: number) =>
     })
     .join('')}`;
 
-describe('chỗ khớp của ô tìm', () => {
+describe('the find box match', () => {
   it.each(THEMES.map((theme) => [theme.id, theme] as const))(
-    'chữ vẫn đọc được trên nền của nó ở theme %s',
+    'text stays readable on its background in theme %s',
     (_, { colors }) => {
       const back = mixed(MATCH, colors.surface ?? '', MATCH_TINT);
       expect(contrast(colors.text ?? '', back)).toBeGreaterThanOrEqual(4.5);
     },
   );
 
-  it('chữ ở chỗ đang đứng nổi hẳn trên nền vàng', () => {
+  it('text on the current match stands out clearly on the yellow', () => {
     expect(contrast(MATCH_INK, MATCH)).toBeGreaterThanOrEqual(7);
   });
 });

@@ -6,8 +6,8 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { SnippetView } from './SnippetView';
 
-// Danh sách ngôn ngữ chỉ hỏi một lần cho cả app, nên test này phải nằm riêng một file.
-it('chưa lấy được danh sách ngôn ngữ thì nói vì sao và thử lại được, không để khung trống', async () => {
+// The language list is asked once for the whole app, so this test needs its own file.
+it('without the language list it says why and can be retried, not leaving an empty pane', async () => {
   fillWorld();
   let answer: () => Promise<never[]> = () => new Promise(() => {});
   const curl = { id: 'curl', language: 'Shell', library: 'cURL', highlight: 'shell', options: [] };

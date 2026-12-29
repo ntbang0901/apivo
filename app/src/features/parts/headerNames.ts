@@ -1,4 +1,4 @@
-/** Tên các header hay gửi, để gợi ý khi gõ. */
+/** Names of commonly sent headers, to suggest while typing. */
 export const HEADER_NAMES = [
   'Accept',
   'Accept-Encoding',
@@ -84,7 +84,7 @@ const VALUES: Record<string, string[]> = {
 
 export const headerValues = (name: string) => VALUES[name.trim().toLowerCase()];
 
-/** Khác nhau đúng một chỗ gõ nhầm: thừa, thiếu hay sai một chữ, hoặc hai chữ liền nhau đổi chỗ. */
+/** Differs by exactly one typo: one letter extra, missing or wrong, or two adjacent letters swapped. */
 function isOneSlip(a: string, b: string): boolean {
   if (a.length > b.length) return isOneSlip(b, a);
   let at = 0;
@@ -94,15 +94,15 @@ function isOneSlip(a: string, b: string): boolean {
   return a.slice(at + 1) === b.slice(at + 1) || (isSwapped && a.slice(at + 2) === b.slice(at + 2));
 }
 
-/** Tên ngắn thì một chữ khác đi đã là một tên khác. */
+/** With a short name one different letter is already another name. */
 const SHORTEST = 6;
 
-/** Header quen thuộc mà tên này có lẽ là bản gõ nhầm. */
+/** The familiar header this name is probably a typo of. */
 export function meantHeader(name: string): string | null {
   const typed = name.trim().toLowerCase();
   if (typed.length < SHORTEST) return null;
   const known = HEADER_NAMES.map((one) => one.toLowerCase());
-  // Đang gõ dở một tên quen thuộc thì chưa phải là gõ nhầm.
+  // Half typing a familiar name is not a typo yet.
   if (known.some((one) => one.startsWith(typed))) return null;
   return HEADER_NAMES[known.findIndex((one) => isOneSlip(typed, one))] ?? null;
 }

@@ -14,11 +14,11 @@ const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 interface Props {
   method: string;
   onChange: (method: string) => void;
-  /** Đứng trên ô gõ method khác, đọc lại mỗi lần mở. */
+  /** Above the custom method input, read again each time it opens. */
   more?: () => MenuEntry[];
 }
 
-/** Các method quen thuộc, method người dùng tự đặt, và ô gõ một method mới ngay trong menu. */
+/** Common methods, custom ones, and an input for a new method right in the menu. */
 export function MethodMenu({ method, onChange, more }: Props) {
   const [open, setOpen] = useState(false);
   return (
@@ -104,7 +104,7 @@ function Other({ onAdd, onUp }: { onAdd: (name: string) => void; onUp: () => voi
   const [text, setText] = useState('');
   const [wrong, setWrong] = useState(false);
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Menu nghe phím chữ để nhảy tới mục, còn ở đây chữ là chữ đang gõ.
+    // The menu listens to letter keys to jump between items, while here letters are being typed.
     if (event.key === 'Escape' || event.key === 'Tab') return;
     event.stopPropagation();
     if (event.nativeEvent.isComposing) return;
@@ -124,7 +124,8 @@ function Other({ onAdd, onUp }: { onAdd: (name: string) => void; onUp: () => voi
     <>
       <input
         className={styles.other}
-        // Không thì menu mở ra là con trỏ nhảy vào đây, mũi tên và phím chữ không còn chọn method.
+        // Otherwise the cursor jumps in as soon as the menu opens, and arrows and letters no longer pick
+        // methods.
         tabIndex={-1}
         aria-label={t('Another method')}
         aria-invalid={wrong || undefined}

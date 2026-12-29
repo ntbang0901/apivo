@@ -22,7 +22,7 @@ export const sameSiteOptions = () => [
   { value: 'none', label: 'None' },
 ];
 
-/** Các ô gõ chữ. Chúng tự hiện lỗi, còn chữ vừa gõ thì ở lại để sửa tiếp. */
+/** The text fields. They show their own errors, and what was typed stays to be fixed. */
 type Typed = 'name' | 'value' | 'path' | 'expires';
 
 export function CookieRow({ cookie, index }: { cookie: CookieView; index: number }) {
@@ -36,7 +36,8 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       return sentence(errorMessage(error));
     }
   };
-  // Lỗi hiện ở ô vừa gõ chứ không ở ô mà phần ruột chỉ ra: chính ô này đang giữ chữ chưa ghi.
+  // The error shows at the field just typed rather than the one the engine points at: this one holds the
+  // unsaved text.
   const cell = (field: Typed) => ({
     field,
     problem: problems[field] ?? null,

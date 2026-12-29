@@ -43,7 +43,7 @@ export function stateLook(state: KeystoreState): Look {
   }
 }
 
-/** Kết nối trỏ tới đâu, nói trong một dòng. */
+/** Where a connection points, in one line. */
 export function whereOf(config: Config): string {
   switch (config.kind) {
     case 'hashiCorp':

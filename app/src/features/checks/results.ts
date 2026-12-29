@@ -2,16 +2,16 @@ import type { CheckDoc, SendReport, TestView } from '@/engine/api';
 import { useSends } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 
-/** Request chưa lưu được phần ruột đặt cho một ID riêng, không có trong cây. */
+/** The engine gives an unsaved request its own ID, which is not in the tree. */
 const isOwn = (id: string, owner: string | null) => owner === id || !nodeOf(owner);
 
-/** Test do bảng của chính request này sinh ra, không tính của folder và collection chứa nó. */
+/** Tests produced by this request's own table, not those of the folder and collection around it. */
 const ownTests = (id: string, report: SendReport): TestView[] =>
   report.tests.filter((test) => test.check && isOwn(id, test.ownerId));
 
 /**
- * Kết quả lần gửi cuối của từng dòng. Dòng vừa sửa sau lần gửi đó thì chưa có kết quả.
- * `keys` là khóa của từng dòng, trống khi chưa đọc xong.
+ * Result of the last send for each row. A row edited after that send has none. `keys` are the row keys, empty
+ * until read.
  */
 export function useResults(id: string, rows: CheckDoc[], keys: string[]): (TestView | undefined)[] {
   const report = useSends((state) => state.reports[id]);
@@ -24,7 +24,7 @@ export function useResults(id: string, rows: CheckDoc[], keys: string[]): (TestV
   });
 }
 
-/** Lần gửi cuối có response mà script của request lỗi giữa chừng, nên bảng có thể chưa được chạy. */
+/** The last send had a response but the request's script failed midway, so the table may not have run. */
 export const useStopped = (id: string): boolean =>
   useSends((state) => {
     const report = state.reports[id];
@@ -36,7 +36,7 @@ export const useStopped = (id: string): boolean =>
     );
   });
 
-/** `2/3` dòng đạt ở lần gửi cuối, hoặc số dòng khi chưa gửi. */
+/** `2/3` rows passed on the last send, or the row count before sending. */
 export function useCheckMark(id: string, count: number): string | number {
   return useSends((state) => {
     const report = state.reports[id];

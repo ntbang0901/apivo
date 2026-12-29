@@ -1,4 +1,4 @@
-/* Không bắt chuột, để ô bên dưới vẫn nói được nó có tự nhận file hay không. */
+/* Does not catch the mouse, so the box below can still say whether it takes files itself. */
 .overlay {
   position: fixed;
   inset: 0;

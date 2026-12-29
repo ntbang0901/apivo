@@ -13,7 +13,7 @@ import styles from './CookiesTab.module.css';
 import { fromInputTime, toInputTime } from './domains';
 import { addCookie } from './state';
 
-/** Hỏi một cookie mới. Chỗ sai được báo ngay tại ô, hộp thoại vẫn mở. */
+/** Asks for a new cookie. Errors show right at the field and the dialog stays open. */
 export async function askForCookie(domain: string): Promise<void> {
   await openDialog<void>((close) => <AddCookie domain={domain} close={close} />);
 }

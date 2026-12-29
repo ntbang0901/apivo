@@ -10,11 +10,11 @@ import styles from './compare.module.css';
 interface Props {
   titles: [left: string, right: string];
   headers: HeaderDifference[];
-  /** Header cần chỉ ra. Đối tượng mới ở mỗi lần bấm, để bấm lại vẫn có tác dụng. */
+  /** The header to point out. A new object on each click, so clicking again still works. */
   wanted: { name: string } | null;
 }
 
-/** Header của hai bên, chỉ những cái khác nhau. */
+/** The headers of both sides, only the differing ones. */
 export function HeadersView({ titles: [left, right], headers, wanted }: Props) {
   const table = useRef<HTMLTableElement>(null);
   useFlash(table, wanted);

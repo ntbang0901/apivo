@@ -11,17 +11,17 @@ import { attempt } from '../parts/items';
 import { closeFeed, feedOf, openFeed, readMore } from './feeds';
 import { ownerOf, setOwner } from './owners';
 
-/** Khung response đang hiện một lần gửi cũ. */
+/** The response pane is showing an older send. */
 export interface Viewing {
   opened: OpenedHistory;
-  /** Kết quả đang hiện trước khi xem lại lịch sử. */
+  /** The result shown before browsing history. */
   latest: SendReport | null;
   isNewest: boolean;
 }
 
 export const useViewings = create<Record<string, Viewing>>(() => ({}));
 
-/** Gửi lại thì kết quả mới thay chỗ, lúc đó không còn là đang xem lần cũ nữa. */
+/** Sending again replaces the result, and then it is no longer viewing an old one. */
 const isShown = (viewing: Viewing | undefined, report: SendReport | undefined) =>
   viewing !== undefined && viewing.opened.report.id === report?.id;
 
@@ -36,7 +36,7 @@ export function useViewing(id: string): Viewing | null {
   return viewing && isShown(viewing, report) ? viewing : null;
 }
 
-/** Dòng lịch sử ứng với kết quả đang hiện. */
+/** The history row matching the shown result. */
 export const shownEntry = (id: string): number | null =>
   useSends.getState().reports[id]?.history ?? null;
 
@@ -52,7 +52,7 @@ export function view(id: string, opened: OpenedHistory, isNewest: boolean): void
 const newestOf = async (item: string) =>
   (await call('history.list', { item, limit: 1 }))[0]?.id ?? null;
 
-/** Hiện một lần gửi cũ trong khung response của request `id`. */
+/** Shows an older send in request `id`'s response pane. */
 export async function showSend(id: string, entry: number): Promise<void> {
   if (shownEntry(id) === entry) return;
   const latest = viewingOf(id)?.latest;
@@ -72,20 +72,20 @@ export async function showNewest(id: string): Promise<void> {
   await attempt(t("Couldn't open this send"), async () => {
     const latest = viewingOf(id)?.latest;
     const newest = await newestOf(ownerOf(id));
-    // Lịch sử đang tắt thì kết quả trong bộ nhớ không có dòng nào, nhưng vẫn là bản mới nhất.
+    // With history off the result in memory has no row, but is still the latest.
     if (latest && (latest.history ?? newest ?? 0) >= (newest ?? 0)) showReport(id, latest);
     else if (newest !== null) await showSend(id, newest);
   });
 }
 
-/** Lần gửi này vừa bị xóa, nên "Về bản mới nhất" không được đưa về nó nữa. */
+/** This send was just deleted, so "Back to latest" must not return to it. */
 export function forgetSend(id: string, entry: number): void {
   const viewing = useViewings.getState()[id];
   if (viewing?.latest?.history === entry)
     useViewings.setState({ [id]: { ...viewing, latest: null } });
 }
 
-/** Sang lần gửi cũ hơn (`1`) hoặc mới hơn (`-1`) của cùng request. */
+/** Moves to the older (`1`) or newer (`-1`) send of the same request. */
 export async function stepSend(id: string, by: 1 | -1): Promise<void> {
   await attempt(t("Couldn't open this send"), async () => {
     const owner = ownerOf(id);
@@ -101,7 +101,7 @@ export async function stepSend(id: string, by: 1 | -1): Promise<void> {
 
 type Content = Omit<RequestDoc, 'name' | 'description' | 'tags' | 'examples'>;
 
-/** Những gì quyết định request được gửi ra sao. Tên, mô tả và mẫu là chuyện của file. */
+/** What decides how a request is sent. Name, description and examples are the file's business. */
 function contentOf(doc: RequestDoc): Content {
   const { method, url, params, pathParams, headers, auth, body, savedBodies } = doc;
   const { scripts, checks, settings } = doc;
@@ -122,14 +122,14 @@ function contentOf(doc: RequestDoc): Content {
 
 const isSame = (doc: RequestDoc, sent: RequestDoc) => equal(contentOf(doc), contentOf(sent));
 
-/** Request đang soạn đã khác lúc gửi lần đang xem. */
+/** The request being edited differs from when the viewed send was sent. */
 export function useDiffers(id: string): boolean {
   const viewing = useViewing(id);
   const doc = useDocs(({ docs }) => docs[id]?.doc);
   return Boolean(viewing && doc?.kind === 'request' && !isSame(doc, viewing.opened.request.doc));
 }
 
-/** Đang xem một lần gửi mà chỉ ghi giờ thôi thì chưa đủ. */
+/** While viewing a send, showing only the time is not enough. */
 export function useNews(id: string): boolean {
   const viewing = useViewing(id);
   const differs = useDiffers(id);
@@ -138,13 +138,13 @@ export function useNews(id: string): boolean {
   return Boolean(latest) || !isNewest || differs || !opened.bodySaved || !opened.request.exact;
 }
 
-/** Tab của `id` đang mở và nội dung trong khung soạn đúng như lúc gửi. */
+/** The tab of `id` is open and its editor content is exactly as sent. */
 export function holdsNow(id: string, sent: RequestDoc): boolean {
   const doc = docOf(id)?.doc;
   return doc?.kind === 'request' && isSame(doc, sent);
 }
 
-/** Đưa nội dung lúc gửi vào khung soạn. Chỉ lưu vào file khi người dùng bấm lưu. */
+/** Puts the sent content into the editor. It reaches the file only when the user saves. */
 export function restoreRequest(id: string): void {
   const viewing = viewingOf(id);
   const doc = docOf(id)?.doc;
@@ -165,7 +165,7 @@ onEngine('historyAdded', ({ entry: { item } }) => {
   }
 });
 
-/** Về bản mới nhất, để lần sau mở lại tab không thấy lần cũ hiện ra như vừa gửi xong. */
+/** Returns to the latest, so reopening the tab does not show an old send as if just done. */
 function leave(id: string): void {
   const viewing = viewingOf(id);
   if (viewing?.latest) showReport(id, viewing.latest);
@@ -175,7 +175,7 @@ function leave(id: string): void {
 let place = currentWorkspace();
 useDocs.subscribe(({ docs }, before) => {
   if (docs === before.docs) return;
-  // Workspace vừa mở có thể có request cùng ID, nhưng lần gửi đang xem không phải của nó.
+  // The newly opened workspace may have a request with the same ID, but the viewed send is not its.
   const isHere = place === currentWorkspace();
   place = currentWorkspace();
   const viewings = Object.entries(useViewings.getState());

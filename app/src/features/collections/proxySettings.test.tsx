@@ -23,7 +23,7 @@ function start(settings: Partial<SendSettings> = {}, levels: ParentLevel[] = [])
   return kept;
 }
 
-it('mặc định theo cấp trên, chọn proxy riêng thì hiện chỗ ghi địa chỉ', async () => {
+it('inherits from the parent by default; choosing an own proxy shows the address field', async () => {
   const kept = start();
   const choice = screen.getByRole('combobox', { name: 'Proxy for requests inside' });
   expect(choice).toHaveTextContent('Use the app setting');
@@ -34,7 +34,7 @@ it('mặc định theo cấp trên, chọn proxy riêng thì hiện chỗ ghi đ
   expect(kept.settings.proxy).toEqual({ mode: 'custom', url: 'p.test:3128' });
 });
 
-it('chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn nguyên', async () => {
+it('trying another option and coming back keeps the typed address', async () => {
   const proxy = { mode: 'custom', url: 'p.test:3128', username: 'an' } as const;
   const kept = start({ proxy });
   const choice = screen.getByRole('combobox', { name: 'Proxy for requests inside' });
@@ -45,14 +45,14 @@ it('chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn ng
   expect(kept.settings.proxy).toEqual(proxy);
 });
 
-it('mật khẩu ghi thẳng thì nhắc cất vào biến bí mật, ghi bằng biến thì thôi', () => {
+it('a literal password suggests a secret variable, one written as a variable does not', () => {
   start({ proxy: { mode: 'custom', url: 'p.test', username: 'an', password: 'abc' } });
   const warning = screen.getByRole('status');
   expect(warning).toHaveTextContent('will be in the workspace files');
   expect(within(warning).getByRole('button', { name: 'Move to a secret variable' })).toBeEnabled();
 });
 
-it('nói đang theo proxy riêng của cấp nào', () => {
+it("says which level's proxy it is following", () => {
   start({}, [
     {
       id: 'shop',
@@ -67,7 +67,7 @@ it('nói đang theo proxy riêng của cấp nào', () => {
   );
 });
 
-it('mật khẩu gõ liền trong địa chỉ proxy của cấp trên không hiện ở cấp dưới', () => {
+it("a password typed into a parent's proxy address does not show at lower levels", () => {
   const level = (url: string) =>
     ({
       id: 'shop',

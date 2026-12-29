@@ -20,17 +20,17 @@ export function setMessage(id: string, index: number, change: Partial<GrpcMessag
   editDoc<'grpc'>(id, { messages: next });
 }
 
-/** Mẫu đã điền cho từng tab. Tin còn y như thế là người dùng chưa soạn gì vào đó. */
+/** The sample filled in per tab. A message still equal to it means the user composed nothing there. */
 const filled = new Map<string, string>();
 
 /**
- * Điền message mẫu theo kiểu nhận của method. Không `replace` thì chỉ điền vào ô còn trống hay còn
- * nguyên mẫu của method trước, để không mất chữ người dùng đã soạn.
+ * Fills a sample message from the method's input type. Without `replace` it only fills a field that is empty
+ * or still the previous method's sample, so composed text is not lost.
  */
 export async function fillSample(id: string, method: GrpcMethod, replace = false): Promise<void> {
   const key = useDefinitions.getState()[id]?.view?.key;
   if (!key) return;
-  // Không phải luồng từ app lên thì ô soạn luôn là tin đầu.
+  // Unless it is a client stream, the editor is always the first message.
   const index = isStreaming(method.kind) ? (useCalls.getState().chosen[id] ?? 0) : 0;
   const before = messagesOf(id)[index]?.text ?? '';
   const isUntouched = !before.trim() || before === filled.get(id);

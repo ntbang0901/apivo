@@ -50,7 +50,7 @@ beforeEach(() => useSync.setState({ state: null }));
 
 const noon = new Date().setHours(12, 0, 0, 0);
 
-describe('dòng trạng thái đồng bộ', () => {
+describe('the sync status line', () => {
   it.each([
     [{ phase: 'offline', pending: 4 }, 'Offline, 4 unsent changes'],
     [{ phase: 'working', pending: 4 }, 'Sending 4 changes'],
@@ -64,7 +64,7 @@ describe('dòng trạng thái đồng bộ', () => {
     expect(statusOf(state(change)).text).toBe(words);
   });
 
-  it('chưa nối thì thanh dưới không hiện gì', () => {
+  it('not connected, the status bar shows nothing', () => {
     fillWorld([]);
     useSync.setState({ state: state({ phase: 'off' }) });
     const { container } = render(<SyncStatus />);
@@ -75,7 +75,7 @@ describe('dòng trạng thái đồng bộ', () => {
 const invite = 's1post://server?at=https://may-nhom:8443';
 const fingerprint = 'ab'.repeat(32);
 
-it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sai mật khẩu thì giữ chữ đã gõ', async () => {
+it('an unknown certificate requires comparing the fingerprint before asking the password, and a wrong password keeps what was typed', async () => {
   const engine = fakeEngine({
     'remote.peek': () => ({
       address: 'https://may-nhom:8443/',
@@ -100,7 +100,7 @@ it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sa
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Sai tên hoặc mật khẩu');
   expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('an');
-  // Gõ lại là đè lên mật khẩu sai, không phải bấm chuột xóa trước.
+  // Typing again overwrites the wrong password, without clicking to clear first.
   const secret = screen.getByLabelText<HTMLInputElement>('Password');
   await waitFor(() => expect(secret).toHaveFocus());
   expect([secret.selectionStart, secret.selectionEnd]).toEqual([0, 3]);
@@ -113,7 +113,7 @@ it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sa
       stay: true,
     },
   ]);
-  // Gõ nhầm địa chỉ thì quay lại được, chữ cũ còn nguyên.
+  // A mistyped address can be gone back to, with the old text intact.
   await userEvent.click(screen.getByRole('button', { name: 'Back' }));
   expect(screen.getByRole('textbox', { name: 'Invite link or server URL' })).toHaveValue(invite);
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -147,7 +147,7 @@ const question = (id: string, name: string): QuestionView => ({
   ],
 });
 
-it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và hoàn tác được', async () => {
+it('with several places you can move back and forth, choosing moves to the next, and it can be undone', async () => {
   let list = [question('a', 'Đăng nhập'), question('b', '')];
   const engine = fakeEngine({
     'sync.questions': () => list,
@@ -169,7 +169,7 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
     await screen.findByRole('dialog', { name: 'Resolve conflict in “Đăng nhập”' }),
   ).toBeVisible();
   expect(screen.getByText('1 of 2')).toBeVisible();
-  // Vừa mở, nút đầu tiên ở đáy hộp đang được chọn: mũi tên phải chạy ngay từ đó.
+  // Just opened, the first button at the bottom of the dialog is focused: arrows must work from there.
   await waitFor(() => expect(screen.getByRole('button', { name: 'Keep current' })).toHaveFocus());
   await userEvent.keyboard('{ArrowRight}');
   expect(screen.getByRole('dialog', { name: 'Resolve conflict in “Untitled”' })).toBeVisible();
@@ -187,7 +187,7 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
   await waitFor(() => expect(engine.paramsOf('sync.undoAnswer')).toEqual([{ undo: 'u-1' }]));
 });
 
-it('danh sách câu hỏi tới trễ thì nút đầu tiên vẫn được chọn', async () => {
+it('a question list arriving late still leaves the first button selected', async () => {
   let arrive = (_list: QuestionView[]) => {};
   const late = new Promise<QuestionView[]>((done) => {
     arrive = done;
@@ -213,7 +213,7 @@ it.each([
   ],
   [{ who: 'unknown' }, { who: 'unknown' }, 'Current version', 'Other version'],
 ] as const)(
-  'mỗi cột nói đúng bản đó của ai và từ lúc nào: %o %o',
+  'each column says whose version it is and from when: %o %o',
   async (currentBy, otherBy, left, right) => {
     const asked = { ...question('a', 'Đăng nhập'), currentBy, otherBy };
     fakeEngine({ 'sync.questions': () => [asked] });
@@ -227,7 +227,7 @@ it.each([
   },
 );
 
-it('ở khu nháp chỉ tải workspace của nhóm về được, không đưa khu nháp lên', async () => {
+it("in the scratch area you can only download the team's workspace, not upload the scratch area", async () => {
   fakeEngine({
     'remote.peek': () => ({
       address: 'https://may-nhom/',
@@ -261,7 +261,7 @@ it('ở khu nháp chỉ tải workspace của nhóm về được, không đưa 
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 });
 
-it('menu của workspace đang mở có lối nối với server, rồi lối xem đồng bộ khi đã nối', () => {
+it("the open workspace's menu offers connecting to a server, then viewing sync once connected", () => {
   fakeEngine({ 'sync.state': () => state() });
   fillWorld([]);
   register(sync);
@@ -280,14 +280,14 @@ it('menu của workspace đang mở có lối nối với server, rồi lối xe
     );
   useSync.setState({ state: state({ phase: 'off' }) });
   expect(labels('w')).toContain('Sync with a server…');
-  // Workspace khác thì chưa mở nên chưa nối được.
+  // Another workspace is not open so it cannot be connected yet.
   expect(labels('khac')).not.toContain('Sync with a server…');
   useSync.setState({ state: state() });
   expect(labels('w')).toContain('Open Sync');
   expect(labels('w')).not.toContain('Sync with a server…');
 });
 
-it('dòng vừa rồi nào làm ngược được thì có nút: lấy lại thứ bị xóa, xem bản trước', async () => {
+it('recent rows that can be reversed have a button: restore deletions, view the previous version', async () => {
   const line = (id: number, what: string, item: string, name: string) => ({
     id,
     at: Date.now(),
@@ -316,7 +316,7 @@ it('dòng vừa rồi nào làm ngược được thì có nút: lấy lại th�
   expect(recall('sidePanel', null)).toBe('changes');
 });
 
-it('monitor và file định nghĩa bị máy khác xóa thì lấy lại đúng cách của chúng, rồi nút đi mất', async () => {
+it('monitors and definition files deleted by another machine are restored their own way, then the button goes away', async () => {
   const line = (id: number, kind: string, item: string, name: string) => ({
     id,
     at: Date.now(),
@@ -357,17 +357,17 @@ it('monitor và file định nghĩa bị máy khác xóa thì lấy lại đúng
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: /^Bring back/ })).not.toBeInTheDocument(),
   );
-  // Chúng không nằm trong thùng rác nên không mời mở thùng rác.
+  // They are not in the trash, so it does not offer to open the trash.
   expect(screen.queryByRole('button', { name: /trash/i })).not.toBeInTheDocument();
 });
 
-it('hộp mục biến mất gọi đúng tên monitor và file định nghĩa', () => {
+it('the dialog for vanished items names monitors and definition files properly', () => {
   expect(partKind('monitor')).toBe('Monitor');
   expect(partKind('file')).toBe('File');
   expect(partKind('grpc')).not.toBe(partKind('environment'));
 });
 
-it('chỗ đụng của monitor và file định nghĩa gọi tên phần cho người đọc, không để lộ khóa', async () => {
+it('clashes of monitors and definition files name the parts for readers, without showing keys', async () => {
   const of = (kind: string, fields: string[]) => ({ ...question('a', 'Nightly'), kind, fields });
   let list = [of('monitor', ['schedule', 'targets'])];
   fakeEngine({ 'sync.questions': () => list });
@@ -376,7 +376,7 @@ it('chỗ đụng của monitor và file định nghĩa gọi tên phần cho ng
   render(<DialogHost />);
   void openQuestions();
   expect(await screen.findByText(/Edited on two machines: Schedule, Targets\./)).toBeVisible();
-  // Chỉ request và environment mới giữ thêm một bản được.
+  // Only requests and environments can keep a second copy.
   expect(screen.queryByRole('button', { name: 'Keep both' })).not.toBeInTheDocument();
   list = [of('file', ['text'])];
   useSync.setState({ state: state({ questions: 2 }) });
@@ -386,7 +386,7 @@ it('chỗ đụng của monitor và file định nghĩa gọi tên phần cho ng
   expect(await screen.findByText(/Edited on two machines: Code and data\./)).toBeVisible();
 });
 
-it('ghép tay gửi kèm chữ đã bắt đầu từ đó, và câu vừa được máy khác chọn thì không ghép nữa', async () => {
+it('hand merging sends along the text it started from, and a question just answered elsewhere is not merged', async () => {
   const shown = { ...question('a', 'Đăng nhập'), current: 'url: ••••\n', hidden: true };
   let list = [shown];
   const engine = fakeEngine({
@@ -417,7 +417,7 @@ it('ghép tay gửi kèm chữ đã bắt đầu từ đó, và câu vừa đư�
   await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 });
 
-it('nơi xưng là server đã biết mà địa chỉ khác thì nói rõ trước khi gõ mật khẩu', async () => {
+it('an unknown address claiming to be a known server is said clearly before typing the password', async () => {
   fakeEngine({
     'remote.peek': () => ({
       address: 'https://noi-khac/',
@@ -436,7 +436,7 @@ it('nơi xưng là server đã biết mà địa chỉ khác thì nói rõ trư�
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 });
 
-it('bỏ nối hỏng thì không báo là đã bỏ nối', async () => {
+it('a failed disconnect does not report disconnected', async () => {
   fakeEngine({
     'sync.state': () => state(),
     'sync.disconnect': () => Promise.reject(new Error('kho đang bận')),
@@ -455,7 +455,7 @@ it('bỏ nối hỏng thì không báo là đã bỏ nối', async () => {
   expect(screen.queryByText('Disconnected')).toBeNull();
 });
 
-it('không đọc được trạng thái thì mục Đồng bộ nói vì sao và cho thử lại', async () => {
+it('an unreadable status makes the Sync section say why and offer a retry', async () => {
   let isBroken = true;
   fakeEngine({
     'sync.state': () =>
@@ -470,7 +470,7 @@ it('không đọc được trạng thái thì mục Đồng bộ nói vì sao v�
   expect(screen.queryByText('Kho đang bận')).toBeNull();
 });
 
-it('thanh dưới đang nói mục biến mất thì bấm vào mở mục Đồng bộ, không mở hộp chọn', async () => {
+it('pressing the status bar while it says an item vanished opens the Sync section, not the choice dialog', async () => {
   fakeEngine({ 'sync.questions': () => [question('a', 'Một')] });
   fillWorld([]);
   const removals = [{ id: 'x', kind: 'request', name: 'Hai' }];

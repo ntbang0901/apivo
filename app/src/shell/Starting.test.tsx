@@ -21,8 +21,8 @@ afterEach(() => {
 });
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
-describe('khi nào hiện cửa sổ', () => {
-  it('chỉ hiện cửa sổ đang ẩn khi mở lâu hơn ngưỡng, tính từ lúc trang nạp', () => {
+describe('when to show the window', () => {
+  it('shows the hidden window only when opening takes longer than the threshold, timed from page load', () => {
     const appear = vi.fn();
     const loaded = performance.now();
     appearIfSlow(appear);
@@ -32,13 +32,13 @@ describe('khi nào hiện cửa sổ', () => {
     expect(appear).toHaveBeenCalledOnce();
   });
 
-  it('màn khởi động của trang cũng đợi đúng ngưỡng đó mới hiện', () => {
+  it("the page's boot screen also waits for that very threshold", () => {
     expect(style).toContain(`boot-show 0s ${QUICK}ms`);
   });
 });
 
-describe('màn khởi động', () => {
-  it('im lặng lúc đầu, rồi nói đang mở gì, lâu quá thì đưa lối ra', async () => {
+describe('the boot screen', () => {
+  it('silent at first, then says what it is opening, and after too long offers a way out', async () => {
     useSession.setState({ opening: '/nha/Cửa hàng sách' });
     render(<Starting />);
     expect(screen.queryByText(/Unlocked/)).toBeNull();
@@ -50,7 +50,7 @@ describe('màn khởi động', () => {
     expect(screen.getByRole('button', { name: 'Open another workspace' })).toBeInTheDocument();
   });
 
-  it('phần ruột chưa trả lời thì lối ra là tải lại trang', async () => {
+  it('with the engine not answering the way out is reloading the page', async () => {
     const reload = vi.spyOn(platform, 'reload').mockReturnValue(undefined);
     render(<Starting />);
     pass(NAMING);
@@ -61,7 +61,7 @@ describe('màn khởi động', () => {
     expect(reload).toHaveBeenCalled();
   });
 
-  it('lần đầu viết vào khung đã có sẵn trên trang, xong thì gỡ cả khung', () => {
+  it('the first time it writes into the frame already on the page, then removes the whole frame', () => {
     document.body.insertAdjacentHTML(
       'beforeend',
       '<div id="boot"><div id="boot-words"></div></div>',
@@ -83,7 +83,7 @@ describe('màn khởi động', () => {
     return document.querySelector('#boot [data-part="v"]') as SVGElement;
   };
 
-  it('tên chỉ biến thành dấu khi mở lâu hơn ngưỡng, và sẵn sàng giữa chừng thì dừng ngay', () => {
+  it('the name turns into the mark only when opening takes longer than the threshold, and being ready midway stops it', () => {
     const v = stage();
     const name = v.getAttribute('d');
     const loaded = performance.now();
@@ -98,7 +98,7 @@ describe('màn khởi động', () => {
     expect(v.getAttribute('d')).toBe(halfway);
   });
 
-  it('khung vẽ lại giữa chừng, như khi đổi ngôn ngữ, thì chuyển động đi tiếp chứ không về đầu', () => {
+  it('a redraw midway, as on a language change, continues the animation rather than restarting', () => {
     const v = stage();
     const { unmount } = render(<Starting />);
     pass(QUICK + HOLD + MORPH / 2);
@@ -114,7 +114,7 @@ describe('màn khởi động', () => {
     );
   });
 
-  it('app vẽ hỏng ngay lúc mở thì lời báo không bị màn khởi động che', () => {
+  it('if the app fails to draw on opening, the notice is not covered by the boot screen', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const boot = stage().closest('#boot') as HTMLElement;
     const Broken = () => {
@@ -130,7 +130,7 @@ describe('màn khởi động', () => {
     expect(boot).not.toBeInTheDocument();
   });
 
-  it('đổi workspace xong ngay thì không có dấu nào nháy lên', () => {
+  it('a workspace switch finishing at once flashes no mark', () => {
     const { container } = render(<Starting />);
     pass(BEFORE - 1);
     expect(container.querySelector('svg.mark')).toBeNull();
@@ -138,7 +138,7 @@ describe('màn khởi động', () => {
     expect(container.querySelector('svg.mark')).not.toBeNull();
   });
 
-  it('chưa kịp thấy màn khởi động thì gỡ luôn, không mờ dần', () => {
+  it('if the boot screen was never seen it is removed without fading', () => {
     document.body.insertAdjacentHTML(
       'beforeend',
       '<div id="boot" style="visibility:hidden"></div>',

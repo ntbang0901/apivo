@@ -29,16 +29,16 @@ import { SecretValue } from './VariablesEditorSecret';
 import { VaultPick, vaultItemIn } from './VaultPick';
 
 interface Props {
-  /** Collection, môi trường hoặc `globals`. */
+  /** A collection, environment or `globals`. */
   scope: string;
   rows: VariableDoc[];
   onChange: (rows: VariableDoc[]) => void;
   variables: VisibleVariable[];
-  /** Phần nằm cạnh tiêu đề. */
+  /** What sits beside the title. */
   tools?: ReactNode;
 }
 
-/** Chỗ `{{vault:tên}}` mà biến bí mật này lấy giá trị từ đó. Trống khi nó tự giữ giá trị. */
+/** The `{{vault:name}}` this secret variable takes its value from. Empty when it holds its own. */
 const linkOf = ({ secret, value }: VariableDoc): string =>
   secret && typeof value === 'string' && vaultItemIn(value) !== null ? value : '';
 
@@ -51,9 +51,9 @@ const blankVariable = (): VariableDoc => ({
 });
 
 /**
- * Bảng biến. Giá trị chung nằm trong file; giá trị riêng do script hoặc người dùng đặt chỉ nằm trên
- * máy này. Kiểu một cột hiện giá trị riêng ngay dưới giá trị chung, kiểu hai cột đặt chúng cạnh nhau
- * dưới tên Initial và Current như Postman.
+ * The variable table. Shared values are in the file; own values set by scripts or the user stay on this
+ * machine. One-column mode shows the own value under the shared one, two-column mode puts them side by side
+ * under Initial and Current like Postman.
  */
 export function VariablesEditor({ scope, rows, onChange, variables, tools }: Props) {
   const local = useLocalValues(scope);
@@ -88,7 +88,9 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
       await call('variables.forget', { scope, name: row.name });
     });
   };
-  /** File chỉ giữ tên mục. Giá trị cất riêng trên máy này được ưu tiên hơn, nên phải bỏ nó đi. */
+  /**
+   * The file only keeps the item name. A value kept on this machine takes priority, so it has to be removed.
+   */
   const link = (index: number, row: VariableDoc, place: string) =>
     attempt(t("Couldn't use the vault value"), async () => {
       const own = row.name ? localOf(row.name) : undefined;
@@ -104,7 +106,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
       }
       update(index, { secret: true, value: place });
     });
-  /** Giá trị riêng đi theo biến khi biến đổi tên. */
+  /** The own value follows the variable when renamed. */
   const renamed = (before: string, row: VariableDoc) => {
     if (before && row.name && before !== row.name) {
       void variableTools().renamed?.(scope, before, row.name);
@@ -276,7 +278,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
   );
 }
 
-/** Tiêu đề của hai cột giá trị. Tên giữ tiếng Anh như Postman, lời giải thích thì dịch. */
+/** Headings of the two value columns. The names stay as in Postman, the explanations are translated. */
 function PairHead() {
   return (
     <span className={clsx(styles.pair, styles.pairHead)}>
@@ -290,7 +292,9 @@ function PairHead() {
   );
 }
 
-/** Giá trị trong file và phần đi kèm: xếp chồng ở kiểu một cột, đặt cạnh nhau ở kiểu hai cột. */
+/**
+ * The value in the file and what goes with it: stacked in one-column mode, side by side in two-column mode.
+ */
 function Values({
   two,
   initial,
@@ -317,14 +321,14 @@ interface NameProps {
   variables: VisibleVariable[];
   onChange: (name: string) => void;
   onRenamed: (before: string) => void;
-  /** Đổi tên ở cả những nơi đang dùng. */
+  /** Renames everywhere it is used. */
   onRename: () => void;
 }
 
 function NameCell({ row, index, extra, variables, onChange, onRenamed, onRename }: NameProps) {
   const before = useRef(row.name);
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe focus của ô nhập bên trong
+    // biome-ignore lint/a11y/noStaticElementInteractions: only listens for focus of the inner input
     <div
       onFocus={() => {
         before.current = row.name;
@@ -357,7 +361,7 @@ interface NoteProps {
   onKeep: (value: VariableDoc['value']) => void;
 }
 
-/** Giá trị mà máy này đang thật sự dùng, khi nó khác giá trị chung. */
+/** The value this machine actually uses, when it differs from the shared one. */
 function LocalNote({ scope, row, local, onKeep }: NoteProps) {
   if (!local || !row.name) return null;
   const { name } = row;
@@ -391,7 +395,7 @@ function LocalNote({ scope, row, local, onKeep }: NoteProps) {
   );
 }
 
-/** Biến không tự giữ giá trị mà lấy của một mục trong két. */
+/** The variable holds no value itself but takes it from a vault item. */
 function VaultLink({ place, onDrop }: { place: string; onDrop: () => void }) {
   const items = useVaultItems();
   const name = vaultItemIn(place) ?? '';

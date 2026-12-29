@@ -2,7 +2,7 @@ import type { Api, Asked, Outgoing } from '@/engine/api';
 
 export type Answers = Record<string, string>;
 
-/** Những gì đã hỏi, để gửi lại nhiều request liền nhau không hỏi hai lần cùng một điều. */
+/** What was already asked, so resending several requests in a row does not ask twice. */
 export interface Asking {
   answers: Answers;
   isConfirmed: boolean;
@@ -17,7 +17,7 @@ export const newAsking = (): Asking => ({ answers: {}, isConfirmed: false });
 export type Departure =
   { send: Outgoing; isMessage?: boolean } | { run: Api['run.start']['params'] };
 
-/** Điều người dùng phải đồng ý trước khi đi. */
+/** What the user must agree to before going. */
 export interface Warning {
   title: string;
   message: string;
@@ -26,16 +26,16 @@ export interface Warning {
   confirmLabel: string;
 }
 
-/** Điều một cửa cần người dùng làm trước khi đi. */
+/** What one gate needs the user to do before going. */
 export interface Demand {
   questions?: Asked[];
   warning?: Warning;
 }
 
-/** Việc phải xong trước khi đi, ví dụ hỏi mã OTP. `null` khi không cần gì. */
+/** Work that must finish before going, for example asking an OTP code. `null` when nothing is needed. */
 type Gate = (departure: Departure, asking: Asking) => Promise<Demand | null>;
 
-/** Hỏi trong một hộp thoại mọi thứ các cửa cần. `null` khi người dùng đổi ý. */
+/** Asks everything the gates need in one dialog. `null` when the user changes their mind. */
 type Prompt = (
   departure: Departure,
   questions: Asked[],
@@ -43,10 +43,10 @@ type Prompt = (
 ) => Promise<Answers | null>;
 
 const gates = new Map<string, Gate>();
-// Chưa có hộp hỏi thì thà không đi còn hơn đi mà không hỏi.
+// With no question dialog, better not to go than to go without asking.
 let prompt: Prompt = async () => null;
 
-/** Tính năng tự ghi việc của mình vào đây, vì phần gửi không biết tới tính năng nào. */
+/** Features register their part here, since sending knows no feature. */
 export const addGate = (id: string, gate: Gate): void => {
   gates.set(id, gate);
 };
@@ -56,8 +56,8 @@ export const setGatePrompt = (next: Prompt): void => {
 };
 
 /**
- * `null` khi người dùng đổi ý. Còn lại là những gì phải gửi kèm: câu trả lời, khi `departure` có
- * câu hỏi.
+ * `null` when the user changes their mind. Otherwise what has to be sent along: the answers, when `departure`
+ * had questions.
  */
 export async function passGates(
   departure: Departure,

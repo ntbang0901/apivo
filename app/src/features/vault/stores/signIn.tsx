@@ -17,7 +17,7 @@ import styles from './stores.module.css';
 
 const open = new Map<string, Promise<boolean>>();
 
-/** Đăng nhập một kết nối. Nhiều nơi cùng cần thì chỉ hiện một hộp. `false` khi người dùng thôi. */
+/** Signs in one connection. Needed in several places it shows one dialog. `false` when the user gives up. */
 export function signIn(store: string): Promise<boolean> {
   const current = open.get(store);
   if (current) return current;
@@ -31,7 +31,7 @@ export function signIn(store: string): Promise<boolean> {
   return answer;
 }
 
-/** Request đang đợi một kho: đăng nhập xong thì phần ruột tự cho đi tiếp. */
+/** A request is waiting on a store: after signing in the engine lets it go by itself. */
 export function listenForSignIns(): void {
   askInTurn('signIn', ({ run, about }, reply) => {
     if (about.type !== 'signIn') return null;
@@ -39,7 +39,7 @@ export function listenForSignIns(): void {
       <SignIn
         store={about.store}
         item={about.item}
-        // Đăng nhập xong thì không còn câu nào để trả lời.
+        // Signed in, there is nothing left to answer.
         close={(done) => reply(done ? 'later' : 'deny')}
         later={run === null ? undefined : () => reply('later')}
       />
@@ -47,7 +47,7 @@ export function listenForSignIns(): void {
   });
 }
 
-/** Những bước gõ thẳng vào hộp này, và tên của ô. */
+/** Steps typed right into this dialog, and the field names. */
 const TYPED: Partial<Record<Step, () => string>> = {
   code: () => t('6-digit code of the MFA device'),
   password: () => t('Password'),
@@ -57,7 +57,7 @@ const TYPED: Partial<Record<Step, () => string>> = {
 
 interface Props {
   store: string;
-  /** Mục mà request đang chờ. */
+  /** The item the request is waiting for. */
   item?: string;
   close: (done: boolean) => void;
   later?: (() => void) | undefined;
@@ -71,7 +71,7 @@ function SignIn({ store, item, close, later }: Props) {
   const [name, setName] = useState('');
   useEffect(() => {
     if (found) setName(found.name);
-    // Kho vừa bị xóa ở nơi khác.
+    // The store was just deleted elsewhere.
     else if (list && name) close(false);
   }, [found, list, name, close]);
   const [begun, setBegun] = useState<KeystoreSignInView | null>(null);
@@ -80,7 +80,7 @@ function SignIn({ store, item, close, later }: Props) {
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `round` tăng là bắt đầu lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a larger `round` starts over
   useEffect(() => {
     let isGone = false;
     void readKeystores();
@@ -110,7 +110,8 @@ function SignIn({ store, item, close, later }: Props) {
     if (outcome?.state === 'failed') setProblem(outcome.error);
   }, [outcome, close]);
 
-  // Phần ruột có thể vừa mở lại, hoặc cửa sổ khác bấm hủy: lần đăng nhập dừng mà không báo xong hay hỏng.
+  // The engine may have restarted, or another window cancelled: the sign-in stops without reporting done or
+  // failed.
   const wasRunning = useRef(false);
   useEffect(() => {
     if (!begun?.url || outcome?.state === 'done' || outcome?.state === 'failed') {

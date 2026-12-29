@@ -45,8 +45,8 @@ const row = (of: SearchItem, at?: number) => {
     : { type: 'item' as const, key: of.id, item: of };
 };
 
-describe('danh sách kết quả tìm', () => {
-  it('gom theo phần tử, phần tử thu gọn chỉ còn một dòng', () => {
+describe('the list of search results', () => {
+  it('grouped by item, a collapsed item is one row', () => {
     expect(rowsOf(result, {}).map(({ type }) => type)).toEqual([
       'item',
       'hit',
@@ -63,12 +63,12 @@ describe('danh sách kết quả tìm', () => {
     ]);
   });
 
-  it('phần tử không hiện hết thì có dòng nói còn bao nhiêu', () => {
+  it('an item not shown in full has a row saying how many remain', () => {
     const cut = { ...result, items: [item('list', [hit('/url')], 5)] };
     expect(rowsOf(cut, {}).at(-1)).toMatchObject({ type: 'more', count: 4 });
   });
 
-  it('đếm đúng số chỗ sẽ thay khi bỏ chọn một dòng rồi cả phần tử', () => {
+  it('counts the places to replace correctly after unchecking a row then the whole item', () => {
     expect(countChosen(result, {})).toBe(3);
     const one = toggled({}, row(list, 0), false);
     expect(countChosen(result, one)).toBe(2);
@@ -82,7 +82,7 @@ describe('danh sách kết quả tìm', () => {
     expect(skippedPlaces(result, both)).toEqual([{ id: 'list' }]);
   });
 
-  it('chọn lại một dòng của phần tử đã bỏ chọn thì chỉ dòng đó được thay', () => {
+  it('rechecking one row of an unchecked item replaces only that row', () => {
     const none = toggled({}, row(list), false);
     const back = toggled(none, row(list, 1), true);
     expect(countChosen(result, back)).toBe(2);

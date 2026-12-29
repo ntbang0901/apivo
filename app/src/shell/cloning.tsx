@@ -10,7 +10,7 @@ import { Dialog } from '@/ui/Dialog';
 import { confirm, openDialog } from '@/ui/dialogs';
 import styles from './CreateWorkspace.module.css';
 
-/** Một lần lấy repo về, dừng được giữa chừng. */
+/** One clone of a repository, stoppable midway. */
 export function useClone() {
   const [job, setJob] = useState<string | null>(null);
   const running = useRef<string | null>(null);
@@ -37,7 +37,7 @@ export function useClone() {
   };
 }
 
-/** Lấy repo về rồi mở workspace bên trong. Có nhiều thì hỏi, chưa có thì đề nghị tạo. */
+/** Clones a repository then opens a workspace inside. With several it asks, with none it offers to create. */
 export async function cloneInto(url: string, target: string, job: string): Promise<void> {
   const { path, workspaces } = await call('workspace.clone', { url, path: target, job });
   const [first] = workspaces;

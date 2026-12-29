@@ -18,12 +18,12 @@ export function openStores(): void {
 async function editByName(name: string): Promise<void> {
   await readVault();
   const item = useVault.getState().items?.find((one) => one.name === name);
-  // Mục đã đổi tên hay bị xóa từ lúc gửi.
+  // The item was renamed or deleted since the send.
   if (item) await editItem(item, 0);
   else openVault();
 }
 
-/** Lỗi chỉ cho biết tên kho, vì câu lỗi là thứ người dùng đọc. */
+/** The error only gives the store name, since the message is for users to read. */
 async function signInByName(name: string): Promise<boolean> {
   await readKeystores();
   const store = useKeystores.getState().list?.find((one) => one.name === name);

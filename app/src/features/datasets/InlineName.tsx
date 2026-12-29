@@ -7,7 +7,7 @@ interface Props {
   onRename: (name: string) => void;
 }
 
-/** Tên sửa tại chỗ: Enter hoặc rời ô là đổi, Esc là thôi. */
+/** A name edited in place: Enter or leaving the field renames, Esc gives up. */
 export function InlineName({ label, value, onRename }: Props) {
   const [typed, setTyped] = useState<string | null>(null);
   return (

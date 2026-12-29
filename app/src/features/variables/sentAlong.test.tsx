@@ -32,7 +32,7 @@ function start() {
 const dialog = () => screen.findByRole('dialog', { name: 'Fill in for “Đăng nhập”' });
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-it('request được gửi kèm hỏi thì hiện hộp, Enter là trả lời', async () => {
+it('a sent-along request with a question shows the dialog, and Enter answers', async () => {
   const { ask, withdraw, answers } = start();
   await ask(login(1));
   expect(await dialog()).toHaveTextContent(
@@ -42,11 +42,11 @@ it('request được gửi kèm hỏi thì hiện hộp, Enter là trả lời',
   await userEvent.type(screen.getByLabelText('Mã OTP'), '123456{Enter}');
   await gone();
   expect(answers()).toEqual([{ id: 1, answer: { filled: { 'Mã OTP': '123456' } } }]);
-  // Phần ruột rút câu hỏi lại sau khi nhận câu trả lời.
+  // The engine withdraws the question after getting the answer.
   await withdraw(1);
 });
 
-it('đang chạy collection thì cất đi rồi mở lại được, còn Hủy là không trả lời', async () => {
+it('while running a collection it can be set aside and reopened, and Cancel declines', async () => {
   const { ask, answers } = start();
   await ask(login(2, 7));
   await dialog();
@@ -61,7 +61,7 @@ it('đang chạy collection thì cất đi rồi mở lại được, còn Hủy
   expect(answers()).toEqual([{ id: 2, answer: 'deny' }]);
 });
 
-it('lần gửi đã bị hủy thì cất hộp, không trả lời thay', async () => {
+it('a cancelled send puts the dialog away without answering for it', async () => {
   const { ask, withdraw, answers } = start();
   await ask(login(3));
   await dialog();

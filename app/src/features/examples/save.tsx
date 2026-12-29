@@ -15,7 +15,7 @@ import { addExample, suggestExampleName } from '../parts/examples';
 import { attempt } from '../parts/items';
 import { reasonOf } from './reasons';
 
-/** Ví dụ vừa lưu từ kết quả `report`. */
+/** The example just saved from result `report`. */
 export interface Saved {
   report: string;
   example: string;
@@ -25,7 +25,7 @@ export interface Saved {
 
 interface Saves {
   busy: Record<string, true>;
-  /** Theo ID của request. */
+  /** By request ID. */
   done: Record<string, Saved>;
 }
 
@@ -38,7 +38,7 @@ export const forgetSaved = (id: string): void =>
     return { ...saves, done };
   });
 
-/** Request như lúc gửi. Kết quả mở lại từ lịch sử thì request nằm ở dòng lịch sử đó. */
+/** The request as sent. For a result reopened from history, the request is in that history line. */
 async function requestOf(id: string, report: SendReport): Promise<Compose | null> {
   const now = composeOf(id);
   const sent = sentRequest(id, report);
@@ -47,7 +47,7 @@ async function requestOf(id: string, report: SendReport): Promise<Compose | null
   return { ...now, doc };
 }
 
-/** Lưu response đang hiện thành ví dụ của request, bí mật được che trước khi ghi. */
+/** Saves the shown response as an example of the request, with secrets masked before writing. */
 export async function saveAsExample(id: string): Promise<void> {
   const report = useSends.getState().reports[id];
   const response = report?.response;

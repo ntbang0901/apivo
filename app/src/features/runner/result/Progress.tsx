@@ -14,7 +14,7 @@ import { useWaiting, waitingWords } from '../waiting';
 import { stateWords } from '../words';
 import styles from './Progress.module.css';
 
-/** Lần chạy tới đâu rồi: dải tiến độ, thời gian, tốc độ và request đang chạy. */
+/** How far the run is: progress bar, time, rate and the running request. */
 export function Progress({ loaded }: { loaded: Loaded }) {
   const { entry, items, now, summary } = loaded;
   const { counts, state, at, environmentName } = entry;
@@ -88,14 +88,16 @@ export function Progress({ loaded }: { loaded: Loaded }) {
   );
 }
 
-/** Người dùng chọn giữ biến mà phần ruột không giữ được, vì dừng giữa lúc nhiều vòng cùng chạy. */
+/**
+ * Keeping variables that the engine could not keep, because it stopped while several iterations ran together.
+ */
 function lostItsVariables({ entry, setup }: Loaded): boolean {
   const { config, only, iterations } = setup;
   const rounds = new Set(only.map(({ iteration }) => iteration)).size || iterations;
   return entry.state === 'stopped' && config.keepVariables && config.threads > 1 && rounds > 1;
 }
 
-/** Tin báo tới mỗi 100 ms khi có dòng mới, còn một request chậm thì đồng hồ vẫn phải chạy. */
+/** Events arrive every 100 ms when there are new rows, while a slow request still needs the clock to run. */
 function useElapsed(known: number, isRunning: boolean): number {
   const [state, setState] = useState({ known, since: Date.now(), now: Date.now() });
   if (state.known !== known) setState({ known, since: Date.now(), now: Date.now() });

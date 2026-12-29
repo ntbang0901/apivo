@@ -18,7 +18,7 @@ const refresh = () => useCache.setState(({ version }) => ({ version: version + 1
 onEngine('itemsChanged', refresh);
 onEngine('resync', refresh);
 
-/** Folder hoặc collection chứa phần tử này. `null` khi nó đứng riêng hoặc là collection. */
+/** The folder or collection holding this item. `null` when it stands alone or is a collection. */
 export function useParent(id: string): string | null {
   const drafted = useDocs(({ docs }) => docs[id]?.parent ?? null);
   return useTree(({ nodes }) => {
@@ -27,12 +27,12 @@ export function useParent(id: string): string | null {
   });
 }
 
-/** Các cấp mà phần tử này được hưởng header, xác thực, script và cài đặt. Cấp gần nhất đứng đầu. */
+/** The levels whose headers, authorization, scripts and settings this item gets. Nearest first. */
 export function useLevels(id: string): ParentLevel[] {
   const parent = useParent(id);
   const key = `${currentWorkspace()} ${parent}`;
   const version = useCache((state) => state.version);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là phải đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means read again
   useEffect(() => {
     if (!parent) return;
     call('item.lineage', { id: parent })
@@ -52,7 +52,7 @@ export function inheritedAuth(levels: ParentLevel[]): Inherited<AuthDoc> | null 
   return from?.auth ? { value: from.auth, from } : null;
 }
 
-/** Header nhận từ cấp trên. Cấp dưới ghi header trùng tên thì thay cho cấp trên. */
+/** Headers inherited from parents. A lower level writing the same name replaces them. */
 export function inheritedHeaders(levels: ParentLevel[], own: Field[]): Inherited<Field>[] {
   const taken = new Set(own.map(({ name }) => name.trim().toLowerCase()));
   const found: Inherited<Field>[] = [];
@@ -68,7 +68,7 @@ export function inheritedHeaders(levels: ParentLevel[], own: Field[]): Inherited
 
 type SettingKey = keyof SendSettings;
 
-/** Giá trị sẽ dùng khi phần tử không tự đặt, và cấp nào đặt nó. `from: null` là cài đặt chung. */
+/** The value used when the item sets none, and which level set it. `from: null` is the global setting. */
 export function inheritedSetting<K extends SettingKey>(
   levels: ParentLevel[],
   app: SendSettings,

@@ -17,25 +17,31 @@ import styles from './VariablesPanel.module.css';
 interface Props {
   name: string;
   variable: VisibleVariable | undefined;
-  /** Dòng ở nhóm đầu: thiếu giá trị thì ô được viền để điền ngay, và ghi nơi giữ biến. */
+  /**
+   * A row of the first group: with a missing value the field is outlined to fill in at once, and the holder
+   * of the variable is noted.
+   */
   used?: boolean;
-  /** Mở thẻ của biến, cho những thứ không sửa được ngay trên dòng. */
+  /** Opens the variable card, for what cannot be edited on the row. */
   onCard: (element: HTMLElement) => void;
 }
 
-/** Giá trị nào gõ thẳng trên dòng được. Biến chưa khai báo, két và dataset cần chọn thêm trong thẻ. */
+/**
+ * Which values can be typed right on the row. Undeclared variables, the vault and datasets need more choices
+ * on the card.
+ */
 function editable(variable: VisibleVariable | undefined): variable is VisibleVariable {
   if (!variable || variable.origin === 'dataset') return false;
   return variable.scope !== VAULT && !variable.fromVault && vaultItemOf(variable.name) === null;
 }
 
-/** Mục trong két mà biến này lấy giá trị đang vướng gì, `null` khi không vướng hay không lấy từ két. */
+/** What is wrong with the vault item this variable reads, `null` when nothing or not from the vault. */
 function troubleOf(name: string, variable: VisibleVariable | undefined, items: VaultItemView[]) {
   const inVault = vaultItemOf(name) ?? variable?.fromVault ?? null;
   return inVault === null ? null : vaultTrouble(inVault, items);
 }
 
-/** Chưa dùng được: chưa khai báo, chưa có giá trị, hoặc mục trong két chưa lấy được. */
+/** Not usable yet: undeclared, without a value, or the vault item cannot be fetched. */
 export const isLacking = (
   name: string,
   variable: VisibleVariable | undefined,
@@ -110,13 +116,16 @@ function Value({
 
 interface InputProps {
   variable: VisibleVariable;
-  /** Xong bằng phím, con trỏ về lại dòng. */
+  /** Finished by keyboard, so focus returns to the row. */
   onDone: () => void;
-  /** Người dùng đã đi chỗ khác. */
+  /** The user has gone elsewhere. */
   onLeave: () => void;
 }
 
-/** Sửa ngay trên dòng: Enter hay rời ô là đặt giá trị của máy này, ⇧Enter xuống dòng, Esc là bỏ. */
+/**
+ * Editing on the row: Enter or leaving the field sets this machine's value, Shift+Enter breaks the line, Esc
+ * discards.
+ */
 function ValueInput({ variable, onDone, onLeave }: InputProps) {
   const { scope, name, secret, value } = variable;
   const initial = secret ? '' : shownValue(variable);

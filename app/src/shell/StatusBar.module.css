@@ -28,7 +28,7 @@
   display: contents;
 }
 
-/* Hẹp thì hai nút này nằm trong menu Công cụ. */
+/* When narrow these two buttons are in the Tools menu. */
 @container status (max-width: 639px) {
   :is([data-bar-item='globals'], [data-bar-item='vault']) {
     display: none;
@@ -58,7 +58,7 @@
   padding: 0;
 }
 
-/* Vòng nằm trong nút, vì thanh chỉ cao hơn nút vài pixel. */
+/* The spinner is inside the button, since the bar is only a few pixels taller. */
 .item:focus-visible,
 .toggle:focus-visible {
   outline-offset: -2px;
@@ -79,7 +79,7 @@
   color: var(--text);
 }
 
-/* Nút ẩn hiện khung nói trạng thái bằng hình tô đặc, nên lúc nghỉ không cần nền. */
+/* A panel toggle shows its state with a filled icon, so it needs no background at rest. */
 .toggle[aria-pressed='true'] {
   color: var(--text);
 }

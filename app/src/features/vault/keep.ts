@@ -5,7 +5,7 @@ import { vaultPlace, vaultVariable } from '@/state/vault';
 import { tellKept } from '../parts/keepInVault';
 import { addItem } from './ItemDialog';
 
-/** Cất chữ đang chọn vào két, rồi đặt chỗ lấy nó ra vào đúng chỗ đó. */
+/** Stores the selected text in the vault, then puts the reference right there. */
 export async function keepSelected(field: FocusedText): Promise<void> {
   const value = field.selected();
   if (!value) return;

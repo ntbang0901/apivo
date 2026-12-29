@@ -13,14 +13,14 @@ import styles from './Handshake.module.css';
 import { connect } from './live';
 import type { Live } from './store';
 
-/** Server đã trả lời gì khi được xin mở kết nối. */
+/** What the server answered when asked to open the connection. */
 export function Handshake({ id, live }: { id: string; live: Live }) {
   const { report, heartbeat } = live.view;
   if (!report)
     return <BusyLine className={styles.waiting}>{t('Waiting for the server…')}</BusyLine>;
   const { response, error, hops, warnings, missingVariables, barred } = report;
   const skipped = report.state === 'skipped';
-  // Bị từ chối thì lời server gửi kèm là thứ cần đọc trước, nên không để nó nằm cuối trang.
+  // When refused, the server's words are what to read first, so they are not left at the bottom.
   const refused = response && response.status !== 101 ? hops.at(-1)?.response : null;
   return (
     <div className={styles.page}>
@@ -42,7 +42,7 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
             </Button>
           ))}
         >
-          {/* Mã đã có nhãn riêng. */}
+          {/* The code has its own label. */}
           <LongText text={sentence(error.message.replace(` (${error.code})`, ''))} limit={300} />
           {error.hint && <div className={styles.hint}>{sentence(error.hint)}</div>}
           {error.code && !response && <Badge>{error.code}</Badge>}

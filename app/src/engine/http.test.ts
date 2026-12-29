@@ -16,7 +16,7 @@ function reply(body: unknown, status = 200) {
   return send;
 }
 
-test('gửi tên phương thức, tham số và mã vào cửa', async () => {
+test('sends the method name, parameters and token to the door', async () => {
   const send = reply({ ok: { id: '1' } });
   const result = await httpTransport('ma').call('w', 'item.read', { id: '1' });
   expect(result).toEqual({ id: '1' });
@@ -30,7 +30,7 @@ test('gửi tên phương thức, tham số và mã vào cửa', async () => {
   });
 });
 
-test('lỗi của phần ruột giữ nguyên mã và chi tiết', async () => {
+test('an engine error keeps its code and details', async () => {
   reply({ error: { code: 'conflict', message: 'file đã đổi', detail: { id: 'a' } } });
   const error = await httpTransport('ma')
     .call(null, 'item.save', {})
@@ -39,14 +39,14 @@ test('lỗi của phần ruột giữ nguyên mã và chi tiết', async () => {
   expect(error).toMatchObject({ code: 'conflict', message: 'file đã đổi', detail: { id: 'a' } });
 });
 
-test('mã vào cửa cũ được nói rõ', async () => {
+test('an old token is named clearly', async () => {
   reply({}, 401);
   await expect(httpTransport('cu').call(null, 'app.info', {})).rejects.toThrow(
     'This access code is out of date',
   );
 });
 
-test('một dòng bị cắt giữa chữ có dấu vẫn đọc đúng', async () => {
+test('a line cut inside an accented letter is still read correctly', async () => {
   const bytes = new TextEncoder().encode('{"a":"đổi"}\n{"b":1}\n');
   const cut = 7;
   const body = new ReadableStream<Uint8Array>({

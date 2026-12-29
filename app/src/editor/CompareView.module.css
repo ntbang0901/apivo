@@ -48,7 +48,7 @@
   border-left: 1px solid var(--border);
 }
 
-/* Hai bản ngang hàng nhau. Đỏ và xanh sẽ khiến người dùng tưởng một bên là sai. */
+/* The two versions are equals. Red and green would make users think one side is wrong. */
 .sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLine) {
   background: var(--accent-soft);
 }
@@ -67,7 +67,9 @@
   color: var(--text-2);
 }
 
-/* Một cột: dòng cũ nằm trên dòng mới, nên phải phân biệt bằng dấu ở lề chứ không chỉ bằng màu. */
+/*
+ * One column: the old line sits above the new one, so they are told apart by a margin mark, not color alone.
+ */
 .compare[data-layout='lines'] .sides :global(.cm-changedLine) {
   background: var(--ok-soft);
 }

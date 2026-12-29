@@ -43,7 +43,7 @@
   opacity: 0.6;
 }
 
-/* Giữ chỗ cho hai dòng để hộp không nhảy khi đổi lựa chọn. */
+/* Keeps room for two lines so the dialog does not jump when the choice changes. */
 .about {
   min-height: 38px;
   color: var(--text-2);

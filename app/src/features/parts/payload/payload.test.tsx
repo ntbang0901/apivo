@@ -11,7 +11,7 @@ import { PayloadEditor } from './PayloadEditor';
 import { PayloadView } from './PayloadView';
 import { viewedAs } from './payload';
 
-it('đổi qua lại giữa chữ, hex và base64 theo byte', () => {
+it('switching between text, hex and base64 by bytes', () => {
   expect(viewedAs('text', 'Ô 😀', 'hex')).toBe('c3 94 20 f0 9f 98 80');
   expect(viewedAs('hex', 'c3 94', 'text')).toBe('Ô');
   expect(viewedAs('hex', 'ff 00', 'base64')).toBe('/wA=');
@@ -23,7 +23,7 @@ it('đổi qua lại giữa chữ, hex và base64 theo byte', () => {
 
 const shown = () => screen.getByRole('region', { name: 'Message content' }).textContent ?? '';
 
-it('tin JSON hiện đã làm đẹp, đổi sang hex được, chép đúng chữ đang xem', async () => {
+it('a JSON message shows formatted, switches to hex, and copies exactly the view', async () => {
   fillWorld();
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
   fakeEngine({ 'text.format': () => '{\n  "giá": 1\n}' });
@@ -40,7 +40,7 @@ it('tin JSON hiện đã làm đẹp, đổi sang hex được, chép đúng ch�
   expect(copy.mock.lastCall?.[0]).toMatch(/^7b 22 67 69/);
 });
 
-it('nội dung bị cắt thì hiện nguyên chữ nhận được và xin thêm được', async () => {
+it('truncated content shows what arrived and can ask for more', async () => {
   fillWorld();
   const engine = fakeEngine();
   const more = vi.fn();
@@ -51,7 +51,7 @@ it('nội dung bị cắt thì hiện nguyên chữ nhận được và xin thê
   expect(engine.paramsOf('text.format')).toEqual([]);
 });
 
-it('tin HTML chỉ hiện chữ, muốn xem trang thì vào khung không chạy được gì', async () => {
+it('an HTML message only shows text; viewing the page goes into a frame that can run nothing', async () => {
   fillWorld();
   fakeEngine();
   render(<PayloadView kind="html" text="<script>alert(1)</script><b>đậm</b>" size={35} />);
@@ -78,7 +78,7 @@ function Composer({ start }: { start: { type: PayloadKind; text: string } }) {
   );
 }
 
-it('JSON sai thì nói chỗ sai mà vẫn để gửi, hex sai thì chưa gửi được', async () => {
+it('broken JSON says where but still sends; broken hex cannot send yet', async () => {
   fillWorld();
   const fail = (message: string) => {
     throw new EngineError({ code: 'refused', message, detail: null });
@@ -98,7 +98,7 @@ it('JSON sai thì nói chỗ sai mà vẫn để gửi, hex sai thì chưa gửi
   expect(engine.paramsOf('text.encode')).toContainEqual({ kind: 'hex', text: '{' });
 });
 
-it('tin nhị phân đọc được như chữ khi chọn vậy, kiểu chọn ở tin chữ thì không theo sang', async () => {
+it("a binary message reads as text when chosen, and the text message's type does not carry over", async () => {
   fillWorld();
   fakeEngine();
   const choose = async (name: string) => {

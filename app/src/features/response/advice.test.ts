@@ -14,20 +14,20 @@ const answered = (status: number, headers: Record<string, string> = {}) => {
 };
 const textOf = (...given: Parameters<typeof answered>) => adviceFor('a', answered(...given))?.text;
 
-describe('lời khuyên theo mã trạng thái', () => {
-  it('mã thành công thì không có gì để khuyên', () => {
+describe('advice by status code', () => {
+  it('success codes have nothing to advise', () => {
     expect(adviceFor('a', answered(200))).toBeNull();
     expect(adviceFor('a', sendReport({ response: null }))).toBeNull();
-    // Mã server tự chế thì không đoán được ý.
+    // A server's invented code cannot be interpreted.
     expect(adviceFor('a', answered(999))).toBeNull();
   });
 
-  it('mọi mã hay gặp đều có lời khuyên', () => {
+  it('every common code has advice', () => {
     const codes = [301, 302, 307, 308, 400, 401, 403, 404, 405, 406, 409, 415, 422, 429, 500, 502];
     expect(codes.filter((code) => !textOf(code))).toEqual([]);
   });
 
-  it('405 đổi được sang đúng method mà server nhận', () => {
+  it('405 offers switching to the method the server accepts', () => {
     fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...blankRequest() } }]);
     const advice = adviceFor('a', answered(405, { Allow: 'post, ,PUT' }));
     expect(advice?.text).toContain('POST, PUT');
@@ -36,19 +36,19 @@ describe('lời khuyên theo mã trạng thái', () => {
     expect(docOf('a')?.doc).toMatchObject({ method: 'POST' });
   });
 
-  it('401 nói server đòi kiểu đăng nhập nào', () => {
+  it('401 says which sign-in the server wants', () => {
     expect(textOf(401, { 'WWW-Authenticate': 'Digest realm="a"' })).toContain('Digest');
     expect(textOf(401)).toContain('token');
   });
 
-  it('429 và 503 nói phải chờ bao lâu, đọc được cả hai cách viết', () => {
+  it('429 and 503 say how long to wait, reading both forms', () => {
     expect(textOf(429, { 'Retry-After': '120' })).toContain('120 seconds');
     expect(textOf(503, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' })).toContain('2026');
     expect(textOf(503, { 'Retry-After': 'mai' })).toContain('Wait a moment');
   });
 });
 
-describe('415: chuyển body sang JSON', () => {
+describe('415: convert the body to JSON', () => {
   const sending = (body: Partial<ReturnType<typeof blankBody>>, headers = [] as string[][]) => {
     const doc = blankRequest({
       body: { ...blankBody(), ...body },
@@ -64,7 +64,7 @@ describe('415: chuyển body sang JSON', () => {
     return doc?.kind === 'request' ? doc : null;
   };
 
-  it('form thành object, tắt Content-Type đang ép kiểu khác, và hoàn tác được', async () => {
+  it('a form becomes an object, turns off a Content-Type forcing another type, and can be undone', async () => {
     const form = [
       blankField({ name: 'sách', value: 'Số đỏ' }),
       blankField({ name: 'tag', value: 'a' }),
@@ -83,13 +83,13 @@ describe('415: chuyển body sang JSON', () => {
     expect(sent()?.headers[0]?.enabled).toBe(true);
   });
 
-  it('cả khối JSON dán vào ô tên thì dùng đúng khối đó', () => {
+  it('a whole JSON block pasted into a name cell is used as is', () => {
     const block = '{ "id": 9007199254740993 }';
     sending({ type: 'form', form: [blankField({ name: block })] })?.run();
     expect(sent()?.body.text).toBe(block);
   });
 
-  it('chữ không phải JSON hay body đã là JSON thì không mời', () => {
+  it('text that is not JSON, or a body already JSON, offers nothing', () => {
     expect(sending({ type: 'text', text: 'xin chào' })).toBeUndefined();
     expect(sending({ type: 'json', text: '{}' })).toBeUndefined();
     expect(sending({ type: 'text', text: '[1]' })).toBeDefined();

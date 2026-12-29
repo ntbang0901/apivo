@@ -38,10 +38,10 @@ import { vault } from './vault';
 import { visualizer } from './visualizer';
 import { workspaces } from './workspaces';
 
-/** Các thành phần nhiều tính năng dùng chung. */
+/** Parts shared by several features. */
 const parts: Feature = { id: 'parts', vietnamese: { ...vietnamese, ...shellVietnamese } };
 
-/** Mọi tính năng của app. Thêm một tính năng là thêm một dòng ở đây. */
+/** Every feature of the app. Adding a feature means adding a line here. */
 export const FEATURES: Feature[] = [
   parts,
   request,

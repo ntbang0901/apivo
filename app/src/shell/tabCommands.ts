@@ -23,7 +23,7 @@ const hasSome = (find: (tab: NonNullable<ReturnType<typeof active>>) => unknown[
   const tab = active();
   return tab !== null && find(tab).length > 0;
 };
-/** Ngoài macOS thì phím Ctrl chính là phím chính của app. */
+/** Outside macOS, Ctrl is the app's main key. */
 const CTRL = onMac ? 'Ctrl' : 'Mod';
 
 const numbered = Array.from({ length: 9 }, (_, index): Command => {

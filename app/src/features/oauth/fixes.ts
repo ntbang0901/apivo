@@ -6,7 +6,7 @@ import { composeOf, sendRequest } from '@/state/send';
 import { toastError } from '@/ui/toast';
 import { logInOrTell } from './login';
 
-/** Request chưa gửi được vì chưa có token: đăng nhập ngay từ chỗ báo lỗi, rồi gửi lại. */
+/** The request cannot be sent without a token: sign in from the error itself, then send again. */
 export function tokenFixes(id: string, { error }: SendReport) {
   if (error?.kind === 'loginNeeded') {
     return [
@@ -29,7 +29,7 @@ async function logInAndSend(id: string): Promise<void> {
   }
 }
 
-/** Cùng việc đó cho một dòng của lần chạy: token lấy trong môi trường của lần chạy, rồi chạy lại. */
+/** The same for one row of a run: the token is taken in the run's environment, then run again. */
 export function tokenRowFixes({ error }: SendReport, { compose, run }: RowRedo): FixStep[] {
   if (error?.kind !== 'loginNeeded') return [];
   const logInAndRun = async () => {

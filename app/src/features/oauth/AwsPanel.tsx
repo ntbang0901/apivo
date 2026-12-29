@@ -23,7 +23,7 @@ export function AwsPanel({ auth, onChange, variables, place }: AuthPanelProps) {
   const id = useContext(ItemContext);
   const isProfile = isFromProfile(auth);
   const change = (key: string, value: JsonValue) => onChange({ ...auth, [key]: value });
-  /** Ô của cách kia rời khỏi file, nhưng còn ở đây để đổi lại thì không phải gõ lại. */
+  /** The other method's fields leave the file, but stay here so switching back needs no retyping. */
   const away = useRef<Partial<AuthDoc>>({});
   const choose = (from: string) => {
     const wantsProfile = from === 'profile';
@@ -78,7 +78,7 @@ export function AwsPanel({ auth, onChange, variables, place }: AuthPanelProps) {
   );
 }
 
-/** Các profile đang có trên máy, để khỏi phải nhớ tên. */
+/** The profiles on this machine, so names need not be remembered. */
 function Profiles({ onPick }: { onPick: (name: string) => void }) {
   const [round, setRound] = useState(0);
   const { value, problem } = useLoaded(String(round), () => call('login.profiles', {}));
@@ -120,6 +120,6 @@ function Profiles({ onPick }: { onPick: (name: string) => void }) {
   );
 }
 
-/** Profile chưa dùng được vẫn chọn được, vì lý do đầy đủ hiện ngay dưới các ô. */
+/** An unusable profile can still be chosen, since the full reason shows under the fields. */
 const about = ({ region, needsLogin, problem }: AwsProfileView): string =>
   problem ? t('Not usable') : [needsLogin && 'SSO', region].filter(Boolean).join(' · ');

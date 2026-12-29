@@ -9,5 +9,5 @@ export const kindName = (kind: GrpcMethodKind): string =>
     bidi: t('bidirectional'),
   })[kind];
 
-/** `shop.v1.Orders/Create` thành `Orders/Create`. */
+/** `shop.v1.Orders/Create` becomes `Orders/Create`. */
 export const shortMethod = (path: string): string => path.replace(/^(?:[\w]+\.)+(?=[^.]*\/)/, '');

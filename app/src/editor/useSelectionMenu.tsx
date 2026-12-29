@@ -3,7 +3,7 @@ import { MenuAt, type MenuEntry, type Point } from '@/ui/Menu';
 import type { FocusedText } from './focused';
 import { selectionMenu } from './selectionMenu';
 
-/** Menu chuột phải của một ô nhập. Không chọn chữ nào thì để menu của hệ điều hành hiện ra. */
+/** The context menu of an input. With no text selected the system menu shows. */
 export function useSelectionMenu(read: () => FocusedText | null): {
   openMenu: (event: MouseEvent) => void;
   menu: ReactNode;
@@ -13,7 +13,7 @@ export function useSelectionMenu(read: () => FocusedText | null): {
     const field = read();
     if (!field?.selected()) return;
     event.preventDefault();
-    // Ô nhập nằm trong bảng có menu riêng cho cả dòng.
+    // An input in a table has its own menu for the whole row.
     event.stopPropagation();
     setOpened({ at: { x: event.clientX, y: event.clientY }, items: selectionMenu(field) });
   };

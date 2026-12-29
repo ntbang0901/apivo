@@ -6,33 +6,33 @@ export type LocalOf = (id: string) => LocalValue[];
 
 export type Cell =
   | { state: 'own'; row: VariableDoc }
-  /** Lấy từ môi trường khác. */
+  /** Taken from another environment. */
   | { state: 'inherited'; row: VariableDoc; from: string }
-  /** Máy này có giá trị nhưng file chưa khai báo, nên máy khác thì thiếu. */
+  /** This machine has a value but the file does not declare it, so other machines lack it. */
   | { state: 'local'; row: VariableDoc }
-  /** Có dòng nhưng đang tắt, nên coi như chưa có. */
+  /** There is a row but it is off, so it counts as absent. */
   | { state: 'off'; row: VariableDoc }
   | { state: 'missing' };
 
 export interface CompareRow {
   name: string;
-  /** Có môi trường giữ nó bí mật, nên giá trị ở mọi môi trường đều phải vào kho mã hóa. */
+  /** Some environment keeps it secret, so the value in every environment has to go to encrypted storage. */
   secret: boolean;
-  /** Theo đúng thứ tự các cột. */
+  /** In the same order as the columns. */
   cells: Cell[];
   isMissing: boolean;
 }
 
-/** Trong một môi trường, dòng cùng tên đứng sau thắng. */
+/** Within one environment the later row of the same name wins. */
 const rowIn = (doc: EnvironmentDoc | undefined, name: string, enabled = true) =>
   doc?.variables.findLast((one) => one.name === name && one.enabled === enabled);
 
-/** Chưa có giá trị nào dùng được. */
+/** No usable value yet. */
 export const lacks = (state: Cell['state']) => state === 'missing' || state === 'off';
 
 const isKept = (one: LocalValue) => !one.removed;
 
-/** Biến chưa có trong file mà máy này đã có giá trị. */
+/** A variable not in the file for which this machine already has a value. */
 function localRow(name: string, locals: LocalValue[]): VariableDoc | undefined {
   const { value, secret } = locals.find((one) => one.name === name && isKept(one)) ?? {};
   if (value === undefined || secret === undefined) return;
@@ -54,7 +54,7 @@ function cellOf(id: string, name: string, docs: Docs, localOf: LocalOf): Cell {
   return off ? { state: 'off', row: off } : { state: 'missing' };
 }
 
-/** `more` là những tên vừa thêm mà chưa môi trường nào có giá trị. */
+/** `more` are newly added names no environment has a value for yet. */
 export function compareRows(
   ids: string[],
   docs: Docs,
@@ -82,7 +82,7 @@ export function compareRows(
   });
 }
 
-/** Đặt giá trị cho một biến, thêm dòng nếu chưa có. Dòng đang tắt thì được bật lên. */
+/** Sets a variable's value, adding a row if needed. An off row is turned on. */
 export function withValue(doc: EnvironmentDoc, name: string, text: string): EnvironmentDoc {
   const { variables } = doc;
   const on = variables.findLastIndex((one) => one.name === name && one.enabled);

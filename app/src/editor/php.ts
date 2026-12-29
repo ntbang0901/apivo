@@ -2,7 +2,7 @@ import { clike } from '@codemirror/legacy-modes/mode/clike';
 
 const words = (text: string) => Object.fromEntries(text.split(' ').map((word) => [word, true]));
 
-/** Đủ để đọc một đoạn code PHP đứng riêng, không lẫn HTML. */
+/** Enough to read a standalone piece of PHP with no HTML mixed in. */
 export const php = clike({
   name: 'php',
   keywords: words(

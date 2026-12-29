@@ -74,7 +74,7 @@ export function StoreList() {
   );
 }
 
-/** Dữ liệu dùng chung với một bản app mới hơn. */
+/** Data shared with a newer app version. */
 function Unreadable() {
   const names = useKeystores((stores) => stores.unreadable);
   if (!names.length) return null;
@@ -117,7 +117,7 @@ function Store({ store }: { store: KeystoreView }) {
   const { name, config, state, step, signedIn, items } = store;
   const { icon: Icon, tone, text } = stateLook(state);
   const shape = JSON.stringify(config);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: sửa kết nối rồi thì kết quả cũ không còn đúng
+  // biome-ignore lint/correctness/useExhaustiveDependencies: after editing a connection the old result is wrong
   useEffect(() => setReach(null), [shape]);
   const replace =
     step === 'token' ? t('Replace token…') : step === 'secretId' ? t('Replace Secret ID…') : null;

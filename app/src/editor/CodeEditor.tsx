@@ -72,35 +72,35 @@ import { useVariableCard } from './useVariableCard';
 import { variableAtCaret, variableCompletion, variableMarks } from './variables';
 
 interface Props {
-  /** Tên của khung, cho trình đọc màn hình. */
+  /** The editor's name, for screen readers. */
   label: string;
   value: string;
-  /** Thiếu thì chỉ đọc. */
+  /** Without it the editor is read only. */
   onChange?: ((value: string) => void) | undefined;
   language?: CodeLanguage;
   placeholder?: string;
   /**
-   * Tên để nhớ chỗ đang đọc, vùng chọn và lịch sử hoàn tác, khi khung bị gỡ ra rồi gắn lại lúc
-   * chuyển tab.
+   * The name under which the reading place, selection and undo history are remembered when the editor is
+   * removed and reattached on a tab switch.
    */
   stateKey?: string;
-  /** Địa chỉ của chữ này trong phần tử đang sửa, để kết quả tìm mở tới đúng dòng. */
+  /** Address of this text in the item being edited, so a search result opens at the right line. */
   place?: string | undefined;
-  /** Biến dùng được ở đây. Có thì tô màu và gợi ý `{{…}}`. */
+  /** Variables usable here. When present, `{{…}}` is highlighted and suggested. */
   variables?: VisibleVariable[];
-  /** Nguồn gợi ý riêng, ví dụ `pm.*` trong script. Phải giữ nguyên giữa các lần vẽ. */
+  /** Own suggestion source, for example `pm.*` in scripts. Must stay the same across renders. */
   completions?: CompletionSource | undefined;
-  /** Phần thêm riêng. Phải giữ nguyên giữa các lần vẽ. */
+  /** Extra extensions. Must stay the same across renders. */
   extensions?: Extension;
-  /** Cao theo nội dung thay vì lấp đầy khung chứa. */
+  /** Grows with its content instead of filling its container. */
   fit?: boolean;
-  /** Xuống dòng khi hết chỗ. Thiếu thì theo cài đặt soạn thảo. */
+  /** Wraps at the edge. Without it the editor setting decides. */
   wrap?: boolean;
   className?: string;
   ref?: Ref<EditorView | null>;
 }
 
-/** Phím của Vim phải đứng trước mọi bộ phím khác thì mới được hỏi trước. */
+/** Vim keys must come before every other keymap to be asked first. */
 const modal = new Compartment();
 const language = new Compartment();
 const preferences = new Compartment();
@@ -108,7 +108,7 @@ const variableSupport = new Compartment();
 const extra = new Compartment();
 const hint = new Compartment();
 
-/** Thay đổi đến từ `value` chứ không phải do người dùng gõ. */
+/** The change comes from `value`, not from the user typing. */
 const fromOutside = Annotation.define<boolean>();
 
 export function CodeEditor(props: Props) {
@@ -137,7 +137,7 @@ export function CodeEditor(props: Props) {
       now.focus();
     };
     const replace = (text: string) => put(range().from, range().to, text);
-    // Script không thay `{{biến}}`, nên cả chuỗi phải đổi thành một lời gọi.
+    // Scripts do not substitute `{{variables}}`, so the whole string has to become a call.
     const useInScript = (name: string) => {
       const change = readInstead(now.state, range().from, range().to, name);
       if (change) put(change.from, change.to, change.insert);
@@ -167,8 +167,8 @@ export function CodeEditor(props: Props) {
   const latestRead = useRef(read);
   latestRead.current = read;
 
-  // Dựng một lần. Những gì đổi sau đó được đưa vào qua các hiệu ứng phía dưới.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị mới nhất đọc qua `latest`
+  // Built once. Later changes are fed in through the effects below.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the latest values are read through `latest`
   useLayoutEffect(() => {
     if (!box.current) return;
     const { stateKey: own } = latest.current;
@@ -181,7 +181,7 @@ export function CodeEditor(props: Props) {
         scrolled.extension,
         modal.of([]),
         base(latest),
-        // Mở và đóng ô tìm xảy ra trong lúc khung soạn đang cập nhật, nên để React vẽ ở lượt sau.
+        // The search box opens and closes while the editor is updating, so React draws it on the next turn.
         finding((host) => queueMicrotask(() => setFind(host))),
         language.of(readyLanguage(name) ?? []),
         preferences.of([]),
@@ -320,7 +320,7 @@ function base(latest: { current: Props }): Extension {
     indentGuides,
     editorTheme,
     phrases(),
-    // Đưa lỗi ra ngoài như mọi lỗi khác, thay vì chỉ in vào console mà người dùng không thấy.
+    // Lets the error out like any other, instead of only printing it to a console the user never sees.
     EditorView.exceptionSink.of((error) => reportError(error)),
     EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
     onChange ? [] : [EditorState.readOnly.of(true)],
@@ -330,9 +330,9 @@ function base(latest: { current: Props }): Extension {
       latest.current.onChange?.(update.state.doc.toString());
     }),
     keymap.of([
-      // Mod+Enter là gửi, không phải thêm dòng trống.
+      // Mod+Enter sends; it does not add a blank line.
       ...defaultKeymap.filter(({ key }) => key !== 'Mod-Enter'),
-      // Tổ hợp nhảy tới dòng trùng với gõ chữ có dấu trên một số bàn phím.
+      // The go-to-line shortcut collides with typing accented letters on some keyboards.
       ...searchKeymap.filter(({ key }) => key !== 'Mod-Alt-g'),
       { key: 'Mod-Alt-f', run: openReplace },
       ...historyKeymap,
@@ -345,7 +345,7 @@ function base(latest: { current: Props }): Extension {
 }
 
 function openReplace(view: EditorView): boolean {
-  // Chưa có gì để tìm thì con trỏ phải vào ô tìm trước.
+  // With nothing to search for yet, the cursor has to go to the search box first.
   const hasSearch = !view.state.selection.main.empty || useKept.getState().search !== '';
   useKept.setState({ open: true, toReplace: hasSearch });
   return openSearchPanel(view);
@@ -366,7 +366,7 @@ function fromSettings(settings: EditorSettings): Extension {
 const QUOTES = ['"', "'", '`'];
 const BRACKETS = ['(', '[', '{'];
 
-/** Tự đóng ngoặc và tự đóng dấu nháy là hai cài đặt, còn thư viện chỉ có một. */
+/** Closing brackets and closing quotes are two settings, while the library has only one. */
 function closing({ closeBrackets: brackets, closeQuotes: quotes }: EditorSettings): Extension {
   if (!brackets && !quotes) return [];
   const alone = [...(brackets ? [] : BRACKETS), ...(quotes ? [] : QUOTES)];
@@ -386,7 +386,7 @@ function closing({ closeBrackets: brackets, closeQuotes: quotes }: EditorSetting
   ];
 }
 
-/** Dựng lại trạng thái cũ nếu chữ vẫn y nguyên, không thì bắt đầu mới. */
+/** Restores the old state if the text is unchanged, otherwise starts fresh. */
 function restore(old: Saved | undefined, doc: string, extensions: Extension): EditorState {
   if (old && old.doc.toString() === doc) {
     return EditorState.create({
@@ -413,7 +413,7 @@ function keep(key: string, view: EditorView, scroll: Saved['scroll']): void {
   });
 }
 
-/** Chỉ thay đoạn khác nhau, để con trỏ và chỗ đang đọc không nhảy. */
+/** Replaces only the differing stretch, so the cursor and reading place do not jump. */
 export function smallestChange(
   old: string,
   next: string,

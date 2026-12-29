@@ -13,7 +13,7 @@ import { CheckTable } from './CheckTable';
 const change = (id: string) => (rows: (now: CheckDoc[]) => CheckDoc[]) =>
   editDoc<'request'>(id, ({ checks }) => ({ checks: rows(checks) }));
 
-/** Mục Kiểm tra của request. */
+/** The Checks section of a request. */
 export function RequestChecks({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const variables = useVariables(id);
@@ -34,7 +34,7 @@ export function RequestChecks({ id }: { id: string }) {
   );
 }
 
-/** Mục Kiểm tra của folder và collection. */
+/** The Checks section of a folder or collection. */
 export function GroupChecks({ id }: { id: string }) {
   const doc = useDoc<'folder'>(id);
   const variables = useVariables(id);
@@ -55,7 +55,7 @@ export function GroupChecks({ id }: { id: string }) {
   );
 }
 
-/** Những dòng của cấp trên cũng chạy ở đây, nhưng sửa thì sửa ở cấp đó. */
+/** Rows of parent levels run here too, but are edited at their own level. */
 function Inherited({ id }: { id: string }) {
   const levels = useLevels(id).filter(({ checks }) => checks.some(({ enabled }) => enabled));
   return levels.map((level) => <Level key={level.id} level={level} />);

@@ -37,7 +37,10 @@
   overflow-wrap: anywhere;
 }
 
-/* Lời báo lỗi và nội dung tới sau có sẵn chỗ, nên hàng nút không chạy khỏi chuột lúc sắp bấm. */
+/*
+ * Room for the error message and late content is reserved, so the button row does not flee the mouse right
+ * before a press.
+ */
 .form {
   display: grid;
   align-content: start;
@@ -112,13 +115,13 @@
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* Chữ của dòng thẳng với tên mục ở trên, nền khi rê chuột thì rộng hơn chữ. */
+  /* Row text lines up with the section name above, while the hover background is wider than the text. */
   margin: 0 -8px;
   padding: 0;
   list-style: none;
 }
 
-/* Dòng có nút làm ngược: chữ chiếm phần còn lại. */
+/* A row with a reverse button: the text takes the rest. */
 .line {
   display: flex;
   align-items: center;
@@ -150,7 +153,7 @@ button.row:active {
   background: var(--selected);
 }
 
-/* Chữ của nút thẳng với tên mục ở trên, như các dòng của danh sách. */
+/* Button text lines up with the section name above, like the list rows. */
 .more {
   justify-self: start;
   margin-inline-start: -8px;
@@ -162,7 +165,7 @@ button.row:active {
   white-space: nowrap;
 }
 
-/* Câu kể việc đã làm thì xuống hàng: cắt đuôi là mất đúng chữ "bị xóa" hay "được sửa". */
+/* A sentence about what was done wraps: cutting the tail loses exactly the word "deleted" or "edited". */
 .line .name {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -181,7 +184,7 @@ button.row:active {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  /* Chừa bên phải cho thanh cuộn, nó nằm đè lên chữ. */
+  /* Leaves room on the right for the scroll bar, which lies over the text. */
   padding: 4px 12px 4px 0;
   border-bottom: 1px solid var(--border);
 }

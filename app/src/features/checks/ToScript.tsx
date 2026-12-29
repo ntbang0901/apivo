@@ -14,13 +14,13 @@ import { Checkbox } from '@/ui/Toggle';
 import styles from './Checks.module.css';
 import { isForeign } from './options';
 
-/** Nối đoạn mới vào cuối script, cách một dòng trống. */
+/** Appends the new code to the end of the script, after a blank line. */
 export function append(script: string, code: string): string {
   const before = script.trimEnd();
   return before ? `${before}\n\n${code}\n` : `${code}\n`;
 }
 
-/** Bỏ mỗi dòng đã chuyển đi một lần, vì bảng có thể có hai dòng giống hệt nhau. */
+/** Removes each moved row once, because a table can have two identical rows. */
 function without(rows: CheckDoc[], moved: CheckDoc[]): CheckDoc[] {
   const left = [...rows];
   for (const row of moved) {
@@ -31,8 +31,8 @@ function without(rows: CheckDoc[], moved: CheckDoc[]): CheckDoc[] {
 }
 
 /**
- * Chuyển những dòng đã chọn sang script sau khi nhận. `picked` là vị trí của chúng trong bảng; thiếu
- * thì hỏi người dùng.
+ * Moves the chosen rows into the post-response script. `picked` are their positions in the table; without it
+ * the user is asked.
  */
 export async function toScript(id: string, picked?: number[]): Promise<void> {
   const isHere = whileHere();
@@ -62,7 +62,7 @@ export async function toScript(id: string, picked?: number[]): Promise<void> {
   editDoc<'request'>(id, { scripts: { ...before.scripts, afterResponse }, checks: left });
   undoable(t('Turned {count} {count:row|rows} into a script', { count: moved.length }), () =>
     editDoc<'request'>(id, ({ scripts, checks }) => ({
-      // Người dùng có thể đã sửa script tiếp, nên chỉ bỏ đúng đoạn vừa thêm.
+      // The user may have edited the script since, so only the added block is removed.
       scripts: {
         ...scripts,
         afterResponse: scripts.afterResponse.replace(code, () => '').trimEnd(),

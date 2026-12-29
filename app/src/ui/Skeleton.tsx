@@ -2,10 +2,10 @@ import { t } from '@/i18n';
 import { useSlow } from './delay';
 import styles from './Skeleton.module.css';
 
-/** Bề ngang của từng thanh, tính bằng phần trăm, không đều nhau để giống chữ thật. */
+/** Each bar's width in percent, uneven to look like real text. */
 const WIDTHS = [62, 84, 48, 73, 56];
 
-/** Chỗ giữ cho nội dung sắp hiện. `rows` là danh sách hay cây, `lines` là chữ của một response. */
+/** A placeholder for content about to appear. `rows` is a list or tree, `lines` is a response's text. */
 export function Skeleton({ shape = 'rows' }: { shape?: 'rows' | 'lines' }) {
   const isSlow = useSlow(true);
   return (

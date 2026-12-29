@@ -12,7 +12,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-3);
   transform: translateX(-50%);
-  /* Bấm nhanh rồi thả ngay thì không nháy danh sách lên. */
+  /* A quick press and release does not flash the list. */
   animation: appear 0s 140ms both;
 }
 

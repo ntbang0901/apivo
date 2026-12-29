@@ -38,7 +38,7 @@ function start(answers: Parameters<typeof fakeEngine>[0] = {}) {
   return engine;
 }
 
-test('file dữ liệu bị mất thì dataset có dấu ngay, chưa cần mở', async () => {
+test('a dataset whose data file is missing is marked at once, before opening it', async () => {
   const engine = start({
     'dataset.broken': () => [{ id: 'd1', message: 'không thấy file a.csv' }],
   });
@@ -49,7 +49,7 @@ test('file dữ liệu bị mất thì dataset có dấu ngay, chưa cần mở'
   await vi.waitFor(() => expect(engine.paramsOf('dataset.broken')).toHaveLength(2));
 });
 
-test('thêm nguồn từ menu của dataset chưa mở vẫn hỏi file', async () => {
+test('adding a source from the menu of an unopened dataset still asks for a file', async () => {
   const pick = vi.spyOn(platform, 'pickFiles').mockResolvedValue([]);
   start({
     'item.read': () => ({

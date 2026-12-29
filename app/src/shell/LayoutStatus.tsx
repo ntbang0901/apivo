@@ -10,7 +10,7 @@ import { findCommand, isUsable, runCommand } from './registry';
 import styles from './StatusBar.module.css';
 import { shortcutOf } from './shortcuts';
 
-/** Mọi cách sắp chỗ làm việc, gom vào một nút. */
+/** Every way of arranging the workspace, gathered into one button. */
 export function LayoutStatus() {
   const [sidebar] = useSidebar();
   const [drawer] = useDrawer();

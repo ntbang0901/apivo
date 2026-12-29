@@ -1,7 +1,7 @@
 import type { CookieSlot, CookieView } from '@/engine/api';
 import { fold } from '@/search/match';
 
-/** Các cookie của một tên miền, theo tên. */
+/** The cookies of one domain, by name. */
 export interface Domain {
   name: string;
   cookies: CookieView[];
@@ -9,7 +9,7 @@ export interface Domain {
 
 const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
 
-/** Gom theo tên miền. Chữ tìm khớp tên miền hoặc tên của một cookie trong đó. */
+/** Grouped by domain. The search text matches a domain or the name of one of its cookies. */
 export function domainsOf(cookies: CookieView[], query = ''): Domain[] {
   const groups = new Map<string, CookieView[]>();
   for (const cookie of cookies) {
@@ -28,7 +28,7 @@ export function domainsOf(cookies: CookieView[], query = ''): Domain[] {
     .toSorted((a, b) => byName(a.name, b.name));
 }
 
-/** Tên miền trong kho áp dụng cho `host`: chính nó, hoặc tên miền cha gần nhất đang có cookie. */
+/** The domain in the store that applies to `host`: itself, or the closest parent that has cookies. */
 export function domainFor(host: string, domains: Domain[]): string {
   const parents = domains.filter(({ name }) => host === name || host.endsWith(`.${name}`));
   return parents.toSorted((a, b) => b.name.length - a.name.length)[0]?.name ?? host;
@@ -37,7 +37,7 @@ export function domainFor(host: string, domains: Domain[]): string {
 export const isExpired = ({ expires }: CookieView, now: number): boolean =>
   expires !== null && expires <= now;
 
-/** Nội dung header `Cookie`, không có cookie đã hết hạn vì chúng không được gửi nữa. */
+/** The `Cookie` header content, without expired cookies since they are no longer sent. */
 export const headerOf = (cookies: CookieView[], now: number): string =>
   cookies
     .filter((cookie) => !isExpired(cookie, now))
@@ -50,7 +50,7 @@ export const keyOf = ({ name, domain, path }: CookieSlot): string =>
 
 const two = (value: number) => String(value).padStart(2, '0');
 
-/** Dạng mà ô chọn ngày giờ của trình duyệt đọc được, theo giờ của máy. */
+/** The form the browser's date picker reads, in local time. */
 export function toInputTime(at: number): string {
   const date = new Date(at);
   const year = date.getFullYear();

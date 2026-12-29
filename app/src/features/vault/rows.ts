@@ -8,7 +8,7 @@ export interface Order {
   down: boolean;
 }
 
-/** Tên bấm lần đầu thì theo thứ tự chữ cái, lần dùng thì gần nhất đứng trước. */
+/** Names sort alphabetically on first press, last use most recent first. */
 export const nextOrder = (now: Order, by: Order['by']): Order =>
   now.by === by ? { by, down: !now.down } : { by, down: by === 'usedAt' };
 
@@ -18,7 +18,7 @@ interface Wanted {
   query: string;
   show: Show;
   order: Order;
-  /** Chỉ những mục lấy từ kho này. */
+  /** Only items taken from this store. */
   store?: string | null;
 }
 
@@ -55,11 +55,11 @@ export function usesByName(uses: VaultUse[]): Map<string, VaultUse[]> {
   return found;
 }
 
-/** Mỗi dòng hay mỗi dấu phẩy là một máy. */
+/** Each line or comma is one host. */
 export const domainsIn = (text: string): string[] =>
   text.split(/[\n,;]/).flatMap((one) => one.trim() || []);
 
-/** Tên gợi ý mà trong két đã có thì thêm số vào sau. */
+/** A suggested name already in the vault gets a number appended. */
 export function freeName(name: string, items: VaultItemView[]): string {
   const taken = new Set(items.map((item) => item.name));
   if (!taken.has(name)) return name;

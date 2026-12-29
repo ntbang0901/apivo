@@ -34,9 +34,9 @@ function lineOf({ what, name }: LogEntry): string {
 }
 
 interface Removed {
-  /** Thứ đồng bộ đã cất vào thùng rác. */
+  /** What sync put in the trash. */
   trash: TrashItem[];
-  /** Monitor và file dùng chung còn lấy lại được: chúng không nằm trong thùng rác. */
+  /** Monitors and shared files can still be recovered: they are not in the trash. */
   beside: string[];
   read: () => void;
 }
@@ -55,7 +55,7 @@ function useRemoved(state: LinkState): Removed {
       .catch(() => {});
   }, []);
   const { syncedAt } = state;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `syncedAt` chỉ để biết lúc đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `syncedAt` is only there to know when to read again
   useEffect(() => {
     read();
     const stop = [onEngine('trashChanged', read), onEngine('monitorsChanged', read)];
@@ -66,7 +66,7 @@ function useRemoved(state: LinkState): Removed {
   return { trash, beside, read };
 }
 
-/** Cách lấy lại thứ máy khác đã xóa, khi còn lấy lại được. */
+/** How to get back what another machine deleted, while still possible. */
 function bringBack(entry: LogEntry, removed: Removed): (() => Promise<unknown>) | null {
   const { item, kind, name } = entry;
   if (isBeside(kind)) {
@@ -79,7 +79,7 @@ function bringBack(entry: LogEntry, removed: Removed): (() => Promise<unknown>) 
   return thrown ? () => call('trash.restore', { id: thrown.id }) : null;
 }
 
-/** Việc ngược lại của một dòng, khi có. */
+/** The reverse action of a row, when there is one. */
 function Reverse({ entry, removed }: { entry: LogEntry; removed: Removed }) {
   const { what, item } = entry;
   const name = namedOr(entry.name);
@@ -124,7 +124,7 @@ export function Activity({ state }: { state: LinkState }) {
     ({ what, kind }) => (what === 'removed' || what === 'unseen') && !isBeside(kind),
   );
   const shown = list.slice(0, 40);
-  // Mỗi mục chỉ có một nút, ở dòng mới nhất của nó.
+  // Each item has only one button, on its newest row.
   const latest = new Set(
     shown.filter((entry, at) => shown.findIndex(({ item }) => item === entry.item) === at),
   );

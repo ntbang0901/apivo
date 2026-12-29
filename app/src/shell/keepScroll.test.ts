@@ -3,7 +3,7 @@ import { keepScroll } from './keepScroll';
 
 afterEach(() => vi.unstubAllGlobals());
 
-test('khung hiện lại thì báo cuộn, cả khi chỗ cuộn đã đúng sẵn', () => {
+test('a pane showing again reports a scroll, even when the position is already right', () => {
   let shown: (entries: { target: Element }[]) => void = () => {};
   vi.stubGlobal(
     'ResizeObserver',
@@ -22,7 +22,7 @@ test('khung hiện lại thì báo cuộn, cả khi chỗ cuộn đã đúng s�
   list.scrollTop = 40;
   list.dispatchEvent(new Event('scroll'));
 
-  // WebKit có lúc tự đặt lại chỗ cuộn mà không báo gì, sau khi danh sách ảo đã đọc số 0.
+  // WebKit sometimes resets a scroll position without saying, after a virtual list has read 0.
   const heard = vi.fn(() => list.scrollTop);
   list.addEventListener('scroll', heard);
   shown([{ target: list }]);
@@ -33,7 +33,7 @@ test('khung hiện lại thì báo cuộn, cả khi chỗ cuộn đã đúng s�
   shown([{ target: list }]);
   expect(list.scrollTop).toBe(40);
 
-  // Vừa cuộn tới chỗ mới mà tin báo chưa tới.
+  // Just scrolled somewhere new and the event has not arrived.
   list.scrollTop = 900;
   shown([{ target: list }]);
   expect(list.scrollTop).toBe(900);

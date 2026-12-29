@@ -6,7 +6,7 @@ import { fromInputTime, toInputTime } from './domains';
 import type { CellProps } from './TextCell';
 
 interface Props extends CellProps {
-  /** `null` là cookie của phiên. */
+  /** `null` is a session cookie. */
   expires: number | null;
   expired: boolean;
   onCommit: (expires: number | null) => Promise<string | null>;
@@ -17,7 +17,7 @@ export function ExpiresCell(props: Props) {
   const [text, setText] = useState<string | null>(null);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
-  /** Ô nhập sắp nhường chỗ cho nút, và người dùng đang gõ phím nên con trỏ phải ở lại đây. */
+  /** The input is about to give way to a button, and the user is typing, so focus has to stay here. */
   const keepsFocus = useRef(false);
   useLayoutEffect(() => {
     if (text !== null || !keepsFocus.current) return;
@@ -30,7 +30,7 @@ export function ExpiresCell(props: Props) {
     if (problem) onProblem(null);
   };
   const commit = async (input: HTMLInputElement) => {
-    // Gõ dở ngày giờ thì ô trả về chuỗi trống, giống hệt lúc cố ý xóa.
+    // A half-typed date gives an empty string, the same as deliberately clearing it.
     if (input.validity.badInput) return onProblem(t('The date and time are incomplete'));
     if (text === null || text === initial) return forget();
     const found = await onCommit(fromInputTime(text));
@@ -88,7 +88,7 @@ export function ExpiresCell(props: Props) {
       <input
         type="datetime-local"
         className={styles.input}
-        // biome-ignore lint/a11y/noAutofocus: ô này chỉ hiện ra khi người dùng vừa bấm để sửa
+        // biome-ignore lint/a11y/noAutofocus: this field only appears when the user just clicked to edit
         autoFocus
         data-field={field}
         aria-label={label}

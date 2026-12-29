@@ -16,13 +16,13 @@ import { WorkspacesTable } from './WorkspacesTable';
 
 const INITIAL: TableView = { shown: 'all', by: 'openedAt', down: true };
 const NO_DETAILS = {};
-/** Mỗi workspace phải đọc cả thư mục và hỏi Git, nên không đọc tất cả cùng lúc. */
+/** Each workspace means reading a whole folder and asking Git, so not all at once. */
 const AT_ONCE = 3;
 
 export function WorkspacesPage() {
   const list = useKnown((state) => state.list);
   const [view, setView] = useMemory('workspaces table', INITIAL, 'app');
-  // Từng dòng tự nghe số liệu của nó; cả trang chỉ cần nghe khi xếp theo dung lượng.
+  // Each row listens for its own figures; the page only needs to listen when sorting by size.
   const details = useDetails((all) => (view.by === 'size' ? all : NO_DETAILS));
   const [query, setQuery] = useState('');
   useFreshNumbers(list);
@@ -68,7 +68,7 @@ export function WorkspacesPage() {
   );
 }
 
-/** Người dùng có thể vừa commit hay sửa file ở nơi khác, nên quay lại trang này là hỏi lại. */
+/** The user may have committed or edited elsewhere, so returning to this page asks again. */
 function useFreshNumbers(list: KnownWorkspace[]): void {
   const isShown = useTabs(({ active }) => active?.type === 'workspaces');
   const [visit, setVisit] = useState(0);

@@ -41,7 +41,7 @@ afterEach(() => {
   adoptPlatform({ ...original, openAuthWindow: undefined } as never);
 });
 
-test('mở trình duyệt, chờ, rồi tự đóng khi có token', async () => {
+test('opens the browser, waits, then closes by itself with a token', async () => {
   const done = logIn(request, 'a');
   expect(await screen.findByText('Waiting for you to sign in')).toBeVisible();
   expect(opened).toEqual(['https://login.example.com/a']);
@@ -52,18 +52,18 @@ test('mở trình duyệt, chờ, rồi tự đóng khi có token', async () => 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
-test('hủy thì báo cho phần ruột và không coi là lỗi', async () => {
+test('cancelling tells the engine and is not an error', async () => {
   const done = logIn(request, 'a');
   await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   expect(await done).toMatchObject({ state: 'cancelled', error: null });
   expect(engine.paramsOf('login.cancel')).toEqual([{ login: 'a' }]);
 });
 
-test('bấm ra ngoài không làm mất lần đăng nhập, đóng xong thì phím về lại nút đã bấm', async () => {
+test('clicking outside does not lose the sign-in, and after closing focus returns to the pressed button', async () => {
   const from = document.body.appendChild(document.createElement('button'));
   from.focus();
   const done = logIn(request, 'a');
-  // Bấm đúp vào nút lấy token thì cú thứ hai rơi vào nền của hộp thoại.
+  // Double clicking the get-token button puts the second click on the dialog backdrop.
   await screen.findByRole('dialog');
   await userEvent.click(document.body);
   expect(screen.getByRole('dialog')).toBeVisible();
@@ -75,7 +75,7 @@ test('bấm ra ngoài không làm mất lần đăng nhập, đóng xong thì ph
   from.remove();
 });
 
-test('quá giờ hay nhà cung cấp từ chối thì nói lý do và cho làm lại', async () => {
+test('a timeout or provider refusal says why and offers to retry', async () => {
   const done = logIn(request, 'a');
   await screen.findByRole('dialog');
   report({ state: 'failed', error: 'đã chờ 5 phút mà chưa thấy ai đăng nhập' });
@@ -86,7 +86,7 @@ test('quá giờ hay nhà cung cấp từ chối thì nói lý do và cho làm l
   expect((await done).state).toBe('cancelled');
 });
 
-test('có cửa sổ đăng nhập riêng thì bắt địa chỉ ở đó, không mở trình duyệt', async () => {
+test('with a dedicated sign-in window the address is caught there, without opening a browser', async () => {
   step = { ...browser, listens: false, callback: 'https://cong-ty.example.com/xong' };
   const back = 'https://cong-ty.example.com/xong?code=1&state=2';
   const openAuthWindow = vi.fn(async () => back);
@@ -102,7 +102,7 @@ test('có cửa sổ đăng nhập riêng thì bắt địa chỉ ở đó, khô
   await done;
 });
 
-test('trang xác nhận mã thiết bị không phải trang web thì không mở', async () => {
+test('a device code page that is not a web page is not opened', async () => {
   step = { type: 'device', code: 'WDJB-MJHT', page: 'javascript:alert(1)', filledPage: null };
   const done = logIn(request, 'a');
   expect(await screen.findByLabelText('Device code')).toHaveTextContent('WDJB-MJHT');

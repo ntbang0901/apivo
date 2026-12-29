@@ -8,7 +8,7 @@ const open = async () => {
   await screen.findByRole('menu');
 };
 
-it('gõ một method khác ngay trong menu rồi Enter là dùng, lần sau có sẵn', async () => {
+it('typing another method right in the menu and Enter uses it, and it is there next time', async () => {
   const onChange = vi.fn();
   const view = render(<MethodMenu method="GET" onChange={onChange} />);
   await open();
@@ -24,7 +24,7 @@ it('gõ một method khác ngay trong menu rồi Enter là dùng, lần sau có 
   expect(await screen.findByRole('menuitemradio', { name: 'PURGE' })).toBeInTheDocument();
 });
 
-it('tên có ký tự không dùng được thì báo ngay tại ô, menu vẫn mở', async () => {
+it('a name with unusable characters is reported at the field, and the menu stays open', async () => {
   const onChange = vi.fn();
   render(<MethodMenu method="GET" onChange={onChange} />);
   await open();
@@ -35,7 +35,7 @@ it('tên có ký tự không dùng được thì báo ngay tại ô, menu vẫn 
   expect(onChange).not.toHaveBeenCalled();
 });
 
-it('mũi tên xuống từ mục cuối vào ô gõ', async () => {
+it('arrow down from the last item goes into the input', async () => {
   render(<MethodMenu method="GET" onChange={() => {}} />);
   await open();
   screen.getAllByRole('menuitemradio').at(-1)?.focus();

@@ -3,11 +3,14 @@ import styles from './ItemTab.module.css';
 
 interface Props {
   tail: string;
-  /** Tên đầy đủ, cho trình đọc màn hình. */
+  /** The full name, for screen readers. */
   full: string;
 }
 
-/** Tên lấy từ cuối địa chỉ. Không vừa thì mờ ở đầu, vì phần cuối mới khác nhau giữa các tab. */
+/**
+ * A name taken from the end of the address. When it does not fit it fades at the start, since the end differs
+ * between tabs.
+ */
 export function TailName({ tail, full }: Props) {
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {

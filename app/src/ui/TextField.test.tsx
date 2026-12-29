@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { expect, it } from 'vitest';
 import { NumberField } from './TextField';
 
-it('ô số để yên cho gõ, chỉ báo ra những số dùng được', async () => {
+it('a number field leaves typing alone and only reports usable numbers', async () => {
   const seen: (number | null)[] = [];
   function Size() {
     const [size, setSize] = useState(12);
@@ -29,7 +29,7 @@ it('ô số để yên cho gõ, chỉ báo ra những số dùng được', asyn
   expect(field).toHaveValue('12');
 });
 
-it('ô số không nhận số lớn hơn mức phần ruột giữ được', async () => {
+it('a number field does not accept more than the engine can hold', async () => {
   const seen: (number | null)[] = [];
   render(<NumberField label="Đợi" value={null} onChange={(next) => seen.push(next)} />);
   await userEvent.type(screen.getByRole('textbox', { name: 'Đợi' }), '99999999999');

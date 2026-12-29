@@ -9,7 +9,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import styles from './Fields.module.css';
 import { clearFilters, useSearch, want } from './state';
 
-/** Thêm vào danh sách nếu chưa có, bỏ ra nếu đã có. */
+/** Adds to the list if absent, removes if present. */
 const flip = <T,>(list: T[], one: T): T[] =>
   list.includes(one) ? list.filter((other) => other !== one) : [...list, one];
 
@@ -86,7 +86,7 @@ function Filter({
   );
 }
 
-/** Nơi đang tìm, luôn hiện để người dùng không quên là mình đang tìm trong một phần. */
+/** Where it is searching, always shown so the user does not forget they are searching only a part. */
 export function Within() {
   const within = useSearch((state) => state.wanted.within);
   const node = useTree(({ nodes }) => (within ? nodes[within] : undefined));

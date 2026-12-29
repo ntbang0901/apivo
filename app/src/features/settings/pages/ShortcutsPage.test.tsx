@@ -38,8 +38,8 @@ beforeEach(() => {
   );
 });
 
-describe('đổi phím tắt', () => {
-  it('bấm phím là ghi nhận ngay, và nhắc khi phím đó đang của lệnh khác', async () => {
+describe('changing shortcuts', () => {
+  it('pressing keys records at once, and warns when they belong to another command', async () => {
     await record('Lưu');
     await userEvent.keyboard('{Control>}w{/Control}');
     expect(screen.getByText('“Đóng tab” uses this shortcut and will lose it.')).toBeVisible();
@@ -47,7 +47,7 @@ describe('đổi phím tắt', () => {
     expect(own()).toEqual({ save: 'Mod+W', close: '' });
   });
 
-  it('tìm lệnh bằng cách bấm đúng tổ hợp phím của nó', async () => {
+  it('find a command by pressing its exact key combination', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Find by pressing keys' }));
     const box = await screen.findByRole('textbox', { name: 'Press a key combination' });
     await vi.waitFor(() => expect(box).toHaveFocus());
@@ -58,7 +58,7 @@ describe('đổi phím tắt', () => {
     expect(screen.getByText('Lưu')).toBeVisible();
   });
 
-  it('phím một mình thì không dùng được, trừ các phím F', async () => {
+  it('a lone key cannot be used, except F keys', async () => {
     await record('Lưu');
     await userEvent.keyboard('a');
     expect(screen.getByRole('button', { name: 'Use this shortcut' })).toBeDisabled();

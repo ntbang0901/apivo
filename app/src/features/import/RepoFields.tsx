@@ -12,7 +12,7 @@ import { type RepoPick, readRepo, useImport } from './state';
 
 interface Props {
   address: string;
-  /** Nhánh và thư mục ghi sẵn trong địa chỉ. */
+  /** The branch and folder already written in the address. */
   found: RepoAddress;
 }
 
@@ -20,11 +20,11 @@ const pick = (change: RepoPick) =>
   useImport.setState(({ picked }) => ({ picked: { ...picked, ...change } }));
 
 const enter = ({ key, nativeEvent }: KeyboardEvent) => {
-  // Enter lúc đang gõ dấu là để chốt chữ.
+  // Enter while composing accents commits the composition.
   if (key === 'Enter' && !nativeEvent.isComposing) void readRepo();
 };
 
-/** Chọn nhánh và thư mục trước khi chép repo về. */
+/** Choose branch and folder before cloning the repository. */
 export function RepoFields({ address, found }: Props) {
   const picked = useImport((state) => state.picked);
   const branch = picked.branch ?? found.branch;
@@ -51,7 +51,7 @@ export function RepoFields({ address, found }: Props) {
   );
 }
 
-/** Gõ tên nhánh, hoặc hỏi remote rồi chọn trong danh sách. */
+/** Type a branch name, or ask the remote and pick from the list. */
 function Branch({ address, value }: { address: string; value: string }) {
   // Counted, so asking again after a failure is a new question.
   const [asked, setAsked] = useState({ address: '', times: 0 });

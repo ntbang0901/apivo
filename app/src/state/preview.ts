@@ -11,7 +11,7 @@ import { useActiveEnvironment, useVariables } from './variables';
 
 const DELAY = 200;
 
-/** Những thay đổi ngoài tài liệu đang soạn mà request gửi đi vẫn phụ thuộc vào. */
+/** Changes outside the document being edited that the request sent still depends on. */
 const useOutside = create(() => ({ version: 0 }));
 const stale = () => useOutside.setState(({ version }) => ({ version: version + 1 }));
 onEngine('cookiesChanged', stale);
@@ -24,7 +24,7 @@ interface Asked {
   view: Promise<PreviewView | null>;
 }
 
-/** Lượt hỏi vừa rồi của mỗi request, để số trên tab và bảng dưới nó chỉ hỏi phần ruột một lần. */
+/** The last question of each request, so the tab count and the table below ask the engine once. */
 const asked = new Map<string, Asked>();
 
 /**
@@ -41,7 +41,7 @@ useDocs.subscribe(({ docs }) => {
 
 function ask(id: string, inputs: unknown[]): Promise<PreviewView | null> {
   const last = asked.get(id);
-  // Chỉ dùng chung trong một nhịp chờ: lâu hơn thì thứ không nằm trong `inputs` có thể đã đổi.
+  // Only shared within one wait: longer, and something not in `inputs` may have changed.
   const isShared =
     last &&
     Date.now() - last.at < DELAY &&
@@ -56,7 +56,10 @@ function ask(id: string, inputs: unknown[]): Promise<PreviewView | null> {
   return view;
 }
 
-/** Request sẽ thật sự được gửi: đã thay biến, đã có xác thực và các header app tự thêm. */
+/**
+ * The request that will really be sent: variables substituted, with authorization and the app's added
+ * headers.
+ */
 export function usePreview(id: string): PreviewView | null {
   const doc = useDoc(id);
   const parent = useParent(id);
@@ -72,7 +75,7 @@ export function usePreview(id: string): PreviewView | null {
     let dropped = false;
     const timer = setTimeout(
       async () => {
-        // Mỗi nơi có mảng biến riêng nhưng chung phần tử, nên so từng biến chứ không so mảng.
+        // Each place has its own variable array but shared elements, so compare variables, not arrays.
         const inputs = [
           currentWorkspace(),
           doc,

@@ -5,14 +5,14 @@ import { changeSettings, useSettings } from '@/state/settings';
 export const STEPS = 3;
 
 /**
- * Bước đang đứng khi người dùng tự mở lại phần giới thiệu, `null` là không. Lần đầu thì bước nằm trong
- * cài đặt để tắt giữa chừng còn vào lại được.
+ * The step shown when the user reopens the introduction, `null` otherwise. The first time the step lives in
+ * settings, so closing midway can resume.
  */
 export const useReplay = create<{ step: number | null }>(() => ({ step: null }));
 
 /**
- * Những gì phải qua được một lần vẽ lại, vì đổi ngôn ngữ là vẽ lại từ đầu: đã xem tên biến thành dấu
- * chưa, và con trỏ đang ở nhóm lựa chọn thứ mấy (`-1` là không ở nhóm nào).
+ * What must survive a redraw, since changing language redraws from scratch: whether the name-to-mark
+ * animation was seen, and which choice group has focus (`-1` for none).
  */
 export const kept = { greeted: false, choosing: -1 };
 
@@ -37,13 +37,13 @@ export function goTo(step: number): void {
   else useReplay.setState({ step });
 }
 
-/** Bỏ qua hoặc đi hết. `isNew` là người vừa làm quen, còn nợ một lời mời dạo một vòng. */
+/** Skipped or finished. `isNew` is a newcomer, still owed an offer of a tour. */
 export function finishIntro(isNew: boolean): void {
   changeIntro({ done: true, tourDue: isNew });
 }
 
 export function closeIntro(): void {
   useReplay.setState({ step: null });
-  // Xem lại thì không còn nợ gì, kể cả khi mở từ thanh menu trong lúc lần đầu chưa đi hết.
+  // Replaying owes nothing, even when opened from the menu before the first run finished.
   if (useSettings.getState().intro?.done === false) finishIntro(true);
 }

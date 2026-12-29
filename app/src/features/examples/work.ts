@@ -12,7 +12,7 @@ import { toast } from '@/ui/toast';
 import { addExample, suggestExampleName } from '../parts/examples';
 import { attempt } from '../parts/items';
 
-/** Phần của request mà một ví dụ ghi lại. */
+/** The part of the request an example records. */
 export const requestPart = (doc: ExampleRequest): ExampleRequest => ({
   method: doc.method,
   url: doc.url,
@@ -22,14 +22,17 @@ export const requestPart = (doc: ExampleRequest): ExampleRequest => ({
   body: doc.body,
 });
 
-/** Request trong file. Chữ chưa lưu không được theo ví dụ mà vào file trước khi người dùng bấm lưu. */
+/** The request in the file. Unsaved text must not reach the file through an example before the user saves. */
 async function storedRequest(id: string): Promise<RequestDoc | null> {
   const open = docOf(id);
   const doc = isDraft(open) ? open?.doc : (await call('item.read', { id })).doc;
   return doc?.kind === 'request' ? doc : null;
 }
 
-/** Tạo ví dụ để viết response bằng tay, khi server chưa có hoặc chưa trả về đúng thứ cần. */
+/**
+ * Creates an example to write a response by hand, when the server does not exist or does not yet return what
+ * is needed.
+ */
 export async function createExample(request: string): Promise<void> {
   const isHere = whileHere();
   const doc = await attempt(t("Couldn't create the example"), () => storedRequest(request));
@@ -56,8 +59,8 @@ export async function createExample(request: string): Promise<void> {
 }
 
 /**
- * Mở một request chưa lưu điền sẵn theo ví dụ. Nó nằm cùng chỗ với request gốc nên biến và xác thực vẫn
- * chạy như cũ.
+ * Opens an unsaved request prefilled from the example. It sits where the original does, so variables and
+ * authorization work as before.
  */
 export async function tryExample(request: string, id: string): Promise<void> {
   await openDoc(request);

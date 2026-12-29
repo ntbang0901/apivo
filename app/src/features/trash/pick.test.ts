@@ -3,8 +3,8 @@ import { keepPicked, NOTHING, pick } from './pick';
 
 const ORDER = ['a', 'b', 'c', 'd'];
 
-describe('chọn trong danh sách thùng rác', () => {
-  it('Shift chọn cả vùng tính từ dòng bấm trước đó, Cmd thêm bớt từng dòng', () => {
+describe('selecting in the trash list', () => {
+  it('Shift selects the range from the last clicked row, Cmd toggles single rows', () => {
     const first = pick(ORDER, NOTHING, 'c', 'one');
     const range = pick(ORDER, first, 'a', 'range');
     expect(range.ids).toEqual(['a', 'b', 'c']);
@@ -13,7 +13,7 @@ describe('chọn trong danh sách thùng rác', () => {
     expect(pick(ORDER, first, 'a', 'toggle').ids).toEqual(['a', 'c']);
   });
 
-  it('dòng đang chọn vừa rời thùng rác thì chọn dòng thế chỗ nó', () => {
+  it('when the selected row leaves the trash the one taking its place is selected', () => {
     const picked = pick(ORDER, NOTHING, 'b', 'one');
     expect(keepPicked(ORDER, ['a', 'c', 'd'], picked).ids).toEqual(['c']);
     expect(keepPicked(ORDER, ['a'], picked).ids).toEqual(['a']);
@@ -21,7 +21,7 @@ describe('chọn trong danh sách thùng rác', () => {
     expect(keepPicked([], ORDER, NOTHING).ids).toEqual(['a']);
   });
 
-  it('chỉ mất một phần thì giữ phần còn lại', () => {
+  it('losing only part keeps the rest', () => {
     const picked = pick(ORDER, pick(ORDER, NOTHING, 'a', 'one'), 'c', 'range');
     expect(keepPicked(ORDER, ['b', 'c'], picked)).toEqual({
       ids: ['b', 'c'],

@@ -24,7 +24,7 @@ import { ANY, suggestChoices, TYPING, useChoices, useSide } from './sides';
 
 const MOST_SENDS = 30;
 
-/** So hai response: hai lần gửi, một lần gửi với một ví dụ, hoặc hai ví dụ. */
+/** Compares two responses: two sends, a send and an example, or two examples. */
 export function CompareTab({ tab }: { tab: TabData }) {
   const { id } = tab;
   const [choices, choose] = useChoices(id);
@@ -37,7 +37,7 @@ export function CompareTab({ tab }: { tab: TabData }) {
     if (id !== ANY) void openDoc(id);
   }, [id]);
   useEffect(() => {
-    // Người dùng mở khung từ một phía, phía còn lại thì chọn giúp thứ hợp lý nhất.
+    // The user opens the pane from one side; the other is preselected as sensibly as possible.
     if (!sends || !isOpen || (choices.left && choices.right)) return;
     const next = suggestChoices(id, sends, choices);
     if (!equal(next, choices)) choose(next);
@@ -58,7 +58,7 @@ export function CompareTab({ tab }: { tab: TabData }) {
       rules,
       texts: true,
     }),
-    // Tên đi cùng kết quả, vì kết quả cũ còn hiện trong lúc so hai bên khác.
+    // The name travels with the result, because the old result still shows while comparing other sides.
     titles: [left.title, right.title] as [string, string],
   });
   const { value, problem, isSlow } = useRefreshed(key, compare, isEditing ? TYPING : 0);
@@ -135,7 +135,7 @@ export function CompareTab({ tab }: { tab: TabData }) {
 interface NotReadyProps {
   id: string;
   hasSides: boolean;
-  /** Ví dụ được chọn đã bị xóa, gửi lại request cũng không có nó. */
+  /** The chosen example was deleted; sending the request again will not bring it back. */
   isGone: boolean;
 }
 
@@ -160,7 +160,7 @@ function NotReady({ id, hasSides, isGone }: NotReadyProps) {
   );
 }
 
-/** Gửi ngay từ khung so, để vừa sửa server vừa nhìn chỗ khác nhau ít dần. */
+/** Send right from the comparison, to fix the server while watching differences shrink. */
 function Resend({ id, isBig = false }: { id: string; isBig?: boolean }) {
   const isSending = useSends(({ sending }) => id in sending);
   const canSend = useDocs(({ docs }) => docs[id]?.doc.kind === 'request');

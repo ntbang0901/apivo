@@ -10,19 +10,19 @@ import { ValueTree } from '@/ui/ValueTree';
 import styles from './State.module.css';
 
 const ROW = 33;
-/** Ít hơn chừng này khóa thì nhìn là thấy, không cần ô tìm. */
+/** With fewer keys than this they are visible at a glance, without a search box. */
 const MANY = 12;
 
 const byKey = new Intl.Collator('vi', { numeric: true });
 
 interface Props {
   values: Record<string, JsonValue>;
-  /** Vắng mặt là chỉ xem. */
+  /** Absent means view only. */
   onEdit?: (key: string, value: JsonValue) => Promise<void>;
   onRemove?: (key: string, value: JsonValue) => Promise<void>;
 }
 
-/** Code có thể ghi hàng nghìn khóa, nên chỉ vẽ những dòng gần chỗ đang xem. */
+/** Code can write thousands of keys, so only rows near the view are drawn. */
 export function Values({ values, onEdit, onRemove }: Props) {
   const [query, setQuery] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -100,7 +100,7 @@ export function Values({ values, onEdit, onRemove }: Props) {
   );
 }
 
-/** Chỗ của những dòng chưa vẽ. */
+/** Room for rows not drawn. */
 const Space = ({ height }: { height: number }) =>
   height > 0 && (
     <tr aria-hidden className={styles.space}>

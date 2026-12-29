@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { blankBody, blankField } from '@/state/blank';
 import { hasBody, isDropped } from './kinds';
 
-describe('body có được gửi đi không', () => {
-  it('body trống thì không có gì để báo', () => {
+describe('whether the body gets sent', () => {
+  it('an empty body has nothing to report', () => {
     expect(hasBody({ ...blankBody(), type: 'none', text: 'chữ cũ' })).toBe(false);
     expect(hasBody({ ...blankBody(), type: 'json', text: '  ' })).toBe(false);
     expect(hasBody({ ...blankBody(), type: 'form', form: [] })).toBe(false);
   });
 
-  it('chỉ tính những dòng đang bật', () => {
+  it('only counts enabled rows', () => {
     const off = blankField({ name: 'a', enabled: false });
     expect(hasBody({ ...blankBody(), type: 'form', form: [off] })).toBe(false);
     expect(hasBody({ ...blankBody(), type: 'form', form: [off, blankField({ name: 'b' })] })).toBe(
@@ -17,7 +17,7 @@ describe('body có được gửi đi không', () => {
     );
   });
 
-  it('GET và HEAD bỏ body, trừ khi người dùng bảo vẫn gửi', () => {
+  it('GET and HEAD drop the body unless the user says to send it', () => {
     const body = { ...blankBody(), type: 'json' as const, text: '{}' };
     expect(isDropped('GET', body, false)).toBe(true);
     expect(isDropped('head', body, false)).toBe(true);

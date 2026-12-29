@@ -13,13 +13,13 @@ import { Setup } from './setup/Setup';
 import { changeTab, nameFor, stateOf, useRunTab } from './tab';
 import { stateWords } from './words';
 
-/** Chạy nhiều request một lượt: chọn cách chạy, rồi xem kết quả ngay ở đó. */
+/** Run many requests at once: choose how, then see the results right there. */
 export function RunTab({ tab: { id } }: { tab: TabData }) {
   const state = useRunTab(id);
   const { shown } = state;
   const loaded = useRuns(({ opened }) => opened[shown ?? -1]);
   const nodes = useTree((tree) => tree.nodes);
-  // Kết quả nhập từ file thì không có gì để cấu hình.
+  // Results imported from a file have nothing to configure.
   const canSetUp = state.targets.some((target) => nodes[target]);
   const view = shown === null ? 'setup' : canSetUp ? state.view : 'result';
   return (

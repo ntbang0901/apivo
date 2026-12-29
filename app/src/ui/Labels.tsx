@@ -2,14 +2,14 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import styles from './Labels.module.css';
 
-/** Method quen, và nhãn của những loại mục không phải HTTP. */
+/** Familiar methods, and labels of kinds that are not HTTP. */
 const KNOWN = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'ws'];
 const SHORT: Record<string, string> = { DELETE: 'DEL', OPTIONS: 'OPT' };
 
 interface MethodProps {
   method: string;
   short?: boolean;
-  /** Bề ngang cố định, để tên của các dòng trong một danh sách thẳng cột. */
+  /** Fixed width, so names in a list line up. */
   column?: boolean;
 }
 
@@ -53,7 +53,7 @@ export function Badge({ tone = 'plain', children, title }: BadgeProps) {
 export function StatusBadge({ status, reason }: { status: number; reason?: string }) {
   return (
     <Badge tone={statusTone(status)}>
-      {/* 0 là response mẫu mà đặc tả không ghi mã. */}
+      {/* 0 is a sample response whose spec gives no code. */}
       {status || '–'}
       {reason && ` ${reason}`}
     </Badge>

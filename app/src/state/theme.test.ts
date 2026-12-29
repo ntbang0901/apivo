@@ -7,7 +7,7 @@ import { applyTheme, previewTheme } from './theme';
 let isDark = false;
 const listeners = new Set<() => void>();
 
-/** Đổi sáng tối của máy như hệ điều hành làm. */
+/** Switches the machine's light or dark as the operating system does. */
 function turn(dark: boolean): void {
   isDark = dark;
   for (const listener of listeners) listener();
@@ -15,7 +15,7 @@ function turn(dark: boolean): void {
 
 const worn = () => document.documentElement.dataset.theme;
 
-/** Chạy đúng đoạn khởi động mà trang chạy trước khi vẽ. */
+/** Runs the very boot snippet the page runs before drawing. */
 function reload(): string | undefined {
   delete document.documentElement.dataset.theme;
   new Function(readFileSync('public/theme-boot.js', 'utf8'))();
@@ -33,7 +33,7 @@ beforeEach(async () => {
       addEventListener: (_: string, listener: () => void) => listeners.add(listener),
       removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
     }) as unknown as MediaQueryList;
-  // Bộ nghe của app đăng ký lúc nạp module, nên phải nạp lại sau khi có `matchMedia`.
+  // The app's listener registers on module load, so reload after `matchMedia` exists.
   vi.resetModules();
 });
 
@@ -42,7 +42,7 @@ afterEach(() => {
   previewTheme(null);
 });
 
-test('theo máy thì máy đổi sáng tối là app đổi theo ngay', async () => {
+test('following the machine, a light or dark change applies at once', async () => {
   const theme = await import('./theme');
   theme.applyTheme(appSettings({ dayTheme: 'alucard', nightTheme: 'dracula' }));
   expect(worn()).toBe('alucard');
@@ -52,7 +52,7 @@ test('theo máy thì máy đổi sáng tối là app đổi theo ngay', async ()
   expect(worn()).toBe('alucard');
 });
 
-test('một theme thì máy đổi sáng tối không đổi gì', async () => {
+test('with a single theme a machine change does nothing', async () => {
   const theme = await import('./theme');
   theme.applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
   turn(true);
@@ -60,7 +60,7 @@ test('một theme thì máy đổi sáng tối không đổi gì', async () => {
   expect(worn()).toBe('nord');
 });
 
-test('khung cửa sổ của hệ điều hành theo sáng tối của theme, theo máy thì để máy lo', () => {
+test("the system window frame follows the theme's light or dark; following the machine it is left to the machine", () => {
   const told = vi.spyOn(platform, 'setTheme').mockImplementation(() => {});
   applyTheme(appSettings({ theme: 'light', fixedTheme: 'solarized-light' }));
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'cua-ban-sau' }));
@@ -68,7 +68,7 @@ test('khung cửa sổ của hệ điều hành theo sáng tối của theme, th
   expect(told.mock.calls).toEqual([['light'], ['dark'], ['system']]);
 });
 
-test('xem thử rồi thôi thì về đúng theme đang chọn, kể cả khi cài đặt đổi giữa chừng', () => {
+test('ending a preview returns to the chosen theme, even if settings changed meanwhile', () => {
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
   previewTheme('dracula');
   expect(worn()).toBe('dracula');
@@ -78,7 +78,7 @@ test('xem thử rồi thôi thì về đúng theme đang chọn, kể cả khi c
   expect(worn()).toBe('indigo-cloth');
 });
 
-test('chọn đúng theme đang xem thử thì hết xem thử, từ đó cài đặt đổi là đổi theo', () => {
+test('choosing the previewed theme ends the preview, and later settings changes apply', () => {
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
   previewTheme('dracula');
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'dracula' }));
@@ -86,7 +86,7 @@ test('chọn đúng theme đang xem thử thì hết xem thử, từ đó cài �
   expect(worn()).toBe('indigo-cloth');
 });
 
-test('máy đổi sáng tối giữa lúc xem thử thì về theme của phía mới', async () => {
+test("the machine switching light or dark during a preview returns to the new side's theme", async () => {
   const theme = await import('./theme');
   theme.applyTheme(appSettings({ dayTheme: 'alucard', nightTheme: 'dracula' }));
   theme.previewTheme('nord');
@@ -94,7 +94,7 @@ test('máy đổi sáng tối giữa lúc xem thử thì về theme của phía 
   expect(worn()).toBe('dracula');
 });
 
-test('mở lại app thì mặc đúng theme ngay, trước khi đọc được cài đặt', async () => {
+test('reopening the app wears the right theme at once, before settings are read', async () => {
   const theme = await import('./theme');
   theme.applyTheme(appSettings({ theme: 'dark', fixedTheme: 'dracula' }));
   expect(reload()).toBe('dracula');
@@ -104,13 +104,13 @@ test('mở lại app thì mặc đúng theme ngay, trước khi đọc được 
   expect(reload()).toBe('nord');
 });
 
-test('xem thử không được nhớ cho lần mở sau', () => {
+test('a preview is not remembered for next time', () => {
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
   previewTheme('dracula');
   expect(reload()).toBe('nord');
 });
 
-test('chưa có gì để nhớ, hay chữ đã nhớ bị hỏng, thì để CSS chọn theme mặc định', () => {
+test('with nothing remembered, or a broken value, CSS picks the default theme', () => {
   expect(reload()).toBeUndefined();
   localStorage.setItem('s1post.theme', '{hỏng');
   expect(reload()).toBeUndefined();

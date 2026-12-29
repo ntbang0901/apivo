@@ -18,7 +18,7 @@ const USEFUL = ['app.search', 'request.send', 'file.save', 'workspace.switch', '
 
 export const HOME: TabData = { type: 'home', id: 'home' };
 
-/** Trang chủ, cũng là thứ hiện ra khi không có tab nào mở. */
+/** The home page, also what shows with no tab open. */
 export function StartPage() {
   const isScratch = useSession((state) => state.workspace?.scratch);
   const isEmpty = useTree(
@@ -47,7 +47,7 @@ export function StartPage() {
   );
 }
 
-/** Đang ở đâu: tên app, rồi workspace đang mở và trong đó có gì. */
+/** Where you are: the app name, then the open workspace and what is in it. */
 function Hero() {
   const name = useSession((state) => state.workspace?.name);
   const collections = useTree((state) => state.collections.length);

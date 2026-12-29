@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 afterEach(() => stop());
 
-test('lỗi không ai đón được ghi vào nhật ký, và người dùng biết là có chuyện', async () => {
+test('an uncaught error is logged, and the user learns something happened', async () => {
   fail(new TypeError('hỏng'));
   expect(reports()).toEqual([
     expect.objectContaining({ place: 'window', name: 'TypeError', message: 'hỏng' }),
@@ -33,19 +33,19 @@ test('lỗi không ai đón được ghi vào nhật ký, và người dùng bi�
   expect((await screen.findAllByText('The app ran into an error')).length).toBeGreaterThan(0);
 });
 
-test('một lỗi lặp mãi chỉ ghi một lần', () => {
+test('a repeating error is logged once', () => {
   for (let i = 0; i < 50; i++) fail(new TypeError('lặp'));
   expect(reports()).toHaveLength(1);
   for (let i = 0; i < 200; i++) fail(new TypeError(`mỗi lần một khác ${i}`));
   expect(reports().length).toBeLessThan(60);
 });
 
-test('lời từ chối của phần ruột mà không ai đón thì hiện đúng lời đó', async () => {
+test('an engine refusal nobody catches shows its own words', async () => {
   reject(new EngineError({ code: 'refused', message: 'ổ đĩa đã đầy', detail: null }));
   expect((await screen.findAllByText('Ổ đĩa đã đầy')).length).toBeGreaterThan(0);
 });
 
-test('trình duyệt dời việc đo kích thước thì không phải lỗi', () => {
+test('the browser postponing a size measurement is not an error', () => {
   window.dispatchEvent(
     new ErrorEvent('error', {
       message: 'ResizeObserver loop completed with undelivered notifications.',
@@ -54,7 +54,7 @@ test('trình duyệt dời việc đo kích thước thì không phải lỗi', 
   expect(reports()).toEqual([]);
 });
 
-test('không ghi được nhật ký thì cũng không sinh thêm lỗi mới', async () => {
+test('failing to write the log creates no new error', async () => {
   fakeEngine({ 'app.report': () => Promise.reject(new Error('mất kết nối')) });
   const unhandled = vi.fn();
   window.addEventListener('unhandledrejection', unhandled);
@@ -64,7 +64,7 @@ test('không ghi được nhật ký thì cũng không sinh thêm lỗi mới', 
   window.removeEventListener('unhandledrejection', unhandled);
 });
 
-test('mở nhật ký là chỉ ra đúng file đó', () => {
+test('opening the log points at that very file', () => {
   const original = { ...platform };
   const reveal = vi.fn(async () => {});
   adoptPlatform({ ...original, reveal });

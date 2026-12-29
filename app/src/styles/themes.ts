@@ -1,20 +1,20 @@
-/** Các theme của app. File JSON trong `themes/` là nơi duy nhất ghi màu. */
+/** The app's themes. The JSON files in `themes/` are the only place colors are written. */
 import { currentLanguage } from '@/i18n';
 import { DEFAULT_THEMES } from './themeCss';
 
 export type ThemeKind = 'light' | 'dark';
 
 export interface Theme {
-  /** Nằm trong cài đặt của người dùng, nên đã phát hành thì không đổi. */
+  /** Stored in users' settings, so once released it does not change. */
   id: string;
   name: { vi: string; en: string };
   kind: ThemeKind;
-  /** Theme cùng bộ ở phía sáng tối còn lại. */
+  /** The theme of the same set on the other light or dark side. */
   pair: string | null;
   order: number;
   highContrast: boolean;
   colors: Record<string, string>;
-  /** Màu thay vào khi hệ điều hành bật tăng tương phản. */
+  /** Colors replacing these when the system increases contrast. */
   moreContrast: Record<string, string>;
 }
 
@@ -28,13 +28,13 @@ export const otherKind = (kind: ThemeKind): ThemeKind => (kind === 'light' ? 'da
 
 export const themeById = (id: string): Theme | undefined => THEMES.find((one) => one.id === id);
 
-/** Theme mang ID này. Không có trong bản đang chạy thì lấy theme mặc định cùng sáng tối. */
+/** The theme with this ID. Missing from the running build, take the default of the same light or dark. */
 export const themeOr = (id: string, kind: ThemeKind): Theme =>
   themeById(id) ?? (themeById(DEFAULT_THEMES[kind]) as Theme);
 
-/** Phần cài đặt quyết định app mặc theme nào. */
+/** The part of settings deciding which theme the app wears. */
 export interface ThemeSettings {
-  /** `system` là theo máy, còn lại là luôn dùng `fixedTheme`. */
+  /** `system` follows the machine, otherwise always `fixedTheme`. */
   theme: 'system' | ThemeKind;
   fixedTheme: string;
   dayTheme: string;

@@ -70,7 +70,7 @@ beforeEach(() => {
   fillWorld();
 });
 
-test('còn thiếu gì thì nút lấy token mờ và nói thiếu gì', async () => {
+test('with something missing the get-token button is disabled and says what', async () => {
   status = { ...EMPTY, problem: 'chưa điền Client ID' };
   draw();
   expect(await screen.findByText('Chưa điền Client ID')).toBeVisible();
@@ -81,7 +81,7 @@ test('còn thiếu gì thì nút lấy token mờ và nói thiếu gì', async (
   expect(await screen.findByText(/\{\{client_id\}\} has no value/)).toBeVisible();
 });
 
-test('lấy token hỏng thì lý do hiện ngay dưới nút', async () => {
+test('a failed token request shows why under the button', async () => {
   draw();
   const get = await button('Get token');
   await waitFor(() => expect(get).toBeEnabled());
@@ -94,7 +94,7 @@ test('lấy token hỏng thì lý do hiện ngay dưới nút', async () => {
   expect(screen.queryByText('Nhà cung cấp trả lỗi invalid_client')).toBeNull();
 });
 
-test('nhiều token thì chọn cái khác ngay tại chỗ', async () => {
+test('with several tokens another can be picked right there', async () => {
   status = { ...EMPTY, tokens: [token(), token({ id: 't2', active: false, name: 'Kho' })] };
   draw();
   await userEvent.click(await button('Other tokens'));
@@ -102,7 +102,7 @@ test('nhiều token thì chọn cái khác ngay tại chỗ', async () => {
   expect(engine.paramsOf('token.use')).toEqual([{ id: 't2' }]);
 });
 
-test('token dán sẵn được cất khi để app tự lấy, đổi lại thì vẫn còn', async () => {
+test('a pasted token is set aside when the app fetches, and still there when switching back', async () => {
   draw({ accessToken: '{{token_cũ}}' });
   await userEvent.click(await button('Let the app get tokens'));
   expect(latest.accessToken).toBeUndefined();
@@ -112,7 +112,7 @@ test('token dán sẵn được cất khi để app tự lấy, đổi lại th�
   expect(latest).toEqual({ type: 'oauth2', accessToken: '{{token_cũ}}' });
 });
 
-test('ô địa chỉ còn giữ địa chỉ cấu hình thì có nút đọc nó, scope đã có thì giữ', async () => {
+test('an address field still holding the discovery address offers to read it, keeping typed scopes', async () => {
   const address = 'https://a.example.com/.well-known/openid-configuration';
   draw({ grant_type: 'authorization_code_with_pkce', authUrl: address, scope: 'openid sách' });
   await userEvent.click(await button('Read configuration'));
@@ -125,7 +125,7 @@ test('ô địa chỉ còn giữ địa chỉ cấu hình thì có nút đọc n
   expect(screen.queryByRole('button', { name: 'Read configuration' })).toBeNull();
 });
 
-test('đọc địa chỉ .well-known thì điền các ô, hoàn tác trả lại như cũ', async () => {
+test('reading a .well-known address fills the fields, and undo restores them', async () => {
   draw({ grant_type: 'authorization_code', authUrl: 'https://cu.example.com' });
   await userEvent.click(await button('Fill in URLs'));
   await userEvent.click(await screen.findByRole('menuitem', { name: /well-known/ }));
@@ -141,7 +141,7 @@ test('đọc địa chỉ .well-known thì điền các ô, hoàn tác trả l�
   expect(latest.accessTokenUrl).toBeUndefined();
 });
 
-test('không liên lạc được với phần ruột thì bấm hủy nói ra chứ không lặng im', async () => {
+test('when the engine cannot be reached, pressing cancel says so instead of staying silent', async () => {
   engine = fakeEngine({
     'token.status': () => status,
     'login.begin': () => new Promise<never>(() => {}),
@@ -154,6 +154,6 @@ test('không liên lạc được với phần ruột thì bấm hủy nói ra c
   await waitFor(() => expect(get).toBeEnabled());
   await userEvent.click(get);
   await userEvent.click(await button('Cancel'));
-  // Lời báo lỗi còn được đọc riêng cho trình đọc màn hình, nên chữ có mặt hai lần.
+  // The error is also announced separately to screen readers, so the text appears twice.
   expect((await screen.findAllByText("Couldn't cancel"))[0]).toBeVisible();
 });

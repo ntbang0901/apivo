@@ -27,7 +27,7 @@
   display: none;
 }
 
-/* Hàng hẹp thì chỉ còn lá cờ và số chỗ. */
+/* In a narrow row only the flag and the count remain. */
 [data-gone] + .number {
   display: inline;
 }

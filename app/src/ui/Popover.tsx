@@ -5,20 +5,22 @@ import styles from './Popover.module.css';
 
 interface Props {
   title: string;
-  /** Tên chỉ đọc cho trình đọc màn hình, và nội dung tự lo lề. */
+  /** The name is only read to screen readers, and the content handles its own padding. */
   bare?: boolean;
-  /** Rộng theo nội dung thay vì cỡ chung. */
+  /** As wide as its content instead of the common size. */
   wide?: boolean;
-  /** Nút mở khung. */
+  /** The button opening the panel. */
   trigger: ReactElement;
   children: ReactNode;
   align?: 'start' | 'center' | 'end';
-  /** Chỉ cần khi có nơi khác cũng mở được khung này, ví dụ một phím tắt. */
+  /** Only needed when something else can open this panel too, such as a shortcut. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-/** Khung nhỏ treo dưới một nút, cho vài lựa chọn có hiệu lực ngay mà không che mất thứ đang xem. */
+/**
+ * A small panel hung under a button, for a few choices taking effect at once without covering what is viewed.
+ */
 export function Popover({
   title,
   bare = false,

@@ -24,13 +24,13 @@ import { removeRuns } from './remove';
 import { ANY, arrange, collectionOf, isAbout } from './table';
 
 interface Props {
-  /** Chỉ những lần có đụng tới phần tử này. Thiếu là cả workspace. */
+  /** Only runs touching this item. Missing means the whole workspace. */
   within?: string;
 }
 
 const keyOf = ({ id }: RunEntry) => String(id);
 
-/** Những lần đã chạy: lọc, xếp, mở lại, xuất, xóa. */
+/** Past runs: filter, sort, reopen, export, delete. */
 export function RunList({ within }: Props) {
   const list = useRuns((runs) => runs.list);
   const active = useRuns((runs) => runs.active);
@@ -42,12 +42,12 @@ export function RunList({ within }: Props) {
   useEffect(() => {
     if (!list) void readList().catch(() => {});
   }, [list]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chuyển request sang collection khác thì danh sách cũng đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: moving the request to another collection also changes the list
   const all = useMemo(
     () => (list ?? []).filter((entry) => !within || isAbout(entry, within)),
     [list, within, nodes],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: như trên
+  // biome-ignore lint/correctness/useExhaustiveDependencies: as above
   const rows = useMemo(() => arrange(all, wanted), [all, wanted, nodes]);
   if (!list) return <Waiting />;
   if (!all.length) {
@@ -58,7 +58,7 @@ export function RunList({ within }: Props) {
     );
   }
 
-  // Dòng đang bị lọc mất thì không được xóa theo.
+  // A row filtered out must not be deleted along.
   const chosen = rows.filter(({ id }) => picked.has(id)).map(({ id }) => id);
   const at = rows.findIndex((row) => keyOf(row) === cursor);
   const toggle = (id: number, on = !picked.has(id)) => {

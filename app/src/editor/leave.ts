@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react';
 const LEAVE_DELAY = 220;
 
 /**
- * Đóng khi chuột rời cả biến lẫn thẻ, trừ lúc người dùng đang gõ trong thẻ. `onPress` là khi họ bấm
- * sang chỗ khác, hoặc dùng phím Tab đi ra khỏi thẻ.
+ * Closes when the mouse leaves both the variable and the card, unless the user is typing in the card.
+ * `onPress` is when they click elsewhere or Tab out of the card.
  */
 export function useLeave(
   places: (HTMLElement | { current: HTMLElement | null })[],

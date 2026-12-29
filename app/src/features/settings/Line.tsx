@@ -19,14 +19,14 @@ export function Group({ title, children }: { title?: string; children: ReactNode
 }
 
 interface BlockProps {
-  /** Có `of` thì bảng lệnh mở thẳng tới được khối này. */
+  /** With `of`, the command palette can open straight to this block. */
   of?: SettingPath;
-  /** Những chữ tìm ra được khối này, không hiện trên trang. */
+  /** Words that find this block, not shown on the page. */
   title: string;
   children: ReactNode;
 }
 
-/** Nội dung tự do trong trang cài đặt. Khi tìm thì cả khối cùng hiện hoặc cùng ẩn. */
+/** Free content in a settings page. When searching the whole block shows or hides together. */
 export function Block({ of, title, children }: BlockProps) {
   const name = of ? titleOf(of) : title;
   if (!useFitsSearch(name, title)) return null;
@@ -38,16 +38,16 @@ export function Block({ of, title, children }: BlockProps) {
 }
 
 interface Props {
-  /** Có `of` thì dòng tự có tên, và có nút về mặc định khi giá trị đã bị đổi. */
+  /** With `of`, the row names itself and has a reset button when the value was changed. */
   of?: SettingPath;
   title?: string;
   hint?: ReactNode;
-  /** Tên là một dòng lệnh. */
+  /** The name is a command name. */
   mono?: boolean;
   children: ReactNode;
 }
 
-/** Một cài đặt: tên và lời giải thích bên trái, chỗ chỉnh bên phải. */
+/** One setting: name and explanation on the left, control on the right. */
 export function Line({ of, title = of ? titleOf(of) : '', hint, mono = false, children }: Props) {
   if (!useFitsSearch(title, typeof hint === 'string' ? hint : '')) return null;
   return (
@@ -68,7 +68,7 @@ interface FlagProps {
   disabled?: boolean;
 }
 
-/** Một cài đặt chỉ có bật và tắt. */
+/** An on/off setting. */
 export function FlagLine({ of, hint, disabled = false }: FlagProps) {
   const settings = useSettings();
   const title = titleOf(of);

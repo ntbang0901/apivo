@@ -16,19 +16,19 @@ import { partName } from '@/shell/partNames';
 export interface StatusWords {
   icon: LucideIcon;
   text: string;
-  /** Cần người dùng để mắt tới. */
+  /** Needs the user's attention. */
   alert?: boolean;
   spinning?: boolean;
 }
 
-/** Loại của thứ đồng bộ nhắc tới: ngoài những loại trong cây còn có monitor và file dùng chung. */
+/** The kind of thing sync mentions: besides tree kinds there are monitors and shared files. */
 export function partKind(kind: string): string {
   if (kind === 'monitor') return 'Monitor';
   if (kind === 'file') return 'File';
   return kindName(kind as Kind);
 }
 
-/** Khóa của monitor, file dùng chung và `s1post.yaml`, cùng những file đi theo một mock. */
+/** Keys of monitors, shared files and `s1post.yaml`, with the files that go with a mock. */
 const BESIDE_PARTS: Record<string, () => string> = {
   text: () => t('Content'),
   data: () => t('Content'),
@@ -43,7 +43,7 @@ const BESIDE_PARTS: Record<string, () => string> = {
   headerPresets: () => t('Header presets'),
 };
 
-/** Tên một trường đang đụng, như người dùng thấy ở khung soạn. */
+/** The name of a clashing field, as users see it in the editor. */
 export const fieldName = (key: string): string => BESIDE_PARTS[key]?.() ?? partName(key);
 
 const time = (at: number) => {
@@ -56,7 +56,7 @@ const time = (at: number) => {
 
 const unsent = (count: number) => t('{count} unsent {count:change|changes}', { count });
 
-/** Một dòng nói đang đồng bộ tới đâu, cho thanh dưới và đầu mục Đồng bộ. */
+/** One line saying where sync stands, for the status bar and the Sync section header. */
 export function statusOf(state: LinkState): StatusWords {
   const { phase, pending, questions, why, held, syncedAt } = state;
   if (phase === 'stopped' && why === 'removals') {
@@ -91,7 +91,7 @@ export function statusOf(state: LinkState): StatusWords {
   }
   if (pending > 0)
     return { icon: CircleDashed, text: unsent(pending).replace(/^./, (c) => c.toUpperCase()) };
-  // Còn thứ chưa ghép hay chưa gửi được thì không nói "đã đồng bộ" trống không.
+  // While things remain unmerged or unsent it does not simply say "synced".
   if (syncedAt && held > 0) {
     const values = { time: time(syncedAt), count: held };
     return { icon: CircleDashed, text: t('Synced {time}, {count} waiting', values) };

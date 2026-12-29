@@ -3,17 +3,17 @@ import { browserPlatform } from './browser';
 
 export interface PickOptions {
   title: string;
-  /** Thư mục hiện ra đầu tiên. */
+  /** The first folder shown. */
   start?: string | undefined;
 }
 
 export interface FileTypes {
   name: string;
-  /** Đuôi file, không có dấu chấm. */
+  /** File extension, without the dot. */
   extensions: string[];
 }
 
-/** Mục có sẵn của hệ điều hành, tự biết phải làm gì. */
+/** A built-in item of the operating system that knows what to do. */
 export type SystemItem =
   | 'About'
   | 'Services'
@@ -35,7 +35,7 @@ export type SystemItem =
 export interface MenuBarItem {
   id: string;
   label: string;
-  /** Dạng `Mod+Shift+P`. */
+  /** Like `Mod+Shift+P`. */
   shortcut?: string | undefined;
   enabled: boolean;
   run: () => void;
@@ -47,84 +47,90 @@ export interface MenuBarMenu {
   entries: ('-' | { system: SystemItem; label: string } | MenuBarItem)[];
 }
 
-/** Một bản app mới hơn bản đang chạy. */
+/** An app version newer than the running one. */
 export interface AppNews {
   version: string;
-  /** Có gì mới, viết bằng Markdown. */
+  /** What is new, in Markdown. */
   notes: string;
-  /** Đã cài xong, chỉ còn chờ mở lại. */
+  /** Installed, only waiting to reopen. */
   ready: boolean;
 }
 
-/** Lý do chưa cập nhật được. `detail` là câu của máy, chỉ để tìm hiểu thêm. */
+/** Why it could not update yet. `detail` is the machine's message, only for digging further. */
 export interface UpdateProblem {
   kind: 'offline' | 'untrusted' | 'unsupported' | 'readOnly' | 'denied' | 'busy' | 'other';
   detail: string;
 }
 
-/** Những việc phải nhờ hệ điều hành: hộp chọn file, trình duyệt, bộ nhớ tạm, thông báo. */
+/** What has to be asked of the operating system: file pickers, browser, clipboard, notifications. */
 export interface Platform {
-  /** Nút đóng và thu nhỏ của macOS nằm đè lên thanh tiêu đề của app. */
+  /** The macOS close and minimize buttons sit on top of the app's title bar. */
   hasTrafficLights: boolean;
   pickFolder(options: PickOptions): Promise<string | null>;
   pickFiles(options: PickOptions & { many?: boolean; types?: FileTypes[] }): Promise<string[]>;
   pickSavePath(options: PickOptions & { name: string }): Promise<string | null>;
   openExternal(url: string): Promise<void>;
   /**
-   * Mở trang đăng nhập trong một cửa sổ riêng và chặn lúc nó sắp chuyển tới `callback`. Trả về cả địa chỉ
-   * đó, `null` khi người dùng đóng cửa sổ. Trang bên trong không được gọi lệnh nào của app. Thiếu nghĩa
-   * là nơi app chạy chưa làm được, lúc đó người dùng dán địa chỉ bằng tay.
+   * Opens the sign-in page in its own window and stops it as it is about to go to `callback`. Returns that
+   * whole address, `null` when the user closes the window. The page inside cannot call any app command.
+   * Missing means where the app runs cannot do it, and the user pastes the address by hand.
    */
   openAuthWindow?: (page: { url: string; callback: string }) => Promise<string | null>;
-  /** Mở một cửa sổ nữa với workspace ở thư mục này. Thiếu nghĩa là nơi app chạy chưa mở thêm được. */
+  /**
+   * Opens one more window on the workspace in this folder. Missing means where the app runs cannot open more
+   * yet.
+   */
   openWindow?: (path: string) => Promise<void>;
-  /** Đóng cửa sổ này. Thiếu khi cửa sổ là của trình duyệt. */
+  /** Closes this window. Missing when the window is the browser's. */
   closeWindow?: () => void;
-  /** Link `s1post://` và thư mục mà hệ điều hành đưa tới cửa sổ này. */
+  /** `s1post://` links and folders the operating system hands to this window. */
   arrivals?: {
     take(): Promise<string[]>;
-    /** Báo là có thứ mới để lấy. */
+    /** Says there is something new to take. */
     listen(handler: () => void): void;
   };
   /**
-   * Hộp chọn file và thư mục là của hệ điều hành: nó tự hỏi trước khi đè file, và `reveal` mở được thư
-   * mục thật. `false` khi người dùng tự gõ đường dẫn.
+   * The file and folder pickers are the system's: it asks before overwriting, and `reveal` opens the real
+   * folder. `false` when the user types the path.
    */
   hasSystemDialogs: boolean;
-  /** Mở thư mục chứa file trong Finder hoặc trình quản lý file. */
+  /** Opens the folder containing the file in Finder or the file manager. */
   reveal(path: string): Promise<void>;
   copy(text: string): Promise<void>;
-  /** Chữ đang có trong bộ nhớ tạm. */
+  /** The clipboard's text. */
   paste(): Promise<string>;
-  /** Phóng to thu nhỏ cả giao diện, `1` là cỡ gốc. */
+  /** Zooms the whole interface; `1` is the original size. */
   setZoom(scale: number): void;
   notify(title: string, body: string): Promise<void>;
-  /** Người dùng đóng app: app chỉ tắt sau khi `save` xong. */
+  /** The user closes the app: it only quits once `save` is done. */
   onClosing(save: () => Promise<void>): void;
-  /** Vẽ lại cả trang từ đầu. */
+  /** Redraws the whole page from scratch. */
   reload(): void;
-  /** Bật hoặc tắt công cụ kiểm tra trang. Thiếu khi trình duyệt đã có sẵn của nó. */
+  /** Toggles the page inspector. Missing when the browser has its own. */
   inspect?: () => void;
-  /** Mở công cụ kiểm tra để xem khung trang hiển thị. Thiếu thì không có nút đó. */
+  /** Opens the inspector on the displayed page frame. Without it there is no button. */
   inspectVisualizer?: () => void;
-  /** Màn hình đầu tiên đã vẽ xong, giờ mới hiện cửa sổ để người dùng không thấy nó trắng. */
+  /** The first screen is drawn; only now show the window so users never see it white. */
   ready(): void;
-  /** Hiện cửa sổ khi app còn đang mở dở. Thiếu khi cửa sổ là của trình duyệt. */
+  /** Shows the window while the app is still opening. Missing when the window is the browser's. */
   appear?: () => void;
-  /** Tên của cửa sổ là tên workspace nó đang mở. */
+  /** The window's title is the name of the workspace it has open. */
   setTitle(workspace: string | null): void;
-  /** Màu của khung cửa sổ, hộp chọn file và menu chuột phải của hệ điều hành. */
+  /** The color of the window frame, file pickers and context menus of the operating system. */
   setTheme(theme: ThemeChoice): void;
-  /** App tự thay mình bằng bản mới. Thiếu khi đang chạy trong trình duyệt. */
+  /** The app replaces itself with a new version. Missing in a browser. */
   updates?: {
-    /** `null` khi đang dùng bản mới nhất. */
+    /** `null` when already on the latest. */
     check(): Promise<AppNews | null>;
-    /** Tải và cài, `onProgress` nhận số phần trăm đã tải. Hỏng thì ném ra một `UpdateProblem`. */
+    /**
+     * Downloads and installs; `onProgress` receives the percent downloaded. Throws an `UpdateProblem` on
+     * failure.
+     */
     install(onProgress: (percent: number) => void): Promise<void>;
-    /** Lưu mọi cửa sổ, tắt app rồi mở bản mới. */
+    /** Saves every window, quits and reopens the new version. */
     restart(): Promise<void>;
   };
-  /** Thanh menu ở cạnh trên màn hình của macOS. */
+  /** The menu bar at the top of the screen on macOS. */
   setMenuBar(menus: MenuBarMenu[]): void;
 }
 

@@ -7,7 +7,7 @@ import { isCurl, isTooMany, openCurl, titleFor } from './curl';
 import { startRequest } from './start';
 
 const METHOD = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/i;
-/** Máy này: `:3000`, `localhost:3000`, `127.0.0.1`. Không ai gõ những thứ này để tìm tên. */
+/** This machine: `:3000`, `localhost:3000`, `127.0.0.1`. Nobody types these to search for a name. */
 const LOCAL = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[\da-f:]+\])(:\d+)?([/?#]|$)/i;
 const PORT_ONLY = /^:\d{2,5}([/?#]|$)/;
 const DOMAIN = /^([a-z0-9-]+\.)+[a-z]{2,}(?<port>:\d+)?(?<path>[/?#]|$)/i;
@@ -15,14 +15,14 @@ const DOMAIN = /^([a-z0-9-]+\.)+[a-z]{2,}(?<port>:\d+)?(?<path>[/?#]|$)/i;
 export interface Address {
   method: string;
   url: string;
-  /** Không thể là thứ gì khác ngoài một địa chỉ. `readme.md` thì có thể là tên. */
+  /** Cannot be anything but an address. `readme.md` could be a name. */
   sure: boolean;
 }
 
 export function addressIn(text: string): Address | null {
   const method = METHOD.exec(text)?.[1]?.toUpperCase() ?? 'GET';
   const url = text.replace(METHOD, '').trim();
-  // Địa chỉ chép từ nơi khác có khi còn dấu cách chưa mã hóa ở sau tên máy.
+  // Addresses copied from elsewhere sometimes still have unencoded spaces after the host.
   if (/\s/.test(url.replace(/\{\{[^{}]*\}\}/g, '')) && !/^https?:\/\/[^\s/?#]+[/?#]/i.test(url)) {
     return null;
   }

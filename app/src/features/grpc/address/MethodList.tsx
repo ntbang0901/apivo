@@ -28,11 +28,11 @@ interface Props {
   onDone: () => void;
 }
 
-/** Ô tìm, các method xếp theo service, và nơi danh sách lấy từ đâu. */
+/** The search box, methods grouped by service, and where the list comes from. */
 export function MethodList({ id, chosen, view, loading, failed, onDone }: Props) {
   const [query, setQuery] = useState('');
   const { rows, methods, best } = useMemo(() => rowsOf(view, query, chosen), [view, query, chosen]);
-  /** Dòng người dùng đã đi tới, `null` là chưa rời dòng chọn sẵn. */
+  /** The row the user moved to, `null` while still on the preselected one. */
   const [moved, setActive] = useState<number | null>(null);
   const active = Math.min(moved ?? best, Math.max(0, methods.length - 1));
   const box = useRef<HTMLDivElement>(null);
@@ -57,7 +57,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
     list.scrollToIndex(rowOf(next));
   };
   const count = rows.length;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: định nghĩa được đọc lại mỗi lần quay về cửa sổ, chỉ cuộn khi danh sách thật sự khác
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the definition is read again on every return to the window, so only scroll when the list really differs
   useEffect(() => {
     if (count && moved === null) list.scrollToIndex(rowOf(best), { align: 'center' });
   }, [best, count, query]);
@@ -68,7 +68,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
     else if (event.key === 'Enter') {
       const found = methods[active];
       if (found) choose(found.path, found);
-      // Đã có danh sách thì chữ gõ là chữ tìm, không phải tên method.
+      // With a list present the typed text is a search, not a method name.
       else if (query.trim() && !view?.services.length) choose(query.trim());
     } else return;
     event.preventDefault();
@@ -119,7 +119,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
             }
             const { method } = row;
             return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: phím do ô tìm nhận
+              // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the search box
               <div
                 key={method.path}
                 id={`${listId}-${row.index}`}
@@ -143,7 +143,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
             );
           })}
         </div>
-        {/* Đã có câu nói vì sao chưa có danh sách thì không chỉ thêm cách nữa. */}
+        {/* When there is already a sentence saying why there is no list, do not point to yet more ways. */}
         {!methods.length && (loading || !(view?.error ?? failed)) && (
           <Nothing loading={loading} query={query} known={!!view?.services.length} />
         )}
@@ -180,7 +180,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
   );
 }
 
-/** Hỏi server hỏng vì chọn nhầm TLS thì đổi scheme và hỏi lại ngay. */
+/** If asking the server failed because of a wrong TLS choice, switch the scheme and ask again at once. */
 function RetryOtherWay({ id, view }: { id: string; view: GrpcDefinitionView | null }) {
   const kind = view?.hint?.kind;
   if (view?.address.variable || (kind !== 'useTls' && kind !== 'usePlain')) return null;
@@ -218,7 +218,7 @@ function Nothing({ loading, query, known }: { loading: boolean; query: string; k
   );
 }
 
-/** Danh sách đang lấy từ đâu. */
+/** Where the list is coming from. */
 function sourceOf(view: GrpcDefinitionView | null): string {
   if (!view?.services.length) return '';
   if (view.source === 'files') {

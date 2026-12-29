@@ -10,13 +10,13 @@ import { placeIn } from './files';
 import { mergeCode } from './MergeDialog';
 import { useSync } from './useSync';
 
-/** Code đang hỏng, và nguồn đã đổi mà code đã được sửa tay. */
+/** The code is broken, or the source changed while the code was edited by hand. */
 export function CodeBanners({ id, doc }: { id: string; doc: MockDoc }) {
   const problem = useRunningMock(id)?.problem;
   const { found, choose } = useSync(id, doc);
   const place = problem?.at ? placeIn(problem.at) : null;
   const compare = async () => {
-    // Đang sửa dở thì lưu trước, để bản so là bản trên đĩa.
+    // With unsaved edits, save first, so the comparison is with the version on disk.
     if ((await save(id)) === null) return;
     const files = await attempt(t("Couldn't compare with the source"), () =>
       call('mock.syncPreview', { mock: id }),

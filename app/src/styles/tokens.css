@@ -1,4 +1,4 @@
-/* Màu nằm trong `themes/*.json`, sinh thành biến CSS lúc build. */
+/* Colors are in `themes/*.json`, generated into CSS variables at build time. */
 :root {
   --font:
     'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Ubuntu, sans-serif;
@@ -14,19 +14,19 @@
   --control: 28px;
   --control-sm: 24px;
   --row: 24px;
-  /* Cho danh sách mà mỗi dòng là một lựa chọn lớn: trang chủ, hộp chọn chỗ cất, cài đặt. */
+  /* For lists where each row is a large choice: home page, save place dialog, settings. */
   --row-lg: 28px;
   /*
-   * Bốn màu suy từ biến theme, nên không nằm trong file theme: viền mờ của ô nằm trong khung, viền ô
-   * nhập, viền nút viền, chữ của thứ không dùng được.
+   * Four colors derived from theme variables, so not in theme files: the faint border of cells inside a
+   * frame, the input border, the outlined button border, and disabled text.
    */
   --line-soft: color-mix(in srgb, var(--border-strong) 30%, var(--surface-2));
   --line-input: color-mix(in srgb, var(--border-strong) 66%, var(--surface));
   --line-button: color-mix(in srgb, var(--text) 24%, transparent);
   --off: color-mix(in srgb, var(--text-3) 62%, var(--surface));
   /*
-   * Dùng thay cho vw và vh. Trình duyệt phóng to bằng thuộc tính `zoom`, mà hai đơn vị kia không
-   * nhỏ lại theo nó, nên hộp thoại sẽ tràn ra ngoài cửa sổ.
+   * Used instead of vw and vh. The browser zooms with the `zoom` property, which those units do not shrink
+   * by, so dialogs would overflow the window.
    */
   --vw: calc(1vw / var(--page-zoom, 1));
   --vh: calc(1vh / var(--page-zoom, 1));

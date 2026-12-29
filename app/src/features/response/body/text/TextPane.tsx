@@ -21,7 +21,7 @@ import {
   viewerExtensions,
 } from './viewer';
 
-/** Một chỗ trong chữ: dòng tính từ 1, cột là số ký tự đứng trước. */
+/** A place in the text: line from 1, column is the number of characters before. */
 export interface Place {
   line: number;
   column: number;
@@ -30,13 +30,13 @@ export interface Place {
 interface Props {
   label: string;
   text: BodyText;
-  /** Chỉ hiện chừng này phần đầu. */
+  /** Shows only this many first parts. */
   shown: number;
   language: CodeLanguage;
   wrap: boolean;
   onPlace: (place: Place) => void;
   onLink: (url: string) => void;
-  /** Đã đổ xong những phần cần hiện. */
+  /** The parts needed are poured in. */
   onReady: () => void;
   ref: Ref<EditorView | null>;
 }
@@ -56,7 +56,7 @@ interface Saved {
   scroll: StateEffect<unknown>;
 }
 
-/** Chỗ đang đọc, để đổi mục rồi quay lại không phải tìm lại từ đầu. */
+/** The reading place, so switching section and back does not start over. */
 const saved = new Map<string, Saved>();
 const KEPT = 50;
 /**
@@ -70,7 +70,7 @@ export const pouredOf = (key: string): number => saved.get(key)?.poured ?? 0;
 
 const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
-/** Chữ của body, đổ vào từng phần để giao diện không đứng lại. Mỗi `text` cần một `key` riêng. */
+/** The body text, poured in part by part so the interface does not stop. Each `text` needs its own `key`. */
 export function TextPane(props: Props) {
   const { label, text, shown, language: name, wrap, ref } = props;
   const box = useRef<HTMLDivElement>(null);
@@ -85,7 +85,7 @@ export function TextPane(props: Props) {
   const lineNumbers = useSettings((state) => state.editor.lineNumbers);
   const look = useCodeLook();
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: dựng một lần cho mỗi `text`
+  // biome-ignore lint/correctness/useExhaustiveDependencies: built once per `text`
   useLayoutEffect(() => {
     if (!box.current) return;
     const old = saved.get(text.key);
@@ -101,7 +101,7 @@ export function TextPane(props: Props) {
     const scrolled = lastScroll(old?.scroll);
     const extensions = [
       scrolled.extension,
-      // Bật xuống dòng sau khi đã dựng xong thì một dòng vài MB phải xếp lại từ đầu.
+      // Turning wrapping on after building makes a line of several MB lay out again from scratch.
       viewerExtensions(label, reading(wrap, lineNumbers)),
       back ? foldState.init(() => back.folds as never) : [],
     ];
@@ -204,7 +204,7 @@ export function TextPane(props: Props) {
       aria-label={label}
       className={styles.pane}
       style={look}
-      // Vòng quanh khung chỉ để cho người đi bằng phím biết mình đang ở đây.
+      // The outline around the pane is only for keyboard users to know where they are.
       onPointerDown={({ currentTarget }) => {
         currentTarget.dataset.pointed = '';
       }}

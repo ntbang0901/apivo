@@ -1,7 +1,7 @@
 import type { OptionTexts } from '@/features/parts/OptionFields';
 import { t } from '@/i18n';
 
-/** Tên của các lựa chọn khi nhập, theo `id` trong `options()` của từng định dạng. */
+/** Names of the import options, by the `id` in each format's `options()`. */
 export const optionTexts: OptionTexts = {
   names: {
     title: () => t('Request names from'),

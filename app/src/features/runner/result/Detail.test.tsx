@@ -24,7 +24,7 @@ const unanswered = (id: string) =>
     },
   });
 
-it('đi nhanh sang dòng sau thì nút của dòng còn đang hiện vẫn chạy lại đúng dòng đó', async () => {
+it('moving fast to the next row, the buttons of the row still shown rerun exactly that row', async () => {
   const engine = fakeEngine({
     'run.item': ({ seq }) =>
       seq === 0
@@ -48,7 +48,7 @@ it('đi nhanh sang dòng sau thì nút của dòng còn đang hiện vẫn chạ
   expect(engine.paramsOf('run.start')[0]?.only).toEqual([{ item: 'xem', iteration: 0 }]);
 });
 
-it('chỉ bày các mục của response HTTP, không kèm mục của loại khác', async () => {
+it('only shows the sections of an HTTP response, not those of other kinds', async () => {
   const section = { order: 1, component: () => null };
   register({
     id: 'thu',

@@ -10,7 +10,7 @@ const dataset = (id: string): Item => ({
   doc: { kind: 'dataset', name: id, description: '', sources: [], views: [] },
 });
 
-/** Sang workspace khác, nơi trí nhớ giao diện là của riêng nó. */
+/** Moves to another workspace, where the interface memory is its own. */
 function go(id: string, items: Item[], memory: Record<string, string> = {}): void {
   moveTo(id, items);
   fillMemory({ app: {}, workspace: memory }, id);
@@ -27,7 +27,7 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-it('câu SQL gõ dở đi theo dataset, thứ ở lại thì không', async () => {
+it('half-written SQL goes with the dataset, what stays behind does not', async () => {
   go('nhap', [dataset('khach'), dataset('o-lai')]);
   remember('dataset sql khach', 'SELECT 1');
   remember('dataset sql o-lai', 'SELECT 2');
@@ -43,7 +43,7 @@ it('câu SQL gõ dở đi theo dataset, thứ ở lại thì không', async () =
   expect(recall('sidebar', null)).toBeNull();
 });
 
-it('nơi nhận đã có chữ gõ dở cho cùng dataset thì giữ, trừ lúc đưa bản mới nhất về', async () => {
+it('where the destination already has half-written text for the same dataset it is kept, except when bringing the newest', async () => {
   go('nhap', [dataset('khach')]);
   remember('dataset sql khach', 'của nháp');
   const here = carried();
@@ -55,7 +55,7 @@ it('nơi nhận đã có chữ gõ dở cho cùng dataset thì giữ, trừ lúc
   expect(recall('dataset sql khach', '')).toBe('của nháp');
 });
 
-it('kể cả mock, dataset và mẫu header khi nói trong khu nháp có gì', () => {
+it('including mocks, datasets and header presets when saying what the scratch area holds', () => {
   const contents = { path: '/nhap', collections: 0, requests: 0, environments: 0, datasets: 2 };
   const rest = { mocks: 1, headerPresets: 1, sends: 0, drafts: 0, something: true };
   expect(describeScratch({ ...contents, ...rest })).toBe('1 mock, 2 datasets, 1 header preset');

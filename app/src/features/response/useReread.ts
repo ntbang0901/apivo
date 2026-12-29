@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Đọc lại mỗi khi `version` đổi. Nguồn đổi nhanh hơn một lượt đọc thì lượt đang chạy vẫn được làm cho
- * xong rồi mới đọc tiếp, nên màn hình không đứng yên. `key` đổi thì bỏ lượt cũ.
+ * Reads again whenever `version` changes. If the source changes faster than a read, the running one is
+ * finished before the next, so the screen does not stand still. A new `key` drops the old read.
  */
 export function useReread(
   key: string,
@@ -12,7 +12,7 @@ export function useReread(
   const latest = useRef({ version, read });
   latest.current = { version, read };
   const wake = useRef(() => {});
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đang đọc
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is everything being read
   useEffect(() => {
     let isGone = false;
     let isReading = false;
@@ -32,6 +32,6 @@ export function useReread(
       isGone = true;
     };
   }, [key]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` chỉ báo là có gì mới
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` only announces something new
   useEffect(() => wake.current(), [version]);
 }

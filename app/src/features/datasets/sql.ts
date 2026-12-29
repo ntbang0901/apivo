@@ -54,7 +54,7 @@ export interface Table {
   columns: string[];
 }
 
-/** Những từ SQLite không cho đứng trơn làm tên bảng hay cột. Phần ruột giữ một bản y hệt. */
+/** Words SQLite does not allow bare as table or column names. The engine keeps an identical list. */
 const RESERVED = new Set(
   (
     'add all alter and as autoincrement between case cast check collate commit constraint create ' +
@@ -65,7 +65,7 @@ const RESERVED = new Set(
   ).split(' '),
 );
 
-/** Tên viết được trong câu SQL: có dấu cách, ký tự lạ hay trùng từ khóa thì phải bọc nháy. */
+/** A name writable in SQL: with spaces, odd characters or a keyword it needs quotes. */
 export const sqlName = (name: string): string =>
   /^[\p{L}_][\p{L}\p{N}_]*$/u.test(name) && !RESERVED.has(name.toLowerCase())
     ? name
@@ -76,7 +76,7 @@ const mentions = (sql: string, name: string): boolean => {
   return new RegExp(`(^|[^\\p{L}\\p{N}_])${escaped}($|[^\\p{L}\\p{N}_])`, 'iu').test(sql);
 };
 
-/** Gợi ý từ khóa, tên bảng và tên cột của những bảng câu đang đọc. */
+/** Suggests keywords, and table and column names of the tables the query reads. */
 export function sqlCompletions(tables: Table[]): CompletionSource {
   return (context) => {
     const word = context.matchBefore(/[\p{L}\p{N}_]*/u);
@@ -108,11 +108,11 @@ export function sqlCompletions(tables: Table[]): CompletionSource {
   };
 }
 
-/** Phần ruột đếm theo ký tự, còn khung soạn đếm theo đơn vị UTF-16. */
+/** The engine counts characters, while the editor counts UTF-16 units. */
 export const offsetOf = (text: string, characters: number): number =>
   [...text].slice(0, characters).join('').length;
 
-/** Số ô phải điền của `?` và `$1`, bỏ qua chữ và chú thích. */
+/** The number of fields to fill for `?` and `$1`, skipping strings and comments. */
 export function countPlaceholders(sql: string): number {
   const bare = sql.replace(
     /'(?:[^']|'')*'|"(?:[^"]|"")*"|\[[^\]]*\]|`[^`]*`|--[^\n]*|\/\*[\s\S]*?\*\/|\{\{[^{}]*\}\}/g,

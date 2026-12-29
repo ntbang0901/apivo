@@ -23,7 +23,7 @@ interface Props {
 
 export function Scenarios({ id, doc, found }: Props) {
   const live = useRunningMock(id);
-  // Mock của chương trình khác thì app không biết nó đang dùng kịch bản nào, cũng không đổi được.
+  // For another program's mock the app cannot know or change the scenario in use.
   const running = live?.run === null ? undefined : live;
   const inUse = activeScenario(doc, running?.scenario);
   const [wanted, choose] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function Scenarios({ id, doc, found }: Props) {
     });
     if (typed === null) return;
     const name = freeName(doc, scenarioName(typed));
-    // Mock code: kịch bản mới là một file mới, bắt đầu từ code đang xem.
+    // Code mock: a new scenario is a new file, starting from the code being viewed.
     const code = doc.answers === 'code' ? { code: shown?.code ?? '' } : {};
     setAll([...doc.scenarios, { name, default: false, pins: {}, faults: { only: [] }, ...code }]);
     choose(name);
@@ -78,7 +78,7 @@ export function Scenarios({ id, doc, found }: Props) {
     const left = before.filter((one) => one.name !== name);
     if (!left.some((one) => one.default) && left[0]) left[0] = { ...left[0], default: true };
     setAll(left);
-    // Chỉ trả lại kịch bản này, kẻo mất những gì sửa trong lúc lời báo còn hiện.
+    // Only restores this scenario, so edits made while the notice was showing are not lost.
     const at = before.findIndex((one) => one.name === name);
     const gone = before[at];
     undoable(t('Deleted scenario "{name}"', { name }), () =>

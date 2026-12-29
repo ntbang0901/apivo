@@ -6,7 +6,7 @@ import { Checkbox } from '@/ui/Toggle';
 import { type Draft, sendsPlain, type VaultMethod } from './draft';
 import { Advanced, Choice, type FieldsProps, Secret } from './fields';
 
-/** Cách ít việc nhất đứng đầu: có file token sẵn trên máy thì không phải làm gì. */
+/** The least work first: with a token file already on the machine there is nothing to do. */
 function methods(tools: KeystoreTools | null) {
   const file = {
     value: 'tokenFile' as const,

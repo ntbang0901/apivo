@@ -20,11 +20,11 @@ interface Props {
 type Custom = Extract<ProxyChoice, { mode: 'custom' }>;
 type Mode = 'inherit' | ProxyChoice['mode'];
 
-/** Đường đi riêng của request trong collection hoặc folder này. Dòng lệnh cũng đi theo. */
+/** The collection's or folder's own route for its requests. The command line follows it too. */
 export function ProxySettings({ id, settings, levels, variables, onChange }: Props) {
   const { proxy, ...rest } = settings;
   const set = (proxy: ProxyChoice | null) => onChange(proxy ? { ...rest, proxy } : rest);
-  /** Chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn đó. */
+  /** Trying another option and coming back keeps the address already typed. */
   const typed = useRef<Custom>({ mode: 'custom', url: '' });
   if (proxy?.mode === 'custom') typed.current = proxy;
   const choose = (mode: Mode) =>
@@ -55,12 +55,12 @@ function inheritedLabel(levels: ParentLevel[]): string {
   const from = levels.find((level) => level.settings.proxy);
   const proxy = from?.settings.proxy;
   if (!from || !proxy) return t('Use the app setting');
-  // Tên và mật khẩu gõ liền trong địa chỉ thì không đưa ra đây.
+  // A user name and password typed into the address are not shown here.
   const way = proxy.mode === 'direct' ? t('no proxy') : proxy.url.replace(/^(\w+:\/\/)?.*@/, '$1');
   return t('From {name}: {value}', { name: from.name, value: way });
 }
 
-/** Chữ gõ thẳng, không qua `{{biến}}`, nên sẽ nằm nguyên trong file. */
+/** Typed directly rather than through `{{variables}}`, so it stays in the file as is. */
 const isWritten = (text: string | undefined) => !!text?.trim() && !text.includes('{{');
 
 interface CustomProps {

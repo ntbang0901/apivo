@@ -7,7 +7,7 @@ import { useSearch } from './state';
 
 const MOST_NAMED = 3;
 
-/** Những phần mà danh sách kết quả chưa nói tới. */
+/** Parts the result list has not mentioned. */
 export function Notes() {
   const result = useSearch((state) => state.result);
   if (!result) return null;

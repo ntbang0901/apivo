@@ -1,4 +1,4 @@
-/** Giữ lại những tab sắp đóng, để Hoàn tác đặt chúng về đúng chỗ cùng chữ đang gõ dở. */
+/** Remembers tabs about to close, so Undo puts them back with their half-typed text. */
 import { forgetClosed } from '@/state/closedTabs';
 import { docOf, followFile, type OpenDoc, openDoc, rewrite } from '@/state/docs';
 import { EXAMPLE, openOf, openOwner } from '@/state/examples';
@@ -26,7 +26,7 @@ export interface Snapshot {
   tabs: Closing[];
 }
 
-/** Gọi trước khi đóng: sau đó thì chữ và chỗ đứng không còn nữa. */
+/** Call before closing: afterwards text and position are gone. */
 export function snapshot(tabs: TabData[]): Snapshot {
   const closing = tabs.flatMap((tab) => {
     const set = tabsetOf(tab);
@@ -35,16 +35,16 @@ export function snapshot(tabs: TabData[]): Snapshot {
     const isSelected = set.selectedId === tabKey(tab);
     return [{ tab, set: set.id, index, isSelected, open: openOf(tab) }];
   });
-  // Đặt lại từ trái sang phải thì chỗ của tab sau tính đúng.
+  // Restoring left to right computes later tabs' positions right.
   return { model: handle?.getModel(), tabs: closing.toSorted((a, b) => a.index - b.index) };
 }
 
-/** Trả chữ đang sửa dở. Bản đã gõ tiếp từ lúc đó tới giờ thì được giữ, không bị đè. */
+/** Restores half-edited text. A version typed further since then is kept, not overwritten. */
 async function restoreDoc(open: OpenDoc): Promise<void> {
   const now = docOf(open.id);
   if (now && (now.dirty || !now.saved)) return;
   rewrite(open);
-  // Bản giữ lại dựa trên file lúc đó. File đổi rồi thì ghép, hoặc báo hai bản khác nhau.
+  // The remembered version was based on the file then. If the file changed, merge, or report the difference.
   if (open.saved) await followFile(open.id);
 }
 
@@ -63,7 +63,7 @@ export async function putBack({ model, tabs }: Snapshot): Promise<void> {
     handle?.addTab({ id: tabKey(tab), data: tab }, place);
     forgetClosed(tab);
   }
-  // Khung chứa chúng đã mất cùng tab cuối thì dựng lại cách chia khung lúc đó.
+  // If their group vanished with its last tab, rebuild the split of that time.
   if (isLost && model) restoreModel(model);
   for (const { tab, isSelected } of back) {
     if (isSelected) handle?.selectTab(tabKey(tab));

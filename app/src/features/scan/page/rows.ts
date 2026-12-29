@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 
 export type Filter = 'open' | 'handled' | 'all';
 
-/** Đã cất nhưng từng được commit thì vẫn còn việc phải làm: thu hồi khóa. */
+/** Stored but ever committed still leaves work to do: revoking the key. */
 export const needsAction = ({ status, committed }: ScanValue): boolean =>
   status === 'new' || (committed && status === 'stored');
 
@@ -33,7 +33,7 @@ export function statusName({ status, committed }: ScanValue): string {
   return names[status]();
 }
 
-/** Những dòng được hiện, việc gấp và chắc chắn đứng trước. */
+/** The rows shown, urgent and certain first. */
 export function shownValues(
   values: ScanValue[],
   { filter, query, names }: { filter: Filter; query: string; names: (value: ScanValue) => string },

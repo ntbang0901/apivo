@@ -20,7 +20,7 @@ interface Hooks {
   onResize: (size: { cols: number; rows: number }) => void;
 }
 
-/** Màn hình ghi lại mọi việc được giao, thay cho xterm vốn cần trình duyệt thật. */
+/** The screen records everything it is given, standing in for xterm, which needs a real browser. */
 class FakeScreen {
   did: string[] = [];
   hooks: Hooks;
@@ -39,7 +39,7 @@ class FakeScreen {
   dispose = () => this.did.push('bỏ');
 }
 
-/** Phần ruột giả: mỗi lần giao diện hỏi thì đợi tới khi test đưa tin. */
+/** A fake engine: each time the interface asks, it waits until the test sends news. */
 function world(known: TerminalInfo[] = []) {
   let count = 0;
   let answer: ((news: TerminalNews) => void) | null = null;
@@ -59,7 +59,7 @@ function world(known: TerminalInfo[] = []) {
     const resolve = answer;
     answer = null;
     resolve?.({ parts: [], gone: [], ...news });
-    // Giao diện chỉ hỏi tiếp sau khi đã làm xong tin này.
+    // The interface only asks again once it has handled this news.
     await vi.waitFor(() =>
       expect(answer !== null || !useTerminals.getState().sessions.length).toBe(true),
     );
@@ -87,7 +87,7 @@ beforeEach(() => {
   confirm.mockClear();
 });
 
-test('mở lần đầu thì chạy một shell, mở lại thì dùng tiếp cái đang có', async () => {
+test('opening the first time runs a shell, opening again reuses it', async () => {
   const engine = world();
   await openTerminals();
   await openTerminals();
@@ -96,7 +96,7 @@ test('mở lần đầu thì chạy một shell, mở lại thì dùng tiếp c�
   expect(engine.paramsOf('terminal.start')).toHaveLength(1);
 });
 
-test('chữ mới vào đúng màn hình, lần sau hỏi tiếp từ chỗ đã nhận', async () => {
+test('new text goes to the right screen, and the next ask resumes from what was received', async () => {
   const engine = world();
   await openTerminals();
   await startTerminal();
@@ -105,7 +105,7 @@ test('chữ mới vào đúng màn hình, lần sau hỏi tiếp từ chỗ đã
   expect(engine.seen()).toEqual({ 'moi-1': 3, 'moi-2': 30 });
 });
 
-test('terminal có từ trước khi tải lại trang được vẽ lại, chữ mới thì vẽ bình thường', async () => {
+test('terminals older than a page reload are redrawn, and new text draws normally', async () => {
   const engine = world([{ id: 'cu', name: 'zsh', busy: false }]);
   await openTerminals();
   expect(engine.paramsOf('terminal.start')).toEqual([]);
@@ -114,14 +114,14 @@ test('terminal có từ trước khi tải lại trang được vẽ lại, ch�
   expect(drawn[0]?.did).toEqual(['vẽ lại truoc', 'vẽ sau']);
 });
 
-test('mất một đoạn thì xóa màn hình rồi mới vẽ tiếp', async () => {
+test('after losing a stretch the screen is cleared before drawing on', async () => {
   const engine = world();
   await openTerminals();
   await engine.tell({ parts: [part('moi-1', 'cuoi', { lost: true })] });
   expect(drawn[0]?.did).toEqual(['xóa hết', 'vẽ cuoi']);
 });
 
-test('gõ nhanh thì gửi lần lượt, gom những phím đến sau', async () => {
+test('fast typing sends in order, gathering keys that arrive meanwhile', async () => {
   let done = () => {};
   const engine = world();
   await openTerminals();
@@ -137,7 +137,7 @@ test('gõ nhanh thì gửi lần lượt, gom những phím đến sau', async (
   expect(engine.paramsOf('terminal.write')).toEqual([]);
 });
 
-test('gõ exit thì terminal tự đóng, cái cuối cùng đóng thì khung cũng đóng', async () => {
+test('typing exit closes the terminal, and closing the last one closes the panel', async () => {
   const engine = world();
   typeInTerminal('');
   await openTerminals();
@@ -149,11 +149,11 @@ test('gõ exit thì terminal tự đóng, cái cuối cùng đóng thì khung c�
   expect(engine.paramsOf('terminal.close')).toEqual([{ id: 'moi-2' }]);
   await engine.tell({ gone: ['moi-1'] });
   expect(ids()).toEqual([]);
-  // Trống là đã đóng, còn `null` là chưa từng mở.
+  // Empty means closed, while `null` means never opened.
   expect(recall('drawer', null)).toBe('');
 });
 
-test('shell vừa mở đã hỏng thì giữ lại để người dùng đọc lỗi', async () => {
+test('a shell that fails right after opening is kept so the error can be read', async () => {
   const engine = world();
   await openTerminals();
   await engine.tell({ parts: [part('moi-1', 'loi cau hinh', { exit: 127 })] });
@@ -161,7 +161,7 @@ test('shell vừa mở đã hỏng thì giữ lại để người dùng đọc 
   expect(drawn[0]?.did.at(-1)).toMatch(/^nhắc .*127/);
 });
 
-test('đóng terminal đang chạy lệnh thì hỏi trước', async () => {
+test('closing a terminal running a command asks first', async () => {
   const engine = world([{ id: 'ban', name: 'zsh', busy: true }]);
   await openTerminals();
   confirm.mockResolvedValueOnce(false);
@@ -176,7 +176,7 @@ test('đóng terminal đang chạy lệnh thì hỏi trước', async () => {
   ]);
 });
 
-test('sang workspace khác thì bỏ các màn hình cũ', async () => {
+test('switching workspaces drops the old screens', async () => {
   world();
   await openTerminals();
   useSession.setState({ workspace: opened('khac') });
@@ -184,7 +184,7 @@ test('sang workspace khác thì bỏ các màn hình cũ', async () => {
   expect(drawn[0]?.did).toEqual(['bỏ']);
 });
 
-test('gõ sẵn lệnh vào shell đang rảnh và không tự chạy', async () => {
+test('prefills a command into an idle shell without running it', async () => {
   const engine = world();
   typeInTerminal('s1post run \\\n  "Sách"');
   await openTerminals();
@@ -193,7 +193,7 @@ test('gõ sẵn lệnh vào shell đang rảnh và không tự chạy', async ()
   expect(engine.paramsOf('terminal.write')).toEqual([]);
 });
 
-test('shell đang chạy lệnh hoặc đang gõ dở thì gõ vào terminal mới', async () => {
+test('a busy or half-typed shell means typing into a new terminal', async () => {
   const engine = world([{ id: 'ban', name: 'zsh', busy: true }]);
   await openTerminals();
   typeInTerminal('git status');

@@ -6,8 +6,8 @@ import { valueText } from '@/state/localValues';
 import { findVariable } from '@/state/variables';
 
 /**
- * Tên các biến mà request dùng, theo thứ tự gặp lần đầu. `more` là những gì nó nhận từ cấp trên,
- * như header và xác thực. Biến có sẵn như `$guid` không tính, vì không ai phải đặt giá trị cho nó.
+ * Names of the variables a request uses, in order of first appearance. `more` is what it inherits from
+ * parents, like headers and authorization. Built-ins like `$guid` do not count, since nobody sets them.
  */
 export function usedNames(
   item: CommonDoc & { body?: BodyDoc; message?: { text: string } },
@@ -18,7 +18,7 @@ export function usedNames(
   const content = body ? sentPart(body) : message?.text;
   const names = new Set<string>();
   collect([url, params, pathParams, headers, auth, content, more], names, variables);
-  // Giá trị của biến lại có thể nhắc tới biến khác. Tập này dài thêm trong lúc đi hết nó.
+  // A variable's value can mention other variables. This set grows while being walked.
   for (const name of names) {
     const variable = findVariable(variables, name);
     if (variable && !variable.secret) collect(valueText(variable.value), names, variables);
@@ -47,7 +47,7 @@ function collect(value: unknown, names: Set<string>, variables: VisibleVariable[
   if (typeof value === 'string') {
     for (const { name } of splitTemplate(value)) {
       if (!name) continue;
-      // Tên có sẵn dấu gạch đứng thì là đúng biến tên đó, không phải biến đi qua một hàm.
+      // A name already containing a pipe is that very variable, not one passed through a function.
       const isWhole = findVariable(variables, name) !== undefined;
       const read = isWhole ? null : readExpression(name);
       for (const one of read?.variables ?? [name]) if (!isBuiltIn(one)) names.add(one);

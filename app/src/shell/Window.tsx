@@ -57,7 +57,7 @@ export function Window() {
   );
 }
 
-/** Một chặng của phím F6. */
+/** One stop of the F6 key. */
 function Region({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div data-region={name} className={styles.region}>
@@ -136,7 +136,7 @@ function Columns({ swapped }: { swapped: boolean }) {
       </FoldingPanel>,
     ],
   ];
-  // Đổi chỗ thì nét kẻ vẫn phải nằm giữa khung và phần soạn thảo.
+  // When sides swap the divider still has to sit between the panel and the editor.
   if (swapped) for (const side of sides.reverse()) side.reverse();
   const [before, after] = sides;
   return (
@@ -195,12 +195,12 @@ function Center() {
   );
 }
 
-/** Khớp với `tabsetMinWidth` của hàng tab. */
+/** Matches the tab row's `tabsetMinWidth`. */
 const NARROWEST_TABSET = 280;
 
 /**
- * Tính lại bề rộng khi cửa sổ đổi cỡ, khi mở đóng thanh bên, và sau khi người dùng kéo xong. Không xét
- * giữa lúc đang kéo nét kẻ.
+ * Recomputes widths when the window resizes, when the sidebar opens or closes, and after the user finishes
+ * dragging. Not while dragging the divider.
  */
 function useFit(
   box: { current: HTMLElement | null },
@@ -215,11 +215,12 @@ function useFit(
     const element = box.current;
     if (!element) return;
     const want = { sidebar: sizeOf('sidebar'), sidePanel: sizeOf('side-panel') };
-    // Khung phải đang cất vì chật vẫn được tính là muốn mở, để nó không tự bật lên rồi lại cất.
+    // A right panel put away for lack of room still counts as wanted open, so it does not pop up and hide
+    // again.
     const isOpen = { sidebar: isSidebarOpen, sidePanel: isPanelOpen };
     applyFit(fitWidths(element.offsetWidth, want, isOpen, room));
   }, [box, isSidebarOpen, isPanelOpen, room]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: người dùng đổi cỡ đã chọn thì tính lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when the user changes a chosen size
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return;

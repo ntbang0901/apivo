@@ -12,17 +12,17 @@ import { applyTheme } from './theme';
 const SAVE_DELAY = 250;
 const KEY = 'settings';
 
-/** Có giá trị trước khi giao diện được vẽ lần đầu. */
+/** Has a value before the interface first draws. */
 export const useSettings = create<AppSettings>(() => ({}) as AppSettings);
 
 const useDefaults = create<{ defaults: AppSettings | null }>(() => ({ defaults: null }));
 
-/** Cài đặt lúc vừa cài app, để biết mục nào người dùng đã đổi. `null` khi chưa đọc xong. */
+/** The settings as installed, to know which the user changed. `null` until read. */
 export function useDefaultSettings(): AppSettings | null {
   const { defaults } = useDefaults();
   useEffect(() => {
     if (defaults) return;
-    // Không biết mặc định thì chỉ thiếu dấu đã đổi, các cài đặt vẫn chỉnh được.
+    // Without the defaults only the changed marks are missing; settings can still be changed.
     call('settings.defaults').then(
       (defaults) => useDefaults.setState({ defaults }),
       () => {},
@@ -34,10 +34,10 @@ export function useDefaultSettings(): AppSettings | null {
 /** Fields the user changed that the engine has not accepted yet. */
 const unsent: Patch = {};
 
-/** Có tin cài đặt vừa đổi tới trong lúc `unsent` còn che một phần bản đọc về. */
+/** News of changed settings arrived while `unsent` still covered part of the copy read. */
 let isBehind = false;
 
-/** Mỗi lượt đang đọc gom những mục người dùng đổi mà bản đọc về có thể chưa có. */
+/** Each read in flight gathers entries the user changed that its copy may not have. */
 const reading = new Set<Patch>();
 
 export async function loadSettings(): Promise<void> {
@@ -66,7 +66,7 @@ async function send(): Promise<void> {
   await call('settings.change', { change: change as Partial<AppSettings> });
   // A field changed again while it was being sent still has to be sent.
   settle(unsent, change);
-  // Cửa sổ khác có thể đã ghi đè đúng mục này, không đọc lại thì hai cửa sổ khác nhau mãi.
+  // Another window may have overwritten this very entry; without rereading the two windows differ forever.
   if (!isBehind || Object.keys(unsent).length) return;
   isBehind = false;
   void loadSettings();
@@ -84,7 +84,7 @@ function apply(settings: AppSettings): void {
   useSettings.setState(settings, true);
   const zoom = settings.zoom / 100;
   platform.setZoom(zoom);
-  // Cho những chỗ phải khớp với thứ không phóng to theo, như nút đóng cửa sổ của macOS.
+  // For places that must match something not scaling, like the macOS window close button.
   document.documentElement.style.setProperty('--zoom', String(zoom));
   applyTheme(settings);
 }

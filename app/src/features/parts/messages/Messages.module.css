@@ -14,7 +14,7 @@
   min-height: 0;
 }
 
-/* Danh sách và chi tiết xếp chồng khi hẹp, đứng cạnh nhau khi đủ rộng cho cả hai. */
+/* List and details stack when narrow, and stand side by side when wide enough for both. */
 @container (min-width: 720px) {
   .split {
     flex-direction: row;
@@ -135,13 +135,13 @@
   background: var(--selected-hover);
 }
 
-/* Chữ mờ trên nền của dòng đang trỏ hay đang chọn thì không đủ tương phản. */
+/* Faded text on a hovered or selected row lacks contrast. */
 .row:is(:hover, .chosen) .time,
 .row:is(:hover, .chosen) .size {
   color: var(--text-2);
 }
 
-/* Nền này đậm nhất, nên chữ phải đậm thêm một bậc nữa. */
+/* This background is the darkest, so text has to be one step stronger. */
 .row.chosen:hover .time,
 .row.chosen:hover .size {
   color: var(--text);

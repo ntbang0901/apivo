@@ -15,12 +15,12 @@ const show = () => {
   return screen.findByTitle('Visualizer page');
 };
 
-test('không có công cụ kiểm tra thì không vẽ nút', async () => {
+test('without developer tools no button is drawn', async () => {
   expect(await show()).toHaveAttribute('sandbox', 'allow-scripts');
   expect(screen.queryByRole('button', { name })).toBeNull();
 });
 
-test('cửa sổ có công cụ kiểm tra thì nút gọi nó', async () => {
+test('a window with developer tools has a button that calls them', async () => {
   const inspect = vi.fn();
   platform.inspectVisualizer = inspect;
   await show();

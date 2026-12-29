@@ -6,7 +6,7 @@ import { IconButton } from '@/ui/Button';
 import { withScheme } from '../address';
 import styles from './AddressBar.module.css';
 
-/** App hiểu địa chỉ là TLS hay không, và vì sao. Bấm để ghi hẳn scheme vào địa chỉ. */
+/** Whether the app takes the address as TLS, and why. Click to write the scheme into the address. */
 export function LockButton({ id, address }: { id: string; address: GrpcAddress | undefined }) {
   const reading = address?.reading;
   if (!reading) return null;

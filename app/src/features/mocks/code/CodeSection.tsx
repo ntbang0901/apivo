@@ -56,7 +56,7 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
         (method, path) => void trySend(id, method, path),
       ),
       jsdocTooltips,
-      // Trong mock không có lúc nào `pm.response` chưa tới, nên chỉ cần soát cú pháp.
+      // In a mock `pm.response` never arrives, so only the syntax is checked.
       scriptLint('afterResponse'),
     ],
     [id],
@@ -68,7 +68,7 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
     const at = now.state.doc.line(Math.min(Math.max(line.line, 1), now.state.doc.lines));
     now.dispatch({ selection: { anchor: at.from, head: at.to }, scrollIntoView: true });
     now.focus();
-    // Chỉ tới một lần: quay lại mục này không nhảy về chỗ cũ.
+    // Goes only once: coming back to this section does not jump to the old place.
     useMocks.setState({ line: null });
   }, [line]);
 

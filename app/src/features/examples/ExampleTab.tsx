@@ -16,15 +16,15 @@ import styles from './ExampleTab.module.css';
 import { Address, RequestHalf } from './RequestHalf';
 import { ResponseHalf } from './ResponseHalf';
 
-/** Khung sửa một ví dụ. Chữ sửa ở đây là chữ chưa lưu của request chứa nó. */
+/** The editor of an example. Text changed here is an unsaved change of the request holding it. */
 export function ExampleTab({ tab }: { tab: TabData }) {
   const { id } = tab;
   const owned = useExample(id);
   const owner = useOwner(tab);
   const box = useRef<HTMLDivElement>(null);
   const across = useAcross(box);
-  // Request theo bản gốc có thể vừa có ví dụ riêng, lúc đó nơi giữ ví dụ này là request khác.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: đọc lại khi request chứa nó đổi
+  // A request following an original may also have its own examples, and then another request holds this one.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again when the holding request changes
   useEffect(() => void openOwner(id), [id, owner]);
   const problem = useDocs(({ problems }) => problems[owner ?? '']);
   if (!owned) return owner && !problem ? null : <Gone tab={tab} problem={problem} />;
@@ -73,7 +73,7 @@ function Gone({ tab, problem }: { tab: TabData; problem: string | undefined }) {
   );
 }
 
-/** Tên trong cây dùng được ngay cả khi request chưa đọc xong. */
+/** The name in the tree works even before the request has been read. */
 const nodeOfExample = (id: string) =>
   Object.values(useTree.getState().nodes)
     .flatMap(({ examples }) => examples)

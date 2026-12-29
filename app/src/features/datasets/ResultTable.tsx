@@ -37,9 +37,9 @@ function sourceOf(key: string, result: string, columns: { name: string }[]): Tab
 interface Props {
   runKey: string;
   run: Run;
-  /** Tên gợi ý của file xuất ra. */
+  /** The suggested name of the exported file. */
   name: string;
-  /** Hiện ở chỗ của bảng khi câu chưa có dòng nào. */
+  /** Shown in place of the table while the query has no rows. */
   meanwhile?: ReactNode;
 }
 

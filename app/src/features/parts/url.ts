@@ -3,7 +3,7 @@ import { blankField } from '@/state/blank';
 
 type UrlParts = Pick<RequestDoc, 'url' | 'params' | 'pathParams'>;
 
-/** URL như người dùng thấy: phần địa chỉ, rồi các param đang bật, rồi phần sau dấu `#`. */
+/** The URL as the user sees it: the address, then enabled params, then what follows `#`. */
 export function showUrl({ url, params }: Pick<RequestDoc, 'url' | 'params'>): string {
   const shown = params.filter(({ enabled }) => enabled);
   if (!shown.length) return url;
@@ -16,7 +16,7 @@ export function showUrl({ url, params }: Pick<RequestDoc, 'url' | 'params'>): st
   return `${address}?${query.join('&')}${hash === null ? '' : `#${hash}`}`;
 }
 
-/** Tách URL người dùng vừa gõ, giữ lại mô tả và những dòng đang tắt của bảng cũ. */
+/** Splits a URL the user just typed, keeping descriptions and disabled rows of the old table. */
 export function readUrl(text: string, old: UrlParts): UrlParts {
   const [front, hash] = cut(text.replace(/^\s+/, ''), '#');
   const [address, query] = cut(front, '?');
@@ -29,8 +29,8 @@ export function readUrl(text: string, old: UrlParts): UrlParts {
 }
 
 /**
- * File viết tay hoặc sửa từ ngoài có thể để cả query trong `url`. Bảng phải thấy đúng những param mà
- * ô địa chỉ đang hiện.
+ * Hand-written or externally edited files may put the whole query in `url`. The table has to show the params
+ * the address bar shows.
  */
 export function splitQuery({ url, params }: Pick<RequestDoc, 'url' | 'params'>) {
   const [front, hash] = cut(url, '#');
@@ -42,11 +42,11 @@ export function splitQuery({ url, params }: Pick<RequestDoc, 'url' | 'params'>) 
   };
 }
 
-/** Các đoạn `:tên` trong đường dẫn, kèm giá trị đã điền trước đó. */
+/** The `:name` segments of the path, with values filled in before. */
 export function readPathParams(url: string, old: Field[]): Field[] {
   const names = [...new Set(pathOf(url).flatMap((part) => /^:([^.]+)/.exec(part)?.[1] ?? []))];
   const known = new Map(old.map((row) => [row.name, row]));
-  // Đang sửa tên của một đoạn thì giá trị đi theo chỗ đứng.
+  // While a segment's name is being edited the value follows its position.
   const renamed = names.length === old.length;
   return names.map((name, index) => {
     const place = old[index];
@@ -55,7 +55,7 @@ export function readPathParams(url: string, old: Field[]): Field[] {
   });
 }
 
-/** Chỗ của từng đoạn `:tên` trong địa chỉ, để tô và bấm được. */
+/** Where each `:name` segment is in the address, to color and click. */
 export function pathSpots(url: string): { name: string; from: number; to: number }[] {
   const [address] = cut(cut(url, '#')[0], '?');
   const scheme = /^[^{}/:?#]*:\/\/\/*/.exec(address)?.[0].length ?? 0;
@@ -91,7 +91,7 @@ function mergeParams(typed: Field[], old: Field[]): Field[] {
     const renamed = typed.length === before.length ? before[index] : undefined;
     return { ...row, description: renamed?.description ?? '' };
   });
-  // Dòng đang tắt không có trong URL, nên giữ nguyên chỗ so với các dòng đang bật.
+  // Disabled rows are not in the URL, so they keep their place among enabled ones.
   let on = 0;
   let added = 0;
   for (const row of old) {
@@ -101,7 +101,7 @@ function mergeParams(typed: Field[], old: Field[]): Field[] {
   return merged;
 }
 
-/** Vị trí của `{{biến}}`, nơi các dấu phân cách không có nghĩa gì. */
+/** Positions of `{{variables}}`, where separators mean nothing. */
 const TOKEN = /\{\{[^{}]*\}\}/g;
 
 function cut(text: string, separator: string): [string, string | null] {
@@ -124,7 +124,7 @@ function indexOutside(text: string, wanted: string, from: number): number {
   return at;
 }
 
-/** Chỉ mã hóa những ký tự sẽ làm URL bị hiểu khác đi. */
+/** Only encodes characters that would change how the URL is read. */
 function escapeOnly(text: string, special: string): string {
   let shown = '';
   let from = 0;

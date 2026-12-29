@@ -18,7 +18,7 @@ const card = () =>
     </HoverCard>,
   );
 
-test('phím Tab đi tới là mở, Esc là đóng và không tự mở lại', async () => {
+test('Tab opens it, Esc closes it and it does not reopen by itself', async () => {
   card();
   await userEvent.tab();
   expect(await screen.findByRole('dialog', { name: 'Nói thêm' })).toBeVisible();
@@ -26,7 +26,7 @@ test('phím Tab đi tới là mở, Esc là đóng và không tự mở lại', 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('nút đưa người dùng đi chỗ khác thì thẻ đóng, không tự mở lại', async () => {
+test('a button taking the user elsewhere closes the card, which does not reopen', async () => {
   render(
     <HoverCard
       label="Nói thêm"
@@ -47,14 +47,14 @@ test('nút đưa người dùng đi chỗ khác thì thẻ đóng, không tự m
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test('nút trong thẻ bấm được', async () => {
+test('buttons inside the card work', async () => {
   card();
   await userEvent.click(screen.getByRole('button', { name: '200' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Làm' }));
   expect(act).toHaveBeenCalledOnce();
 });
 
-test('bấm thì giữ lại dù chuột đã rời đi, bấm lần nữa thì đóng', async () => {
+test('clicking keeps it although the mouse left, clicking again closes', async () => {
   const user = userEvent.setup();
   card();
   const trigger = screen.getByRole('button', { name: '200' });
@@ -68,7 +68,7 @@ test('bấm thì giữ lại dù chuột đã rời đi, bấm lần nữa thì 
   await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
 });
 
-test('rê rồi rời đi thì đóng', async () => {
+test('hovering then leaving closes it', async () => {
   const user = userEvent.setup();
   card();
   await user.hover(screen.getByRole('button', { name: '200' }));
@@ -77,7 +77,7 @@ test('rê rồi rời đi thì đóng', async () => {
   await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
 });
 
-test('Enter từ bàn phím đưa con trỏ vào trong thẻ, Esc về lại nút', async () => {
+test('Enter from the keyboard moves focus into the card, Esc returns to the button', async () => {
   const user = userEvent.setup();
   card();
   const trigger = screen.getByRole('button', { name: '200' });
@@ -90,7 +90,7 @@ test('Enter từ bàn phím đưa con trỏ vào trong thẻ, Esc về lại nú
   expect(document.activeElement).toBe(trigger);
 });
 
-test('đang đi phím trong thẻ thì chuột lướt qua nút không đóng thẻ', async () => {
+test('while moving by keyboard inside the card, the mouse passing the button does not close it', async () => {
   const user = userEvent.setup();
   card();
   const trigger = screen.getByRole('button', { name: '200' });

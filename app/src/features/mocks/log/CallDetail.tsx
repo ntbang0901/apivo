@@ -22,7 +22,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Lời gọi đã nhận gì, trả gì, và vì sao trả như vậy. */
+/** What the call received, what it returned, and why. */
 export function CallDetail({ run, seq, onClose }: Props) {
   const [open, setOpen] = useState(false);
   const { value, problem } = useRefreshed(`${run} ${seq} ${open}`, () =>

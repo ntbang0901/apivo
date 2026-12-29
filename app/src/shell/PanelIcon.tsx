@@ -2,7 +2,7 @@ import { PanelLeft, PanelRight } from 'lucide-react';
 
 interface Props {
   side: 'left' | 'right';
-  /** Khung đang mở thì ngăn tương ứng tô đặc, để biết ngay mà không phải nhìn sang khung. */
+  /** The panel's side of the icon is filled when open, to know at a glance without looking at the panel. */
   open: boolean;
 }
 

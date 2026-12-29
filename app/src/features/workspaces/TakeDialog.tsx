@@ -15,7 +15,7 @@ import { Inside } from './Inside';
 import styles from './TakeDialog.module.css';
 import { nodesIn, type Source, take } from './taking';
 
-/** Chọn workspace, xem bên trong có gì, rồi chép collection hoặc môi trường sang workspace đang mở. */
+/** Choose a workspace, look inside, then copy collections or environments into the open one. */
 export function TakeDialog({ close }: { close: () => void }) {
   const sources: Source[] = useOtherWorkspaces();
   const [other, setOther] = useState<Source | null>(null);

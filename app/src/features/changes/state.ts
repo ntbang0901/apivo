@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useHistoryStamp } from '@/features/parts/historyStamp';
 import { onEngine } from '@/state/events';
 
-/** Tăng mỗi khi file trong workspace đổi. */
+/** Increments whenever a file in the workspace changes. */
 const useEdits = create<{ at: number }>(() => ({ at: 0 }));
 const bump = () => useEdits.setState(({ at }) => ({ at: at + 1 }));
 
@@ -16,7 +16,7 @@ export function watchChanges(): void {
   window.addEventListener('focus', bump);
 }
 
-/** Đổi khi lịch sử có thể đã khác, để đọc lại. */
+/** Changes when the history may differ, to read it again. */
 export function useStamp(): string {
   const edits = useEdits((state) => state.at);
   const moved = useHistoryStamp((state) => state.at);

@@ -30,7 +30,7 @@ const line = (entry: ConsoleEntry, count = 1): Line => ({ entry, count, lastAt: 
 
 afterEach(() => window.getSelection()?.removeAllRanges());
 
-test('bấm vào chữ của dòng nào là mở chi tiết của dòng đó', async () => {
+test('clicking the text of any line opens its details', async () => {
   const onToggle = vi.fn();
   render(<EntryRow timed line={line(failed)} open={false} onToggle={onToggle} />);
   await userEvent.click(screen.getByText(/x is not a function/));
@@ -39,7 +39,7 @@ test('bấm vào chữ của dòng nào là mở chi tiết của dòng đó', a
   expect(onToggle).toHaveBeenCalledTimes(2);
 });
 
-test('đang bôi đen chữ để chép thì không mở', async () => {
+test('selecting text to copy does not open them', async () => {
   const onToggle = vi.fn();
   render(<EntryRow timed line={line(failed)} open={false} onToggle={onToggle} />);
   const text = screen.getByText(/x is not a function/);
@@ -48,7 +48,7 @@ test('đang bôi đen chữ để chép thì không mở', async () => {
   expect(onToggle).not.toHaveBeenCalled();
 });
 
-test('bí mật trong URL và trong thứ script in ra chỉ hiện khi bấm xem', async () => {
+test('secrets in URLs and script output show only when revealed', async () => {
   const url = 'https://a.test/?token=rat-kin';
   const hops = [hop({ url, maskedUrl: 'https://a.test/?token=****' })];
   const sent: ConsoleEntry = {
@@ -70,7 +70,7 @@ test('bí mật trong URL và trong thứ script in ra chỉ hiện khi bấm xe
   expect(document.body).not.toHaveTextContent('rat-kin');
 });
 
-test('dòng lặp lại thì đếm, dòng rất dài thì gấp', async () => {
+test('repeated lines are counted, very long lines are folded', async () => {
   const text = `${'dài '.repeat(1000)}hết`;
   const printed: ConsoleEntry = {
     ...failed,

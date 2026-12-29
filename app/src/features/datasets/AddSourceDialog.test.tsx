@@ -38,7 +38,7 @@ function start(extra: Parameters<typeof fakeEngine>[0] = {}) {
   return engine;
 }
 
-test('nguồn mới không lấy được tên của một view đang có', async () => {
+test('a new source cannot take the name of an existing view', async () => {
   start();
   void addSource({ path: '/tmp/huế.csv', dataset: 'd1', dropped: false });
   const name = await screen.findByRole('textbox', { name: 'Table name in SQL' });
@@ -53,7 +53,7 @@ test('nguồn mới không lấy được tên của một view đang có', asyn
   expect(screen.getByRole('button', { name: 'Add source' })).toBeDisabled();
 });
 
-test('thêm file từ màn hình chạy thì view mới mang tên khác tên nguồn', async () => {
+test('adding a file from the run screen gives a view named differently from the source', async () => {
   const engine = start();
   const added = addSource({ path: '/tmp/moi.csv', dataset: 'd1', dropped: false, stay: true });
   await screen.findAllByRole('cell', { name: 'Lan' });

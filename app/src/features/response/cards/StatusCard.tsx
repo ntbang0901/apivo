@@ -8,7 +8,7 @@ import styles from './cards.module.css';
 interface Props {
   id: string;
   report: SendReport;
-  /** Gọi trước khi làm điều người dùng chọn, để thẻ không che kết quả. */
+  /** Called before doing what the user picked, so the card does not cover the result. */
   onLeave: () => void;
 }
 

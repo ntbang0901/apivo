@@ -26,7 +26,7 @@ function message(seq: number, more: Partial<MessageRow> = {}): MessageRow {
   };
 }
 
-/** Kho tin giả, cũng đếm vị trí từ tin đầu tiên của phiên. */
+/** A fake message store, also counting positions from the session's first message. */
 function store(count: number) {
   const kept = { rows: Array.from({ length: count }, (_, at) => message(at + 1)), dropped: 0 };
   const matching = ({ filter }: ReadLog) =>
@@ -76,7 +76,7 @@ const detail = () => screen.queryByRole('region', { name: 'Message details' });
 const option = (preview: string) =>
   options().find((one) => within(one).queryByText(preview)) as HTMLElement;
 
-/** jsdom không cuộn thật, nên tự ghi vị trí cuộn. */
+/** jsdom does not really scroll, so it records the scroll position itself. */
 function scrollable() {
   let top = 0;
   Object.defineProperty(list(), 'scrollTop', {
@@ -94,7 +94,7 @@ function scrollable() {
 
 beforeEach(() => fillWorld());
 
-it('mới nhất ở trên, mỗi dòng có chiều, giờ, nhãn, thẻ, đoạn đầu và cỡ', async () => {
+it('newest on top, each row with direction, time, label, tag, preview and size', async () => {
   const { kept } = store(1);
   kept.rows.push(
     message(2, { label: 'giá', tags: [['qos', '1']], state: 'chờ xác nhận', size: 2048 }),
@@ -117,7 +117,7 @@ it('mới nhất ở trên, mỗi dòng có chiều, giờ, nhãn, thẻ, đoạ
   expect(screen.getByRole('status')).toHaveTextContent('2 messages');
 });
 
-it('chưa có tin thì nói tin sẽ hiện ở đâu, tin đầu tiên tự hiện', async () => {
+it('with no messages it says where they will appear, and the first shows by itself', async () => {
   const { kept, changed } = store(0);
   render(<MessageList log="phiên" />);
   expect(await screen.findByText('No messages yet')).toBeVisible();
@@ -127,7 +127,7 @@ it('chưa có tin thì nói tin sẽ hiện ở đâu, tin đầu tiên tự hi�
   expect(screen.queryByText('No messages yet')).toBeNull();
 });
 
-it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc Esc thì gập', async () => {
+it('clicking a row opens its content, arrows change message, click again or Esc collapses', async () => {
   store(3);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(options()).toHaveLength(3));
@@ -150,7 +150,7 @@ it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc 
   await userEvent.click(option('tin số 3'));
   expect(detail()).toBeNull();
 
-  // Esc khi đang ở trong khung chi tiết cũng gập, rồi phím lại về danh sách.
+  // Esc inside the details pane also collapses it, and keys return to the list.
   await userEvent.click(option('tin số 3'));
   (await screen.findByRole('textbox', { name: 'Message content' })).focus();
   await userEvent.keyboard('{Escape}');
@@ -158,7 +158,7 @@ it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc 
   expect(list()).toHaveFocus();
 });
 
-it('giữ Shift bấm tin thứ hai thì ghi hai tin cách nhau bao lâu', async () => {
+it('Shift-clicking a second message records the time between the two', async () => {
   store(4);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(options()).toHaveLength(4));
@@ -172,7 +172,7 @@ it('giữ Shift bấm tin thứ hai thì ghi hai tin cách nhau bao lâu', async
   expect(screen.queryByText(/between the two messages/)).toBeNull();
 });
 
-it('giữ Shift và mũi tên thì so giờ được bằng phím', async () => {
+it('Shift and arrows compare times by keyboard', async () => {
   store(4);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(options()).toHaveLength(4));
@@ -181,12 +181,12 @@ it('giữ Shift và mũi tên thì so giờ được bằng phím', async () => 
   expect(screen.getByText('2.408 s between the two messages')).toBeVisible();
   const chosen = options().filter((one) => one.getAttribute('aria-selected') === 'true');
   expect(chosen).toHaveLength(2);
-  // Về lại tin đầu thì không còn gì để so.
+  // Back at the first message there is nothing to compare with.
   await userEvent.keyboard('{Shift>}{ArrowUp}{ArrowUp}{/Shift}');
   expect(screen.queryByText(/between the two messages/)).toBeNull();
 });
 
-it('xóa rồi có tin mới ngay thì khung chi tiết không đổi sang tin khác', async () => {
+it('deleting then immediately getting new messages does not switch the details to another', async () => {
   const { kept, changed } = store(3);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(options()).toHaveLength(3));
@@ -198,7 +198,7 @@ it('xóa rồi có tin mới ngay thì khung chi tiết không đổi sang tin k
   expect(detail()).toBeNull();
 });
 
-it('đọc một chỗ mà hàng triệu tin về tiếp thì danh sách vẫn vẽ được', async () => {
+it('with millions of messages arriving while reading one place the list still draws', async () => {
   const { kept, changed } = store(60);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(texts()[0]).toContain('tin số 60'));
@@ -211,7 +211,7 @@ it('đọc một chỗ mà hàng triệu tin về tiếp thì danh sách vẫn v
   expect(Number.parseInt(space.style.height, 10)).toBeLessThan(30_000_000);
 });
 
-it('đang ở trên cùng thì tin mới tự hiện, đã cuộn xuống thì đứng yên và báo số tin mới', async () => {
+it('at the top new messages show by themselves; scrolled down it stays and counts new ones', async () => {
   const { kept, changed } = store(200);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(texts()[0]).toContain('tin số 200'));
@@ -225,7 +225,7 @@ it('đang ở trên cùng thì tin mới tự hiện, đã cuộn xuống thì �
   kept.rows.push(message(202), message(203));
   changed();
   expect(await screen.findByRole('button', { name: '2 new' })).toBeVisible();
-  // Thêm hai dòng phía trên thì cuộn thêm đúng hai dòng.
+  // Adding two rows above scrolls exactly two rows more.
   expect(list().scrollTop).toBe(28 * 102);
   expect(option('tin số 101')).toBeDefined();
 
@@ -236,7 +236,7 @@ it('đang ở trên cùng thì tin mới tự hiện, đã cuộn xuống thì �
   expect(screen.queryByRole('button', { name: /new/ })).toBeNull();
 });
 
-it('tin đang đọc bị bỏ thì vẫn đứng yên và nói đã bỏ', async () => {
+it('the message being read, once dropped, stays in place and says so', async () => {
   const { kept, changed } = store(60);
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(texts()[0]).toContain('tin số 60'));
@@ -257,7 +257,7 @@ it('tin đang đọc bị bỏ thì vẫn đứng yên và nói đã bỏ', asyn
   expect(list().scrollTop).toBe(28 * 50);
 });
 
-it('lọc theo chữ, chiều và nhãn, không thấy gì thì nói rõ', async () => {
+it('filter by text, direction and label, saying so when nothing matches', async () => {
   const { kept, engine } = store(3);
   kept.rows[0] = message(1, { label: 'đăng ký' });
   render(<MessageList log="phiên" labels={['đăng ký']} hidden={['nhịp']} />);
@@ -275,7 +275,7 @@ it('lọc theo chữ, chiều và nhãn, không thấy gì thì nói rõ', async
   });
 });
 
-it('xóa thì hoàn tác được, lưu thì ghi đúng các tin đang lọc', async () => {
+it('deleting can be undone, saving writes exactly the filtered messages', async () => {
   const { kept, engine, changed } = store(2);
   const pick = vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/tin.jsonl');
   render(
@@ -302,7 +302,7 @@ it('xóa thì hoàn tác được, lưu thì ghi đúng các tin đang lọc', a
   expect(engine.paramsOf('live.restore')).toEqual([{ log: 'phiên' }]);
 });
 
-it('chi tiết lưu đúng một tin', async () => {
+it('the details save exactly one message', async () => {
   const { engine } = store(1);
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/tin-1.txt');
   render(<MessageList log="phiên" />);

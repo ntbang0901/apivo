@@ -17,7 +17,7 @@ import { isOpen, useSockets } from './store';
 
 const KINDS: readonly PayloadKind[] = ['text', 'json', 'xml', 'html', 'base64', 'hex'];
 
-/** Tin đã lưu bên trái, tin đang soạn bên phải. */
+/** Saved messages on the left, the message being written on the right. */
 export function MessageSection({ id }: { id: string }) {
   const doc = useDoc<'websocket'>(id);
   const variables = useVariables(useParent(id));
@@ -76,7 +76,7 @@ function Actions({ id }: { id: string }) {
   );
 }
 
-/** Tin vừa bị giữ lại vì két không cho tới máy này. */
+/** A message just held back because the vault does not allow this host. */
 function Held({ id }: { id: string }) {
   const held = useSockets((state) => state.tabs[id]?.held);
   if (!held) return null;

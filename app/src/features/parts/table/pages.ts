@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Đọc một danh sách rất dài theo từng trang, chỉ những trang đang được nhìn thấy. */
+/** Reads a very long list page by page, only the pages in view. */
 export function usePages<T>(
   key: string,
   size: number,
   load: (from: number, count: number) => Promise<T[]>,
-  /** Đổi khi danh sách vừa dài thêm: trang chưa đầy phải đọc lại. */
+  /** Changes when the list just grew: a partial page must be read again. */
   grown = 0,
 ): { at: (index: number) => T | undefined; want: (from: number, to: number) => void } {
   const pages = useRef(new Map<number, T[] | 'loading'>());
   const reading = useRef(new Set<number>());
-  /** Trang có thể thiếu dòng cuối, kể cả trang đang được đọc lúc danh sách dài thêm. */
+  /** A page may miss its last rows, including one being read while the list grew. */
   const short = useRef(new Set<number>());
   const latest = useRef(load);
   latest.current = load;
@@ -40,7 +40,7 @@ export function usePages<T>(
   const read = async (page: number) => {
     const [all, busy, again] = [pages.current, reading.current, short.current];
     busy.add(page);
-    // Trang đọc lại vẫn hiện bản cũ trong lúc chờ.
+    // A page being reread still shows the old copy meanwhile.
     if (!all.has(page)) all.set(page, 'loading');
     try {
       do {
@@ -51,7 +51,7 @@ export function usePages<T>(
         redraw((old) => old + 1);
       } while (again.has(page));
     } catch {
-      // Cuộn lại tới đây thì thử lại.
+      // Retries when scrolled back here.
       all.delete(page);
     } finally {
       busy.delete(page);
@@ -62,7 +62,7 @@ export function usePages<T>(
     for (let page = Math.floor(from / size); page <= Math.floor(to / size); page++) {
       const known = all.get(page);
       if (known) {
-        // Trang đang nhìn phải bị bỏ đi sau cùng.
+        // The page in view must be evicted last.
         all.delete(page);
         all.set(page, known);
       }

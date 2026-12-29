@@ -52,7 +52,7 @@
 }
 
 .words {
-  /* Hẹp hơn nữa thì chữ khó đọc, nên nút bấm xuống dòng dưới. */
+  /* Any narrower the text is hard to read, so the button wraps below. */
   flex: 1 1 140px;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -70,7 +70,7 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  /* Thấp hơn nội dung mà vẫn canh giữa thì phần trên bị cắt và cuộn cũng không tới. */
+  /* Centered while shorter than its content, the top would be cut and unreachable by scrolling. */
   justify-content: safe center;
   gap: 6px;
   min-height: 0;
@@ -85,7 +85,7 @@
   margin-bottom: 6px;
   padding: 10px;
   border-radius: var(--radius-lg);
-  /* Pha từ màu chữ nên thấy được trên mọi nền. */
+  /* Mixed from the text color, so it shows on every background. */
   background: color-mix(in srgb, var(--text-3) 12%, transparent);
   color: var(--text-3);
 }
@@ -123,7 +123,10 @@
   }
 }
 
-/* Mục gập trên thanh bên chỉ cao chừng trăm pixel, chỗ đó dành cho lời chỉ dẫn và nút bấm. */
+/*
+ * A collapsible sidebar section is only about a hundred pixels tall; that room is for the guidance and
+ * button.
+ */
 @container section (max-height: 300px) {
   .empty {
     padding: 8px 12px;

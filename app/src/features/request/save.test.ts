@@ -10,19 +10,19 @@ const disposition = (value: string) =>
   ]);
 
 describe('fileNameFor', () => {
-  it('dùng tên server đặt', () => {
+  it("uses the server's name", () => {
     expect(fileNameFor(disposition('attachment; filename="báo cáo.csv"'))).toBe('báo cáo.csv');
     expect(
       fileNameFor(disposition("attachment; filename=a.txt; filename*=UTF-8''%C3%A1.txt")),
     ).toBe('á.txt');
   });
 
-  it('không cho server ghi ra ngoài thư mục người dùng chọn', () => {
+  it('does not let the server write outside the chosen folder', () => {
     expect(fileNameFor(disposition('attachment; filename="../../.zshrc"'))).toBe('_.._.zshrc');
     expect(fileNameFor(disposition('attachment; filename=".ssh"'))).toBe('ssh');
   });
 
-  it('không có tên thì lấy theo URL và loại nội dung', () => {
+  it('without a name it derives one from the URL and content type', () => {
     expect(fileNameFor(report('https://a.test/v1/users?x=1', 'application/json', 'json'))).toBe(
       'users.json',
     );

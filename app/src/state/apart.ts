@@ -1,8 +1,8 @@
 import { useSession } from './session';
 
 /**
- * Trạng thái chỉ nằm trong bộ nhớ và riêng cho từng workspace: sang workspace khác thì cất đi, quay
- * lại thì lấy ra. Trả về hàm sửa trạng thái của một workspace, kể cả khi nó đang được cất.
+ * State kept only in memory and per workspace: put away on switching, taken out on return. Returns the
+ * function editing one workspace's state, even while it is put away.
  */
 export function keepApart<S>(
   read: () => S,

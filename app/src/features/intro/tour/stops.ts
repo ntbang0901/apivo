@@ -6,21 +6,21 @@ export interface Stop {
   id: string;
   title: () => string;
   about: () => string;
-  /** Mở chỗ này ra nếu nó đang bị cất. Hàm trả về chạy khi rời điểm này. */
+  /** Opens this place if it is hidden. The returned function runs when leaving the stop. */
   prepare?: () => (() => void) | undefined;
-  /** `null` khi trên màn hình không có. */
+  /** `null` when it is not on screen. */
   find: () => HTMLElement | null;
-  /** Lời chỉ đứng phía nào của chỗ đó. Hết chỗ thì tự sang phía đối diện. */
+  /** Which side of the place the explanation stands. With no room it flips to the opposite side. */
   side: 'top' | 'right' | 'bottom';
 }
 
-/** Tab ẩn vẫn nằm trong trang, nên chỉ lấy thứ đang thấy được. */
+/** Hidden tabs stay in the page, so only take what is visible. */
 const visible = (selector: string): HTMLElement | null =>
   [...document.querySelectorAll<HTMLElement>(selector)].find(
     (element) => element.checkVisibility?.({ visibilityProperty: true }) ?? true,
   ) ?? null;
 
-/** Trong khung đang dùng, chưa khung nào được chọn thì trong khung đầu tiên đang thấy. */
+/** Within the group in use, or the first visible one when none is selected. */
 const inEditor = (selector: string): HTMLElement | null =>
   visible(`[data-tabset-active] ${selector}`) ?? visible(selector);
 
@@ -34,7 +34,7 @@ export const STOPS: Stop[] = [
       ),
     prepare: () => {
       showArea('sidebar', 'collections');
-      // Cửa sổ hẹp thì khung này nằm đè lên, không cất đi thì nó che đúng những chỗ chỉ tiếp theo.
+      // In a narrow window this panel overlaps, and leaving it open would cover exactly the following stops.
       return () => useFolding.setState({ peek: null });
     },
     find: () => visible('[data-tour="sidebar"]'),

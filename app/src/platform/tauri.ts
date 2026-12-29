@@ -16,7 +16,7 @@ import { keepWebMenuAway } from './webMenu';
 const from = (start: string | undefined) => (start ? { defaultPath: start } : {});
 const onMac = /Mac/.test(navigator.platform);
 
-/** Toàn màn hình thì macOS giấu nút đóng cửa sổ, nên thanh tiêu đề không phải chừa chỗ nữa. */
+/** In full screen macOS hides the close buttons, so the title bar need not leave room for them. */
 async function markFullscreen(): Promise<void> {
   const isFull = await getCurrentWindow().isFullscreen();
   document.documentElement.toggleAttribute('data-fullscreen', isFull);
@@ -24,7 +24,7 @@ async function markFullscreen(): Promise<void> {
 if (onMac) void getCurrentWindow().onResized(() => void markFullscreen());
 keepWebMenuAway();
 
-/** Việc của từng mục trên thanh menu, theo ID. Menu đổi nhiều lần nhưng chỉ có một chỗ nghe. */
+/** What each menu bar item does, by ID. The menu changes often but there is one listener. */
 let actions = new Map<string, () => void>();
 void getCurrentWindow().listen<string>('menu', ({ payload }) => actions.get(payload)?.());
 
@@ -59,18 +59,18 @@ export const tauriPlatform: Platform = {
   },
   reveal: (path) => revealItemInDir(path),
   copy: (text) => writeText(text),
-  // Bộ nhớ tạm đang giữ ảnh hay file thì không có chữ nào để dán.
+  // A clipboard holding an image or file has no text to paste.
   paste: () => readText().catch(() => ''),
   setZoom: (scale) => void getCurrentWebview().setZoom(scale),
   async notify(title, body) {
     const allowed = (await isPermissionGranted()) || (await requestPermission()) === 'granted';
     if (allowed) sendNotification({ title, body });
   },
-  // Tauri giữ cửa sổ lại cho tới khi hàm này chạy xong rồi mới đóng.
+  // Tauri holds the window until this function finishes, then closes.
   onClosing: (save) => void getCurrentWindow().onCloseRequested(save),
   reload: () => location.reload(),
   inspect: () => void invoke('inspect'),
-  // Công cụ của WebKit mở cho cả cửa sổ, và xem được từng khung, kể cả khung cách ly.
+  // WebKit's inspector opens for the whole window and can view each frame, the sandboxed one included.
   inspectVisualizer: () => void invoke('inspect'),
   updates: {
     check: () => invoke('check_update'),

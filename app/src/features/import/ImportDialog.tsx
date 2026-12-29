@@ -15,13 +15,13 @@ interface Props {
   close: () => void;
 }
 
-/** Một cửa cho mọi kiểu nhập: đưa vào, xem trước, rồi xong. */
+/** One door for every kind of import: put it in, preview, done. */
 export function ImportDialog({ close }: Props) {
   const page = useImport((state) => state.page);
   const applying = useImport((state) => state.applying);
   useEffect(listenForPaste, []);
   const leave = () => {
-    // Đang ghi thì đợi, vì đóng lúc này người dùng không biết đã nhập hay chưa.
+    // Waits while writing, because closing now would leave the user not knowing whether it imported.
     if (applying) return;
     end();
     close();
@@ -129,13 +129,13 @@ function Done({ leave }: { leave: () => void }) {
   );
 }
 
-/** Dán ở bất cứ đâu trong hộp, không cần bấm vào ô chữ trước. */
+/** Paste anywhere in the box, without clicking a text field first. */
 function listenForPaste(): () => void {
   const paste = (event: ClipboardEvent) => {
     const { clipboardData: data, target } = event;
     const { page } = useImport.getState();
     const element = target as Element;
-    // Một hộp nhỏ khác, như hộp hỏi đường dẫn, đang mở phía trên.
+    // Another small dialog, like the path prompt, is open above.
     const dialogs = document.querySelectorAll('[role="dialog"]');
     const isAbove = dialogs.length > 1 && !dialogs[0]?.contains(element);
     if (!data || isAbove || page === 'done') return;
@@ -144,7 +144,7 @@ function listenForPaste(): () => void {
       void addFiles(data);
       return;
     }
-    // Trong bảng biến thì dán là sửa ô đó.
+    // In the variable table, pasting edits that cell.
     const isTyping = element.matches('input, textarea') && !element.matches('[data-import-text]');
     const text = data.getData('text/plain');
     if (isTyping || !text.trim()) return;

@@ -8,7 +8,9 @@ import styles from './stores.module.css';
 export interface FieldsProps {
   draft: Draft;
   change: (some: Partial<Draft>) => void;
-  /** Tên những khóa đang cất của kết nối được sửa. Trống khi nối mới hay khi đã đổi máy chủ. */
+  /**
+   * Names of the stored keys of the connection being edited. Empty for a new one or after the server changed.
+   */
   filled: string[];
 }
 
@@ -18,7 +20,7 @@ interface SecretProps extends FieldsProps {
   hint?: ReactNode;
 }
 
-/** Khóa đăng nhập không bao giờ được đọc lại, nên ô của khóa đang có để trống. */
+/** Sign-in keys are never read back, so the field of an existing key is left empty. */
 export function Secret({ draft, change, filled, name, label, hint }: SecretProps) {
   return (
     <TextField
@@ -54,7 +56,7 @@ export function Choice<T extends string>({
   );
 }
 
-/** Phần ít khi phải đụng tới. Mở sẵn khi trong đó đã có chữ. */
+/** The part rarely touched. Opens by itself when it already has text. */
 export function Advanced({ filled, children }: { filled: boolean; children: ReactNode }) {
   return (
     <details className={styles.advanced} open={filled || undefined}>

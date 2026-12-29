@@ -28,20 +28,22 @@ import { ReadOptionFields } from './ReadOptionFields';
 import { sqlName } from './sql';
 
 interface Props {
-  /** File trên máy, hoặc bản tạm của file vừa thả vào. */
+  /** A file on the machine, or the temporary copy of a file just dropped in. */
   path: string;
-  /** `null` là tạo dataset mới. */
+  /** `null` creates a new dataset. */
   dataset: string | null;
-  /** File thả vào không có đường dẫn để trỏ tới, nên chỉ chép được. */
+  /** Dropped files have no path to point to, so they can only be copied. */
   dropped: boolean;
-  /** Ở lại chỗ đang đứng thay vì mở dataset, và thêm một view lấy mọi dòng của nguồn mới. */
+  /**
+   * Stays where you are instead of opening the dataset, and adds a view taking every row of the new source.
+   */
   stay?: boolean;
   close: (added?: Added) => void;
 }
 
 export interface Added {
   dataset: string;
-  /** Nguồn hoặc view vừa thêm, dùng làm dữ liệu được ngay. */
+  /** The source or view just added, usable as data at once. */
   part: string;
 }
 
@@ -50,7 +52,7 @@ export const addSource = (props: Omit<Props, 'close'>) =>
 
 const baseName = (path: string) => path.split(/[/\\]/).pop() ?? path;
 
-/** Tên đã có trong dataset sắp nhận file, để tên mới không trùng. */
+/** Names already in the receiving dataset, so the new name does not clash. */
 function takenIn(dataset: string | null): string[] {
   const doc = dataset ? docOf(dataset)?.doc : undefined;
   return doc?.kind === 'dataset' ? namesIn(doc) : [];

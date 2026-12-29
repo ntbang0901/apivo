@@ -37,7 +37,7 @@ const show = () =>
   );
 const button = (name: string) => screen.findByRole('button', { name });
 
-test('chưa cài thì biết trước lệnh sẽ nằm ở đâu, bấm một lần là xong', async () => {
+test('not installed yet, it shows where the command will be, and one click does it', async () => {
   const engine = fakeEngine({
     'commandLine.info': () => info({ state: 'absent' }),
     'commandLine.install': () => info(),
@@ -50,7 +50,7 @@ test('chưa cài thì biết trước lệnh sẽ nằm ở đâu, bấm một l
   expect(engine.paramsOf('commandLine.install')).toHaveLength(1);
 });
 
-test('terminal chưa tìm ở chỗ đó thì có sẵn lệnh sửa, chép được và gõ sẵn được', async () => {
+test('when the terminal does not search that place there is a fix command ready to copy or prefill', async () => {
   let reachable = false;
   fakeEngine({ 'commandLine.info': () => info({ reachable, fix: reachable ? null : FIX }) });
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
@@ -67,7 +67,7 @@ test('terminal chưa tìm ở chỗ đó thì có sẵn lệnh sửa, chép đư
   expect(screen.getByText(/^Installed at/)).toBeVisible();
 });
 
-test('lệnh cùng tên của người khác thì chỉ báo, không có nút nào đụng tới nó', async () => {
+test("someone else's command of the same name is only reported, with no button touching it", async () => {
   fakeEngine({
     'commandLine.info': () => info({ state: 'foreign', path: '/nha/.cargo/bin/s1post' }),
   });
@@ -78,7 +78,7 @@ test('lệnh cùng tên của người khác thì chỉ báo, không có nút n�
   expect(screen.queryByRole('button', { name: /^(Install|Remove|Update)$/ })).toBeNull();
 });
 
-test('lối tắt tới bản app khác thì nói rõ đang trỏ đâu và mời cập nhật', async () => {
+test('a link to another app version says where it points and offers to update', async () => {
   fakeEngine({
     'commandLine.info': () => info({ state: 'stale', target: '/Tải về/s1post.app' }),
     'commandLine.install': () => info(),
@@ -91,7 +91,7 @@ test('lối tắt tới bản app khác thì nói rõ đang trỏ đâu và mờ
   expect(await screen.findByText(/^Installed at/)).toBeVisible();
 });
 
-test('gỡ xong vẫn lấy lại được', async () => {
+test('uninstalled can be restored', async () => {
   const engine = fakeEngine({
     'commandLine.info': () => info(),
     'commandLine.install': () => info(),
@@ -105,7 +105,7 @@ test('gỡ xong vẫn lấy lại được', async () => {
   expect(engine.paramsOf('commandLine.install')).toHaveLength(1);
 });
 
-test('không cài được thì báo lý do và để thử lại', async () => {
+test('a failed install says why and allows retrying', async () => {
   fakeEngine({
     'commandLine.info': () => info({ state: 'absent' }),
     'commandLine.install': () => Promise.reject(new Error('ổ đĩa chỉ cho đọc')),
@@ -116,7 +116,7 @@ test('không cài được thì báo lý do và để thử lại', async () => 
   expect(await button('Install')).toBeEnabled();
 });
 
-test('bản không kèm lệnh thì nói vậy thay vì mời cài', async () => {
+test('a build without the command says so instead of offering to install', async () => {
   fakeEngine();
   show();
   expect(
@@ -125,7 +125,7 @@ test('bản không kèm lệnh thì nói vậy thay vì mời cài', async () =>
   expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
 });
 
-test('mở lại trang không khởi động shell của người dùng thêm lần nữa', async () => {
+test("reopening the page does not start the user's shell again", async () => {
   const engine = fakeEngine({ 'commandLine.info': () => info() });
   const { unmount } = show();
   await button('Remove');

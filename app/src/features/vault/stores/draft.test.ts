@@ -20,8 +20,8 @@ const tools = (change: Partial<KeystoreTools> = {}): KeystoreTools => ({
   ...change,
 });
 
-describe('bản nháp của kết nối', () => {
-  it('chọn cách ít việc nhất theo những gì máy đang có', () => {
+describe('the connection draft', () => {
+  it('picks the least work way from what the machine has', () => {
     expect(blankDraft('hashiCorp', 'Vault', tools()).method).toBe('oidc');
     expect(blankDraft('hashiCorp', 'Vault', tools({ vaultTokenFile: true })).method).toBe(
       'tokenFile',
@@ -30,7 +30,7 @@ describe('bản nháp của kết nối', () => {
     expect(blankDraft('command', 'Lệnh', tools({ found: ['pass'] })).line).toBe('pass show {name}');
   });
 
-  it('đọc lại đúng cấu hình đang lưu', () => {
+  it('reads back exactly the saved configuration', () => {
     const view = (config: KeystoreView['config']): KeystoreView => ({
       id: 'a',
       name: 'Kho',
@@ -68,14 +68,14 @@ describe('bản nháp của kết nối', () => {
     }
   });
 
-  it('chỉ gửi những khóa mà cách đang chọn cần, và bỏ ô trống', () => {
+  it('only sends the keys the chosen way needs, and drops empty fields', () => {
     const draft = blankDraft('hashiCorp', 'Vault', null);
     const secrets = { token: 'hvs', password: 'cũ', secretId: '' };
     expect(credentialsOf({ ...draft, method: 'token', secrets })).toEqual({ token: 'hvs' });
     expect(credentialsOf({ ...draft, method: 'appRole', secrets })).toEqual({});
   });
 
-  it('nói vì sao chưa lưu được, và tên mới không đụng tên cũ', () => {
+  it('says why it cannot be saved yet, and a new name does not clash with old ones', () => {
     const draft = blankDraft('command', 'Lệnh', null);
     expect(draftProblem({ ...draft, line: 'echo' }, [])).toContain('{name}');
     expect(draftProblem({ ...draft, line: 'echo {name}' }, [])).toBeNull();
@@ -85,14 +85,14 @@ describe('bản nháp của kết nối', () => {
     expect(freeStoreName('AWS', ['AWS', 'AWS 2'])).toBe('AWS 3');
   });
 
-  it('cảnh báo địa chỉ http ngoài máy này', () => {
+  it('warns about http addresses outside this machine', () => {
     expect(sendsPlain('http://vault.congty.vn:8200')).toBe(true);
     expect(sendsPlain('http://127.0.0.1:8200')).toBe(false);
     expect(sendsPlain('http://localhost')).toBe(false);
     expect(sendsPlain('https://vault.congty.vn')).toBe(false);
   });
 
-  it('nhận ra khi khóa đăng nhập sẽ được gửi tới máy khác', () => {
+  it('notices when sign-in keys would be sent to another host', () => {
     const vault = { ...blankDraft('hashiCorp', 'Vault', null), address: 'https://v:8200/' };
     const at = (change: object) => destination(configOf({ ...vault, ...change }));
     expect(at({ namespace: 'is not' })).toBe('https://v:8200');
@@ -103,7 +103,7 @@ describe('bản nháp của kết nối', () => {
     );
   });
 
-  it('tên trường mở đầu bằng / viết như JSON pointer', () => {
+  it('field names starting with / are written as JSON pointers', () => {
     expect(fieldPlace('kv2:secret:app', 'mật khẩu#1')).toBe('kv2:secret:app#mật khẩu#1');
     expect(fieldPlace('kv2:kv:app', '/a~b/c')).toBe('kv2:kv:app#/~1a~0b~1c');
     expect(fieldPlace('kv2:secret:app', '')).toBe('kv2:secret:app#/');

@@ -2,7 +2,7 @@ import { t } from '@/i18n';
 import { useSockets } from './store';
 import styles from './TabDot.module.css';
 
-/** Chấm cạnh tên tab khi tab đang giữ một kết nối. */
+/** A dot beside the tab name while the tab holds a connection. */
 export function TabDot({ id }: { id: string }) {
   const state = useSockets((all) => all.tabs[id]?.view.state);
   if (!state || state === 'closed') return null;

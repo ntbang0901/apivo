@@ -11,7 +11,7 @@ import { undoable } from './undo';
 
 export { outermost };
 
-/** Làm một việc và báo ở góc màn hình nếu không được. */
+/** Does something and reports at the corner of the screen if it fails. */
 export async function attempt<T>(problem: string, work: () => Promise<T>): Promise<T | null> {
   try {
     return await work();
@@ -60,7 +60,7 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
   return copies;
 }
 
-/** Loại đứng ở cấp ngoài cùng của workspace, không nằm trong phần tử nào. */
+/** A kind at the top level of the workspace, inside no item. */
 export const standsAlone = (kind: Kind | undefined): boolean =>
   kind === 'collection' || kind === 'environment' || kind === 'dataset' || kind === 'mock';
 
@@ -69,13 +69,13 @@ export const nodeName = (id: string | null | undefined): string => {
   return node ? nameOf(node) : '';
 };
 
-/** Tên của một phần tử, hoặc số lượng khi có nhiều. */
+/** The name of one item, or the count when there are several. */
 export const describeItems = (ids: string[]): { name: string; count: number } => ({
   name: nodeName(ids[0]),
   count: ids.length,
 });
 
-/** Lời báo khi bản gốc đi mất và các bản theo nó thành request riêng. */
+/** The message when an original disappears and its copies become independent requests. */
 const detachedNote = (count: number): string | undefined =>
   count
     ? t(
@@ -84,7 +84,7 @@ const detachedNote = (count: number): string | undefined =>
       )
     : undefined;
 
-/** Xóa là chuyển vào thùng rác, nên không hỏi lại mà cho hoàn tác. */
+/** Deleting moves to the trash, so no confirmation but an undo. */
 export async function removeItems(ids: string[]): Promise<boolean> {
   const items = outermost(ids);
   if (!items.length) return false;
@@ -103,7 +103,7 @@ export async function removeItems(ids: string[]): Promise<boolean> {
 
 async function restore(trash: string[]): Promise<void> {
   await attempt(t("Couldn't restore it"), async () => {
-    // Chỗ của mỗi phần tử được ghi lúc những phần tử xóa trước nó đã đi, nên phải lấy lại ngược.
+    // Each item's position was recorded after those deleted before it were gone, so restore in reverse.
     for (const id of trash.toReversed()) await call('trash.restore', { id });
   });
 }
@@ -111,7 +111,7 @@ async function restore(trash: string[]): Promise<void> {
 export async function moveItems(ids: string[], place: Spot, title?: string): Promise<boolean> {
   const items = outermost(ids);
   if (!items.length) return false;
-  // Chỉ đổi thứ tự thì kết quả nằm ngay dưới con trỏ, không cần báo thêm.
+  // Only reordering shows its result right under the pointer, so nothing more to report.
   const quiet = !title && items.every((id) => nodeOf(id)?.parent === (place.parent ?? null));
   const { name, count } = describeItems(items);
   const target = nodeName(place.parent);
@@ -130,7 +130,7 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
     });
     if (bring === undefined) return false;
   }
-  // Workspace khác có thể có phần tử cùng ID.
+  // Another workspace can have an item with the same ID.
   if (!isHere()) return false;
   const moved = await attempt(t("Couldn't move"), () =>
     call('item.move', { ids: items, place, ...(bring ? { bring } : {}) }),
@@ -155,7 +155,10 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
   return true;
 }
 
-/** Biến sẽ mất khi phần tử sang collection khác. `null` khi không hỏi được phần ruột. */
+/**
+ * Variables that will be lost when an item moves to another collection. `null` when the engine cannot be
+ * asked.
+ */
 async function variablesLeft(
   ids: string[],
   parent: string | undefined,

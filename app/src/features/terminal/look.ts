@@ -8,7 +8,7 @@ function tokens(): (name: string) => string {
   return (name) => style.getPropertyValue(`--${name}`).trim();
 }
 
-/** Màu và cỡ chữ lấy theo app và theo cài đặt của khung soạn. */
+/** Colors and font size follow the app and the editor settings. */
 export function look(): ITerminalOptions {
   const token = tokens();
   const { fontFamily, fontSize } = useSettings.getState().editor;
@@ -65,7 +65,7 @@ const tellAll = () => {
 useSettings.subscribe(tellAll);
 onRepaint(tellAll);
 
-/** Gọi `follower` mỗi khi màu hay cỡ chữ của app đổi. */
+/** Calls `follower` whenever the app's colors or font size change. */
 export function onLookChange(follower: () => void): () => void {
   followers.add(follower);
   return () => followers.delete(follower);

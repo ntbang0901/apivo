@@ -20,34 +20,34 @@ import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
 import type { MenuAction, MenuEntry } from '@/ui/Menu';
 
-/** Tên là hàm, vì ngôn ngữ đổi được khi app đang chạy. */
+/** The name is a function because language can change while the app runs. */
 type Text = () => string;
 
 export type MenuName = 'app' | 'file' | 'request' | 'view' | 'window' | 'help';
 
-/** Một việc người dùng làm được bằng phím tắt, bảng lệnh hoặc menu. */
+/** Something users can do by shortcut, command palette or menu. */
 export interface Command {
   id: string;
   title: Text;
-  /** Dạng `Mod+Shift+P`. Người dùng đổi được trong Cài đặt. */
+  /** Like `Mod+Shift+P`. Users can change it in Settings. */
   shortcut?: string;
   icon?: LucideIcon;
-  /** Không hiện trong bảng lệnh, ví dụ chuyển sang tab thứ ba. */
+  /** Not shown in the command palette, for example switching to the third tab. */
   hidden?: boolean;
-  /** Dùng được cả khi chưa mở workspace nào. */
+  /** Usable with no workspace open. */
   anywhere?: boolean;
-  /** Dùng được cả khi một hộp thoại đang đợi trả lời. */
+  /** Usable while a dialog is waiting for an answer. */
   inDialogs?: boolean;
-  /** Giữ phím thì vẫn chỉ chạy một lần. */
+  /** Holding the key still runs it once. */
   once?: boolean;
   /**
-   * Chỗ trên thanh menu của macOS: tên menu rồi tới thứ tự. Hai lệnh khác nhau ở hàng trăm thì có
-   * đường kẻ ở giữa.
+   * The position on the macOS menu bar: menu name then order. Two commands differing in the hundreds get a
+   * separator.
    */
   menu?: [menu: MenuName, order: number];
   enabled?: () => boolean;
   run: () => unknown;
-  /** Cho thấy trước kết quả khi bảng lệnh đang chỉ vào dòng này. Trả về việc trả lại như cũ. */
+  /** Previews the result while the palette points at this row. Returns the function putting it back. */
   preview?: () => () => void;
 }
 
@@ -56,31 +56,31 @@ export interface SidebarView {
   title: Text;
   icon: LucideIcon;
   order: number;
-  /** `section` là một mục gập trong tab Mục, `tab` là một biểu tượng riêng trên hàng đầu. */
+  /** `section` is a collapsible section of the Items tab, `tab` is its own icon on the top row. */
   place: 'section' | 'tab';
-  /** Thiếu khi mục chưa có danh sách trong thanh bên, lúc đó đầu mục gọi `run`. */
+  /** Missing when the section has no sidebar list yet; its header then calls `run`. */
   component?: ComponentType;
   run?: () => unknown;
-  /** Chữ báo bên phải đầu mục đang gập, khi có chuyện đáng biết. */
+  /** The note at the right of a collapsed header, when there is something worth knowing. */
   note?: ComponentType;
-  /** Đầu mục đang gập ghi bao nhiêu dòng khớp chữ đang lọc. */
+  /** A collapsed header shows how many rows match the filter text. */
   useMatches?: (query: string) => number;
 }
 
-/** Một loại tab trong khung chính. */
+/** A kind of tab in the main area. */
 export interface TabKind {
   type: string;
   component: ComponentType<{ tab: TabData }>;
-  /** Biểu tượng và tên hiện trên tab. */
+  /** The icon and name shown on the tab. */
   label: ComponentType<{ tab: TabData }>;
-  /** Tên bằng chữ, để tìm trong danh sách tab. */
+  /** The name as text, for searching the tab list. */
   name?: (tab: TabData) => string;
   menu?: (tab: TabData) => MenuEntry[];
-  /** Hỏi trước khi những tab này đóng lại. Trả về `false` để giữ chúng. */
+  /** Asks before these tabs close. Returns `false` to keep them. */
   leave?: (tabs: TabData[]) => Promise<boolean>;
 }
 
-/** Khung bên phải nói thêm về thứ đang mở: code, tài liệu, thông tin. */
+/** The right panel says more about what is open: code, documentation, information. */
 export interface SidePanel {
   id: string;
   title: Text;
@@ -88,13 +88,13 @@ export interface SidePanel {
   order: number;
   accepts: (tab: TabData | null) => boolean;
   component: ComponentType<{ tab: TabData }>;
-  /** Tên trên đầu khung, khi cần nói rõ hơn `title` là tên của biểu tượng. */
+  /** The name at the panel top, when it needs to say more than `title`, the icon's name. */
   heading?: Text;
-  /** Nằm cạnh tên khung, ví dụ ô tìm. */
+  /** Beside the panel name, for example a search box. */
   tools?: ComponentType<{ tab: TabData }>;
 }
 
-/** Khung kéo lên từ dưới cửa sổ. */
+/** The panel pulled up from the bottom of the window. */
 export interface Drawer {
   id: string;
   title: Text;
@@ -103,57 +103,62 @@ export interface Drawer {
   component: ComponentType;
 }
 
-/** Một mục của khung soạn request, khung response, hoặc khung sửa collection và folder. */
+/** A section of the request editor, response pane, or collection and folder editor. */
 export interface EditorSection {
   id: string;
   title: Text;
   order: number;
   component: ComponentType<{ id: string }>;
   icon?: LucideIcon;
-  /** Mục mở ra khi người dùng chưa chọn gì. Không có mục nào đánh dấu thì là mục đứng đầu. */
+  /** The section open when the user chose nothing. With none marked it is the first. */
   first?: boolean;
-  /** Các phần của tài liệu sửa ở mục này, như `headers`. Nhờ vậy kết quả tìm mở được đúng mục. */
+  /**
+   * The parts of the document edited in this section, like `headers`, so search results open the right one.
+   */
   holds?: string[];
   /**
-   * Mục dành cho loại phần tử nào. Thiếu thì mục của khung request chỉ dành cho request HTTP, còn
-   * mục của khung collection và folder dành cho cả hai.
+   * Which item kinds the section is for. Missing, a request editor section is only for HTTP requests, while a
+   * collection and folder section is for both.
    */
   accepts?: (kind: Kind) => boolean;
-  /** Mục chỉ hiện khi có gì để xem, ví dụ biểu đồ do script dựng. Thiếu nghĩa là luôn hiện. */
+  /**
+   * The section shows only when there is something to see, for example a script-built chart. Missing means
+   * always shown.
+   */
   useShown?: (id: string) => boolean;
-  /** Số, chữ ngắn hoặc chấm nhỏ cạnh tên mục. */
+  /** A count, short text or small dot beside the section name. */
   useMark?: (id: string) => number | string | boolean;
-  /** Mục đang báo có chuyện, nên số cạnh tên được tô màu lỗi. */
+  /** The section reports a problem, so the figure beside its name is colored as an error. */
   useFailing?: (id: string) => boolean;
-  /** Tên ngắn của mục còn đứng riêng khi hàng hẹp và các mục đã gom lại. */
+  /** The short name the section keeps standing alone when the row is narrow and sections are collapsed. */
   brief?: Text;
-  /** Có đó để hàng mục không đổi chỗ, nhưng chưa mở được: lời giải thích hiện khi trỏ vào. */
+  /** Present so the row does not rearrange, but not openable yet: the explanation shows on hover. */
   notYet?: Text;
-  /** Không đứng trên hàng mục mà là một nút ở hàng thứ hai của mục này. */
+  /** Not on the section row but a button on this section's second row. */
   under?: string;
 }
 
-/** Một loại mục lá của collection, do tính năng soạn được nó khai. */
+/** A leaf item kind of a collection, declared by the feature that can edit it. */
 export interface ItemKind {
   kind: Kind;
   title: Text;
-  /** Nhãn ngắn trong cây, trên tab và trong kết quả tìm. */
+  /** The short label in the tree, on tabs and in search results. */
   label: string;
   blank: () => Doc;
-  /** Đổi từ một request HTTP chưa lưu. Thiếu nghĩa là không đổi được. */
+  /** Switching from an unsaved HTTP request. Missing means it cannot be switched. */
   from?: (request: RequestDoc) => Doc;
-  /** Việc chính của khung soạn: gửi, nối, gọi. */
+  /** The editor's main action: send, connect, call. */
   go: {
     title: (id: string) => string;
     enabled: (id: string) => boolean;
     run: (id: string) => unknown;
   };
   stop: { enabled: (id: string) => boolean; run: (id: string) => unknown };
-  /** Dấu cạnh tên tab, ví dụ đang giữ kết nối. */
+  /** A mark beside the tab name, for example holding a connection. */
   tabMark?: ComponentType<{ id: string }>;
-  /** Mục chưa lưu vừa được lưu và mang ID mới, còn việc đang chạy của nó thì đi theo. */
+  /** An unsaved item was just saved and has a new ID, and its running work follows. */
   moved?: (from: string, to: string) => void;
-  /** Câu báo khi `url` gõ ở loại mục khác thật ra là của loại này. `null` khi không phải. */
+  /** The message when a `url` typed in another kind really belongs to this one. `null` when not. */
   claims?: (url: string) => string | null;
 }
 
@@ -164,8 +169,8 @@ export interface SettingsPage {
   order: number;
   component: ComponentType;
   /**
-   * Tên các dòng trong trang, để bảng lệnh tìm tới từng dòng. Dòng trên trang phải mang đúng tên này
-   * trong `data-setting`.
+   * The names of the rows on the page, so the command palette can find each. A row on the page must carry
+   * exactly this name in `data-setting`.
    */
   rows?: () => string[];
 }
@@ -174,44 +179,44 @@ export interface StatusItem {
   id: string;
   side: 'left' | 'right';
   order: number;
-  /** Tên trong danh sách chọn mục nào hiện trên thanh. */
+  /** The name in the list choosing which entries show on the bar. */
   title?: Text;
   component: ComponentType;
 }
 
-/** Một thứ tạo mới được từ nút dấu cộng và từ khung trống. */
+/** Something that can be created from the plus button and from an empty pane. */
 export interface Creator {
   id: string;
   title: Text;
   icon: LucideIcon;
   order: number;
-  /** Tên ngắn của một loại request. Menu tạo mới gom những loại này vào mục Request. */
+  /** The short name of a request kind. The new menu groups these under Request. */
   requestKind?: string;
-  /** Những từ khác cũng tìm ra mục này trong menu tạo mới. */
+  /** Other words that also find this entry in the new menu. */
   keywords?: string;
-  /** Lệnh làm cùng việc này, để hiện phím tắt. */
+  /** A command doing the same, to show its shortcut. */
   command?: string;
   run: () => unknown;
 }
 
-/** Mục thêm vào menu của phần tử trong cây, dùng chung cho cây, tab và khung soạn. */
+/** An entry added to an item's menu in the tree, shared by tree, tab and editor. */
 export interface ItemMenu {
   id: string;
   order: number;
-  /** Trả về danh sách trống khi không áp dụng cho những phần tử này. */
+  /** Return an empty list when it does not apply to these items. */
   entries: (nodes: TreeNode[]) => MenuEntry[];
 }
 
-/** Chỗ menu của ví dụ được mở ra, để không lặp lại thứ đã có ngay đó. */
+/** Where the example menu is opened from, to not repeat what is already there. */
 export interface ExampleMenuPlace {
   hasTryButton?: boolean;
 }
 
-/** Mục thêm vào menu của những ví dụ đang chọn trong một request. */
+/** An entry added to the menu of the examples selected in a request. */
 export interface WorkspaceMenu {
   id: string;
   order: number;
-  /** `current`: đúng workspace đang mở ở cửa sổ này. */
+  /** `current`: the workspace open in this window. */
   entries: (current: boolean) => MenuEntry[];
 }
 
@@ -221,64 +226,66 @@ export interface ExampleMenu {
   entries: (request: string, ids: string[], place?: ExampleMenuPlace) => MenuEntry[];
 }
 
-/** Mục thêm vào menu của những lần gửi đang chọn trong lịch sử. */
+/** An entry added to the menu of the sends selected in history. */
 export interface SendMenu {
   id: string;
   order: number;
   entries: (sends: HistoryEntry[]) => MenuAction[];
 }
 
-/** Mục thêm vào menu của khung response. */
+/** An entry added to the response pane menu. */
 export interface ResponseMenu {
   id: string;
   order: number;
-  /** Nhận ID của request và kết quả đang xem. Trả về danh sách trống khi không áp dụng. */
+  /** Takes the request ID and the result shown. Return an empty list when it does not apply. */
   entries: (id: string, report: SendReport) => MenuEntry[];
 }
 
-/** Phần chen vào khung response. Nhận ID của request; không có gì để nói thì vẽ ra `null`. */
+/** A part inserted into the response pane. Takes the request ID; with nothing to say it renders `null`. */
 export interface ResponsePart {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
-  /** Đầu nào của hàng công cụ. Thiếu là bên phải. */
+  /** Which end of the toolbar. Missing means the right. */
   side?: 'left' | 'right';
 }
 
-/** Chiếm chỗ các gợi ý của khung response còn trống, khi tính năng có thứ đáng xem hơn. */
+/** Takes the place of the suggestions of the empty response pane, when the feature has something better. */
 export interface ResponsePlaceholder extends ResponsePart {
-  /** `null` khi chưa biết: khung để trống một nhịp, kẻo gợi ý nháy lên rồi bị thay. */
+  /**
+   * `null` while unknown: the pane stays blank for a moment rather than flash suggestions and replace them.
+   */
   useShown: (id: string) => boolean | null;
 }
 
-/** Khung sửa riêng cho một phần của phần tử, nằm ở tab khác với phần tử đó. */
+/** A separate editor for one part of an item, in a different tab from the item. */
 export interface PartEditor {
   id: string;
-  /** Chỗ này có do khung sửa đó giữ không. `pointer` là địa chỉ của ô trong phần tử. */
+  /** Whether that editor holds this place. `pointer` is the field's address in the item. */
   holds: (kind: Kind, pointer: string) => boolean;
-  /** Mở khung sửa. Trả về ID của phần tử mà nó đang sửa, vì phần tử theo bản gốc thì sửa ở bản gốc. */
+  /** Opens the editor. Returns the ID of the item it edits, since a linked item is edited in its original. */
   open: (id: string, pointer: string, options: { preview: boolean }) => string | null;
 }
 
-/** Cách sửa ngay được khi một lần gửi hỏng, hiện thành nút dưới lời báo lỗi. */
+/** What can be fixed at once when a send fails, shown as a button under the error. */
 export interface FixStep {
   label: string;
-  /** Đây là việc phải làm, gửi lại suông thì vẫn hỏng. */
+  /** This is something that must be done; just sending again still fails. */
   primary?: boolean;
   run: () => void;
 }
 
-/** Một dòng lỗi của lần chạy collection, sửa xong thì chạy lại đúng dòng đó. */
+/** A failed row of a collection run; after fixing, rerun that row. */
 export interface RowRedo {
   run: () => Promise<unknown>;
-  /** Request của dòng này, trong môi trường của lần chạy. */
+  /** This row's request, in the run's environment. */
   compose: () => Promise<Compose>;
 }
 
 export interface SendFix {
   id: string;
   order: number;
-  /** Trả về danh sách trống khi không giúp được với lỗi này. */
+  /** Return an empty list when it cannot help with this error. */
   steps: (id: string, report: SendReport) => FixStep[];
   rowSteps?: (report: SendReport, row: RowRedo) => FixStep[];
 }
@@ -287,33 +294,36 @@ export interface AuthPanelProps {
   auth: AuthDoc;
   onChange: (auth: AuthDoc) => void;
   variables: VisibleVariable[];
-  /** Phần tử chứa nơi đang sửa, để tìm biến và cất biến bí mật. */
+  /** The item holding the place being edited, to find variables and store secret ones. */
   place: string | null;
 }
 
-/** Khung sửa riêng cho một kiểu xác thực, khi vài ô điền chưa đủ. */
+/** A dedicated editor for one authorization type, when a few fields are not enough. */
 export interface AuthPanel {
-  /** Kiểu xác thực, ví dụ `oauth2`. */
+  /** The authorization type, for example `oauth2`. */
   id: string;
   order: number;
   component: ComponentType<AuthPanelProps>;
-  /** Hiện ở request nhận kiểu này từ cấp trên. */
+  /** Shown on requests inheriting this type from a parent. */
   inherited?: ComponentType<{ auth: AuthDoc; place: string | null }>;
 }
 
-/** Nhận file kéo từ ngoài vào bất cứ đâu trong cửa sổ, khi chỗ dưới con trỏ không tự nhận. */
+/**
+ * Takes files dragged in from outside anywhere in the window, where what is under the pointer does not take
+ * them.
+ */
 export interface FileDrop {
   id: string;
   order: number;
-  /** Lúc này có nhận không, ví dụ không nhận khi một hộp thoại khác đang chờ trả lời. */
+  /** Whether it takes them now, for example not while another dialog waits for an answer. */
   accepts: () => boolean;
-  /** Lời phủ lên cửa sổ trong lúc đang kéo. */
+  /** The words laid over the window while dragging. */
   overlay: ComponentType;
-  /** `DataTransfer` chỉ đọc được ngay trong lúc gọi, nên phải lấy các file ra trước khi chờ gì khác. */
+  /** `DataTransfer` is only readable during the call, so take the files out before awaiting anything. */
   take: (data: DataTransfer) => unknown;
 }
 
-/** Một dòng trong phần thông tin ở đầu khung sửa môi trường. */
+/** A line of the facts at the top of the environment editor. */
 export interface EnvironmentFact {
   id: string;
   order: number;
@@ -321,39 +331,39 @@ export interface EnvironmentFact {
 }
 
 /**
- * Một loại chỗ mà Tìm trong workspace đọc được. Loại phần tử mới khai thêm ở đây, cùng với phần
- * `Searchable` của nó ở phần ruột.
+ * A kind of place workspace search reads. A new item kind declares itself here, along with its `Searchable`
+ * part in the engine.
  */
 export interface SearchPlaceInfo {
   id: SearchPlace;
-  /** Tên trong bộ lọc. */
+  /** The name in the filter. */
   title: Text;
   order: number;
-  /** Nói rõ chỗ khớp nằm ở đâu, ví dụ `Header · Authorization`. */
+  /** Says where the match is, for example `Header · Authorization`. */
   describe: (hit: Pick<SearchHit, 'place' | 'pointer' | 'names' | 'line'>) => string[];
 }
 
-/** Dòng mà bảng lệnh dựng từ chính chữ vừa gõ hay dán. */
+/** A row the command palette builds from the text just typed or pasted. */
 export interface TypedRow {
   title: string;
   detail?: string;
   icon: LucideIcon;
-  /** Việc mà Enter làm, hiện ở chân bảng. */
+  /** What Enter does, shown at the foot of the palette. */
   action: string;
-  /** Chắc chắn đây là thứ người dùng muốn, nên đứng trên mọi dòng tìm được. */
+  /** Certainly what the user wants, so it stands above every found row. */
   first: boolean;
-  /** Thiếu khi hiểu ý nhưng chưa làm được, lúc đó `detail` nói lý do. */
+  /** Missing when the intent is understood but cannot be done yet; `detail` then says why. */
   run?: () => unknown;
 }
 
-/** Nhận ra một kiểu chữ được dán vào bảng lệnh, ví dụ địa chỉ web. Không phải thì trả về `null`. */
+/** Recognizes a kind of text pasted into the palette, for example a web address. Returns `null` otherwise. */
 export interface PaletteReader {
   id: string;
   order: number;
   read: (text: string) => TypedRow | null | Promise<TypedRow | null>;
 }
 
-/** Dòng cuối bảng lệnh, cho người chưa tìm thấy thứ mình cần. */
+/** The last row of the palette, for someone who has not found what they need. */
 export interface PaletteFallback {
   id: string;
   order: number;
@@ -362,69 +372,69 @@ export interface PaletteFallback {
   run: (text: string) => unknown;
 }
 
-/** Phần thêm vào khung sửa. Nhận ID của phần tử đang mở. */
+/** A part added to the editor. Takes the open item's ID. */
 export interface Extra {
   id: string;
   order: number;
   component: ComponentType<{ id: string }>;
 }
 
-/** Phần thêm vào cuối cấu hình của một lần chạy nhiều request. */
+/** A part added at the end of the configuration of a multi-request run. */
 export interface RunOption {
   id: string;
   order: number;
   component: ComponentType<{
-    /** ID của những thứ được chạy. */
+    /** IDs of the things being run. */
     targets: string[];
     config: RunConfig;
     onChange: (change: Partial<RunConfig>) => void;
   }>;
 }
 
-/** Một phần tự đứng được, không gắn với phần tử nào. */
+/** A part that stands on its own, tied to no item. */
 export interface Part {
   id: string;
   order: number;
   component: ComponentType;
 }
 
-/** Ô gửi thử, hiện ở màn chào và ở bước cuối của phần giới thiệu. */
+/** The try-it field, shown on the welcome screen and at the last introduction step. */
 export interface TryPart {
   id: string;
   order: number;
   component: ComponentType<{
-    /** Địa chỉ điền sẵn. */
+    /** The prefilled address. */
     initial?: string;
-    /** Gọi khi request đã được mở trong app. */
+    /** Called once the request has been opened in the app. */
     onSent?: () => void;
   }>;
 }
 
-/** Một cách chạy nhiều request. Có từ hai cách trở lên thì người dùng chọn ở đầu phần cấu hình. */
+/** A way of running many requests. With two or more the user chooses at the top of the configuration. */
 export interface RunWay {
   id: string;
   title: Text;
   order: number;
-  /** Các ô cấu hình riêng của cách này. Nhận ID của tab chạy. */
+  /** This way's own configuration fields. Takes the run tab's ID. */
   options: ComponentType<{ id: string }>;
   run: (tab: string, what: { targets: string[]; config: RunConfig }) => unknown;
 }
 
-/** Nơi lấy dòng dữ liệu cho các vòng chạy, ngoài file. */
+/** Where data rows for iterations come from, besides files. */
 export interface RunSource {
   id: string;
   title: Text;
-  /** Cấu hình này có đang lấy dữ liệu từ đây không. */
+  /** Whether this configuration takes its data from here. */
   uses: (config: RunConfig) => boolean;
   component: ComponentType<{
     config: RunConfig;
     change: (patch: Partial<RunConfig>) => void;
-    /** Số dòng sẽ có, `null` khi chưa biết. */
+    /** The number of rows there will be, `null` while unknown. */
     onRows: (rows: number | null) => void;
   }>;
 }
 
-/** Phần thêm vào thanh tiêu đề, bên trái hoặc bên phải ô tìm. */
+/** A part added to the title bar, left or right of the search box. */
 export interface TitleItem {
   id: string;
   side: 'left' | 'right';
@@ -432,50 +442,53 @@ export interface TitleItem {
   component: ComponentType;
 }
 
-/** Phần nằm cuối hàng tab của khung ở góc trên bên phải. */
+/** A part at the end of the top right group's tab row. */
 export interface TabTool {
   id: string;
   order: number;
   component: ComponentType;
 }
 
-/** Một dòng trong menu Công cụ ở thanh dưới, cho việc thỉnh thoảng mới cần. */
+/** A line in the status bar's Tools menu, for things needed only now and then. */
 export interface ToolEntry {
   id: string;
   order: number;
   title: Text;
   icon: LucideIcon;
   run: () => unknown;
-  /** Lệnh làm cùng việc này, để hiện phím tắt và biết lúc nào chưa dùng được. */
+  /** A command doing the same, to show its shortcut and know when it is unavailable. */
   command?: string;
-  /** Chữ nhỏ cạnh tên, ví dụ việc này đang bị tắt. */
+  /** Small text beside the name, for example that this is turned off. */
   note?: () => string | undefined;
 }
 
-/** Soát những gì sắp commit, ví dụ tìm khóa bí mật viết thẳng trong file. */
+/** Checks what is about to be committed, for example finding hardcoded secrets in files. */
 export interface CommitCheck {
   id: string;
   order: number;
   /**
-   * `keys` là các mục sắp commit. Trả về `false` để không commit. `quiet` là việc máy tự làm, không ai
-   * đang xem.
+   * `keys` are the items about to be committed. Returns `false` to not commit. `quiet` is an automatic run
+   * nobody is watching.
    */
   allows: (keys: string[], quiet?: boolean) => Promise<boolean>;
-  /** Nói trong khung Git về những gì sắp commit. `reads` tăng khi file có thể đã đổi. */
+  /**
+   * Says things in the Git panel about what is about to be committed. `reads` increments when files may have
+   * changed.
+   */
   component?: ComponentType<{ keys: string[]; reads: number }>;
 }
 
-/** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
+/** Everything a feature contributes to the window. The window frame knows no feature by name. */
 export interface Feature {
   id: string;
   vietnamese?: Dictionary;
-  /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
+  /** A part right under the app name on the welcome screen, with no workspace open. */
   welcome?: TryPart[];
-  /** Phần luôn được vẽ, kể cả khi chưa mở workspace, như lời giới thiệu lần đầu. */
+  /** A part always rendered, even with no workspace, like the first-run introduction. */
   hosts?: Part[];
   commands?: Command[];
   sidebar?: SidebarView[];
-  /** Hàng đầu của tab Mục, trên các mục gập. */
+  /** The top row of the Items tab, above the collapsible sections. */
   sidebarHead?: Part[];
   tabs?: TabKind[];
   sidePanels?: SidePanel[];
@@ -483,7 +496,7 @@ export interface Feature {
   itemKinds?: ItemKind[];
   requestSections?: EditorSection[];
   responseSections?: EditorSection[];
-  /** Mục của khung sửa collection và folder. */
+  /** A section of the collection and folder editor. */
   groupSections?: EditorSection[];
   settings?: SettingsPage[];
   status?: StatusItem[];
@@ -492,27 +505,27 @@ export interface Feature {
   tools?: ToolEntry[];
   creators?: Creator[];
   itemMenus?: ItemMenu[];
-  /** Mục thêm vào menu của một dataset ở thanh Dữ liệu. */
+  /** An entry added to a dataset's menu in the Data sidebar. */
   datasetMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
   exampleMenus?: ExampleMenu[];
-  /** Mục thêm vào menu của một workspace ở mọi danh sách. */
+  /** An entry added to a workspace's menu in every list. */
   workspaceMenus?: WorkspaceMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
-  /** Dải nhắc nằm ngay trên nội dung đang soạn. */
+  /** A banner right above the content being edited. */
   editorNotices?: Extra[];
-  /** Nút nằm cạnh các mục của khung sửa collection và folder. */
+  /** A button beside the sections of the collection and folder editor. */
   groupTools?: Extra[];
   runWays?: RunWay[];
   runSources?: RunSource[];
   runOptions?: RunOption[];
-  /** Dải báo nằm trên nội dung response, hiện cả khi chưa có response nào. */
+  /** A banner above the response content, shown even with no response. */
   responseNotices?: ResponsePart[];
-  /** Việc làm được khi khung response còn trống. */
+  /** Something to do while the response pane is empty. */
   emptyResponses?: ResponsePart[];
   responsePlaceholders?: ResponsePlaceholder[];
-  /** Nút nằm cạnh trạng thái của response. */
+  /** A button beside the response status. */
   responseTools?: ResponsePart[];
   sendFixes?: SendFix[];
   authPanels?: AuthPanel[];
@@ -522,9 +535,9 @@ export interface Feature {
   searchPlaces?: SearchPlaceInfo[];
   paletteReaders?: PaletteReader[];
   paletteFallbacks?: PaletteFallback[];
-  /** Việc làm với đoạn chữ đang bôi chọn trong những ô nhận `{{biến}}`. */
+  /** An action on text selected in inputs that accept `{{variables}}`. */
   textActions?: TextAction[];
-  /** Khung sửa cho từng loại phần tử của cây. */
+  /** Editors for each item kind of the tree. */
   editors?: Partial<Record<Kind, ComponentType<{ id: string }>>>;
 }
 
@@ -544,14 +557,14 @@ export function register(...list: Feature[]): void {
   }
 }
 
-/** Gom một loại đóng góp của mọi tính năng, theo `order` nếu có. */
+/** Gathers one kind of contribution from every feature, by `order` if present. */
 export function contributions<K extends ListKey>(kind: K): ItemOf<K>[] {
   const all = features.flatMap((feature) => (feature[kind] ?? []) as ItemOf<K>[]);
   const order = (item: ItemOf<K>) => ('order' in item ? item.order : 0);
   return all.toSorted((a, b) => order(a) - order(b));
 }
 
-/** Mỗi tính năng góp một nhóm, các nhóm cách nhau bằng một đường kẻ. */
+/** Each feature contributes a group, groups separated by a divider. */
 const grouped = (groups: MenuEntry[][]): MenuEntry[] =>
   groups.flatMap((group) => (group.length ? ['-' as const, ...group] : []));
 
@@ -567,14 +580,14 @@ export function datasetMenu(node: TreeNode): MenuEntry[] {
   return grouped(contributions('datasetMenus').map(({ entries }) => entries([node])));
 }
 
-/** Các dòng một tính năng góp vào menu của cây, cho nút chỉ cần đúng những dòng đó. */
+/** The rows one feature contributes to the tree menu, for a button that needs just those. */
 export const itemEntries = (id: string, nodes: TreeNode[]): MenuEntry[] =>
   contributions('itemMenus')
     .filter((menu) => menu.id === id)
     .flatMap(({ entries }) => entries(nodes));
 
 export function responseMenu(id: string, report: SendReport): MenuEntry[] {
-  // Đứng một mình trong menu nên không cần đường kẻ ở đầu.
+  // Standing alone in a menu, it needs no divider at the top.
   return grouped(contributions('responseMenus').map(({ entries }) => entries(id, report))).slice(1);
 }
 
@@ -588,7 +601,7 @@ export const sendMenu = (sends: HistoryEntry[]): MenuAction[] =>
 export const itemKindOf = (kind: Kind | undefined): ItemKind | undefined =>
   contributions('itemKinds').find((one) => one.kind === kind);
 
-/** Các mục của khung soạn hoặc khung trả lời mà loại mục này dùng được. */
+/** The sections of the editor or response pane this item kind can use. */
 export const sectionsFor = (
   point: 'requestSections' | 'responseSections',
   kind: Kind,
@@ -603,7 +616,7 @@ export function findCommand(id: string): Command | undefined {
   return contributions('commands').find((command) => command.id === id);
 }
 
-/** Lệnh làm được việc của nó ngay lúc này. */
+/** A command that can do its job right now. */
 export const isUsable = ({ anywhere = false, enabled }: Command): boolean =>
   (anywhere || useSession.getState().phase === 'open') && (enabled?.() ?? true);
 

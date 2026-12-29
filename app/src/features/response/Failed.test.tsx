@@ -12,7 +12,7 @@ beforeEach(() => {
   fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...blankRequest() } }]);
 });
 
-test('việc phải làm để sửa đứng trước nút gửi lại', () => {
+test('what to do to fix comes before the send again button', () => {
   const run = vi.fn();
   register({
     id: 'test',
@@ -41,7 +41,7 @@ test('việc phải làm để sửa đứng trước nút gửi lại', () => {
   expect(run).toHaveBeenCalledOnce();
 });
 
-test('header hỏng thì chỉ sang mục Headers, mã lỗi chỉ hiện một lần', () => {
+test('a broken header points to the Headers section, and the error code shows once', () => {
   const code = 'ERR_INVALID_HTTP_TOKEN';
   const message = `tên header "X Y" không hợp lệ (${code})`;
   const error = {

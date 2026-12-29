@@ -7,17 +7,17 @@ import styles from './CookieTable.module.css';
 import { keyOf } from './domains';
 import { slotNow, useJar } from './state';
 
-/** Chiều cao một dòng không có lỗi, và của hàng tên cột. */
+/** Height of a row without errors, and of the column heading row. */
 const ROW = 33;
 const HEAD = 26;
 const COLUMNS = 9;
 
-/** Bảng sửa được ngay tại chỗ: Enter hoặc rời ô là ghi, Esc là bỏ. */
+/** The table is edited in place: Enter or leaving a field saves, Esc discards. */
 export function CookieTable({ cookies }: { cookies: CookieView[] }) {
   const scroll = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLTableElement>(null);
   useKeepFocus(table);
-  // Dòng vừa được đụng tới không bị gỡ ra khi cuộn đi, để chữ đang gõ dở ở đó không mất.
+  // The row just touched is not removed when scrolled away, so half-typed text there is not lost.
   const [held, setHeld] = useState<string | null>(null);
   const heldKey = held === null ? null : slotNow(held);
   const heldAt = cookies.findIndex((cookie) => keyOf(cookie) === heldKey);
@@ -35,8 +35,8 @@ export function CookieTable({ cookies }: { cookies: CookieView[] }) {
     },
   });
   const shown = rows.getVirtualItems();
-  // Khoảng trống thay cho những dòng không vẽ, để thanh cuộn dài đúng như cả bảng. Các dòng vẽ ra
-  // vẫn do bảng tự xếp, nên dòng cao lên vì có lỗi cũng không đè lên dòng khác.
+  // Spacers stand in for rows not drawn, so the scroll bar is as long as the whole table. Drawn rows are
+  // still laid out by the table, so a row made taller by an error does not overlap others.
   const gap = (height: number, key: string) =>
     height > 0 && (
       <tr key={key} aria-hidden>
@@ -86,7 +86,7 @@ export function CookieTable({ cookies }: { cookies: CookieView[] }) {
   );
 }
 
-/** Đổi tên hay đường dẫn thì dòng được vẽ lại từ đầu, con trỏ phải theo sang dòng mới. */
+/** Renaming or changing the path redraws the row from scratch; focus has to follow to the new row. */
 function useKeepFocus(table: RefObject<HTMLTableElement | null>) {
   const last = useRef<{ row: string; field: string } | null>(null);
   useEffect(

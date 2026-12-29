@@ -21,8 +21,8 @@ const variables = [
 ];
 const named = (url: string) => hostVariable(url, variables)?.name ?? null;
 
-describe('thay máy chủ bằng biến', () => {
-  it('lấy giá trị dài nhất khớp trọn một đoạn', () => {
+describe('replacing the host with a variable', () => {
+  it('takes the longest value matching a whole segment', () => {
     expect(named('https://a.example/v1/books?x=1')).toBe('api');
     expect(named('https://a.example/v10')).toBe('root');
     expect(named('https://a.example')).toBe('root');
@@ -35,11 +35,11 @@ describe('thay máy chủ bằng biến', () => {
     'https://secret.test/x',
     'https://old.test/x',
     '{{root}}/x',
-  ])('không gợi ý cho %s', (url) => {
+  ])('does not suggest for %s', (url) => {
     expect(named(url)).toBeNull();
   });
 
-  it('hoàn tác chỉ trả lại phần máy chủ', () => {
+  it('undo only restores the host part', () => {
     const found = { name: 'root', value: 'https://a.example' };
     const after = swapped('https://a.example/x', found);
     expect(after).toBe('{{root}}/x');

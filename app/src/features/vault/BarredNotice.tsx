@@ -5,7 +5,10 @@ import { Banner } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import { allowHost, barredWords } from '../parts/allowHost';
 
-/** Request do script gửi bị giữ lại vì két. Chính request này bị giữ thì khung lỗi đã nói rồi. */
+/**
+ * A script-sent request held back by the vault. The request itself being held is already said by the error
+ * pane.
+ */
 export function BarredNotice({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const own = report?.error?.barred;

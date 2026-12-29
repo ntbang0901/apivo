@@ -1,6 +1,6 @@
 /**
- * Tên app biến thành dấu: chữ v xoay một phần tư vòng thành `>`, chữ o nở thành ô cam, "api" thu vào
- * và tan. Không dùng React, vì khung đầu tiên nằm trong `index.html`.
+ * The app name turns into the mark: the v rotates a quarter turn into `>`, the o swells into the orange tile,
+ * "api" draws in and dissolves. No React, because the first frame lives in `index.html`.
  */
 import { GLYPHS } from './glyphs.ts';
 import { SHAPES } from './namingShapes.ts';
@@ -9,11 +9,11 @@ import { INK, MARK, LETTER_SCALE as SCALE, STAGE_TILE as SIDE, TILE } from './sh
 const VIEW = { x: 150, y: 16, width: 420, height: 208 };
 export const VIEW_BOX = `${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`;
 const CENTER = { x: VIEW.x + VIEW.width / 2, y: VIEW.y + VIEW.height / 2 };
-/** Một chữ rộng 60, và năm chữ đứng quanh giữa khung. */
+/** A letter is 60 wide, and the five letters stand around the middle of the frame. */
 const STEP = 60 * SCALE;
 const place = (at: number) => CENTER.x + (at - 2) * STEP;
 
-/** Khung vẽ rộng bao nhiêu để ô cam ở khung hình cuối đúng `tile` px. */
+/** How wide the drawing has to be so the orange tile of the last frame is exactly `tile` px. */
 export const stageSize = (tile: number) => ({
   width: Math.round((tile * VIEW.width) / SIDE),
   height: Math.round((tile * VIEW.height) / SIDE),
@@ -21,14 +21,14 @@ export const stageSize = (tile: number) => ({
 
 const within = (value: number) => Math.min(1, Math.max(0, value));
 const eased = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-/** Phần đã đi được của một việc bắt đầu ở `from` và xong ở `to`. */
+/** How far along a step that starts at `from` and ends at `to` is. */
 const span = (t: number, from: number, to: number) => eased(within((t - from) / (to - from)));
 const mix = (from: number, to: number, part: number) => from + (to - from) * part;
-/** Từ màu chữ xung quanh chuyển dần sang `color`. */
+/** Fades from the surrounding text color to `color`. */
 const tinted = (color: string, part: number) =>
   `color-mix(in srgb, ${color} ${Math.round(part * 100)}%, currentColor)`;
 
-/** `list` là các cặp x, y nối tiếp nhau. */
+/** `list` is x, y pairs one after another. */
 const at = (list: readonly number[], i: number) =>
   [list[2 * i] ?? 0, list[2 * i + 1] ?? 0] as const;
 
@@ -43,7 +43,7 @@ function outline(list: readonly number[], point: (x: number, y: number, i: numbe
 
 type Frame = Record<'a' | 'p' | 'i' | 'o' | 'v', Record<string, string>>;
 
-/** Thuộc tính của từng phần lúc `t`, đi từ 0 (tên) tới 1 (dấu). */
+/** Attributes of each part at `t`, going from 0 (name) to 1 (mark). */
 function frame(t: number): Frame {
   const letter = (name: 'a' | 'p' | 'i', index: number) => {
     const gone = span(t, 0.02 * index, 0.62 + 0.02 * index);
@@ -73,10 +73,10 @@ function frame(t: number): Frame {
   const angle = (-Math.PI / 2) * turned;
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   const vx = mix(place(3), CENTER.x, turned);
-  // Chữ v nhấc nhẹ lên trong lúc xoay.
+  // The v lifts slightly while turning.
   const vy = CENTER.y - Math.sin(Math.PI * turned) * 10;
   const stroke = outline(SHAPES.v, (x, y, i) => {
-    // Đích là nét cọ đã xoay ngược một phần tư vòng, để hết vòng xoay thì nó về đúng chiều.
+    // The target is the brush stroke turned back a quarter, so it faces the right way when the turn ends.
     const [mx, my] = at(SHAPES.mark, i);
     const [px, py] = [mix(x, -my, turned), mix(y, mx, turned)];
     return [vx + px * cos - py * sin, vy + px * sin + py * cos];
@@ -101,8 +101,8 @@ const written = (attributes: Record<string, string>) =>
     .join('');
 
 /**
- * Phần nằm trong thẻ `<svg>` ở khung `t`. Hết chuyển động thì dấu thật thế chỗ các đa giác, và nếu
- * `writing` thì nó viết nét tiếp để báo vẫn đang chờ.
+ * The content of the `<svg>` tag at frame `t`. When the animation ends the real mark replaces the polygons,
+ * and with `writing` it keeps writing the stroke to show it is still waiting.
  */
 export function namingMarkup(
   id: (part: string) => string,
@@ -111,7 +111,7 @@ export function namingMarkup(
   const moving = Object.entries(frame(t))
     .map(([part, attributes]) => `<path data-part="${part}"${written(attributes)}/>`)
     .join('');
-  // Thuộc tính `display`, không phải `style`, để CSS cho người giảm chuyển động đè lên được.
+  // The `display` attribute rather than `style`, so CSS for reduced motion can override it.
   const hidden = (isHidden: boolean) => (isHidden ? ' display="none"' : '');
   return (
     `<g data-part="moving"${hidden(t >= 1)}>${moving}</g>` +
@@ -129,14 +129,14 @@ function show(stage: Element, t: number): void {
   part('landed')?.setAttribute('display', t < 1 ? 'none' : 'inline');
 }
 
-/** Đứng ở tên chừng này ms để còn đọc được. */
+/** Stays on the name this many ms so it can be read. */
 export const HOLD = 300;
-/** Đi từ tên tới dấu mất chừng này ms. */
+/** Going from the name to the mark takes this many ms. */
 export const MORPH = 1100;
 
 /**
- * Chạy chuyển động trên khung vẽ do `namingMarkup` viết. `wait` âm là đã chạy được chừng ấy ms rồi, đi
- * tiếp từ đó. Gọi hàm trả về là dừng ở khung đang đứng.
+ * Runs the animation on the drawing written by `namingMarkup`. A negative `wait` means it has already run
+ * that many ms and continues from there. Calling the returned function stops it at the current frame.
  */
 export function playNaming(stage: Element, wait: number = HOLD): () => void {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {

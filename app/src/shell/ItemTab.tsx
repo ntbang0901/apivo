@@ -25,7 +25,7 @@ import { keepAsNew } from './saving';
 import { TailName } from './TailName';
 import { useTwinPlace } from './tabNames';
 
-/** Tab của một phần tử trong cây, hoặc của request chưa lưu. */
+/** The tab of an item in the tree, or of an unsaved request. */
 export function ItemTab({ tab: { id } }: { tab: TabData }) {
   const open = useDocs(({ docs }) => docs[id]);
   const problem = useDocs(({ problems }) => problems[id]);
@@ -45,7 +45,7 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
     if (isOpen) takeOver(id, box.current);
   }, [id, isOpen]);
   if (problem) return <Broken id={id} problem={problem} />;
-  // Đọc file chỉ mất vài mili giây, hiện vòng quay lúc này sẽ thành nháy màn hình.
+  // Reading a file takes only milliseconds; a spinner now would flash.
   if (!open) return null;
   const Editor = editorFor(open.doc.kind);
   return (
@@ -69,7 +69,7 @@ export function ItemLabel({ tab }: { tab: TabData }) {
   const shown = open && isItem(open.doc.kind) ? iconNode(open) : node;
   const name = open ? shownName(open) : node?.name;
   const Mark = itemKindOf(shown?.kind)?.tabMark;
-  // Chưa đặt tên thì nhiều tab cùng mang một tên, nên hiện phần cuối của địa chỉ.
+  // Unnamed, many tabs carry one name, so show the end of the address.
   const doc = open?.doc;
   const url = doc ? ('url' in doc ? doc.url : '') : (node?.url ?? '');
   const given = doc ? doc.name : (node?.name ?? '');
@@ -90,7 +90,7 @@ export function ItemLabel({ tab }: { tab: TabData }) {
   );
 }
 
-/** File đã đổi hay mất ở ngoài app trong lúc còn chữ chưa lưu ở đây. */
+/** The file changed or vanished outside the app while there is unsaved text here. */
 export function OutsideNotice({ id }: { id: string }) {
   const outside = useDocs(({ docs }) => docs[id]?.outside);
   if (outside === 'changed') return <Changed id={id} />;

@@ -5,7 +5,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { changeConfig, useRunTab } from '../tab';
 import { type Candidate, toggled } from './plan';
 
-/** Chọn nhãn được chạy và nhãn bỏ qua. */
+/** Chooses the tags to run and the tags to skip. */
 export function TagsMenu({ tab, candidates }: { tab: string; candidates: Candidate[] }) {
   const { config } = useRunTab(tab);
   const { tags, skipTags } = config;

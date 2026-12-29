@@ -1,6 +1,6 @@
 import type { SearchHit, SearchItem, SearchResult } from '@/engine/api';
 
-/** Một dòng của danh sách kết quả: tên phần tử, một chỗ khớp, hoặc số chỗ không hiện hết. */
+/** One row of the result list: an item name, a match, or the count not shown. */
 export type Row =
   | { type: 'item'; key: string; item: SearchItem }
   | { type: 'hit'; key: string; item: SearchItem; hit: SearchHit }
@@ -24,7 +24,7 @@ export function rowsOf(result: SearchResult | null, folded: Record<string, true>
 
 const secrets = ({ hits }: SearchItem) => hits.filter(({ secret }) => secret).length;
 
-/** Số chỗ sẽ được thay, sau khi trừ những chỗ bỏ chọn. */
+/** The number of places to replace after subtracting unchecked ones. */
 export function countChosen(result: SearchResult | null, skipped: Record<string, true>): number {
   if (!result) return 0;
   let count = result.replaceable;
@@ -35,7 +35,7 @@ export function countChosen(result: SearchResult | null, skipped: Record<string,
   return count;
 }
 
-/** Các chỗ bỏ chọn, ở dạng phần ruột đọc được. */
+/** The unchecked places, in the form the engine reads. */
 export function skippedPlaces(result: SearchResult, skipped: Record<string, true>) {
   return result.items.flatMap((item) => {
     if (skipped[item.id]) return [{ id: item.id }];
@@ -48,7 +48,7 @@ export function skippedPlaces(result: SearchResult, skipped: Record<string, true
 export const isOn = ({ item, key }: Row, skipped: Record<string, true>): boolean =>
   !skipped[item.id] && !skipped[key];
 
-/** Trạng thái ô chọn của cả phần tử. */
+/** The checkbox state of a whole item. */
 export function choiceOf(item: SearchItem, skipped: Record<string, true>): 'all' | 'some' | 'none' {
   if (skipped[item.id]) return 'none';
   const hits = item.hits.filter(({ secret }) => !secret);
@@ -57,7 +57,7 @@ export function choiceOf(item: SearchItem, skipped: Record<string, true>): 'all'
   return off === hits.length && item.total === item.hits.length ? 'none' : 'some';
 }
 
-/** Bỏ chọn hoặc chọn lại một phần tử hay một chỗ. */
+/** Unchecks or rechecks an item or a place. */
 export function toggled(
   skipped: Record<string, true>,
   row: Row,
@@ -72,7 +72,7 @@ export function toggled(
     return next;
   }
   if (next[item.id]) {
-    // Cả phần tử đang bị bỏ: chọn lại một chỗ thì các chỗ khác vẫn phải bị bỏ.
+    // The whole item is unchecked: rechecking one place must keep the others unchecked.
     delete next[item.id];
     for (const hit of item.hits) next[keyOf(item.id, hit)] = true;
   }

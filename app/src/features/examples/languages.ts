@@ -8,7 +8,7 @@ const mimeOf = ({ headers }: Pick<ExampleResponse, 'headers'>): string => {
   return (type ?? '').replace(/;.*$/s, '').trim().toLowerCase();
 };
 
-/** Kiểu đã chọn, không thì theo header, không thì nhìn chữ đầu tiên. */
+/** The chosen type, else from the header, else from the first character. */
 export function languageOf(
   response: Pick<ExampleResponse, 'headers' | 'language' | 'body'>,
 ): Known {
@@ -31,7 +31,7 @@ const ENDINGS: Record<string, string> = {
   'application/pdf': 'pdf',
 };
 
-/** Đuôi file để lưu body ra máy. */
+/** File extension for saving the body. */
 export function extensionOf(response: Pick<ExampleResponse, 'headers'>): string {
   const mime = mimeOf(response);
   const subtype = /^(?:image|audio|video)\/([a-z0-9]+)$/.exec(mime)?.[1];

@@ -12,7 +12,7 @@ import { reuse } from './actions';
 import styles from './LinkChip.module.css';
 import { partName } from './parts';
 
-/** Cạnh tên request: nó theo bản gốc nào, hoặc có những bản nào theo nó. */
+/** Beside the request name: which original it follows, or which copies follow it. */
 export function LinkChip({ id }: { id: string }) {
   const linked = useLinked(id);
   const nodes = useTree((state) => state.nodes);

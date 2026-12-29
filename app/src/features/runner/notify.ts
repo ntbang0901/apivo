@@ -9,9 +9,9 @@ import { whenStarted } from './start';
 import { isShowing, showRun } from './tab';
 import { badOf, stateWords } from './words';
 
-/** Báo khi một lần chạy xong mà người dùng đang nhìn chỗ khác. */
+/** Notifies when a run finishes while the user is looking elsewhere. */
 onEngine('runEnded', async ({ entry }) => {
-  // Người dùng tự dừng thì đã biết rồi. Monitor chạy theo giờ có cách báo riêng.
+  // A user who stopped it already knows. Scheduled monitors have their own notices.
   if (entry.state === 'stopped' || entry.monitor) return;
   const isHere = whileHere();
   await whenStarted();

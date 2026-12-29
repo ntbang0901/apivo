@@ -9,7 +9,7 @@ import { CopyValue } from './CopyValue';
 import styles from './cards.module.css';
 
 const DAY = 24 * 3600 * 1000;
-/** Còn ít ngày hơn thế này thì ngày hết hạn được tô màu cảnh báo. */
+/** Fewer days than this and the expiry date is colored as a warning. */
 const SOON = 30;
 
 export function NetworkCard({ report, onMore }: { report: SendReport; onMore: () => void }) {
@@ -105,7 +105,7 @@ function Security({ connection: { tls } }: { connection: ConnectionView }) {
   );
 }
 
-/** Tên bộ mã hóa không có khoảng trắng, nên chỉ cho nó xuống dòng sau mỗi dấu gạch dưới. */
+/** Cipher names have no spaces, so only allow a break after each underscore. */
 const breakable = (name: string) =>
   name.split('_').map((part, index) => (
     <Fragment key={index}>

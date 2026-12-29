@@ -24,11 +24,11 @@ interface Props {
   close: () => void;
 }
 
-/** Bước cuối: đưa workspace đang mở lên, nối nó với một cái có sẵn, hay tải một cái về. */
+/** The last step: upload the open workspace, connect it to an existing one, or download one. */
 export function WorkspaceStep({ server, done, close }: Props) {
   const workspace = useSession((session) => session.workspace);
   const state = useSync((sync) => sync.state);
-  // Khu nháp nằm trong thư mục của app, không đưa lên cho nhóm được.
+  // The scratch area is in the app's folder and cannot be shared with a team.
   const canLink = workspace !== null && !workspace.scratch && !isLinked(state);
   const [spaces, setSpaces] = useState<RemoteSpace[] | null>(null);
   const [choice, setChoice] = useState<Choice>(canLink ? 'new' : 'checkout');

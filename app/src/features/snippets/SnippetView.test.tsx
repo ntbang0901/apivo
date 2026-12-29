@@ -52,13 +52,13 @@ function start(write: (params: SnippetParams) => Partial<View> | Promise<Partial
 
 const code = () => screen.getByRole('textbox', { name: 'Code for the request' });
 
-describe('khung Mã', () => {
+describe('the Code panel', () => {
   beforeEach(() => {
     fillWorld();
     fillMemory({ app: {}, workspace: {} });
   });
 
-  it('nhớ ngôn ngữ vừa chọn, và tìm được bằng tên viết tắt', async () => {
+  it('remembers the chosen language and can be found by abbreviation', async () => {
     const engine = start(({ target }) => ({ code: `mã ${target}` }));
     const user = userEvent.setup();
     render(<SnippetView request={compose('a.vn')} />);
@@ -78,7 +78,7 @@ describe('khung Mã', () => {
     });
   });
 
-  it('gõ liên tục thì chỉ viết lại một lần, và giữ mã cũ trong lúc chờ', async () => {
+  it('typing continuously rewrites once, keeping the old code while waiting', async () => {
     const engine = start(({ request }) => ({ code: `gọi ${request.doc.url}` }));
     const { rerender } = render(<SnippetView request={compose('a')} />);
     await waitFor(() => expect(code()).toHaveTextContent('gọi a'));
@@ -88,7 +88,7 @@ describe('khung Mã', () => {
     expect(engine.paramsOf('snippet.create')).toHaveLength(2);
   });
 
-  it('bấm chép ngay sau khi sửa thì chép bản mới, không phải bản còn đang hiện', async () => {
+  it('pressing copy right after editing copies the new version, not the one still shown', async () => {
     const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
     start(({ request }) => ({ code: `gọi ${request.doc.url}` }));
     const { rerender } = render(<SnippetView request={compose('a')} />);
@@ -99,7 +99,7 @@ describe('khung Mã', () => {
     expect(copy).toHaveBeenCalledExactlyOnceWith('gọi b');
   });
 
-  it('nói tên biến đang bị giấu, và tắt bí mật là mã có bí mật biến mất ngay', async () => {
+  it('names the hidden variables, and turning secrets off removes them from the code at once', async () => {
     let release = () => {};
     let calls = 0;
     start(async ({ secrets }) => {
@@ -124,7 +124,7 @@ describe('khung Mã', () => {
     await waitFor(() => expect(code()).toHaveTextContent('Bearer {{token}}'));
   });
 
-  it('cách viết của mỗi ngôn ngữ được nhớ riêng, quay về mặc định thì thôi nhớ', async () => {
+  it("each language's style is remembered separately, and returning to default forgets it", async () => {
     const engine = start(() => ({ code: 'x' }));
     const user = userEvent.setup();
     render(<SnippetView request={compose('a')} />);
@@ -139,7 +139,7 @@ describe('khung Mã', () => {
     expect(recall('snippet styles', {}, 'app')).toEqual({ curl: {} });
   });
 
-  it('phần ruột báo lỗi thì nói vì sao và thử lại được', async () => {
+  it('an engine error says why and can be retried', async () => {
     let isBroken = true;
     start(() => {
       if (isBroken) throw new Error('đĩa đã đầy');
@@ -152,14 +152,14 @@ describe('khung Mã', () => {
     await waitFor(() => expect(code()).toHaveTextContent('xong'));
   });
 
-  it('file nằm ngay trong request thì bảo lưu ra máy trước, chỉ luôn chỗ lưu', async () => {
+  it('a file inside the request says to save it to the machine first and points where', async () => {
     start(() => ({ code: 'x', notes: [{ kind: 'embedded', names: ['thẻ.png', 'b.txt'] }] }));
     render(<SnippetView request={compose('a')} />);
     const note = await screen.findByText(/thẻ\.png, b\.txt is kept inside the request/);
     expect(note).toHaveTextContent('Body tab');
   });
 
-  it('chưa chọn file thì nói rõ mã đang ghi tạm đường dẫn nào', async () => {
+  it('with no file chosen it says which placeholder path the code writes', async () => {
     let names = ['đơn', 'ảnh'];
     start(() => ({ code: 'x', notes: [{ kind: 'unchosen', names }] }));
     const { rerender } = render(<SnippetView request={compose('a')} />);
@@ -172,7 +172,7 @@ describe('khung Mã', () => {
     );
   });
 
-  it('giới hạn thời gian gõ bằng giây, phần ruột vẫn nhận mili giây', async () => {
+  it('the time limit is typed in seconds while the engine takes milliseconds', async () => {
     fillMemory({ app: { 'snippet styles': { curl: { timeout: 2000 } } }, workspace: {} });
     start(() => ({ code: 'x' }));
     render(<SnippetView request={compose('a')} />);
@@ -187,7 +187,7 @@ describe('khung Mã', () => {
     expect(field).toHaveValue('1.5');
   });
 
-  it('biến còn nguyên trong mã thì được tô như ở chỗ khác', async () => {
+  it('variables left in the code are highlighted like elsewhere', async () => {
     start(() => ({ code: "curl '{{host}}/a'" }));
     const host = { name: 'host', value: 'a.test', secret: false } as VisibleVariable;
     render(<SnippetView request={compose('a')} variables={[host]} />);
@@ -195,7 +195,7 @@ describe('khung Mã', () => {
     expect(code().querySelector('[data-variable="host"]')).toHaveTextContent('{{host}}');
   });
 
-  it('request chưa có địa chỉ thì nói cần làm gì', async () => {
+  it('a request with no address says what to do', async () => {
     start(() => ({ blank: true }));
     render(<SnippetView request={compose('')} />);
     expect(await screen.findByText('The request has no address yet')).toBeVisible();
@@ -203,8 +203,8 @@ describe('khung Mã', () => {
   });
 });
 
-describe('Sao chép thành cURL', () => {
-  it('dùng cách viết đã chọn, không bao giờ kèm bí mật, và nói còn thiếu gì', async () => {
+describe('Copy as cURL', () => {
+  it('uses the chosen style, never includes secrets, and says what is missing', async () => {
     const doc = { kind: 'request' as const, ...blankRequest({ name: 'Thử', url: 'a.vn' }) };
     fillWorld([{ id: 'r', doc, open: true }]);
     fillMemory({ app: { 'snippet styles': { curl: { multiLine: false } } }, workspace: {} });

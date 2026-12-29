@@ -40,7 +40,7 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
       useImport.setState({ current: next.id });
       list.scrollToIndex(at + step);
     } else if (event.key === 'Enter') {
-      // Chọn file bằng phím xong thì nhập luôn được, khỏi phải Tab tới nút.
+      // After choosing files by key you can import at once, without tabbing to the button.
       event.preventDefault();
       event.currentTarget.closest('form')?.requestSubmit();
     } else if (event.key === ' ' && event.target === event.currentTarget && file && !file.error) {
@@ -127,7 +127,7 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
     ? t('Cannot be read')
     : [file.formatName, describeCounts(file.counts)].filter(Boolean).join(' · ');
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nghe ở cả danh sách
+    // biome-ignore lint/a11y/useKeyWithClickEvents: keys are listened for on the whole list
     <div
       id={id}
       role="option"

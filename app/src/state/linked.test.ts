@@ -33,7 +33,7 @@ const ofOrigin = () => docOf('goc')?.doc as RequestDoc;
 
 let engine: ReturnType<typeof fakeEngine>;
 let onDisk: Doc;
-/** Bản mà phần ruột ghép được từ chữ đang sửa và file mới. */
+/** The version the engine merged from the edited text and the new file. */
 let joined: Doc;
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -46,14 +46,14 @@ beforeEach(() => {
   });
 });
 
-test('sửa vào phần đang theo gốc thì phần đó thành viết riêng, và phải hỏi', () => {
+test('editing a part following the original makes that part separate, and has to ask', () => {
   open();
   editDoc<'request'>('ban', { headers: [] });
   expect(ofCopy().link?.own).toEqual(['headers']);
   expect(undecidedParts(docOf('ban'))).toEqual(['headers']);
 });
 
-test('gõ rồi xóa về như cũ thì lại theo gốc, không còn gì để hỏi', () => {
+test('typing then restoring follows the original again, with nothing to ask', () => {
   open();
   editDoc<'request'>('ban', { url: 'https://a.test/x' });
   editDoc<'request'>('ban', { url: 'https://a.test' });
@@ -61,7 +61,7 @@ test('gõ rồi xóa về như cũ thì lại theo gốc, không còn gì để 
   expect(docOf('ban')?.dirty).toBe(false);
 });
 
-test('đã chọn sửa riêng thì thôi hỏi, kể cả khi chữ còn giống gốc', () => {
+test('once chosen to edit separately it stops asking, even while the text still matches', () => {
   open();
   editDoc<'request'>('ban', { url: 'https://b.test' });
   writeHere('ban', ['address']);
@@ -70,14 +70,14 @@ test('đã chọn sửa riêng thì thôi hỏi, kể cả khi chữ còn giốn
   expect(undecidedParts(docOf('ban'))).toEqual([]);
 });
 
-test('đổi tên bản liên kết thì không hỏi', () => {
+test('renaming a linked copy does not ask', () => {
   open();
   editDoc<'request'>('ban', { name: 'Tên khác' });
   expect(ofCopy().link?.own).toEqual(['name']);
   expect(undecidedParts(docOf('ban'))).toEqual([]);
 });
 
-test('chọn sửa bản gốc thì chữ sang bản gốc, ở đây về như cũ', async () => {
+test('choosing to edit the original moves the text there, and here goes back', async () => {
   open();
   editDoc<'request'>('ban', { url: 'https://moi.test' });
   expect(await editOrigin('ban', ['address'])).toBe(true);
@@ -87,7 +87,7 @@ test('chọn sửa bản gốc thì chữ sang bản gốc, ở đây về như 
   expect(docOf('ban')?.dirty).toBe(false);
 });
 
-test('bản gốc đang có chữ khác chưa lưu ở phần đó thì không ghi đè', async () => {
+test('an original with other unsaved text in that part is not overwritten', async () => {
   open();
   editDoc<'request'>('goc', { url: 'https://dang-go.test' });
   editDoc<'request'>('ban', { url: 'https://moi.test' });
@@ -96,7 +96,7 @@ test('bản gốc đang có chữ khác chưa lưu ở phần đó thì không g
   expect(ofCopy().url).toBe('https://moi.test');
 });
 
-test('dùng lại bản gốc thì hoàn tác được', async () => {
+test('using the original again can be undone', async () => {
   open(['headers'], { headers: [blankField({ name: 'Riêng' })] });
   const undo = await followAgain('ban', ['headers']);
   expect(ofCopy()).toMatchObject({ headers: origin.headers, link: { own: [] } });
@@ -105,7 +105,7 @@ test('dùng lại bản gốc thì hoàn tác được', async () => {
   expect(docOf('ban')?.dirty).toBe(false);
 });
 
-test('bản gốc đổi trong lúc đang sửa phần khác thì đổi theo, không báo như có người sửa file', async () => {
+test('an original changing while another part is edited just follows, without reporting an outside file edit', async () => {
   const told = vi.spyOn(toasts, 'toast');
   open();
   editDoc<'request'>('ban', { headers: [] });
@@ -118,7 +118,7 @@ test('bản gốc đổi trong lúc đang sửa phần khác thì đổi theo, k
   expect(told).not.toHaveBeenCalled();
 });
 
-test('có người sửa phần viết riêng trong file thì vẫn báo là vừa ghép', async () => {
+test('someone editing a separately written part in the file is still reported as a merge', async () => {
   const told = vi.spyOn(toasts, 'toast');
   open(['address'], { url: 'https://rieng.test' });
   editDoc<'request'>('ban', { headers: [] });
@@ -129,7 +129,7 @@ test('có người sửa phần viết riêng trong file thì vẫn báo là v�
   expect(told).toHaveBeenCalledOnce();
 });
 
-test('biết request nào theo request nào, kể cả qua bản trung gian', () => {
+test('knows which request follows which, even through intermediates', () => {
   open();
   useTree.setState(({ nodes }) => {
     const link = (id: string, to: string) => ({
@@ -139,6 +139,6 @@ test('biết request nào theo request nào, kể cả qua bản trung gian', ()
   });
   expect(follows('ban', 'goc')).toBe(true);
   expect(follows('bo', 'goc')).toBe(false);
-  // Hai file theo nhau thành vòng thì vẫn phải dừng.
+  // Two files following each other in a loop must still stop.
   expect(follows('ban', 'khac')).toBe(false);
 });

@@ -2,7 +2,7 @@ import { t } from '@/i18n';
 import { Dialog } from '@/ui/Dialog';
 import { UpdatePanel } from './UpdatePanel';
 
-/** Đóng lúc đang tải thì việc tải vẫn chạy tiếp, nút trên thanh tiêu đề cho thấy tới đâu. */
+/** Closing while downloading keeps downloading, and the title bar button shows progress. */
 export function UpdateDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t('App updates')} size="md" flush onClose={onClose}>

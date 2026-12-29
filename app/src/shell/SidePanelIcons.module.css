@@ -6,8 +6,8 @@
 }
 
 /*
- * Đầu khung: cùng chiều cao với hàng tab, để hai hàng thẳng nhau qua nét kẻ. Hàng biểu tượng nằm lệch
- * về mép ngoài, khung hẹp thì lề co lại.
+ * The panel header: the same height as the tab row, so the two line up across the divider. The icon row sits
+ * toward the outer edge, with less padding in a narrow panel.
  */
 .head {
   justify-content: flex-end;
@@ -62,7 +62,7 @@
   display: none;
 }
 
-/* Hàng tab hẹp thì các biểu tượng gom vào một nút. */
+/* With a narrow tab row the icons gather into one button. */
 @container tabs (max-width: 719px) {
   .closed .row {
     display: none;

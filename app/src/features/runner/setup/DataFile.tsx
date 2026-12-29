@@ -13,10 +13,10 @@ import { openDialog } from '@/ui/dialogs';
 import { changeConfig, useRunTab } from '../tab';
 import styles from './DataFile.module.css';
 
-/** Đủ để nhận ra file, xem hết thì mở bảng riêng. */
+/** Enough to recognize the file; the full view opens in its own table. */
 const PREVIEW = 3;
 
-/** File CSV hay JSON, mỗi dòng cho một vòng. */
+/** A CSV or JSON file, one row per iteration. */
 export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number | null) => void }) {
   const { data: path } = useRunTab(tab).config;
   const [reads, setReads] = useState(0);
@@ -33,7 +33,7 @@ export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number |
         types: [{ name: 'CSV, JSON', extensions: ['csv', 'tsv', 'json', 'txt'] }],
       });
       if (!picked) return;
-      // Đọc thử trước, để file hỏng không thay mất file đang dùng.
+      // Reads it first, so a broken file does not replace the one in use.
       const data = await call('run.data', { path: picked });
       changeConfig(tab, { data: data.path });
     });
@@ -131,7 +131,7 @@ const textOf = (value: JsonValue | null) =>
 
 function Table({ data: { columns, rows } }: { data: RunData }) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: bảng cuộn được thì bàn phím phải tới được
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable table has to be reachable by keyboard
     <section className={styles.scroll} aria-label={t('Rows of the file')} tabIndex={0}>
       <table className={styles.table}>
         <thead>

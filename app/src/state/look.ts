@@ -2,7 +2,7 @@ import type { Look, WorkspaceInfo } from '@/engine/api';
 import { wearLook } from '@/styles/look';
 import { useSession } from './session';
 
-/** Màu đang có hiệu lực: màu của riêng máy này thắng màu chung trong file. */
+/** The color in effect: this machine's own beats the shared one in the file. */
 export const lookOf = ({ ownLook, sharedLook }: WorkspaceInfo): Look | null =>
   ownLook ?? sharedLook;
 

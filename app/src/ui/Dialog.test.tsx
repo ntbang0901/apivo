@@ -9,7 +9,7 @@ import { TextField } from './TextField';
 
 const nothing = () => {};
 
-/** Một cú bấm lên nền. `count` là lần bấm thứ mấy trong một cú bấm liên tiếp. */
+/** One click on the backdrop. `count` is which click of a rapid series. */
 function pressOutside(count: number) {
   const backdrop = document.querySelector('[class*="backdrop"]');
   if (!backdrop) throw new Error('không thấy nền của hộp thoại');
@@ -18,8 +18,8 @@ function pressOutside(count: number) {
   }
 }
 
-describe('bấm ra ngoài hộp thoại', () => {
-  it('đóng nó, trừ lần bấm thứ hai của cú bấm đúp vào nút vừa mở nó', async () => {
+describe('clicking outside a dialog', () => {
+  it('closes it, except the second click of a double click on the button that opened it', async () => {
     const close = vi.fn();
     render(<Dialog title="Hỏi" onClose={close} onSubmit={nothing} />);
     await focused(screen.getByRole('button', { name: 'Done' }));
@@ -31,8 +31,8 @@ describe('bấm ra ngoài hộp thoại', () => {
 });
 const focused = (element: HTMLElement) => vi.waitFor(() => expect(element).toHaveFocus());
 
-describe('con trỏ khi hộp thoại vừa mở', () => {
-  it('nằm ở ô nhập đầu tiên chứ không ở nút đóng', async () => {
+describe('focus when a dialog has just opened', () => {
+  it('is on the first input, not the close button', async () => {
     render(
       <Dialog title="Lưu" onClose={nothing} onSubmit={nothing}>
         <TextField label="Tên" value="" onChange={nothing} />
@@ -41,7 +41,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await focused(screen.getByRole('textbox', { name: 'Tên' }));
   });
 
-  it('bỏ qua ô ẩn mà các ô chọn đặt kèm', async () => {
+  it('skips the hidden inputs that selects bring along', async () => {
     render(
       <Dialog title="Chuyển" onClose={nothing} onSubmit={nothing}>
         <Select
@@ -56,7 +56,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await focused(screen.getByRole('textbox', { name: 'Tên' }));
   });
 
-  it('nằm ở nơi nội dung chỉ định', async () => {
+  it('is where the content says', async () => {
     render(
       <Dialog title="Phím tắt" onClose={nothing} onSubmit={nothing}>
         <input aria-label="Ô khác" />
@@ -68,7 +68,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await focused(screen.getByRole('button', { name: 'Bấm phím' }));
   });
 
-  it('bỏ qua ô nhập ẩn đi kèm hộp chọn', async () => {
+  it('skips the hidden input accompanying a select', async () => {
     render(
       <Dialog title="Lấy từ" onClose={nothing} onSubmit={nothing} submitDisabled>
         <Select label="Nơi" value="a" options={[{ value: 'a', label: 'A' }]} onChange={nothing} />
@@ -77,7 +77,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await focused(screen.getByRole('dialog'));
   });
 
-  it('tới nút chính khi nút đó vừa bấm được, nếu người dùng chưa đi đâu', async () => {
+  it('moves to the primary button once it becomes pressable, if the user has not gone elsewhere', async () => {
     const box = (submitDisabled: boolean) => (
       <Dialog title="Xuất" onClose={nothing} onSubmit={nothing} submitDisabled={submitDisabled}>
         <button type="button">Khác</button>
@@ -94,12 +94,12 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     expect(screen.getByRole('button', { name: 'Khác' })).toHaveFocus();
   });
 
-  it('tới nút chính cả khi nút bấm được ngay trước lúc hộp nhận con trỏ', async () => {
+  it('moves to the primary button even when it became pressable right before the dialog took focus', async () => {
     const box = (submitDisabled: boolean) => (
       <Dialog title="Xuất" onClose={nothing} onSubmit={nothing} submitDisabled={submitDisabled} />
     );
     const { rerender } = render(box(true));
-    // Base UI chọn chỗ nhận con trỏ ở microtask, rồi một khung hình sau mới đưa tới.
+    // Base UI picks the focus target in a microtask, then moves there a frame later.
     await Promise.resolve();
     rerender(box(false));
     expect(screen.getByRole('dialog')).not.toHaveFocus();
@@ -109,7 +109,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     expect(screen.getByRole('dialog')).toHaveFocus();
   });
 
-  it('nằm ở nút chính, trừ khi nút đó làm mất dữ liệu', async () => {
+  it('is on the primary button, unless that button destroys data', async () => {
     const { unmount } = render(<Dialog title="Hỏi" onClose={nothing} onSubmit={nothing} />);
     await focused(screen.getByRole('button', { name: 'Done' }));
     unmount();

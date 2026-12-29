@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 
-/** Số bit và có dấu hay không của từng kiểu số nguyên. Kiểu bọc của Google theo cùng luật. */
+/** Bit width and signedness of each integer type. Google's wrapper types follow the same rules. */
 const INTEGERS: Record<string, [bits: number, signed: boolean]> = {
   int32: [32, true],
   sint32: [32, true],
@@ -18,15 +18,15 @@ const INTEGERS: Record<string, [bits: number, signed: boolean]> = {
   'google.protobuf.UInt64Value': [64, false],
 };
 
-/** Số nguyên viết trong `text`, kể cả dạng `2.0` hay `1e3`. `null` khi có phần lẻ. */
+/** The integer written in `text`, including forms like `2.0` or `1e3`. `null` when it has a fraction. */
 function integerOf(text: string): bigint | null {
   if (/^-?\d+$/.test(text)) return BigInt(text);
   const value = Number(text);
-  // Lớn hơn thì số thực không còn giữ được từng đơn vị, phần ruột cũng không nhận.
+  // Beyond this a float no longer keeps each unit, and the engine rejects it too.
   return Number.isSafeInteger(value) ? BigInt(value) : null;
 }
 
-/** Vì sao `text` không làm được số của kiểu `type`, `null` khi được hay `type` không phải số nguyên. */
+/** Why `text` cannot be a number of `type`, `null` when it can or `type` is not an integer. */
 export function integerFlaw(text: string, type: string): string | null {
   const range = INTEGERS[type];
   if (!range) return null;
@@ -39,7 +39,7 @@ export function integerFlaw(text: string, type: string): string | null {
   return fits ? null : t('{value} is out of range for {type}', { value: text, type });
 }
 
-/** Khóa của map luôn viết thành chuỗi nhưng phải đọc được theo kiểu khóa trong .proto. */
+/** Map keys are always written as strings but must read as the .proto key type. */
 export function keyFlaw(key: string, type: string): string | null {
   const fits =
     type === 'string' ||

@@ -6,15 +6,14 @@ import styles from './SelectionBar.module.css';
 import { isWorthy, SETTLE, textActions } from './textActions';
 
 interface BarControl {
-  /** Gọi mỗi khi đoạn đang chọn đổi. */
+  /** Called whenever the selection changes. */
   look: () => void;
   hide: () => void;
   bar: ReactNode;
 }
 
 /**
- * Những việc làm được với đoạn vừa bôi chọn, hiện ngay cạnh ô. Thanh nút nằm sau ô nhập nên phím Tab
- * đi tới được.
+ * Actions on the text just selected, shown beside the field. The bar comes after the input so Tab reaches it.
  */
 export function useSelectionBar(
   read: () => FocusedText | null,
@@ -39,7 +38,7 @@ export function useSelectionBar(
       aria-label={t('Selected text')}
       anchor={anchor}
       className={styles.bar}
-      // Giữ con trỏ và đoạn chọn ở lại ô nhập.
+      // Keeps the cursor and the selection in the input.
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
       onKeyDown={(event) => {

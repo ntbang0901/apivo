@@ -4,16 +4,16 @@ import { call, errorMessage } from '@/engine/client';
 import { onEngine } from '@/state/events';
 
 interface Trash {
-  /** Mới xóa đứng đầu. `null` khi chưa đọc xong lần đầu. */
+  /** Latest deleted first. `null` until first read. */
   items: TrashItem[] | null;
   problem: string | null;
 }
 
-/** Thùng rác của mọi workspace, luôn khớp với máy dù cửa sổ nào vừa đổi nó. */
+/** The trash of every workspace, always matching the machine whichever window changed it. */
 export function useTrash(): Trash & { reload: () => void } {
   const [trash, setTrash] = useState<Trash>({ items: null, problem: null });
   const [turn, setTurn] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `turn` đổi nghĩa là phải đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `turn` means read again
   useEffect(() => {
     let isStale = false;
     call('trash.list').then(
@@ -26,7 +26,7 @@ export function useTrash(): Trash & { reload: () => void } {
   }, [turn]);
   useEffect(() => {
     const reload = () => setTurn((turn) => turn + 1);
-    // Đổi số ngày giữ trong Cài đặt thì ngày xóa hẳn của mọi thứ đổi theo.
+    // Changing the retention days in Settings changes when everything is purged.
     const stops = [
       onEngine('trashChanged', reload),
       onEngine('settingsChanged', reload),

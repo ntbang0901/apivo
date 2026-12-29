@@ -25,11 +25,11 @@ import { fontsReady } from './styles/fonts';
 
 const TOKEN = 'token';
 const asked = new URLSearchParams(location.hash.slice(1));
-// Mã vào cửa không được nằm lại trên thanh địa chỉ. Thư mục cũng vậy: tải lại trang phải về workspace
-// đang mở, không phải thư mục lúc đầu.
+// The access token must not stay in the address bar. Neither must the folder: reloading has to return to the
+// open workspace, not the initial folder.
 if (location.hash) history.replaceState(null, '', location.pathname);
 
-/** Mã vào cửa của `s1post-bridge` chỉ có trong địa chỉ ở lần mở đầu tiên. */
+/** The `s1post-bridge` access token is only in the address on first opening. */
 function takeToken(): string {
   const given = asked.get(TOKEN);
   if (given) sessionStorage.setItem(TOKEN, given);

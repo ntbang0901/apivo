@@ -9,7 +9,7 @@ const STEPS: [unit: Intl.RelativeTimeFormatUnit, ms: number][] = [
   ['minute', 60_000],
 ];
 
-/** Ví dụ "2 giờ trước". */
+/** For example "2 hours ago". */
 export function ago(at: number, now = Date.now()): string {
   const passed = now - at;
   const step = STEPS.find(([, ms]) => passed >= ms);

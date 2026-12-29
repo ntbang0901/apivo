@@ -4,11 +4,11 @@ import { t } from '@/i18n';
 import { requestOf, retestRequest, useSends } from '@/state/send';
 import { toast } from '@/ui/toast';
 
-/** Có response để script đọc lại, và response đó là của chính request đang soạn. */
+/** There is a response for the script to read, and it belongs to the request being edited. */
 export const canRetest = (id: string): boolean =>
   requestOf(id) === id && Boolean(useSends.getState().reports[id]?.response);
 
-/** Chạy lại script sau khi nhận với response đang hiện, để sửa test mà không phải gửi lại. */
+/** Reruns the post-response script against the shown response, to fix tests without sending again. */
 export async function retest(id: string): Promise<void> {
   const report = await attempt(t("Couldn't rerun the tests"), () => retestRequest(id));
   if (!report) return;
@@ -33,7 +33,7 @@ export function useRetest(id: string) {
   return { can, busy, run: () => void run() };
 }
 
-/** Câu này phải đúng cả khi script tự gửi request khác. */
+/** This sentence must hold even when the script sends other requests itself. */
 export const retestNote = (): string =>
   t(
     'Uses the response shown here without sending the request again. pm.sendRequest calls are still sent.',

@@ -6,7 +6,7 @@ import type { Step } from './shape';
 export const textOf = (state: EditorState, node: SyntaxNode): string =>
   state.sliceDoc(node.from, node.to);
 
-/** Nội dung của một chuỗi JSON, kể cả khi đang gõ dở. */
+/** The content of a JSON string, even half typed. */
 export function unquote(text: string): string {
   try {
     return String(JSON.parse(text));
@@ -20,7 +20,7 @@ export const nameOfProperty = (state: EditorState, property: SyntaxNode): string
   return name ? unquote(textOf(state, name)) : '';
 };
 
-/** Đường từ gốc tới một object hoặc mảng. */
+/** The path from the root to an object or array. */
 export function pathTo(state: EditorState, container: SyntaxNode): Step[] {
   const path: Step[] = [];
   for (let node = container; node.parent; node = node.parent) {
@@ -30,13 +30,13 @@ export function pathTo(state: EditorState, container: SyntaxNode): Step[] {
   return path;
 }
 
-/** Object hoặc mảng nhỏ nhất bao chỗ này. */
+/** The smallest object or array around this place. */
 export function containerAt(state: EditorState, position: number): SyntaxNode | null {
   let node: SyntaxNode | null = syntaxTree(state).resolveInner(position, -1);
   while (node) {
     const inside = node.from < position && position <= node.to;
     if ((node.name === 'Object' || node.name === 'Array') && inside) {
-      // Đứng ngay sau dấu đóng là đã ra ngoài.
+      // Right after the closing sign is already outside.
       const closed = state.sliceDoc(node.to - 1, node.to) === (node.name === 'Object' ? '}' : ']');
       if (!(closed && position === node.to)) return node;
     }

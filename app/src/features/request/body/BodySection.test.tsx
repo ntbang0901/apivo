@@ -35,7 +35,7 @@ const text = () => {
 };
 
 describe('BodySection', () => {
-  it('làm đẹp JSON theo cách thụt dòng đã chọn trong cài đặt', async () => {
+  it('formats JSON with the indent chosen in settings', async () => {
     const engine = open({ type: 'json', text: '{"a":1}' }, () => '{\n  "a": 1\n}');
     await userEvent.click(screen.getByRole('button', { name: 'Format' }));
     await vi.waitFor(() => expect(text()).toBe('{\n  "a": 1\n}'));
@@ -44,7 +44,7 @@ describe('BodySection', () => {
     ]);
   });
 
-  it('nội dung sai cú pháp thì giữ nguyên chữ và nói sai ở đâu', async () => {
+  it('on a syntax error the text stays and says where', async () => {
     open({ type: 'json', text: '{"a":}' }, () => {
       throw new EngineError({
         code: 'refused',
@@ -59,7 +59,7 @@ describe('BodySection', () => {
     expect(text()).toBe('{"a":}');
   });
 
-  it('JSON chép từ chat bị hỏng thì có lời nhắc và sửa hộ được bằng một nút', async () => {
+  it('broken JSON copied from chat gets a hint and a one-button fix', async () => {
     open({ type: 'json', text: '{\n  “tên”: “Bưởi”,\n}' });
     expect(await screen.findByText(/The JSON has 3 problems/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Go to line 2' }));
@@ -69,24 +69,24 @@ describe('BodySection', () => {
     await vi.waitFor(() => expect(screen.queryByText(/The JSON has/)).toBeNull());
   });
 
-  it('chỉ có một chỗ hỏng thì nói đúng đó là gì', async () => {
+  it('with a single flaw it says exactly what', async () => {
     open({ type: 'json', text: '{\n  "a": 1,\n}' });
     expect(await screen.findByText(/^Line 2: Extra comma/)).toBeVisible();
   });
 
-  it('không mời làm đẹp thứ chưa làm đẹp được', () => {
+  it('does not offer to format what cannot be formatted', () => {
     open({ type: 'text', text: 'chào' });
     expect(screen.queryByRole('button', { name: 'Format' })).not.toBeInTheDocument();
   });
 });
 
-describe('kiểu body', () => {
+describe('body types', () => {
   const kind = () => {
     const doc = docOf('add')?.doc;
     return doc?.kind === 'request' ? doc.body.type : null;
   };
 
-  it('chọn raw thì ra JSON lần đầu, rồi nhớ ngôn ngữ vừa dùng', async () => {
+  it('choosing raw gives JSON the first time, then remembers the last language', async () => {
     const user = userEvent.setup();
     open({ type: 'none' });
     await user.click(screen.getByRole('radio', { name: 'raw' }));
@@ -99,7 +99,7 @@ describe('kiểu body', () => {
     expect(kind()).toBe('xml');
   });
 
-  it('body XML đọc từ file, sang none rồi quay lại raw thì vẫn là XML', async () => {
+  it('an XML body read from a file, switched to none and back to raw, is still XML', async () => {
     fillMemory({ app: {}, workspace: {} });
     const user = userEvent.setup();
     open({ type: 'xml', text: '<a/>' });
@@ -108,7 +108,7 @@ describe('kiểu body', () => {
     expect(kind()).toBe('xml');
   });
 
-  it('đổi ngôn ngữ raw thì Content-Type gõ tay theo kiểu cũ đổi theo, kiểu riêng thì giữ', async () => {
+  it('changing the raw language updates a hand-typed Content-Type of the old type, and keeps custom ones', async () => {
     const user = userEvent.setup();
     open({ type: 'json', text: '<a/>' });
     const row = (name: string, value: string) => ({ name, value, description: '', enabled: true });
@@ -129,7 +129,7 @@ describe('kiểu body', () => {
     ]);
   });
 
-  it('đi bằng mũi tên qua các kiểu', async () => {
+  it('arrows move through the types', async () => {
     const user = userEvent.setup();
     open({ type: 'none' });
     screen.getByRole('radio', { name: 'none' }).focus();
@@ -138,14 +138,14 @@ describe('kiểu body', () => {
     expect(screen.getByRole('radio', { name: 'form-data' })).toHaveFocus();
   });
 
-  it('JSON trống thì nút làm đẹp mờ chứ không biến mất', () => {
+  it('with empty JSON the format button is disabled, not gone', () => {
     open({ type: 'json', text: '' });
     expect(screen.getByRole('button', { name: 'Format' })).toBeDisabled();
   });
 });
 
-describe('báo sai JSON', () => {
-  it('thiếu dấu phẩy thì nói dòng nào, sai gì, và sửa hộ được', async () => {
+describe('reporting broken JSON', () => {
+  it('a missing comma says which line and what, and can fix it', async () => {
     open({ type: 'json', text: '{\n  "a": 1\n  "b": 2\n}' });
     expect(await screen.findByText('Line 2: A comma is missing')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));
@@ -153,14 +153,14 @@ describe('báo sai JSON', () => {
     await vi.waitFor(() => expect(screen.queryByText(/Line 2:/)).toBeNull());
   });
 
-  it('JSON đúng có biến đứng trần và ghi chú thì không báo gì', async () => {
+  it('valid JSON with bare variables and comments reports nothing', async () => {
     open({ type: 'json', text: '{\n  // giá\n  "price": {{price}}\n}' });
     await new Promise((done) => setTimeout(done, 600));
     expect(screen.queryByRole('button', { name: 'Go to line 2' })).toBeNull();
   });
 });
 
-describe('khối JSON nằm trong ô tên', () => {
+describe('a JSON block in a name cell', () => {
   const json = '{\n  "id": {{id}},\n  "tên": "Bưởi 🍊"\n}';
   const row = (name: string, value = '') => ({ name, value, description: '', enabled: true });
   const now = () => {
@@ -169,7 +169,7 @@ describe('khối JSON nằm trong ô tên', () => {
   };
   const offer = () => screen.queryByRole('button', { name: 'Switch to raw JSON' });
 
-  it('chuyển sang raw giữ nguyên từng ký tự, hoàn tác trả lại kiểu và bảng', async () => {
+  it('switching to raw keeps every character, and undo restores type and table', async () => {
     open({ type: 'form', form: [row(json)] });
     await userEvent.click(screen.getByRole('button', { name: 'Switch to raw JSON' }));
     expect(now()?.body).toMatchObject({ type: 'json', text: json, form: [] });
@@ -177,7 +177,7 @@ describe('khối JSON nằm trong ô tên', () => {
     expect(now()?.body).toMatchObject({ type: 'form', form: [row(json)] });
   });
 
-  it('hoàn tác sau khi đã sửa chữ raw thì chữ đã sửa và header thêm sau vẫn còn', async () => {
+  it('undo after editing raw keeps the edited text and headers added later', async () => {
     open({ type: 'form', form: [row(json)] });
     await userEvent.click(screen.getByRole('button', { name: 'Switch to raw JSON' }));
     act(() =>
@@ -195,12 +195,12 @@ describe('khối JSON nằm trong ô tên', () => {
     ['thiếu ngoặc', [row('{"a": 1')]],
     ['hai dòng', [row(json), row('b', '2')]],
     ['có giá trị', [row(json, 'x')]],
-  ])('không mời khi %s', (_, form) => {
+  ])('does not offer when %s', (_, form) => {
     open({ type: 'form', form });
     expect(offer()).toBeNull();
   });
 
-  it('bấm × thì không nhắc lại', async () => {
+  it('pressing × does not remind again', async () => {
     open({ type: 'form', form: [row(json)] });
     await userEvent.click(
       screen.getByRole('button', { name: "Don't suggest this for this request" }),

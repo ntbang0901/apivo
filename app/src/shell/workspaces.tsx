@@ -5,8 +5,8 @@ import type { Source } from './Sources';
 export { pickAndOpen } from '@/state/opening';
 
 /**
- * Hộp tạo workspace. `source` là kiểu được chọn sẵn, ví dụ mẫu học thử. `importWith` là lệnh mở chỗ nhận
- * dữ liệu khi chọn kiểu "Từ app khác".
+ * The create workspace dialog. `source` is the preselected kind, for example the playground template.
+ * `importWith` is the command opening the import when "From another app" is chosen.
  */
 export async function startCreating(
   source: Source = 'empty',

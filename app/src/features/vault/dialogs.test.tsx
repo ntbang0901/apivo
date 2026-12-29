@@ -28,7 +28,7 @@ function start(...args: Parameters<typeof fakeVault>) {
 const type = async (label: string | RegExp, text: string) =>
   userEvent.type(await screen.findByLabelText(label), text);
 
-it('xuất không mã hóa thì phải gõ xác nhận, gõ thiếu dấu cũng tính', async () => {
+it('exporting unencrypted requires typing the confirmation, checked even without accents', async () => {
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/nha/ket.json');
   const vault = start([vaultItem('Khóa')], {}, { 'vault.export': () => ({ linked: 0, count: 1 }) });
   // The phrase to type carries diacritics only in Vietnamese.
@@ -45,7 +45,7 @@ it('xuất không mã hóa thì phải gõ xác nhận, gõ thiếu dấu cũng 
   expect(vault.paramsOf('vault.export')).toEqual([{ path: '/nha/ket.json', plain: true }]);
 });
 
-it('hai lần gõ mật khẩu của file khác nhau thì chưa cho xuất', async () => {
+it('two different entries of the file password block export', async () => {
   start([vaultItem('Khóa')]);
   void exportVault();
   await type('File password', 'mot-hai-ba');
@@ -55,7 +55,7 @@ it('hai lần gõ mật khẩu của file khác nhau thì chưa cho xuất', asy
   await userEvent.keyboard('{Escape}');
 });
 
-it('nhập file có mã hóa: hỏi mật khẩu, xem trước, rồi giữ bản trong két', async () => {
+it("importing an encrypted file asks the password, previews, then keeps the vault's copy", async () => {
   vi.spyOn(platform, 'pickFiles').mockResolvedValue(['/nha/ket.json']);
   const item = (name: string, taken: boolean) => ({ name, hasValue: true, domains: [], taken });
   const items = [item('Khóa', true), item('Token', false)];
@@ -80,7 +80,7 @@ it('nhập file có mã hóa: hỏi mật khẩu, xem trước, rồi giữ bả
   ]);
 });
 
-it('đóng hộp mã khôi phục khi chưa cất thì nhắc và cho tạo mã khác', async () => {
+it('closing the recovery code before saving it warns and offers a new one', async () => {
   start([], {}, { 'vault.setPassword': () => ({ code: 'AAAA-BBBB' }) });
   void changePassword();
   await type('New password', 'mat khau dai');
@@ -92,7 +92,7 @@ it('đóng hộp mã khôi phục khi chưa cất thì nhắc và cho tạo mã 
   expect(screen.queryByText('AAAA-BBBB')).toBeNull();
 });
 
-it('đặt lại két chỉ chạy sau khi gõ đúng câu xác nhận', async () => {
+it('resetting the vault only runs after typing the exact phrase', async () => {
   const vault = start([vaultItem('Khóa')]);
   void resetVault();
   const go = await screen.findByRole('button', { name: 'Delete all values' });

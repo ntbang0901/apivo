@@ -4,7 +4,7 @@ import { StatusButton } from '@/shell/StatusButton';
 import { openDifferences } from './EnvFileDiff';
 import { fileNameOf, useEnvFiles } from './envFiles';
 
-/** Nằm lại ở thanh dưới sau khi lời báo ở góc đã tắt, cho tới khi người dùng cập nhật. */
+/** Stays in the status bar after the corner notice is gone, until the user updates. */
 export function EnvFileStatus() {
   const files = useEnvFiles((state) => state.files);
   const changed = files.filter(({ state }) => state === 'changed');

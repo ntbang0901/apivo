@@ -11,7 +11,7 @@ interface Props {
   onChange: (pins: MockScenario['pins']) => void;
 }
 
-/** Các ví dụ đã ghim trong một kịch bản. */
+/** The examples pinned in one scenario. */
 export function Pins({ scenario, found, onChange }: Props) {
   const pinned = Object.entries(scenario.pins);
   return (

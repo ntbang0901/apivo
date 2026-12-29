@@ -71,7 +71,7 @@
   padding: 6px 9px;
 }
 
-/* Rời khung soạn thì lời nhắc tham số không được che chỗ khác. */
+/* Leaving the editor, the parameter hint must not cover other things. */
 :global(.cm-editor:not(.cm-focused)) .signatureTooltip {
   display: none;
 }

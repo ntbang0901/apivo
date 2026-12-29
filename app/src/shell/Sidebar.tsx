@@ -8,7 +8,7 @@ import { contributions } from './registry';
 import { Safe } from './Safe';
 import { SidebarSections } from './SidebarSections';
 
-/** Tab Mục với các mục gập, hoặc danh sách của một biểu tượng khác trên hàng đầu. */
+/** The Items tab with collapsible sections, or the list of another icon on the top row. */
 export function Sidebar() {
   const [current] = useSidebar();
   const views = useBar('rail', sidebarViews());

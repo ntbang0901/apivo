@@ -24,15 +24,16 @@ const present = (ids: string[]): OpenDoc[] => ids.flatMap((id) => draftOf(id) ??
 const tabOf = (id: string) => ({ type: 'item', id });
 const hasTab = (id: string) => allTabs().some((tab) => tab.type === 'item' && tab.id === id);
 
-/** Nháp mang mọi chữ đã gõ thêm từ lúc nó có chỗ trong cây. */
+/** A draft carries everything typed since it got a place in the tree. */
 async function draftAgain(draft: OpenDoc, id: string): Promise<OpenDoc> {
   const doc = docOf(id)?.doc ?? (await call('item.read', { id })).doc;
-  // Tên trong cây là tên gợi ý từ URL. Chưa ai đổi thì trả lại tên cũ để nó tiếp tục theo URL.
+  // The name in the tree was suggested from the URL. If nobody changed it, give the old name back so it keeps
+  // following the URL.
   const name = doc.name === shownName(draft) ? draft.doc.name : doc.name;
   return { ...draft, doc: { ...doc, name } as Doc };
 }
 
-/** Cho các nháp một chỗ trong cây, giữ tên đang hiện. */
+/** Gives drafts a place in the tree, keeping the names shown. */
 export async function placeDrafts(ids: string[], place: Spot): Promise<void> {
   const placed: { draft: OpenDoc; id: string }[] = [];
   await attempt(t("Couldn't save"), async () => {

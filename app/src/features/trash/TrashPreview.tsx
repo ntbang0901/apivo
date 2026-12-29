@@ -12,7 +12,7 @@ import { canGoTogether, TrashIcon } from './TrashList';
 import styles from './TrashPreview.module.css';
 import { formatMoment, kindName, oldPlace } from './when';
 
-/** Nội dung của thứ đang chọn, và những việc làm được với nó. */
+/** The content of what is selected, and what can be done with it. */
 export function TrashPreview({ items }: { items: TrashItem[] }) {
   const [first] = items;
   if (!first) return null;
@@ -86,7 +86,7 @@ function Content({ id }: { id: string }) {
   );
 }
 
-/** Các phần tử đã theo đúng thứ tự trong cây, chỉ còn thiếu độ sâu. */
+/** The items are already in tree order, only missing depth. */
 function withDepth(root: string, nodes: TreeNode[]): PreviewNode[] {
   const depths = new Map([[root, 0]]);
   return nodes.map((node) => {

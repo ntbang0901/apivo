@@ -1,4 +1,4 @@
-/** Chữ thường và bỏ dấu, để gõ "dang nhap" vẫn ra "Đăng nhập". */
+/** Lowercase without accents, so typing "dang nhap" still finds "Đăng nhập". */
 export function fold(text: string): string {
   return text
     .normalize('NFD')
@@ -7,11 +7,11 @@ export function fold(text: string): string {
     .toLowerCase();
 }
 
-/** Chỗ `wanted` nằm trong `text`, dù khác hoa thường hay dấu. */
+/** Where `wanted` is in `text`, despite case or accents. */
 export function spanOf(wanted: string, text: string): [from: number, to: number] | null {
   const word = fold(wanted);
   let folded = '';
-  /** Chữ thứ mấy của `text` cho ra chữ này của `folded`. */
+  /** Which character of `text` produced this character of `folded`. */
   const places: number[] = [];
   let at = 0;
   for (const letter of text) {
@@ -25,7 +25,7 @@ export function spanOf(wanted: string, text: string): [from: number, to: number]
   return [places[found] ?? 0, places[found + word.length] ?? text.length];
 }
 
-/** Mọi từ đang tìm đều có trong chữ này, không kể dấu và hoa thường. */
+/** Every searched word is in this text, ignoring accents and case. */
 export function includesWords(query: string, text: string): boolean {
   const all = fold(text);
   return fold(query)
@@ -33,10 +33,10 @@ export function includesWords(query: string, text: string): boolean {
     .every((word) => all.includes(word));
 }
 
-/** Chữ đã bỏ dấu sẵn, để danh sách dài không phải làm lại việc đó sau mỗi phím gõ. */
+/** Text already stripped of accents, so long lists need not redo it after every key. */
 export interface Prepared {
   name: string;
-  /** Chữ đầu của từng từ trong tên. */
+  /** The first letter of each word in the name. */
   initials: string;
   rest: string;
 }
@@ -49,13 +49,10 @@ export function prepare(title: string, detail = ''): Prepared {
 
 export const wordsOf = (query: string): string[] => fold(query).split(/\s+/).filter(Boolean);
 
-/** Dưới mức này cho mỗi từ là chỉ khớp rải rác, thường không phải thứ người dùng muốn. */
+/** Below this per word it is only a scattered match, usually not what the user wants. */
 export const CLEAR = 2;
 
-/**
- * Điểm càng cao càng sát, `0` là không khớp. Mọi từ đang tìm đều phải có mặt trong tên hoặc
- * trong phần chi tiết.
- */
+/** A higher score is closer, `0` is no match. Every searched word must be in the name or the details. */
 export function score(query: string, title: string, detail = ''): number {
   return rate(wordsOf(query), prepare(title, detail));
 }
@@ -67,7 +64,7 @@ export function rate(words: string[], text: Prepared): number {
     if (points === 0) return 0;
     total += points;
   }
-  // Cùng khớp thì tên ngắn hơn đứng trước.
+  // On equal matches the shorter name comes first.
   return total + 1 / (1 + text.name.length);
 }
 
@@ -81,7 +78,7 @@ function rateWord(word: string, { name, initials, rest }: Prepared): number {
   return isSpread(word, name) ? 1 : 0;
 }
 
-/** `word` nằm ở đầu một từ của `text`, hay chỉ nằm giữa từ. */
+/** Whether `word` is at the start of a word of `text`, or only mid-word. */
 function placeOf(word: string, text: string): 'start' | 'middle' | null {
   let at = text.indexOf(word);
   if (at < 0) return null;
@@ -91,10 +88,10 @@ function placeOf(word: string, text: string): 'start' | 'middle' | null {
   return 'middle';
 }
 
-/** Thưa hơn thế này thì câu dài nào cũng khớp. */
+/** Sparser than this, any long sentence would match. */
 const LOOSEST = 3;
 
-/** Các chữ của `word` xuất hiện đúng thứ tự và không quá thưa, tính từ đầu một từ của `text`. */
+/** The letters of `word` appear in order and not too sparsely, starting at a word start of `text`. */
 function isSpread(word: string, text: string): boolean {
   for (
     let start = text.indexOf(word[0] ?? '');

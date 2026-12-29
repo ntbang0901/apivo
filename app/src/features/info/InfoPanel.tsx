@@ -19,7 +19,7 @@ import styles from './InfoPanel.module.css';
 import { Received } from './Received';
 import { UsedBy } from './UsedBy';
 
-/** Khung phải: phần tử đang mở nằm ở đâu, của ai, và nhận gì từ các cấp chứa nó. */
+/** The side panel: where the open item lives, whose it is, and what it inherits from its parents. */
 export function InfoPanel({ tab: { id } }: { tab: TabData }) {
   const node = useTree(({ nodes }) => nodes[id]);
   const isOpen = useDocs(({ docs }) => id in docs);
@@ -62,7 +62,7 @@ export function Group({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-/** Từ collection xuống tới đây, bấm vào cấp nào là mở cấp đó. */
+/** From the collection down to here; clicking a level opens it. */
 function Place({ id }: { id: string }) {
   const nodes = useTree((state) => state.nodes);
   const path = pathTo(id, nodes);
@@ -131,7 +131,7 @@ function OnDisk({ id }: { id: string }) {
   );
 }
 
-/** Chép file từ máy khác về thì ngày trên đĩa là ngày chép. Git nhớ đúng ngày tạo thật. */
+/** A file copied from another machine has the copy date on disk. Git remembers the real creation date. */
 const createdAt = ({ git, created }: ItemFacts) =>
   git.state === 'tracked' ? Math.min(git.created.at, created ?? Number.POSITIVE_INFINITY) : created;
 

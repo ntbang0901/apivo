@@ -1,8 +1,8 @@
 const FIELDS = 'input, textarea, [contenteditable=""], [contenteditable="true"]';
 
 /**
- * Menu chuột phải có sẵn của WebKit viết cho trang web: mục "Tải lại" ở đó chỉ làm mất chỗ đang đứng.
- * Giữ lại nó ở chỗ gõ chữ và khi đang bôi đen, vì ở đó nó có Cắt, Sao chép và Dán.
+ * WebKit's built-in context menu is made for web pages: its "Reload" only loses your place. Keep it where
+ * text is typed and while text is selected, where it has Cut, Copy and Paste.
  */
 export function keepWebMenuAway(): void {
   document.addEventListener('contextmenu', (event) => {

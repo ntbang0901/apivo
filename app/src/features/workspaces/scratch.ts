@@ -13,10 +13,10 @@ import { reloadTree } from '@/state/tree';
 import { lastPart } from '@/state/workspaces';
 import { toastError } from '@/ui/toast';
 
-/** Chuyển những gì đã chọn trong khu nháp sang workspace ở `path`, rồi sang đó. */
+/** Moves what was chosen in the scratch area to the workspace at `path`, then switches there. */
 export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Promise<void> {
   const here = carried();
-  // Chữ đang gõ phải vào nháp trước khi nháp được mang đi.
+  // Text being typed has to reach the draft before the draft is carried away.
   await writeNow();
   if (!(await openWorkspace(path))) return;
   const name = useSession.getState().workspace?.name ?? lastPart(path);
@@ -51,7 +51,7 @@ async function giveBack(
   here: Carried,
   moved: Pick<Carried, 'tabs' | 'notes'>,
 ): Promise<void> {
-  // Có thể người dùng đã gõ tiếp ở workspace nhận.
+  // The user may have typed more in the receiving workspace.
   const latest = recallAll('workspace', (key) => key in moved.notes);
   try {
     await writeNow();

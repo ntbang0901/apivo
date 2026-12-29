@@ -22,7 +22,7 @@ import { isLinked, refresh, useSync } from './state';
 import styles from './sync.module.css';
 import { fieldName, statusOf } from './words';
 
-/** Mục Đồng bộ trong thanh bên. */
+/** The Sync section of the sidebar. */
 export function SyncView() {
   const { state, problem } = useSync();
   useEffect(() => void refresh(), []);

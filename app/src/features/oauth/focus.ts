@@ -1,9 +1,9 @@
-/** Nút mở khóa ở lần vẽ sau, thường chỉ cách một hai khung hình. */
+/** The button unlocks on a later render, usually a frame or two away. */
 const FRAMES = 20;
 
 /**
- * Nhớ nơi đang nhận phím, gọi kết quả khi xong việc để trả phím về đó. Nút tự khóa trong lúc làm thì
- * trình duyệt bỏ focus của nó, và hộp thoại cũng không tự trả về được.
+ * Remembers what has the keyboard; call the result when done to give focus back. A button that disables
+ * itself while working loses focus in the browser, and the dialog cannot return it either.
  */
 export function keepFocus(): () => void {
   const from = document.activeElement;

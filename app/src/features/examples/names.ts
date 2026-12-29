@@ -3,7 +3,7 @@ import { exampleOf } from '@/state/examples';
 import type { TabData } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 
-/** Tên của ví dụ, cho danh sách tab và bảng lệnh. */
+/** The example's name, for the tab list and command palette. */
 export function exampleName({ id }: TabData): string {
   const known =
     exampleOf(id)?.example ??

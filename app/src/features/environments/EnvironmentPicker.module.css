@@ -1,4 +1,4 @@
-/* Một viên hai nửa: chọn môi trường, và mở khung Biến. */
+/* One pill in two halves: choose the environment, and open the Variables panel. */
 .group {
   display: flex;
   flex: none;
@@ -80,7 +80,7 @@
   white-space: nowrap;
 }
 
-/* Biểu tượng mang màu của môi trường, còn tên thì nằm trong bộ chọn. */
+/* The icon carries the environment's color, while the name is in the picker. */
 @container tabs (max-width: 479px) {
   .picker .name {
     display: none;

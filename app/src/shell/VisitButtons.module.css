@@ -3,7 +3,7 @@
   gap: 2px;
 }
 
-/* Hẹp quá thì nhường chỗ cho nút Cài đặt; phím tắt và menu vẫn lui tới được. */
+/* Too narrow, make room for the Settings button; shortcuts and menus still go back and forth. */
 @container title (max-width: 720px) {
   .visits {
     display: none;

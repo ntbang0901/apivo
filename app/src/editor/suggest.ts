@@ -5,18 +5,18 @@ import { lastPipe } from './expression';
 import { aboutFunction } from './functionNames';
 import { endOfPlace, shownValue, typingName } from './template';
 
-/** Một dòng trong danh sách gợi ý, và chỗ nó sẽ thay vào. */
+/** A row in the suggestion list, and where it will go. */
 export interface Suggestion {
   label: string;
   detail?: string;
-  /** Nơi giữ biến, hiện ở cuối dòng. */
+  /** Where the variable is kept, shown at the end of the row. */
   origin?: string;
   from: number;
   to: number;
   text: string;
-  /** Phần của `text` được bôi chọn sau khi thay, để người dùng gõ đè lên. */
+  /** The part of `text` selected after inserting, so the user types over it. */
   select?: [from: number, to: number];
-  /** Phải chọn thêm trong một hộp thoại rồi mới biết thay bằng gì. */
+  /** A dialog has to be used before knowing what to insert. */
   picker?: 'response';
 }
 
@@ -35,7 +35,7 @@ export function suggestionsAt(value: string, caret: number, sources: Sources): S
   if (typing) {
     const end = endOfPlace(value, caret);
     const pipe = sources.functions?.length ? lastPipe(typing.name) : -1;
-    // Câu hỏi dùng dấu gạch đứng cho các lựa chọn, chỉ sau dấu cách mới là hàm.
+    // A prompt uses the pipe for choices; it is a function only after a space.
     const isFunction = pipe >= 0 && (!/^\s*\?/.test(typing.name) || typing.name[pipe - 1] === ' ');
     return isFunction
       ? functionsFor(typing.from + 2 + pipe + 1, typing.name.slice(pipe + 1), end, sources)
@@ -62,7 +62,7 @@ function functionsFor(
     .toSorted((a, b) => rank(a.name, wanted) - rank(b.name, wanted))
     .map((one) => {
       const { name, args } = one;
-      // Phần không bắt buộc có dấu `?` ở cuối.
+      // An optional part ends with `?`.
       const needed = args
         .split(', ')
         .filter((one) => one && !one.endsWith('?'))
@@ -80,7 +80,7 @@ function functionsFor(
     });
 }
 
-/** Những cách lấy giá trị không cần khai báo biến. */
+/** Ways of getting a value without declaring a variable. */
 const sourcesOf = (): Omit<Suggestion, 'from' | 'to'>[] => {
   const asked = t('OTP code');
   return [
@@ -124,7 +124,7 @@ function variablesFor(
     .toSorted((a, b) => rank(a.label, wanted) - rank(b.label, wanted))
     .slice(0, MOST)
     .map((option) => ({ ...option, text: `{{${option.label}${isPiped ? '' : '}}'}` }));
-  // Những cách này là cả một chỗ trọn vẹn, không đặt được vào giữa một biểu thức.
+  // These are complete expressions and cannot go inside another.
   const others =
     functions?.length && !isPiped
       ? sourcesOf().filter(({ label }) => label.toLowerCase().startsWith(wanted))
@@ -132,5 +132,5 @@ function variablesFor(
   return [...named, ...others].map((option) => ({ ...option, from, to }));
 }
 
-/** Tên bắt đầu bằng chữ đang gõ đứng trước; còn lại giữ thứ tự cũ. */
+/** Names starting with the typed text come first; the rest keep their order. */
 const rank = (label: string, wanted: string) => (label.toLowerCase().startsWith(wanted) ? 0 : 1);

@@ -1,7 +1,7 @@
 import type { Doc, LinkDoc, LinkPart, RequestDoc } from '@/engine/api';
 import { equal } from './equal';
 
-/** Các trường của từng phần mà một request theo bản gốc hoặc viết riêng được. Phải khớp với phần ruột. */
+/** The fields of each part that a linked request can write separately. Must match the engine. */
 const FIELDS: Record<LinkPart, (keyof RequestDoc)[]> = {
   name: ['name'],
   address: ['method', 'url'],
@@ -17,18 +17,18 @@ const FIELDS: Record<LinkPart, (keyof RequestDoc)[]> = {
 
 const PARTS = Object.keys(FIELDS) as LinkPart[];
 
-/** Phần chứa trường này, `null` khi trường đó không theo bản gốc được. */
+/** The part holding this field, `null` when the field cannot follow an original. */
 export const partHolding = (field: string): LinkPart | null =>
   PARTS.find((part) => (FIELDS[part] as string[]).includes(field)) ?? null;
 
 const samePart = (part: LinkPart, a: RequestDoc, b: RequestDoc): boolean =>
   FIELDS[part].every((field) => equal(a[field], b[field]));
 
-/** Những phần khác nhau giữa hai bản của một request. */
+/** The parts differing between two versions of a request. */
 export const partsBetween = (a: RequestDoc, b: RequestDoc): LinkPart[] =>
   PARTS.filter((part) => !samePart(part, a, b));
 
-/** `doc` với vài phần lấy từ `from`. */
+/** `doc` with some parts taken from `from`. */
 export function withParts(doc: RequestDoc, from: RequestDoc, parts: LinkPart[]): RequestDoc {
   const fields = parts.flatMap((part) => FIELDS[part]);
   return { ...doc, ...Object.fromEntries(fields.map((field) => [field, from[field]])) };
@@ -49,21 +49,21 @@ export const dropOwn = ({ to, own }: LinkDoc, parts: LinkPart[]): LinkDoc => ({
   own: own.filter((part) => !parts.includes(part)),
 });
 
-/** Bản sao đứng ở request khác thì phải mang ID khác, vì ví dụ được tìm theo ID trong cả workspace. */
+/** A copy in another request needs another ID, since examples are looked up by ID across the workspace. */
 export const renewExamples = <D extends Partial<RequestDoc>>(doc: D): D =>
   doc.examples?.length
     ? { ...doc, examples: doc.examples.map((one) => ({ ...one, id: crypto.randomUUID() })) }
     : doc;
 
-/** Phần nào vừa bị sửa thì từ giờ là viết riêng, không theo bản gốc nữa. */
+/** A part just edited is from now written separately, no longer following the original. */
 export function claimChanges<D extends Doc>(before: Doc, after: D): D {
   if (before.kind !== 'request' || after.kind !== 'request' || !after.link) return after;
   return { ...after, link: addOwn(after.link, partsBetween(before, after)) };
 }
 
 /**
- * Như `claimChanges`, nhưng phần được sửa rồi trả về như cũ thì lại theo bản gốc. `kept` là những
- * phần người dùng đã chọn viết riêng.
+ * Like `claimChanges`, but a part edited then restored follows the original again. `kept` are parts the user
+ * chose to write separately.
  */
 export function claimTyped(before: Doc, after: Doc, saved: Doc | undefined, kept: LinkPart[]): Doc {
   const doc = claimChanges(before, after);
@@ -74,7 +74,7 @@ export function claimTyped(before: Doc, after: Doc, saved: Doc | undefined, kept
   return back.length ? { ...doc, link: dropOwn(link, back) } : doc;
 }
 
-/** Bản liên kết này khác đi chỉ vì bản gốc của nó đổi, chứ không ai sửa chính nó. */
+/** This linked copy differs only because its original changed, not because anyone edited it. */
 export function onlyOriginChanged(before: Doc, after: Doc): boolean {
   if (before.kind !== 'request' || after.kind !== 'request' || !before.link) return false;
   const { own } = before.link;

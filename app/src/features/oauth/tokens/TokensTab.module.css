@@ -76,7 +76,7 @@
   font-size: var(--text-sm);
 }
 
-/* Cột hẹp thì thời hạn xuống dòng riêng, nhường chỗ cho tên. */
+/* In a narrow column the expiry wraps to its own line, leaving room for the name. */
 @container (max-width: 250px) {
   .token > :nth-child(-n + 2) {
     grid-column: 1 / -1;

@@ -73,7 +73,7 @@ export const snippets: Feature = {
     {
       id: 'curlToCode',
       order: 30,
-      // Trả lời cùng lúc với dòng tạo request, không thì dòng này hiện trước và nhận mất phím Enter.
+      // Answers together with the create-request row, otherwise that one shows first and takes Enter.
       read: async (text) =>
         isCurl(text)
           ? {

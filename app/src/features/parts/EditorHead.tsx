@@ -14,13 +14,15 @@ interface Props {
   id: string;
   icon: ReactNode;
   label: string;
-  /** Thiếu thì tên chỉ để đọc, như của biến toàn cục. */
+  /** Without it the name is read only, like global variables'. */
   onRename?: ((name: string) => void) | undefined;
-  /** Phần giữa tên và nút lưu. */
+  /** The part between the name and the save button. */
   children?: ReactNode;
 }
 
-/** Hàng đầu của khung sửa collection, folder và môi trường: tên sửa tại chỗ và nút lưu. */
+/**
+ * The top row of the collection, folder and environment editors: name edited in place and the save button.
+ */
 export function EditorHead({ id, icon, label, onRename, children }: Props) {
   const open = useDocs(({ docs }) => docs[id]);
   const [text, setText] = useState<string | null>(null);

@@ -14,15 +14,15 @@ function Bar() {
 
 const tabs = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
 
-describe('hàng mục không đủ chỗ', () => {
-  // Mỗi mục rộng 50, hàng rộng 200: jsdom không tự đo được.
+describe('a section row without enough room', () => {
+  // Each section is 50 wide, the row 200: jsdom cannot measure.
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(50);
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('dồn phần thừa vào nút "…", chọn ở đó thì mục ấy lên hàng', async () => {
+  it('gathers the overflow into the "…" button, and choosing there brings that section onto the row', async () => {
     const user = userEvent.setup();
     render(<Bar />);
     expect(tabs()).toEqual(['Body', 'Headers', 'Cookies']);

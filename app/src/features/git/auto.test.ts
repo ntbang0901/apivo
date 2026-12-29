@@ -62,28 +62,28 @@ function open(pulled: Pulled, auto: Partial<Auto> = { sync: true }) {
   return steps;
 }
 
-/** Mỗi lần gọi là một giờ sau lần trước. */
+/** Each call is one hour after the previous one. */
 let clock = Date.now();
 const later = () => (clock += 60 * 60_000);
 const quiet: Pulled = { commits: 0, merged: 0, conflicts: 0 };
 
 beforeEach(() => remember(AUTO_KEY, NO_AUTO));
 
-describe('tự đồng bộ', () => {
-  it('chưa bật thì không tự làm gì', async () => {
+describe('automatic sync', () => {
+  it('does nothing by itself until turned on', async () => {
     const steps = open(quiet, {});
     await run(later());
     expect(steps()).toEqual([]);
   });
 
-  it('tới giờ thì commit, lấy về rồi đẩy lên', async () => {
+  it('when due it commits, pulls, then pushes', async () => {
     const steps = open(quiet);
     await run(later());
     expect(steps()).toEqual(['git.commit', 'git.pull', 'git.push']);
     expect(recall<Auto>(AUTO_KEY, NO_AUTO).sync).toBe(true);
   });
 
-  it('mục sắp commit còn đang sửa dở thì đợi, không bật hộp hỏi', async () => {
+  it('waits while an item to commit is half edited, without popping up a question', async () => {
     const steps = open(quiet);
     const doc = { kind: 'request' as const, ...blankRequest({ url: 'https://a.test' }) };
     fillWorld([{ id: 'r1', open: true, doc }]);
@@ -94,7 +94,7 @@ describe('tự đồng bộ', () => {
     expect(recall<Auto>(AUTO_KEY, NO_AUTO).sync).toBe(true);
   });
 
-  it('mất mạng thì để lần sau, không tắt và không bật thông báo lỗi', async () => {
+  it('offline it waits for next time, without turning off or popping up errors', async () => {
     open(quiet);
     fakeEngine({
       'git.status': () => ready,
@@ -114,7 +114,7 @@ describe('tự đồng bộ', () => {
     expect(screen.queryByText('Could not pull')).toBeNull();
   });
 
-  it('chưa đăng nhập được thì tự tắt và nói lý do', async () => {
+  it('not signed in, it turns itself off and says why', async () => {
     open(quiet, { fetch: true });
     fakeEngine({
       'git.status': () => ready,
@@ -132,7 +132,7 @@ describe('tự đồng bộ', () => {
     expect(await screen.findByText('Auto fetch was turned off')).toBeVisible();
   });
 
-  it('không có gì đổi thì không đẩy lên và im lặng', async () => {
+  it('with no changes it does not push and stays quiet', async () => {
     const steps = open(quiet);
     const engine = fakeEngine({ 'git.status': () => still, 'git.pull': () => quiet });
     useGit.setState({ status: still });
@@ -144,7 +144,7 @@ describe('tự đồng bộ', () => {
     expect(screen.queryByText('Already up to date')).toBeNull();
   });
 
-  it('gặp xung đột thì không đẩy lên và tự tắt', async () => {
+  it('on a conflict it does not push and turns itself off', async () => {
     const steps = open({ commits: 1, merged: 0, conflicts: 1 });
     await run(later());
     expect(steps()).toEqual(['git.commit', 'git.pull']);

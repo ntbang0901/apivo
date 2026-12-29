@@ -22,7 +22,7 @@ it.each([
   expect(readAssertion(message)).toEqual({ lead, expected, actual });
 });
 
-it('chữ nằm trong giá trị không bị hiểu là câu so sánh', () => {
+it('words inside a value are not taken for a comparison sentence', () => {
   expect(readAssertion("expected { a: 'x to be y it\\'s' } to deeply equal { a: 'z' }")).toEqual({
     lead: null,
     expected: "{ a: 'z' }",
@@ -37,11 +37,11 @@ it.each([
   "expected 'chưa đóng to equal 3",
   'expected data to satisfy schema but found following errors: \ndata should be array',
   '',
-])('không đoán khi không chắc: %s', (message) => {
+])('does not guess when unsure: %s', (message) => {
   expect(readAssertion(message)).toBeNull();
 });
 
-it('kiểm tra kích thước response tách được hai con số', () => {
+it('the response size assertion splits into two numbers', () => {
   expect(readAssertion('expected response size to equal 5 but got 12')).toMatchObject({
     expected: '5',
     actual: '12',

@@ -1,8 +1,8 @@
 import { formatNumber } from '@/i18n';
 
 /**
- * Đã chờ bao lâu, để hiện trên nút đang đếm: `3,4 s`, `27 s`, `1:05`. Qua 10 giây thì phần mười giây chỉ
- * còn làm rối mắt.
+ * How long it has waited, shown on the counting button: `3.4 s`, `27 s`, `1:05`. Past 10 seconds tenths only
+ * add noise.
  */
 export function elapsed(ms: number): string {
   const seconds = Math.max(0, ms) / 1000;

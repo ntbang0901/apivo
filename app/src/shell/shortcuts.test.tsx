@@ -30,11 +30,11 @@ const open = { ...command('open', 'Mod+O'), anywhere: true, run: vi.fn() };
 const start = { ...command('start', 'Mod+R'), once: true, run: vi.fn() };
 register({ id: 'test', commands: [save, find, plain, send, open, start] });
 
-/** jsdom không phải máy Mac, nên phím chính là Ctrl. */
+/** jsdom is not a Mac, so the main key is Ctrl. */
 const press = (key: string) =>
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true }));
 
-describe('phím tắt', () => {
+describe('shortcuts', () => {
   beforeEach(() => {
     fakeEngine();
     useSettings.setState({ shortcuts: {} });
@@ -44,14 +44,14 @@ describe('phím tắt', () => {
   });
   const own = () => useSettings.getState().shortcuts;
 
-  it('phím gốc nhường cho lệnh mà người dùng đã gán phím đó', () => {
+  it('a default key gives way to a command the user assigned it to', () => {
     useSettings.setState({ shortcuts: { plain: 'Mod+S' } });
     expect(assignedTo(plain)).toBe('Mod+S');
     expect(assignedTo(save)).toBeUndefined();
     expect(commandFor('Mod+S')?.id).toBe('plain');
   });
 
-  it('đọc được tổ hợp phím dù Option và Shift làm đổi ký tự', () => {
+  it('reads combinations although Option and Shift change the character', () => {
     const press = (some: Partial<KeyboardEvent>) =>
       pressedKeys(
         {
@@ -73,27 +73,27 @@ describe('phím tắt', () => {
     expect(press({ key: 'Shift', code: 'ShiftLeft', shiftKey: true })).toBeNull();
   });
 
-  it('đổi phím thì phím cũ thôi tác dụng', () => {
+  it('after changing a key the old one stops working', () => {
     setShortcut('save', 'Mod+Alt+S');
     expect(shortcutOf(save)).toBe('Mod+Alt+S');
     expect(commandFor('Mod+S')).toBeUndefined();
     expect(commandFor('Mod+Alt+S')?.id).toBe('save');
   });
 
-  it('lấy phím của lệnh khác thì lệnh đó mất phím', () => {
+  it("taking another command's key removes it from that command", () => {
     expect(ownerOf('Mod+F', 'save')?.id).toBe('find');
     setShortcut('save', 'Mod+F');
     expect(commandFor('Mod+F')?.id).toBe('save');
     expect(shortcutOf(find)).toBe('');
   });
 
-  it('đặt về phím gốc thì không còn gì phải nhớ', () => {
+  it('back to the default key there is nothing to remember', () => {
     setShortcut('save', 'Mod+Alt+S');
     setShortcut('save', null);
     expect(own()).toEqual({});
   });
 
-  it('Backspace ngoài ô nhập không đưa app về trang trước', () => {
+  it('Backspace outside inputs does not go back a page', () => {
     const stop = listenForShortcuts();
     const input = document.body.appendChild(document.createElement('input'));
     const isBlocked = (target: Element) =>
@@ -106,7 +106,7 @@ describe('phím tắt', () => {
     stop();
   });
 
-  it('giữ phím thì lệnh chỉ nên chạy một lần không chạy thêm', () => {
+  it('holding a key runs a once-only command once', () => {
     const stop = listenForShortcuts();
     const hold = { key: 'r', ctrlKey: true, bubbles: true, repeat: true };
     press('r');
@@ -115,7 +115,7 @@ describe('phím tắt', () => {
     stop();
   });
 
-  it('thông báo ở góc màn hình không chặn phím tắt, còn hộp thoại thì chặn', async () => {
+  it('corner notices do not block shortcuts, dialogs do', async () => {
     const stop = listenForShortcuts();
     render(
       <>
@@ -136,7 +136,7 @@ describe('phím tắt', () => {
     stop();
   });
 
-  it('khung giữ phím nào thì lệnh cùng phím đó không chạy khi con trỏ ở trong khung', () => {
+  it('a command does not run while focus is in a pane keeping that key', () => {
     const stop = listenForShortcuts();
     const box = document.body.appendChild(document.createElement('div'));
     box.dataset.ownKeys = 'Mod+K Mod+Enter';
@@ -153,7 +153,7 @@ describe('phím tắt', () => {
     };
     expect(pressIn('Enter')).toBe(false);
     expect(send.run).not.toHaveBeenCalled();
-    // Khung nằm trong giữ phím riêng của nó, không làm mất phím của khung bọc ngoài.
+    // An inner pane keeps its own keys without taking them from the outer one.
     inside.dataset.ownKeys = 'Mod+/';
     expect(pressIn('Enter')).toBe(false);
     expect(send.run).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('phím tắt', () => {
     stop();
   });
 
-  it('chưa mở workspace nào thì chỉ những lệnh không cần workspace mới chạy', () => {
+  it('with no workspace open only commands needing none run', () => {
     const stop = listenForShortcuts();
     useSession.setState({ phase: 'welcome' });
     press('Enter');
@@ -175,7 +175,7 @@ describe('phím tắt', () => {
     stop();
   });
 
-  it('tắt hết phím tắt thì không phím nào chạy lệnh, nhưng vẫn nhớ phím đã gán', () => {
+  it('with all shortcuts off no key runs commands, while assigned keys are remembered', () => {
     const stop = listenForShortcuts();
     useSettings.setState({ shortcutsOn: false });
     press('Enter');
@@ -188,7 +188,7 @@ describe('phím tắt', () => {
     stop();
   });
 
-  it('tắt phím tắt, và đặt phím cho lệnh vốn không có', () => {
+  it('turning a shortcut off, and assigning one to a command that had none', () => {
     setShortcut('save', '');
     expect(commandFor('Mod+S')).toBeUndefined();
     setShortcut('plain', 'F6');

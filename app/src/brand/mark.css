@@ -1,10 +1,13 @@
-/* Cả màn khởi động trong `index.html` lẫn `Mark` dùng file này, nên viết bằng tên lớp thường. */
+/* Both the boot screen in `index.html` and `Mark` use this file, so it uses plain class names. */
 .mark {
   flex: none;
   overflow: visible;
 }
 
-/* Đang chờ: nét được viết ra, đứng một lúc rồi mờ đi và viết lại. Đứng yên thì mặt nạ để lộ cả nét. */
+/*
+ * Waiting: the stroke is written, stays a moment, fades and is written again. At rest the mask shows the
+ * whole stroke.
+ */
 .mark [id$='net'] {
   animation: mark-write 1800ms ease-out infinite;
 }
@@ -16,13 +19,14 @@
 }
 
 /*
- * Vừa từ tên thành dấu thì dấu phải đang đủ nét rồi mới viết lại, nên nhảy vào giữa vòng.
+ * Right after the name becomes the mark, the mark has to be whole before it is written again, so it jumps
+ * into the middle of the cycle.
  */
 .naming [id$='net'] {
   animation-delay: -420ms;
 }
 
-/* Trang chưa có JavaScript cũng phải đứng yên ở dấu cho người muốn giảm chuyển động. */
+/* A page without JavaScript yet must also stand still on the mark for people who prefer reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   .naming [data-part='moving'] {
     display: none;
@@ -33,7 +37,7 @@
   }
 }
 
-/* Độ dày lớn dần lúc đầu để đầu nét tròn không hiện thành một chấm. */
+/* The thickness grows at the start so the rounded tip does not appear as a dot. */
 @keyframes mark-write {
   0% {
     stroke-dashoffset: 1;

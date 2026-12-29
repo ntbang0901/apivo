@@ -8,22 +8,22 @@ import { confirm } from '@/ui/dialogs';
 import { attempt } from './items';
 import { undoable } from './undo';
 
-/** Dòng đang có hiệu lực của một tên, như phần ruột chọn: dòng cuối cùng không bị tắt. */
+/** The row in effect for a name, as the engine picks it: the last one not disabled. */
 function placeOf(rows: VariableDoc[], name: string): number {
   const enabled = rows.findLastIndex((row) => row.name === name && row.enabled);
   return enabled >= 0 ? enabled : rows.findLastIndex((row) => row.name === name);
 }
 
 export interface Changeable {
-  /** Giá trị Current khác Initial, ghi vào file được. */
+  /** A Current value differing from Initial can be written to the file. */
   persist: LocalValue[];
-  /** Mọi giá trị Current bỏ được. */
+  /** Every Current value can be removed. */
   reset: LocalValue[];
-  /** Số biến bí mật đang có giá trị, không đụng tới. */
+  /** The number of secret variables with a value, which are left alone. */
   secrets: number;
 }
 
-/** Giá trị Current nào của bảng này ghi được vào file hay bỏ được. */
+/** Which of this table's Current values can be written to the file or removed. */
 export function changeable(rows: VariableDoc[], local: LocalValue[]): Changeable {
   const found: Changeable = { persist: [], reset: [], secrets: 0 };
   for (const one of local) {
@@ -39,7 +39,7 @@ export function changeable(rows: VariableDoc[], local: LocalValue[]): Changeable
   return found;
 }
 
-/** Sửa biến ngay trong file; môi trường hay collection chưa lưu thì sửa bản đang soạn. */
+/** Edits variables right in the file; an unsaved environment or collection is edited in its draft. */
 async function changeVariables(
   scope: string,
   change: (rows: VariableDoc[]) => VariableDoc[],
@@ -62,8 +62,8 @@ const forgetAll = (scope: string, values: LocalValue[]) =>
   call('variables.forgetAll', { scope, names: values.map(({ name }) => name) });
 
 /**
- * Giá trị đang có của những biến vừa chọn. Người dùng hay gõ vào Current rồi bấm ngay nút, và script
- * có thể đổi giá trị trong lúc hộp hỏi đang mở, nên bản trên màn hình đã cũ.
+ * The current values of the chosen variables. Users often type into Current and press the button at once, and
+ * a script may change values while the confirmation is open, so the screen's copy is stale.
  */
 async function latest(scope: string, values: LocalValue[]): Promise<LocalValue[]> {
   await writeNow();
@@ -72,7 +72,7 @@ async function latest(scope: string, values: LocalValue[]): Promise<LocalValue[]
   return now.filter(({ name, secret }) => names.has(name) && !secret);
 }
 
-/** Ghi giá trị Current vào Initial rồi mới bỏ Current, để không lúc nào giá trị chỉ còn trên màn hình. */
+/** Writes Current into Initial before removing Current, so the value is never only on screen. */
 export async function persist(
   scope: string,
   rows: VariableDoc[],
@@ -94,7 +94,7 @@ export async function persist(
   await attempt(t('Could not write to the file'), async () => {
     const kept = (await latest(scope, values)).filter(({ removed }) => !removed);
     if (!kept.length) return;
-    // Bản trong file, rồi tới bản đang soạn nếu có: Initial ở hai nơi có thể khác nhau.
+    // The file version, then the edited one if any: Initial can differ between the two.
     const before: VariableDoc[][] = [];
     await changeVariables(scope, (variables) => {
       before.push(variables);
@@ -129,7 +129,7 @@ export async function persist(
   });
 }
 
-/** Trả Initial của những biến vừa ghi về như cũ; dòng mà lúc đó file chưa có thì bỏ đi. */
+/** Puts the Initial of the written variables back; rows the file did not have then are removed. */
 function restored(now: VariableDoc[], before: VariableDoc[], values: LocalValue[]): VariableDoc[] {
   const next = [...now];
   for (const { name } of values) {
@@ -143,7 +143,7 @@ function restored(now: VariableDoc[], before: VariableDoc[], values: LocalValue[
   return next;
 }
 
-/** Bỏ giá trị Current để dùng lại Initial. */
+/** Removes Current values to use Initial again. */
 export async function reset(scope: string, values: LocalValue[], secrets = 0): Promise<void> {
   const [first] = values;
   if (!first) return;

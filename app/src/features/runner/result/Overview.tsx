@@ -13,12 +13,12 @@ import { select, useLook } from './look';
 import styles from './Overview.module.css';
 import { TimeChart } from './TimeChart';
 
-/** Trang tổng kết, hiện khi chưa chọn dòng nào. */
+/** The summary page, shown while no row is selected. */
 export function Overview({ loaded }: { loaded: Loaded }) {
   const { entry, summary } = loaded;
   const { comparison } = useLook(entry.id);
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: khung cuộn được thì bàn phím phải tới được
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable pane has to be reachable by keyboard
     <section className={styles.page} aria-label={t('Summary§run')} tabIndex={0}>
       {comparison && <Compared loaded={loaded} comparison={comparison} />}
       {summary?.certificates.length ? <Certificates list={summary.certificates} /> : null}

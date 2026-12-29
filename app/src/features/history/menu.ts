@@ -24,7 +24,7 @@ export interface Work {
   onSelect: () => void;
 }
 
-/** Những việc làm được với một hay nhiều lần gửi. */
+/** Actions on one or several sends. */
 export function worksFor(entries: HistoryEntry[]) {
   const ids = entries.map(({ id }) => id);
   const kept = entries.every((entry) => entry.kept);
@@ -32,7 +32,7 @@ export function worksFor(entries: HistoryEntry[]) {
     resend: {
       label: t('Send again'),
       icon: RotateCw,
-      // Mỗi lúc chỉ có một loạt gửi lại.
+      // Only one resend batch at a time.
       disabled: useResending.getState().now !== null,
       onSelect: () => void resend(ids),
     },

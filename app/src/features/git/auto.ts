@@ -8,11 +8,11 @@ import { toast } from '@/ui/toast';
 import { fetchRemote, sync } from './actions';
 import { isPassing, pickedChanges, useGit } from './state';
 
-/** Lựa chọn tự làm của workspace này, mọi thứ tắt khi chưa bật. */
+/** This workspace's automation choices, everything off until turned on. */
 export interface Auto {
   fetch: boolean;
   sync: boolean;
-  /** Phút giữa hai lần. */
+  /** Minutes between runs. */
   every: number;
 }
 
@@ -30,7 +30,7 @@ export function startAuto(): void {
   started = true;
   setInterval(() => void run(Date.now()), TICK);
   useSession.subscribe(({ workspace }, before) => {
-    // Vừa mở workspace thì chờ đủ một lượt, không tự làm gì ngay.
+    // Right after opening a workspace it waits a full period and does nothing at once.
     if (workspace?.id !== before.workspace?.id) last = Date.now();
   });
 }
@@ -41,12 +41,13 @@ export async function run(now: number): Promise<void> {
   const { status, busy } = useGit.getState();
   if (useSession.getState().phase !== 'open' || busy || isDialogOpen()) return;
   if (status?.state !== 'ready' || !status.remotes.length || status.operation) return;
-  // Đang sửa dở thứ sắp commit thì đợi: tự dưng bật hộp đòi lưu là làm phiền.
+  // While something to commit is half edited it waits: popping up a save prompt out of nowhere is a nuisance.
   if (auto.sync && pickedChanges().some(({ item }) => item && hasUnsaved(docOf(item)))) return;
   last = now;
   if (await (auto.sync ? sync(true) : fetchRemote(true))) return;
-  // Mất mạng hay lệnh git khác đang giữ repo thì lần sau làm lại. Còn lại thì dừng hẳn, không để máy tự
-  // thử lại mãi. Hỏi kết quả của chính lần này, vì trạng thái đọc lại sau đó có thể chưa tới.
+  // Offline or another git command holding the repository: try next time. Anything else stops for good, so it
+  // does not retry forever. Ask about this run's own result, since the state read afterwards may not have
+  // arrived.
   const { problem } = useGit.getState();
   if (problem && isPassing(problem)) return;
   const off = auto.sync ? { sync: false } : { fetch: false };

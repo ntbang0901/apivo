@@ -8,13 +8,13 @@ import { restartToUpdate, useUpdates } from './state';
 import styles from './UpdateButton.module.css';
 import { watchForUpdates } from './watch';
 
-/** Không vẽ gì, chỉ giữ việc hỏi bản mới chạy suốt lúc cửa sổ còn mở. */
+/** Draws nothing, only keeps checking for new versions while the window is open. */
 export function UpdateWatch() {
   useEffect(watchForUpdates, []);
   return null;
 }
 
-/** Nút trên thanh tiêu đề. Chỉ hiện khi có bản mới, và còn đó tới khi cập nhật xong. */
+/** The title bar button. Shows only when there is a new version, and stays until updated. */
 export function UpdateButton() {
   const { stage, news, percent } = useUpdates();
   if (!news) return null;

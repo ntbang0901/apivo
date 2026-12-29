@@ -12,7 +12,7 @@ import styles from './Results.module.css';
 import { choiceOf, isOn, type Row } from './rows';
 import { choose, useSearch } from './state';
 
-/** Bấm vào ô chọn thì không mở kết quả. */
+/** Clicking the checkbox does not open the result. */
 function Choice(props: {
   label: string;
   checked: boolean;
@@ -22,8 +22,8 @@ function Choice(props: {
 }) {
   const { label, checked, some = false, disabled = false, onChange } = props;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ chặn sự kiện của ô chọn bên trong
-    // biome-ignore lint/a11y/useKeyWithClickEvents: ô chọn tự nhận phím
+    // biome-ignore lint/a11y/noStaticElementInteractions: only stops events of the inner checkbox
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the checkbox takes keys itself
     <span className={styles.choice} onClick={(event) => event.stopPropagation()}>
       <Checkbox
         hideLabel
@@ -109,7 +109,7 @@ export function Hit({
   );
 }
 
-/** Thanh bên hẹp, nên chỉ giữ vài chữ đứng trước để chỗ khớp luôn nằm trong tầm nhìn. */
+/** The sidebar is narrow, so only a few characters before are kept, keeping the match in view. */
 const LEAD = 18;
 
 function Excerpt({ hit: { before, text, after, next }, on }: { hit: SearchHit; on: boolean }) {

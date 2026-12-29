@@ -18,21 +18,21 @@ import { ValueForm } from './ValueForm';
 import styles from './VariableCard.module.css';
 import { VaultForm } from './VaultForm';
 
-/** Cất chữ đang gõ dở trong thẻ. `null` khi chưa gõ gì mới. */
+/** Stores what is half typed in the card. `null` while nothing new was typed. */
 export type Keep = (() => void) | null;
 
 interface Props {
-  /** Phần nằm giữa hai cặp ngoặc nhọn. */
+  /** What sits between the two pairs of braces. */
   name: string;
-  /** Chữ `{{tên}}` mà thẻ này nói về. */
+  /** The `{{name}}` text this card is about. */
   place: HTMLElement;
   variables: VisibleVariable[];
-  /** Mở bằng một cú bấm hay phím chứ không phải rê chuột, nên cho gõ ngay. */
+  /** Opened by a click or a key rather than by hovering, so typing starts at once. */
   editNow?: boolean;
   onClose: () => void;
 }
 
-/** Thẻ của một biến: giá trị đang dùng, đến từ đâu, đang che gì, và sửa ngay tại chỗ. */
+/** The card of one variable: the value in use, where it comes from, what it hides, and editing in place. */
 export function VariableCard({ name, place, variables, editNow = false, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const known = useVariableFunctions();
@@ -40,19 +40,19 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   const expression = findVariable(variables, name) ? null : readExpression(name, known);
   const own = nameToEdit(name, variables);
   const variable = own === null ? undefined : findVariable(variables, own);
-  /** Khai báo ở một nơi trong workspace, chứ không phải giá trị thử hay một mục trong két. */
+  /** Declared somewhere in the workspace, as opposed to a trial value or a vault item. */
   const inDataset = variable?.origin === 'dataset' ? variable : undefined;
   const declared =
     variable && !inDataset && ![TRIAL, VAULT].includes(variable.scope) ? variable : undefined;
   const items = useVaultItems();
-  /** Biến của môi trường cũng có thể lấy giá trị từ két. */
+  /** An environment variable can also take its value from the vault. */
   const inVault = own === null ? null : (vaultItemOf(own) ?? variable?.fromVault ?? null);
   const item = items.find((one) => one.name === inVault);
   const trouble = inVault === null ? null : vaultTrouble(inVault, items);
   const hidden = variables.filter((one) => one.name === own && one.shadowed);
   const typed = useRef<Keep>(null);
   const isClosed = useRef(false);
-  // Đóng thẻ thì con trỏ về chỗ cũ, và việc đó không được tính là người dùng vừa rời thẻ.
+  // Closing the card returns the cursor, and that does not count as the user leaving the card.
   const close = () => {
     if (isClosed.current) return;
     isClosed.current = true;
@@ -168,7 +168,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   );
 }
 
-/** Chữ được tô màu lại thì phần tử cũ biến mất, thẻ vẫn phải đứng yên ở chỗ của nó. */
+/** Recoloring the text replaces the old element; the card still has to stay put. */
 function useAnchor(place: HTMLElement): () => DOMRect {
   const last = useRef(new DOMRect());
   return () => {

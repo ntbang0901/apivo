@@ -15,8 +15,8 @@ import { save } from './saving';
 import { kindOf, tabName } from './tabNames';
 
 /**
- * Những phần tử sẽ mất chữ chưa lưu khi đóng các tab này. Còn tab khác đang sửa cùng phần tử thì chữ đó
- * vẫn còn.
+ * The items that lose unsaved text when these tabs close. If another tab still edits the same item the text
+ * survives.
  */
 function endangered(tabs: TabData[]): TabData[] {
   const found = new Map<string, TabData>();
@@ -33,8 +33,8 @@ const nameIn = (tab: TabData): string => {
 };
 
 /**
- * Đóng tab, hỏi trước nếu có thay đổi chưa lưu. `false` khi người dùng đổi ý. Không hỏi thì thay đổi được
- * giữ lại, mở lại tab là thấy tiếp.
+ * Closes tabs, asking first if there are unsaved changes. `false` when the user changes their mind. Without
+ * asking the changes are kept and show when reopened.
  */
 export async function closeTabs(
   tabs: TabData[],
@@ -55,7 +55,7 @@ export async function closeTabs(
     }
   }
   const keeps = !asks;
-  // Bỏ thay đổi là mất chữ, nên phải lấy lại được.
+  // Discarding changes loses text, so it must be recoverable.
   if (answer === 'discard') offerUndo(tabs);
   for (const tab of tabs) removeTab(tab, keeps);
   if (keeps && unsaved.length) {
@@ -70,7 +70,7 @@ export async function closeTabs(
   return true;
 }
 
-/** Gọi trước khi đóng: báo một lần, kèm nút đặt mọi thứ về như cũ. */
+/** Call before closing: reports once, with a button putting everything back. */
 function offerUndo(tabs: TabData[]): void {
   const closing = snapshot(tabs);
   const [only] = tabs;
@@ -82,8 +82,8 @@ function offerUndo(tabs: TabData[]): void {
 }
 
 /**
- * Bỏ hẳn những tab đang sửa dở mà không hỏi: mục đã lưu thì mất thay đổi, nháp thì mất cả. Hoàn tác
- * lấy lại được.
+ * Discards half-edited tabs without asking: a saved item loses its changes, a draft loses everything. Undo
+ * brings it back.
  */
 export function discardTabs(tabs: TabData[]): void {
   offerUndo(tabs);

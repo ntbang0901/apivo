@@ -4,7 +4,7 @@ import { docOf } from '@/state/docs';
 import { sendRequest } from '@/state/send';
 import { toastError } from '@/ui/toast';
 
-/** Gửi lại đúng loại của mục: gRPC và WebSocket gửi theo cách riêng của chúng. */
+/** Sends again according to the item kind: gRPC and WebSocket send their own way. */
 export async function sendAgain(id: string): Promise<void> {
   try {
     const kind = docOf(id)?.doc.kind;

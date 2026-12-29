@@ -4,7 +4,7 @@ import { responseRef } from './responseRef';
 
 const id = '1a2b3c4d-0000-4000-8000-000000000000';
 
-it('viết ra rồi đọc lại đúng request và đường dẫn', () => {
+it('writing then reading back gives the same request and path', () => {
   for (const [name, path] of [
     ['Đăng nhập', '$.token'],
     ["Today's", "$['tên lạ'][0]"],
@@ -19,7 +19,7 @@ it('viết ra rồi đọc lại đúng request và đường dẫn', () => {
   expect(responseRef({ id, name: 'A' }, '')).toBe("{{$response('A #1a2b3c4d')}}");
 });
 
-it('đường dẫn có ngoặc nhọn thì không viết được', () => {
+it('a path with braces cannot be written', () => {
   expect(responseRef({ id, name: 'A{b}' }, '$.x')).toBe("{{$response('Ab #1a2b3c4d', '$.x')}}");
   expect(responseRef({ id, name: 'A' }, "$['{x}']")).toBeNull();
 });

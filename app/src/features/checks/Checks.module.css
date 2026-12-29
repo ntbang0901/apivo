@@ -144,7 +144,7 @@
   list-style: none;
 }
 
-/* Khung hẹp thì phép so và giá trị xuống dòng dưới chỗ xem. */
+/* In a narrow pane the operator and value wrap below the subject. */
 @container (width < 600px) {
   .row {
     grid-template-columns: 20px 132px minmax(0, 1fr) 16px auto;

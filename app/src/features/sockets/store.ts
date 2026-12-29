@@ -4,24 +4,24 @@ import { currentWorkspace } from '@/engine/client';
 import { keepApart } from '@/state/apart';
 import { writeOwn } from '@/state/own';
 
-/** Phiên của một tab. */
+/** One tab's session. */
 export interface Live {
   session: string;
   view: SocketView;
-  /** Câu trả lời đã điền lúc nối, để mỗi tin gửi sau đó không hỏi lại. */
+  /** The answers filled when connecting, so later messages do not ask again. */
   answers?: Record<string, string>;
   /** The external secret stores still being waited for. */
   stores?: string[];
   /** The user agreed to send messages to a real environment on this connection. */
   isConfirmed?: boolean;
-  /** Đã xin ngắt mà server chưa chào lại. */
+  /** Disconnect requested but the server has not answered the close. */
   isClosing?: boolean;
-  /** Tin vừa bị giữ lại vì két không cho tới máy này. */
+  /** A message just held back because the vault does not allow this host. */
   held?: { barred: BarredView; message: SocketMessage };
 }
 
 interface Sockets {
-  /** Workspace mà những phiên này thuộc về. */
+  /** The workspace these sessions belong to. */
   workspace: string | null;
   tabs: Record<string, Live>;
 }
@@ -32,13 +32,13 @@ const apart = keepApart(useSockets.getState, (next) => useSockets.setState(next)
 
 export const liveOf = (id: string): Live | undefined => useSockets.getState().tabs[id];
 
-/** Đang nối, đã nối, hoặc đang đợi nối lại. */
+/** Connecting, connected, or waiting to reconnect. */
 export const isBusy = (live: Live | undefined): boolean =>
   live !== undefined && live.view.state !== 'closed';
 
 export const isOpen = (live: Live | undefined): boolean => live?.view.state === 'open';
 
-/** Tên phiên của từng tab được giữ riêng cho cửa sổ này, để tải lại trang vẫn thấy lại. */
+/** Each tab's session name is kept per window, so reloading the page still finds it. */
 export const stored = (workspace: string) => `sockets ${workspace}`;
 
 export function changeTabs(
@@ -57,8 +57,8 @@ export const put = (id: string, live: Live | null, workspace = currentWorkspace(
   changeTabs(({ [id]: _, ...tabs }) => (live ? { ...tabs, [id]: live } : tabs), workspace);
 
 /**
- * Bản vừa đọc được của một phiên. Sự kiện đi đường khác nên có thể đã tới trước: khi đó chỉ lấy ở bản
- * đọc những gì sự kiện không mang.
+ * The just-read copy of a session. Events travel another way so may have arrived first: then only take from
+ * the read what events do not carry.
  */
 export function withView({ isClosing, ...live }: Live, view: SocketView): Live {
   const { state, retry, closed, heartbeat, step } = live.view;

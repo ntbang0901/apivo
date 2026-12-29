@@ -28,7 +28,10 @@ export function SendsButton({ id }: { id: string }) {
   return hasReport ? <Shown id={id} /> : <Recent id={id} />;
 }
 
-/** Cạnh một kết quả: nút mở khung, kèm giờ gửi khi đang xem lại mà không có gì khác phải nói. */
+/**
+ * Beside a result: the button that opens the panel, with the send time when reviewing and nothing else to
+ * say.
+ */
 function Shown({ id }: { id: string }) {
   const [panel] = useSidePanel();
   const viewing = useViewing(id);
@@ -55,7 +58,7 @@ function Shown({ id }: { id: string }) {
 
 const RECENT = 10;
 
-/** Khi khung còn trống: chọn một lần gửi trước để xem lại. */
+/** While the pane is empty: choose an earlier send to view. */
 function Recent({ id }: { id: string }) {
   const entries = useFeeds((feeds) => feeds[id]?.entries);
   const today = useToday();

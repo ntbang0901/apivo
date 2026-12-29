@@ -3,24 +3,27 @@ import { type ReactElement, type ReactNode, useRef, useState } from 'react';
 import styles from './HoverCard.module.css';
 
 interface Props {
-  /** Tên của thẻ, cho trình đọc màn hình. */
+  /** The card's name, for screen readers. */
   label: string;
-  /** Nút mà thẻ này nói thêm về. */
+  /** The button this card says more about. */
   children: ReactElement;
-  /** Dạng hàm nhận `close`, để nút trong thẻ đưa người dùng đi chỗ khác thì thẻ không che lại. */
+  /**
+   * As a function it receives `close`, so a button in the card can take the user elsewhere without the card
+   * covering it.
+   */
   content: ReactNode | ((close: () => void) => ReactNode);
 }
 
 /**
- * Thẻ mở khi rê chuột, khi phím Tab đi tới, hoặc khi bấm. Bấm thì thẻ được giữ lại tới khi bấm lần
- * nữa, bấm ra ngoài hay Esc; bấm bằng bàn phím thì con trỏ vào trong thẻ. Khác `Tooltip` ở chỗ chữ
- * trong thẻ chép được và nút trong thẻ bấm được.
+ * The card opens on hover, Tab or click. Clicking keeps it until clicked again, clicking outside or Esc;
+ * clicking by keyboard moves focus into the card. Unlike `Tooltip`, its text can be copied and its buttons
+ * pressed.
  */
 export function HoverCard({ label, children, content }: Props) {
   const [open, setOpen] = useState(false);
   const isHeld = useRef(false);
-  // Con trỏ tới nút vì vừa đóng thẻ hay vì đang bấm chuột thì không mở: lần đầu là mở lại thứ vừa
-  // đóng, lần sau là chính cú bấm ấy đóng nó đi.
+  // Focus arriving at the button because the card just closed, or during a mouse press, does not open it: the
+  // former would reopen what was just closed, the latter is closed by that very click.
   const isQuiet = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
   const hide = () => {
@@ -41,7 +44,8 @@ export function HoverCard({ label, children, content }: Props) {
           setOpen(true);
           return;
         }
-        // Đang đi phím trong thẻ mà chuột lướt qua nút thì đóng thẻ là mất chỗ con trỏ đang đứng.
+        // While moving by keyboard inside the card, the mouse passing the button and closing it would lose
+        // the focus position.
         const isInUse = isHeld.current || popup.current?.querySelector(':focus-visible') != null;
         if (!next && isInUse && reason === 'trigger-hover') return;
         isQuiet.current = reason === 'escape-key';
@@ -59,7 +63,7 @@ export function HoverCard({ label, children, content }: Props) {
         }}
         onClick={({ detail }) => {
           isQuiet.current = false;
-          // Đợi thẻ vẽ xong mới có chỗ để đưa con trỏ vào.
+          // Wait for the card to draw before there is somewhere to move focus.
           if (detail === 0) requestAnimationFrame(() => firstControl(popup.current)?.focus());
         }}
         onFocus={({ currentTarget }) => {

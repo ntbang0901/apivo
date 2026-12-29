@@ -11,15 +11,15 @@ import styles from './changes.module.css';
 import { VersionHead } from './VersionHead';
 
 const PAGE = 50;
-/** Một commit hay một lần nhập có thể đụng tới hàng nghìn mục. */
+/** One commit or one import can touch thousands of items. */
 const ITEMS = 20;
 
 interface Props {
   versions: VersionView[];
   onOpen: (version: VersionView, item: VersionItem) => void;
-  /** Đưa cả cây về mốc này, cho collection và folder. */
+  /** Takes the whole tree back to this point, for collections and folders. */
   onRestoreAll?: ((version: VersionView) => void) | undefined;
-  /** Phần tử đang xem, khỏi lặp lại tên của nó ở từng dòng. */
+  /** The item being viewed, so its name is not repeated on every row. */
   current?: string | undefined;
 }
 
@@ -65,7 +65,7 @@ function Items({
       <ul className={styles.items}>
         {first.map((item) => {
           const isCurrent = item.item === current;
-          // Đã bỏ tên đi mà không có phần nào để kể thì vẫn phải nói đó là việc gì.
+          // A dropped name with no parts to list still has to say what happened.
           const parts =
             item.parts.map(describePart).join(', ') ||
             (isCurrent ? LOOKS[item.action].label() : '');

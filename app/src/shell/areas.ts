@@ -16,16 +16,16 @@ const FIRST: Record<Area, string | null> = {
   sidePanel: null,
 };
 
-/** Bấm mở khung phải lần đầu thì thấy mục này, vì nó dùng được ngay khi request chưa có gì. */
+/** The section seen on first opening the right panel, since it is useful even while the request is empty. */
 const USUAL_PANEL = 'variables';
 
 /**
- * Cửa sổ hẹp thì khung hai bên thu lại, lúc mở ra thì nằm đè lên phần soạn thảo. Chuyện đó chỉ của
- * lúc này, không ghi đè lên bố cục người dùng đã sắp.
+ * A narrow window folds both side panels, and opening them overlays the editor. That is only for now and does
+ * not overwrite the layout the user arranged.
  */
 export const useFolding = create<
   Fit & {
-    /** Khung đang đè lên. */
+    /** The panel overlaying. */
     peek: Side | null;
   }
 >(() => ({
@@ -36,16 +36,16 @@ export const useFolding = create<
 
 const isFloating = (area: Area) => area !== 'drawer' && useFolding.getState().floating[area];
 
-/** Chuỗi trống là người dùng đã đóng. `null` trong bộ nhớ nghĩa là chưa từng chọn. */
+/** An empty string means the user closed it. `null` in memory means never chosen. */
 const wanted = (area: Area): string | null => recall<string | null>(area, FIRST[area]) || null;
 
-/** Khung phải nói về tab đang mở, nên có mục chỉ dùng được với vài loại tab. */
+/** The right panel talks about the open tab, so some sections only work with some tab kinds. */
 const panelsFor = (tab: TabData | null) =>
   contributions('sidePanels').filter((panel) => panel.accepts(tab));
 const fits = (id: string | null, tab: TabData | null) =>
   panelsFor(tab).some((panel) => panel.id === id);
 
-/** Mục đang hiện trong khung, `null` là không thấy khung. */
+/** The section shown in the panel, `null` when the panel is not visible. */
 function shownIn(area: Area): string | null {
   const id = wanted(area);
   const isHidden =
@@ -63,7 +63,7 @@ function useArea(area: Area): [string | null, (id: string | null) => void] {
   return [isHidden ? null : id || null, (next) => showArea(area, next)];
 }
 
-/** Khung nào đang mở. `null` là đang đóng. */
+/** Which panel is open. `null` when closed. */
 export const useSidebar = () => useArea('sidebar');
 export const useDrawer = () => useArea('drawer');
 export function useSidePanel(): ReturnType<typeof useArea> {
@@ -73,18 +73,18 @@ export function useSidePanel(): ReturnType<typeof useArea> {
 }
 
 export function showArea(area: Area, id: string | null): void {
-  // Đi tới một mục gập là muốn thấy bên trong nó.
+  // Going to a collapsed section means wanting to see inside it.
   if (area === 'sidebar' && id !== null && isSection(id)) openSection(id);
   setArea(area, id);
 }
 
-/** Như `showArea`, nhưng không đụng tới mục nào đang gập trong thanh bên. */
+/** Like `showArea`, but leaves collapsed sidebar sections alone. */
 export function setArea(area: Area, id: string | null): void {
-  // Đang tập trung thì không khung nào hiện ra được.
+  // In focus mode no panel can show.
   if (id !== null) leaveFocusMode();
   if (area !== 'drawer' && isFloating(area)) {
     useFolding.setState({ peek: id === null ? null : area });
-    // Cất khung đang đè lên không có nghĩa là lần sau, lúc cửa sổ rộng, cũng không muốn thấy nó.
+    // Putting away the overlaying panel does not mean not wanting it next time in a wide window.
     if (id === null) return;
   }
   const current = wanted(area);
@@ -92,14 +92,14 @@ export function setArea(area: Area, id: string | null): void {
   remember(area, id ?? '');
 }
 
-/** Mở đúng mục này, hoặc đóng khung khi mục này đang hiện. */
+/** Opens exactly this section, or closes the panel when it is showing. */
 export const toggleView = (area: Area, id: string): void =>
   showArea(area, shownIn(area) === id ? null : id);
 
-/** Có mục nào của khung phải dùng được với tab đang mở. */
+/** Whether any right panel section works with the open tab. */
 export const hasSidePanel = (): boolean => panelsFor(useTabs.getState().active).length > 0;
 
-/** Đóng khung đang mở, hoặc mở lại đúng mục vừa đóng. */
+/** Closes the open panel, or reopens the section just closed. */
 export function toggleArea(area: Area): void {
   if (shownIn(area)) {
     showArea(area, null);
@@ -114,7 +114,7 @@ export function toggleArea(area: Area): void {
   const usual = area === 'sidePanel' ? USUAL_PANEL : undefined;
   const next =
     known.find(({ id }) => id === last) ?? known.find(({ id }) => id === usual) ?? known[0];
-  // Mở lại thanh bên thì mục nào đang gập vẫn gập.
+  // Reopening the sidebar keeps collapsed sections collapsed.
   if (next) setArea(area, next.id);
 }
 

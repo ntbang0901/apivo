@@ -15,9 +15,9 @@ type Indent = ReturnType<typeof indentOf>;
 interface Choices {
   look: Look;
   tools: Tools;
-  /** Loại nội dung app nhận ra, khi người dùng không tự chọn. */
+  /** The content type the app detects, when the user did not choose. */
   detected: ContentKind;
-  /** Nội dung này xem trước được, ví dụ JSON có dạng bảng. */
+  /** This content can be previewed, for example JSON shaped like a table. */
   hasPreview: boolean;
 }
 
@@ -32,12 +32,13 @@ interface Reading {
 
 export const familyOf = ({ language }: Expression) => (language === 'xpath' ? 'xpath' : 'json');
 
-/** Body sẽ được xem thế nào, theo loại nội dung và những gì người dùng đã chọn. */
+/** How the body will be viewed, by content type and what the user chose. */
 export function readingOf({ look, tools, detected, hasPreview }: Choices): Reading {
   const kind = look.kind ?? detected;
   const isMarkup = kind === 'html' || kind === 'xml';
   const modes = modesFor(kind, hasPreview);
-  // Lựa chọn cũ có thể thuộc về loại nội dung khác, còn bảng thì phải đọc xong body mới biết.
+  // An old choice may belong to another content type, and whether there is a table is only known after
+  // reading the body.
   const mode =
     look.mode && (modes.includes(look.mode) || isEncoded(look.mode)) ? look.mode : firstMode(kind);
   const language = isMarkup ? 'xpath' : (tools.language ?? guessLanguage(tools.draft));
@@ -77,7 +78,7 @@ export const wantedOf = (base: ViewOf, { mode, filter }: Reading, indent: Indent
 const KEPT = 8;
 const kinds = new Map<string, ContentKind>();
 
-/** Loại nội dung của response này, khi body đã được đọc trước. Header của server có thể nói khác. */
+/** This response's content type, once the body was read ahead. The server header may say otherwise. */
 export const kindAhead = (report: string): ContentKind | undefined => kinds.get(report);
 
 function rememberKind(report: string, kind: ContentKind): void {
@@ -86,7 +87,7 @@ function rememberKind(report: string, kind: ContentKind): void {
   if (kinds.size > KEPT) kinds.delete(kinds.keys().next().value ?? '');
 }
 
-/** Phải ra đúng cách nhìn mà khung body sẽ xin khi vừa mở, không thì đọc trước là vô ích. */
+/** Must produce exactly the view the body pane will ask for when it opens, or reading ahead is wasted. */
 export async function readBodyAhead(
   id: string,
   { id: name, response }: SendReport,

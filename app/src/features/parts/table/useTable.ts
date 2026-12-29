@@ -11,7 +11,7 @@ export interface Sort {
   descending: boolean;
 }
 
-/** Cách xếp và lọc mà phần ruột phải làm trước khi cắt trang. */
+/** The sorting and filtering the engine must do before cutting pages. */
 export interface Order {
   sort?: number;
   descending: boolean;
@@ -25,26 +25,26 @@ export interface TableData {
   page: TableRow[];
 }
 
-/** Nơi một bảng lấy dòng. Việc nặng nằm cả ở phần ruột. */
+/** Where a table takes its rows. The heavy work is all in the engine. */
 export interface TableSource {
-  /** Đổi là đọc lại từ đầu. */
+  /** A change means read from the start again. */
   key: string;
-  /** `null` khi nội dung không có dạng bảng. */
+  /** `null` when the content is not tabular. */
   load: (from: number, count: number, order: Order) => Promise<TableData | null>;
-  /** Mọi ô của một dòng, nguyên vẹn; `null` là không có giá trị. */
+  /** Every cell of a row, whole; `null` means no value. */
   row: (index: number) => Promise<(string | null)[]>;
-  /** Cả dòng viết bằng JSON, khi các ô có kiểu. */
+  /** The whole row as JSON, when cells are typed. */
   json?: (index: number) => Promise<string>;
 }
 
 type Info = Omit<TableData, 'page'> & {
-  /** Vài dòng đầu khi chưa lọc, để đoán bề ngang của từng cột. */
+  /** The first unfiltered rows, to estimate column widths. */
   sample: TableRow[];
 };
 
 const PAGE = 100;
 
-/** `grown` đổi khi nguồn vừa có thêm dòng. */
+/** `grown` changes when the source just got more rows. */
 export function useTable(source: TableSource, filter: string, grown: number, onReload: () => void) {
   const [info, setInfo] = useHeld<Info | null>('table info', null, source.key);
   const [isTable, setIsTable] = useState(true);
@@ -61,7 +61,7 @@ export function useTable(source: TableSource, filter: string, grown: number, onR
   };
   const key = JSON.stringify([source.key, order]);
   const shown = useRef('');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` là toàn bộ những gì đã hỏi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is everything that was asked
   useEffect(() => {
     let stale = false;
     source.load(0, PAGE, order).then(
@@ -89,10 +89,10 @@ export function useTable(source: TableSource, filter: string, grown: number, onR
     grown,
   );
 
-  /** Dòng đang đứng thứ mấy trên bảng, với giá trị đầy đủ vì trên bảng mỗi ô chỉ có phần đầu. */
+  /** The row's position in the table, with full values since cells only show the start. */
   const readRow = async <T>(at: number, read: (index: number) => Promise<T>): Promise<T | null> => {
     try {
-      // Dòng ở xa vừa được cuộn tới bằng phím thì trang của nó có thể chưa về.
+      // A far row just scrolled to by keyboard may not have its page yet.
       const row = pages.at(at) ?? (await source.load(at, 1, order))?.page[0];
       return row ? await read(row.index) : null;
     } catch (error) {
@@ -100,7 +100,7 @@ export function useTable(source: TableSource, filter: string, grown: number, onR
       return null;
     }
   };
-  /** Tăng dần, giảm dần, rồi về thứ tự gốc. */
+  /** Ascending, descending, then back to the original order. */
   const turn = (column: number) =>
     setSort((old) => {
       if (old?.column !== column) return { column, descending: false };

@@ -67,7 +67,7 @@
   border-radius: var(--radius-sm);
 }
 
-/* Chữ mờ nhất không đủ rõ trên nền đang chọn, nên lên một bậc. */
+/* The faintest text is not clear enough on a selected background, so one step up. */
 .item[data-checked] {
   background: var(--selected);
   --text-3: var(--text-2);
@@ -79,7 +79,7 @@
   background: var(--hover);
 }
 
-/* Con trỏ còn ở ô tìm thì mục đầu sáng lên, vì Enter sẽ chọn nó. */
+/* While focus is in the search box the first item lights up, because Enter picks it. */
 .search:focus + .found .item {
   background: transparent;
 }

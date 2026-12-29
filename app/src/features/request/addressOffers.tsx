@@ -13,31 +13,31 @@ import { fillAddress, fillEverything, hasOnlyAddress } from './fill';
 
 const MOST = 8;
 const FEWEST_LETTERS = 2;
-/** Gõ nhanh thì chỉ tìm cho những gì đứng lại. */
+/** Fast typing only searches for what settles. */
 const DELAY = 60;
 
 interface Found {
-  /** Phần đã dùng để tìm, viết thường. */
+  /** The part used to search, lowercased. */
   wanted: string;
   list: UrlSuggestion[];
 }
 const NOTHING: Found = { wanted: '', list: [] };
 
-/** Bỏ `https://`, kể cả khi mới gõ một phần của nó. */
+/** Drops `https://`, even when only part of it was typed. */
 export function wantedFrom(text: string): string {
   const typed = text.trim().toLowerCase();
   if (['http://', 'https://'].some((scheme) => scheme.startsWith(typed))) return '';
   return typed.replace(/^https?:\/\//, '');
 }
 
-/** Các địa chỉ đã dùng khớp với chữ đang gõ. `ask(null)` là bỏ hết gợi ý. */
+/** Used addresses matching what is typed. `ask(null)` drops all suggestions. */
 export function useAddressOffers(id: string): {
   offers: Offer[];
   ask: (text: string | null) => void;
 } {
   const [found, setFound] = useState(NOTHING);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** Câu trả lời của lần hỏi cũ có thể tới sau lần hỏi mới. */
+  /** The answer to an earlier question can arrive after a later one. */
   const turn = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -52,7 +52,7 @@ export function useAddressOffers(id: string): {
       }
       timer.current = setTimeout(() => {
         call('suggest.urls', { text: wanted, limit: MOST, except: id })
-          // Thiếu gợi ý thì vẫn gõ và gửi được, nên không báo lỗi giữa lúc đang gõ.
+          // Without suggestions you can still type and send, so no error is raised mid-typing.
           .catch(() => [])
           .then((list) => {
             if (mine === turn.current) setFound({ wanted, list });
@@ -81,7 +81,8 @@ async function take(id: string, source: UrlSource): Promise<void> {
     if (now?.kind !== 'request') return;
     const isNew = hasOnlyAddress(now);
     const undo = isNew ? fillEverything(id, doc) : fillAddress(id, doc);
-    // Request mới dùng luôn biến và xác thực ở chỗ của request được chọn, nếu không thì `{{biến}}` trống.
+    // A new request uses the variables and authorization of the chosen request's place, otherwise
+    // `{{variables}}` are empty.
     if (isNew) moveDraft(id, parent);
     toast(isNew ? t('Whole request filled in') : t('Method, URL and params replaced'), {
       kind: 'ok',
@@ -102,9 +103,10 @@ function Row({ method, url, source, wanted }: UrlSuggestion & { wanted: string }
   );
 }
 
-/** Hẹp quá thì cắt phần đầu trước, để chỗ khớp luôn còn thấy. */
+/** When too narrow the start is cut first, so the match stays visible. */
 function Address({ url, wanted }: { url: string; wanted: string }) {
-  // Gõ dạng `%C3%A1` thì địa chỉ khớp nhưng hiện bằng chữ có dấu, không có gì để tô.
+  // Typing the `%C3%A1` form matches the address but it shows as accented letters, so there is nothing to
+  // highlight.
   const [at, end] = spanOf(wanted, url) ?? [0, 0];
   return (
     <span className={styles.address} title={url}>

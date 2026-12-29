@@ -12,13 +12,13 @@ import { DropHint } from '../parts/DropHint';
 import { addSource } from './AddSourceDialog';
 import { DATA_FILES } from './actions';
 
-/** Mỗi mẩu gửi một lượt, để file lớn không nằm cả trong một tin. */
+/** Sends one chunk at a time so a large file does not sit whole in one message. */
 const PIECE = 2 * 1024 * 1024;
 
 const isData = (name: string) =>
   DATA_FILES.extensions.includes(name.split('.').pop()?.toLowerCase() ?? '');
 
-/** Đang xem dataset: danh sách Dữ liệu mở ở thanh bên, hoặc tab đang làm việc là một dataset. */
+/** A dataset is being viewed: the Data list is open in the sidebar, or the active tab is a dataset. */
 const activeDataset = (): string | null => {
   const { active } = useTabs.getState();
   return active?.type === 'item' && docOf(active.id)?.doc.kind === 'dataset' ? active.id : null;

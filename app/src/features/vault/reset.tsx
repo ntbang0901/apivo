@@ -9,11 +9,11 @@ import { toast } from '@/ui/toast';
 import { attempt } from '../parts/items';
 import styles from './dialogs.module.css';
 
-/** Gõ thiếu dấu hay viết hoa vẫn tính, miễn là đúng câu. */
+/** Missing accents or capitals still count, as long as it is the right phrase. */
 export const isSame = (typed: string, phrase: string): boolean =>
   fold(typed.trim()) === fold(phrase);
 
-/** `true` khi két đã được đặt lại. */
+/** `true` when the vault was reset. */
 export async function resetVault(): Promise<boolean> {
   const agreed = await openDialog<boolean>((close) => <Reset close={close} />);
   if (!agreed) return false;

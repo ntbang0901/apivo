@@ -12,10 +12,10 @@ import styles from './Log.module.css';
 
 const LONG = 600;
 
-/** Những gì script của dòng này in ra và gửi thêm, theo đúng thứ tự. */
+/** What this row's scripts printed and sent, in order. */
 export function Log({ lines }: { lines: RunLine[] }) {
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: khung cuộn được thì bàn phím phải tới được
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable pane has to be reachable by keyboard
     <section className={clsx(styles.log, 'selectable')} aria-label="Console" tabIndex={0}>
       {lines.map((line, index) => (
         <Line key={index} line={line} />
@@ -73,7 +73,7 @@ function Line({ line }: { line: RunLine }) {
             <LongText text={line.url} limit={LONG} />
             {line.status !== null && <StatusBadge status={line.status} />}
             {line.error && <span>{sentence(line.error)}</span>}
-            {/* Chưa gửi được thì không có thời gian nào để nói, mà con số còn lại là -0. */}
+            {/* Not sent means there is no time to tell, and the leftover number is -0. */}
             {line.elapsed > 0 && <span className={styles.about}>{formatMs(line.elapsed)}</span>}
           </span>
         </Row>

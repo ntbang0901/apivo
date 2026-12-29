@@ -3,7 +3,7 @@ import { docOf } from '@/state/docs';
 import { activeItem, openNewRequest } from '@/state/tabs';
 import { isGroup, isItem, nodeOf } from '@/state/tree';
 
-/** Request mới nằm cạnh request đang mở, để dùng luôn biến và xác thực của collection đó. */
+/** A new request sits beside the open one, to use that collection's variables and authorization. */
 export function parentForNew(): string | null {
   const id = activeItem();
   const node = nodeOf(id);

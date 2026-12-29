@@ -11,7 +11,7 @@ interface Props {
   onSecrets: (secrets: boolean) => void;
 }
 
-/** Những điều cần biết trước khi mang đoạn code đi. */
+/** Things to know before taking the code elsewhere. */
 export function NoteBanners({ notes, secrets, onSecrets }: Props) {
   const { wrong, hidden, others } = explain(notes);
   return (

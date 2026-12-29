@@ -5,7 +5,7 @@ import { BodySection as ResponseBody } from '../../response/body/BodySection';
 import styles from './Answer.module.css';
 import { Failed } from './Failed';
 
-/** Một tin trả về, hay mảng các tin, đọc bằng khung body của response. */
+/** One response message, or the array of messages, read with the response body pane. */
 export function GrpcBody({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;

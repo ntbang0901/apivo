@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { toast } from '@/ui/toast';
 
-/** Các dạng file ghi ra được, đuôi file trùng với `value`. */
+/** The formats that can be written; the extension equals `value`. */
 export const FORMATS: { value: DatasetFormat; label: string }[] = [
   { value: 'csv', label: 'CSV' },
   { value: 'json', label: 'JSON' },
@@ -11,7 +11,7 @@ export const FORMATS: { value: DatasetFormat; label: string }[] = [
   { value: 'sql', label: 'SQL INSERT' },
 ];
 
-/** Người dùng gõ đuôi khác trong hộp thoại lưu thì theo đuôi đó. */
+/** If the user types another extension in the save dialog, that extension wins. */
 export const formatOf = (path: string, chosen: DatasetFormat): DatasetFormat => {
   const end = path.split('.').pop()?.toLowerCase();
   return FORMATS.find(({ value }) => value === end)?.value ?? chosen;

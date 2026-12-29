@@ -20,21 +20,21 @@ beforeEach(() => {
 });
 afterEach(() => adoptPlatform(original));
 
-test('cửa sổ mới mở cùng workspace đang làm', async () => {
+test('a new window opens the same workspace', async () => {
   const openWindow = vi.fn(async () => {});
   adoptPlatform({ ...original, openWindow });
   await runCommand('window.new');
   await vi.waitFor(() => expect(openWindow).toHaveBeenCalledWith('/du-an/a'));
 });
 
-test('chưa mở workspace nào thì chưa có gì để mở thêm', () => {
+test('with no workspace open there is nothing to open again', () => {
   adoptPlatform({ ...original, openWindow: async () => {} });
   expect(isUsable(command('window.new'))).toBe(true);
   useSession.setState({ phase: 'welcome', workspace: null });
   expect(isUsable(command('window.new'))).toBe(false);
 });
 
-test('đóng cửa sổ chỉ có ở nơi app tự giữ cửa sổ của nó', () => {
+test('closing the window exists only where the app owns its window', () => {
   expect(isUsable(command('window.close'))).toBe(false);
   adoptPlatform({ ...original, closeWindow: () => {} });
   expect(isUsable(command('window.close'))).toBe(true);

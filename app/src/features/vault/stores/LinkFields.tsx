@@ -19,14 +19,14 @@ import styles from './stores.module.css';
 const NEW = '__new';
 
 interface Props {
-  /** ID của kết nối đang chọn. */
+  /** ID of the chosen connection. */
   store: string | null;
   place: string;
   onStore: (id: string | null) => void;
   onPlace: (place: string) => void;
 }
 
-/** Chọn kho và chỉ vào đúng chỗ trong đó. */
+/** Choose a store and point at the right place in it. */
 export function LinkFields({ store, place, onStore, onPlace }: Props) {
   const list = useKeystoreList() ?? [];
   const chosen = list.find((one) => one.id === store);
@@ -87,7 +87,7 @@ function PlaceField({
     try {
       const found = await withStore(() => call('vault.tryPlace', { store: store.id, place: text }));
       if (!found) return;
-      // App vừa biết secret nằm ở mount nào: ghi dạng đủ để lần sau khỏi hỏi.
+      // The app just learned which mount holds the secret: write the full form so it need not ask again.
       onPlace(found.place);
       setTried(
         found.length === null

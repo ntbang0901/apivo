@@ -6,16 +6,16 @@ import { toast } from '@/ui/toast';
 import { attempt } from './items';
 import { undoable } from './undo';
 
-/** Cất vào két thì phải nói tên mục và những máy được nhận giá trị. */
+/** Storing into the vault has to name the item and the hosts allowed to receive the value. */
 export type MoveTarget = { kind: 'variable' } | { kind: 'vault'; name: string; domains: string[] };
 
-/** Một lần cất ở một workspace. `root` thiếu là workspace đang mở. */
+/** One store in one workspace. A missing `root` is the open workspace. */
 export interface Done {
   root?: string | undefined;
   moved: ScanMoved;
 }
 
-/** Cất các chỗ đã chỉ. Ở workspace đang mở thì cả bản đang sửa cũng được đổi theo. */
+/** Stores the chosen places. In the open workspace the edited drafts are changed too. */
 export async function move(
   spots: ScanSpotRef[],
   target: MoveTarget,

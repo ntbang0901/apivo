@@ -18,13 +18,13 @@ import {
 
 const request = (url: string) => ({ kind: 'request' as const, ...blankRequest({ url }) });
 
-/** Bản nháp còn lại từ lần mở app trước, khi file còn ở bản `1`. */
+/** A draft left from the previous run, when the file was at version `1`. */
 function leftover(id: string, typed: string): OpenDoc {
   const saved = { doc: request('https://a.test/cu'), revision: '1' };
   return { id, doc: request(typed), saved, parent: null, dirty: true, outside: null };
 }
 
-/** Những file đang có trên đĩa. */
+/** The files now on disk. */
 function onDisk(
   files: Record<string, { doc: ReturnType<typeof request>; revision: string }>,
   joined: Partial<Reconciled> = {},
@@ -44,7 +44,7 @@ function onDisk(
   });
 }
 
-test('mở lại app thì biết ngay file của bản nháp đã đổi hay đã mất trong lúc app tắt', async () => {
+test("reopening the app knows at once that a draft's file changed or vanished while it was closed", async () => {
   const files = {
     giu: { doc: request('https://a.test/cu'), revision: '1' },
     doi: { doc: request('https://a.test/nguoi-khac'), revision: '2' },
@@ -58,14 +58,14 @@ test('mở lại app thì biết ngay file của bản nháp đã đổi hay đ�
   expect(docOf('mat')).toMatchObject({ outside: 'removed', doc: { url: 'x' } });
 });
 
-test('file đã có đúng nội dung của bản nháp thì coi như đã lưu', async () => {
+test("a file already holding the draft's content counts as saved", async () => {
   onDisk({ a: { doc: request('https://a.test/moi'), revision: '2' } });
   fillDrafts({ a: leftover('a', 'https://a.test/moi') } as never);
   await checkDrafts();
   expect(docOf('a')).toMatchObject({ dirty: false, outside: null, saved: { revision: '2' } });
 });
 
-test('tab không có gì chưa lưu thì theo luôn bản mới trong file', async () => {
+test("a tab with nothing unsaved follows the file's new version", async () => {
   const { emit } = onDisk({ a: { doc: request('https://a.test/moi'), revision: '2' } });
   fillDrafts({ a: { ...leftover('a', 'https://a.test/cu'), dirty: false } } as never);
   emit({ type: 'itemsChanged', added: [], changed: ['a'], removed: [], moved: false });
@@ -73,7 +73,7 @@ test('tab không có gì chưa lưu thì theo luôn bản mới trong file', asy
   expect(docOf('a')).toMatchObject({ dirty: false, doc: { url: 'https://a.test/moi' } });
 });
 
-test('file bị xóa rồi lấy lại thì tab thôi báo là file đã mất', async () => {
+test('a file deleted then restored clears the lost-file notice', async () => {
   const { emit } = onDisk({ a: { doc: request('https://a.test/cu'), revision: '1' } });
   fillDrafts({ a: leftover('a', 'x') } as never);
   emit({ type: 'itemsChanged', added: [], changed: [], removed: ['a'], moved: false });
@@ -83,7 +83,7 @@ test('file bị xóa rồi lấy lại thì tab thôi báo là file đã mất',
   expect(docOf('a')).toMatchObject({ dirty: true, doc: { url: 'x' } });
 });
 
-test('phần ruột không trả lời được thì không coi là file đã mất', async () => {
+test('an engine that cannot answer does not mean the file is lost', async () => {
   fakeEngine({
     'item.read': () => {
       throw new EngineError({ code: 'internal', message: 'đứt', detail: null });
@@ -94,7 +94,7 @@ test('phần ruột không trả lời được thì không coi là file đã m�
   expect(docOf('a')).toMatchObject({ outside: null, dirty: true });
 });
 
-test('lưu bí mật vào môi trường đang sửa dở thì chữ chưa lưu còn nguyên và không thành xung đột', async () => {
+test('saving a secret into a half-edited environment keeps unsaved text and raises no conflict', async () => {
   const variable = (name: string, secret = false) => ({
     name,
     value: secret ? null : 'x',
@@ -126,7 +126,7 @@ test('lưu bí mật vào môi trường đang sửa dở thì chữ chưa lưu 
   expect(JSON.stringify(docOf('a'))).not.toContain('rat-kin');
 });
 
-/** Như phần ruột thật: từ chối bản ghi dựa trên bản cũ, và câu trả lời tới sau khi việc đã xong. */
+/** Like the real engine: rejects writes based on an old version, and answers after the work is done. */
 function environmentOnDisk() {
   const disk = {
     doc: { kind: 'environment' as const, ...blankEnvironment('Thật') },
@@ -159,7 +159,7 @@ function environmentOnDisk() {
   return { disk, reading: reading.promise };
 }
 
-test('nhiều việc liền nhau trên một mục thì việc nào cũng vào file, không việc nào tưởng file bị sửa từ ngoài', async () => {
+test('several actions in a row on one item all reach the file, none mistaking it for an outside change', async () => {
   const { disk, reading } = environmentOnDisk();
   const described = (more: string) =>
     amendItem<'environment'>('a', (doc) => ({ ...doc, description: `${doc.description}${more}` }));
@@ -179,7 +179,7 @@ test('nhiều việc liền nhau trên một mục thì việc nào cũng vào f
   });
 });
 
-test('vừa sửa thẳng vào file vừa bấm lưu thì giữ được cả hai', async () => {
+test('editing the file directly while pressing save keeps both', async () => {
   const { disk, reading } = environmentOnDisk();
   const open = { id: 'a', saved: { ...disk }, parent: null, dirty: true, outside: null };
   fillDrafts({ a: { ...open, doc: { ...disk.doc, extends: 'chung' } } } as never);
@@ -191,7 +191,7 @@ test('vừa sửa thẳng vào file vừa bấm lưu thì giữ được cả ha
   expect(docOf('a')).toMatchObject({ dirty: false, saved: { revision: disk.revision } });
 });
 
-test('sang workspace khác khi còn việc đợi ghi thì không ghi nhầm vào đó, và nói ra', async () => {
+test('switching workspaces with writes pending does not write into the new one, and says so', async () => {
   const { disk, reading } = environmentOnDisk();
   const first = amendItem<'environment'>('a', (doc) => ({ ...doc, description: 'thật' }));
   const second = renameItem('a', 'Mới');
@@ -207,7 +207,7 @@ test('sang workspace khác khi còn việc đợi ghi thì không ghi nhầm và
   expect(disk.revision).toBe('1');
 });
 
-test('hai bên sửa hai chỗ thì ghép lại mà không hỏi, và lần lưu sau dựa trên bản mới', async () => {
+test('both sides editing different places merge without asking, and the next save builds on the new version', async () => {
   const doc = { ...request('https://a.test/cu'), method: 'POST' };
   const joined = { ...request('x'), method: 'POST' };
   const { emit, paramsOf } = onDisk({ a: { doc, revision: '2' } }, { doc: joined });
@@ -220,7 +220,7 @@ test('hai bên sửa hai chỗ thì ghép lại mà không hỏi, và lần lưu
   ]);
 });
 
-test('đang ghép mà người dùng gõ tiếp thì chữ vừa gõ không mất', async () => {
+test('typing during a merge is not lost', async () => {
   let asked = 0;
   fakeEngine({
     'item.read': () => ({ doc: request('khac'), revision: '2' }) as never,
@@ -235,7 +235,7 @@ test('đang ghép mà người dùng gõ tiếp thì chữ vừa gõ không mấ
   expect(docOf('a')).toMatchObject({ outside: null, doc: { url: 'x', method: 'PUT' } });
 });
 
-test('lưu gặp file đã đổi ở chỗ khác thì ghép rồi lưu luôn', async () => {
+test('saving onto a file changed elsewhere merges then saves', async () => {
   const saves: (string | null | undefined)[] = [];
   fakeEngine({
     'item.save': ({ revision }) => {
@@ -257,7 +257,7 @@ test('lưu gặp file đã đổi ở chỗ khác thì ghép rồi lưu luôn', 
 });
 
 test.each(['item.save', 'item.reconcile'])(
-  'sang workspace khác giữa lúc đợi %s thì không đụng tới nháp cùng ID ở đó',
+  'switching workspaces while awaiting %s does not touch the same-ID draft there',
   async (slow) => {
     let hasLeft = false;
     const leave = (method: string) => {
@@ -287,7 +287,7 @@ test.each(['item.save', 'item.reconcile'])(
   },
 );
 
-test('file hỏng dở thì tab báo lỗi, sửa xong thì tab tự hiện lại', async () => {
+test('a half-broken file shows an error in the tab, which returns by itself once fixed', async () => {
   let broken = true;
   const { emit } = fakeEngine({
     'workspace.nodes': () => [],

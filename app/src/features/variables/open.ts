@@ -1,7 +1,10 @@
 import type { Doc } from '@/engine/api';
 import { openPlace } from '@/shell/openPlace';
 
-/** Mở nơi khai báo và bôi chọn tên biến. Biến do script tạo ra chưa có dòng nào thì tới đầu bảng. */
+/**
+ * Opens the declaration and selects the variable name. A script-created variable with no row goes to the top
+ * of the table.
+ */
 export function openVariable(scope: string, name: string): Promise<void> {
   return openPlace(scope, (doc) => {
     const row = rowOf(doc, name);
@@ -9,7 +12,7 @@ export function openVariable(scope: string, name: string): Promise<void> {
   });
 }
 
-/** Trong một nơi, biến cùng tên đứng sau thắng. */
+/** In one place the later variable of the same name wins. */
 function rowOf(doc: Doc, name: string): number | null {
   if (!('variables' in doc)) return null;
   const row = doc.variables.findLastIndex((one) => one.name === name);

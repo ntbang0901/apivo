@@ -2,7 +2,7 @@ import styles from './DropOverlay.module.css';
 import { useFileDrag } from './drops';
 import { Safe } from './Safe';
 
-/** Phủ lên cả cửa sổ khi đang kéo file từ ngoài vào, để người dùng biết thả thì chuyện gì xảy ra. */
+/** Covers the whole window while files are dragged in, so users know what dropping does. */
 export function DropOverlay() {
   const taker = useFileDrag((state) => state.taker);
   if (!taker) return null;

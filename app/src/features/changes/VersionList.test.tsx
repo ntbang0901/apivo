@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 import type { VersionItem, VersionView } from '@/engine/api';
 import { VersionList } from './VersionList';
 
-it('mục chưa đặt tên vẫn thấy được trong lịch sử thay đổi', () => {
+it('an unnamed item still shows in the change history', () => {
   const item: VersionItem = {
     item: 'r',
     name: '',
@@ -17,7 +17,7 @@ it('mục chưa đặt tên vẫn thấy được trong lịch sử thay đổi'
   expect(screen.getByRole('button', { name: /Untitled/ })).toBeVisible();
 });
 
-it('một lần nhập hàng nghìn mục thì vẽ từng khúc', async () => {
+it('an import of thousands of items is drawn in pieces', async () => {
   const items: VersionItem[] = Array.from({ length: 5000 }, (_, at) => ({
     item: `r${at}`,
     name: `Request ${at}`,

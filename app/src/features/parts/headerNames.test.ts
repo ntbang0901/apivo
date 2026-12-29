@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HEADER_NAMES, meantHeader } from './headerNames';
 
-describe('đoán tên header bị gõ nhầm', () => {
+describe('guessing a mistyped header name', () => {
   it.each([
     ['Conten-Type', 'Content-Type'],
     ['Contennt-Type', 'Content-Type'],
@@ -9,11 +9,11 @@ describe('đoán tên header bị gõ nhầm', () => {
     ['Athorization', 'Authorization'],
     ['Referrer', 'Referer'],
     ['User-Agemt', 'User-Agent'],
-  ])('%s là %s', (typed, meant) => expect(meantHeader(typed)).toBe(meant));
+  ])('%s is %s', (typed, meant) => expect(meantHeader(typed)).toBe(meant));
 
   it.each([
     ...HEADER_NAMES,
-    // Gõ dở, tên ngắn, và những tên thật nằm sát một tên quen thuộc.
+    // Half typed names, short names, and real names close to a familiar one.
     'Content-Typ',
     'Dat',
     'Hosts',
@@ -22,5 +22,5 @@ describe('đoán tên header bị gõ nhầm', () => {
     'X-Client',
     '{{Conten}}-Type',
     '',
-  ])('%j thì để yên', (name) => expect(meantHeader(name)).toBeNull());
+  ])('%j is left alone', (name) => expect(meantHeader(name)).toBeNull());
 });

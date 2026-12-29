@@ -1,4 +1,4 @@
-/* Khung thấp thì cả trang cuộn, chứ bảng không bị ép còn một dòng cuộn riêng. */
+/* In a short pane the whole page scrolls, rather than the table being squeezed into a one-line scroll. */
 .page {
   display: grid;
   grid-auto-rows: max-content;
@@ -10,7 +10,7 @@
   overflow: auto;
 }
 
-/* Hẹp quá thì bảng cuộn ngang trong khung viền của nó. */
+/* Too narrow, the table scrolls sideways inside its border. */
 .frame {
   overflow-x: auto;
   border: 1px solid var(--border);
@@ -43,7 +43,7 @@
   border-left: 1px solid var(--border);
 }
 
-/* Hẹp quá thì bảng cuộn ngang, chứ giá trị không vỡ thành từng chữ cái. */
+/* Too narrow, the table scrolls sideways instead of values breaking letter by letter. */
 .table .long {
   min-width: 140px;
   max-width: 420px;

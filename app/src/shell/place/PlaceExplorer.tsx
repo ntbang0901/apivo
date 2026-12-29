@@ -13,12 +13,12 @@ import styles from './PlaceExplorer.module.css';
 import { canHold, findPlaces, pathTo, withoutNodes } from './places';
 
 interface Props {
-  /** Collection hoặc folder đang ở trong, cũng là nơi sẽ lưu vào. `null` là danh sách collection. */
+  /** The collection or folder currently inside, also where it will save. `null` means the collection list. */
   at: string | null;
   onGo: (id: string | null) => void;
   creating: boolean;
   onStart: () => void;
-  /** Chuỗi rỗng là thôi không tạo nữa. */
+  /** An empty string means stop creating. */
   onCreate: (name: string) => Promise<unknown>;
   /** The words in front of the path, "Save to" by default. */
   label?: string | undefined;
@@ -28,7 +28,7 @@ interface Props {
   without?: string[] | undefined;
 }
 
-/** Đi vào từng collection, folder để chọn nơi lưu, và thấy ở đó đã có gì. */
+/** Go into collections and folders to choose where to save, and see what is already there. */
 export function PlaceExplorer(props: Props) {
   const { at, onGo, creating, onStart, onCreate, places, without = [] } = props;
   const label = props.label ?? t('Save to');
@@ -47,11 +47,11 @@ export function PlaceExplorer(props: Props) {
     ? findPlaces(wanted, collections, nodes)
     : inside.flatMap((id) => nodes[id] ?? []);
 
-  // Dòng vừa bấm biến mất cùng danh sách cũ. Phím đang ở đó thì đưa sang danh sách mới.
+  // The pressed row disappears with the old list. If focus was there, move it to the new list.
   const isInList = useRef(false);
   // The first step of the path is gone once there, and it may be what was pressed.
   const wasInPath = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chạy mỗi khi vào một nơi khác
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on entering another place
   useLayoutEffect(() => {
     if (!isInList.current) {
       if (wasInPath.current && isAdrift()) first(box.current)?.focus();
@@ -169,7 +169,7 @@ export function PlaceExplorer(props: Props) {
               event.preventDefault();
             }}
           />
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: phím mũi tên đi giữa các nút bên trong */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the inner buttons */}
           <div
             ref={list}
             className={styles.list}
@@ -213,7 +213,7 @@ const rowsIn = (list: HTMLElement | null) => [
 
 interface RowProps {
   node: TreeNode;
-  /** Nơi chứa nó, chỉ nói khi kết quả tìm nằm lẫn từ nhiều nơi. */
+  /** The containing place, only said when search results come from several places. */
   path: TreeNode[];
   onGo: () => void;
 }
@@ -230,7 +230,7 @@ function Row({ node, path, onGo }: RowProps) {
       </span>
     </>
   );
-  // Request đứng đó để biết trong này đã có gì, không đặt gì vào nó được.
+  // Requests are there to show what is inside; nothing can be put into them.
   if (!canHold(node)) return <div className={clsx(styles.row, styles.leaf)}>{inner}</div>;
   return (
     <button type="button" data-place className={styles.row} onClick={onGo}>
@@ -242,7 +242,7 @@ function Row({ node, path, onGo }: RowProps) {
 
 interface NewRowProps {
   inside: boolean;
-  /** Tên gợi sẵn, là chữ đang tìm mà chưa thấy. */
+  /** The suggested name is the searched text not found. */
   start: string;
   /** Filled with what had the keyboard before the name field took it. */
   from: { current: Element | null };
@@ -272,7 +272,7 @@ function NewRow({ inside, start, from, onDone }: NewRowProps) {
         />
       </span>
       <input
-        // biome-ignore lint/a11y/noAutofocus: ô này chỉ hiện ra khi người dùng vừa bấm để gõ tên
+        // biome-ignore lint/a11y/noAutofocus: this field appears only when the user just asked to type a name
         autoFocus
         aria-label={label}
         placeholder={label}
@@ -282,7 +282,7 @@ function NewRow({ inside, start, from, onDone }: NewRowProps) {
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           if (event.key !== 'Enter' && event.key !== 'Escape') return;
-          // Đừng để Enter gửi cả hộp thoại, hay Esc đóng nó.
+          // Do not let Enter submit the whole dialog, or Esc close it.
           event.preventDefault();
           event.stopPropagation();
           void done(event.key === 'Enter' ? name.trim() : '');

@@ -5,7 +5,7 @@ import { toStored } from './files';
 
 export const useRoot = () => useSession(({ workspace }) => workspace?.path ?? '');
 
-/** Hỏi người dùng chọn file, trả về đường dẫn ở dạng sẽ ghi vào workspace. */
+/** Asks the user to choose files, returning paths as they will be written into the workspace. */
 export function usePickFiles(): (many: boolean) => Promise<string[]> {
   const root = useRoot();
   return async (many) => {

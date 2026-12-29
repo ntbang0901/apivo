@@ -46,11 +46,11 @@ interface Props {
   canFilter: boolean;
   isFiltering: boolean;
   view: RefObject<EditorView | null>;
-  /** Nút sang những phần xem khác nằm dưới mục body. */
+  /** A button to other views nested under the body section. */
   views: ReactNode[];
 }
 
-/** Xuống dòng khi hết chỗ, chung cho mọi response và khởi đầu theo cài đặt soạn thảo. */
+/** Wraps at the edge, shared by every response and starting from the editor setting. */
 export function useWrap(): [boolean, (wrap: boolean) => void] {
   const initial = useSettings((settings) => settings.editor.wordWrap);
   return useMemory('response wrap', initial, 'app');
@@ -72,7 +72,7 @@ export function BodyBar(props: Props) {
     }
   };
   const fold = (depth?: number) => () => view.current && foldDepth(view.current, depth);
-  // Hàng hẹp thì nút bị cất vẫn phải bấm được, nên chúng hiện trong menu ba chấm.
+  // In a narrow row, hidden buttons must still be usable, so they appear in the ellipsis menu.
   const isGone = (action: string) =>
     row.current?.querySelector(`[data-action=${action}][data-gone]`) != null;
   const hidden = (): MenuEntry[] => {
@@ -153,7 +153,7 @@ export function BodyBar(props: Props) {
         )}
         {(canFilter || canFind) && <span className={styles.divider} data-shed="2" />}
         {canCopy && (
-          // Không có menu ba chấm thì không có chỗ cất, nên nút ở lại.
+          // Without an ellipsis menu there is nowhere to hide, so the button stays.
           <span data-shed={canFind ? '2' : undefined} data-action="copy">
             <IconButton
               label={t('Copy body')}
@@ -179,7 +179,7 @@ export function BodyBar(props: Props) {
   );
 }
 
-/** UTF-8 là chuyện thường, chỉ bộ mã khác mới đáng nói. */
+/** UTF-8 is ordinary; only another encoding is worth mentioning. */
 function Charset({ name }: { name: string }) {
   if (name === 'UTF-8') return null;
   return <> · {name}</>;

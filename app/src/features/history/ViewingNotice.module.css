@@ -3,7 +3,10 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   align-items: center;
-  /* Nút cao hơn dòng chữ, bớt lề để dải báo không dày lên và chữ vẫn ngang với biểu tượng. */
+  /*
+   * The button is taller than the text, so less padding keeps the notice from thickening and the text level
+   * with the icon.
+   */
   margin: -2px 0;
 }
 

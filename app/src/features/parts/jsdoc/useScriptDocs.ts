@@ -6,10 +6,10 @@ import { useLevels } from '@/state/inherited';
 import { type OuterScript, outerScripts } from './functions';
 import { jsdocTooltips } from './tooltips';
 
-/** Phần thêm cho khung soạn script: hàm của nó và của các cấp chứa nó, kèm tài liệu. */
+/** The extension of a script editor: its functions and those of the levels holding it, with docs. */
 export function useScriptDocs(id: string, phase: ScriptPhase, scripts: Scripts): Extension {
   const levels = useLevels(id);
-  // Script sau response thấy cả những gì các script trước khi gửi đã để lại.
+  // A post-response script sees everything the pre-request scripts left behind.
   const own = phase === 'afterResponse' ? scripts.beforeRequest : '';
   return useMemo(() => {
     const phases: ScriptPhase[] =

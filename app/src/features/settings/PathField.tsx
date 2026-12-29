@@ -10,7 +10,7 @@ interface Props {
   types?: FileTypes[];
   placeholder?: string;
   hint?: string;
-  /** Chọn chỗ để ghi ra, thay vì chọn file đã có. */
+  /** Chooses where to write, instead of picking an existing file. */
   toSave?: string;
 }
 

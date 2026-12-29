@@ -43,7 +43,7 @@
 }
 
 .row label {
-  /* Ô chọn bị giấu đi vẫn nằm đúng dòng của nó, để cuộn tới được khi dùng phím. */
+  /* The hidden option still sits on its own row, so keyboard scrolling reaches it. */
   position: relative;
   display: flex;
   flex: 1;

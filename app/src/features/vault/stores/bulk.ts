@@ -5,14 +5,14 @@ import { freeName } from '../rows';
 export interface NewLink {
   name: string;
   place: string;
-  /** Tên mục đã lấy từ đúng chỗ này, nên không thêm nữa. */
+  /** The name of an item already taken from this very place, so it is not added again. */
   linked: string | null;
 }
 
-/** Tên mục dài nhất 200 ký tự, chừa chỗ cho con số thêm vào khi trùng. */
+/** Item names are at most 200 characters, leaving room for the number added on clashes. */
 const LONGEST = 190;
 
-/** Tên mục trong két không chứa được ngoặc nhọn, và `/` đầu cuối chỉ làm rối. */
+/** Vault item names cannot contain braces, and leading or trailing `/` only adds noise. */
 const clean = (name: string) =>
   name
     .replace(/[{}]/g, '')
@@ -20,8 +20,8 @@ const clean = (name: string) =>
     .trim();
 
 /**
- * Secret của Vault thành mỗi trường một mục `<secret>.<trường>`, chỉ một trường thì lấy tên secret. Kho
- * khác thì mỗi thứ đã chọn là một mục.
+ * A Vault secret becomes one item per field, `<secret>.<field>`; a single field takes the secret name. In
+ * other stores each chosen thing is one item.
  */
 export function linksOf(secret: string, fields: KeystoreEntry[]): NewLink[] {
   const [only] = fields;
@@ -35,18 +35,18 @@ export function linksOf(secret: string, fields: KeystoreEntry[]): NewLink[] {
   }));
 }
 
-/** Đọc cùng lúc chừng này secret, để vài trăm secret không phải chờ từng cái. */
+/** Reads this many secrets at once, so hundreds are not awaited one by one. */
 const TOGETHER = 8;
 
 export interface Reading {
   links: NewLink[];
-  /** Secret đọc không được, ví dụ token không có quyền. */
+  /** A secret that cannot be read, for example the token lacks permission. */
   failed: { name: string; reason: string }[];
 }
 
 /**
- * Với Vault mỗi thứ đã chọn là một secret, phải đọc mới biết tên các trường. `read` trả `undefined` khi
- * người dùng thôi, và cả lượt dừng theo.
+ * In Vault each chosen thing is a secret that has to be read for its field names. `read` returns `undefined`
+ * when the user gives up, and the whole round stops.
  */
 export async function readPicked(
   picked: ReadonlyMap<string, string>,
@@ -74,7 +74,7 @@ export async function readPicked(
       } catch (error) {
         first ??= error;
         failed.push({ name, reason: errorMessage(error) });
-        // Mấy secret đầu đều hỏng thì là kho hỏng, hỏi tiếp chỉ thêm chờ.
+        // If the first few secrets fail the store is broken, and asking on only adds waiting.
         if (!good && failed.length >= TOGETHER) return;
       }
       onRead(good + failed.length);
@@ -86,7 +86,7 @@ export async function readPicked(
   return { links: found.flat(), failed };
 }
 
-/** Đặt tiền tố và thêm số vào những tên đã có người dùng, kể cả trong cùng một lượt. */
+/** Adds the prefix, and numbers names already used, including within the same round. */
 export function named(links: NewLink[], prefix: string, items: VaultItemView[]): NewLink[] {
   const taken = [...items];
   return links.map((link) => {

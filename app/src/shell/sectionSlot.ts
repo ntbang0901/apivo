@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 
 /**
- * Danh sách nằm trong một mục gập thì không vẽ tiêu đề riêng: nút của nó lên đầu mục. `undefined` là
- * không nằm trong mục gập nào.
+ * A list inside a collapsible section draws no title of its own: its buttons go to the section header.
+ * `undefined` means not inside one.
  */
 export const SectionSlot = createContext<HTMLElement | null | undefined>(undefined);

@@ -10,8 +10,8 @@ const page = (from: number, count = PAGE) =>
 
 beforeEach(() => useFeeds.setState({}, true));
 
-describe('danh sách lần gửi', () => {
-  it('lần gửi mới lên đầu mà không phải đọc lại, và không bị lặp', async () => {
+describe('the list of sends', () => {
+  it('a new send comes to the top without rereading, and is not duplicated', async () => {
     const engine = fakeEngine({ 'history.list': () => [entryOf(1)] });
     await openFeed(EVERYTHING, {});
     engine.emit({ type: 'historyAdded', entry: entryOf(2) });
@@ -20,7 +20,7 @@ describe('danh sách lần gửi', () => {
     expect(engine.paramsOf('history.list')).toHaveLength(1);
   });
 
-  it('đang lọc thì hỏi lại phần ruột, vì giao diện không tự biết dòng nào khớp', async () => {
+  it('while filtering it asks the engine again, since the interface cannot tell which rows match', async () => {
     let entries = [entryOf(1)];
     const engine = fakeEngine({ 'history.list': () => entries });
     await openFeed(EVERYTHING, { text: 'sach' });
@@ -31,7 +31,7 @@ describe('danh sách lần gửi', () => {
     expect(engine.paramsOf('history.list')).toHaveLength(2);
   });
 
-  it('danh sách của một request chỉ nhận lần gửi của chính nó', async () => {
+  it("one request's list only takes its own sends", async () => {
     const engine = fakeEngine({ 'history.list': () => [] });
     await openFeed('a', { item: 'a' });
     engine.emit({ type: 'historyAdded', entry: entryOf(1, { item: 'b' }) });
@@ -39,7 +39,7 @@ describe('danh sách lần gửi', () => {
     expect(ids('a')).toEqual([2]);
   });
 
-  it('cuộn tới đâu tải tới đó, đọc lại thì không mất các trang đã tải', async () => {
+  it('loads as you scroll, and rereading does not lose loaded pages', async () => {
     const engine = fakeEngine({
       'history.list': ({ before, limit }) =>
         before ? page(before - 1, 5) : page(1000, Math.min(limit ?? 0, PAGE + 5)),
@@ -55,7 +55,7 @@ describe('danh sách lần gửi', () => {
     expect(ids()).toHaveLength(PAGE + 5);
   });
 
-  it('kết quả của bộ lọc cũ về trễ thì bị bỏ', async () => {
+  it('results of an old filter arriving late are dropped', async () => {
     let finishOld: (entries: HistoryEntry[]) => void = () => {};
     fakeEngine({
       'history.list': ({ text }) =>
@@ -68,7 +68,7 @@ describe('danh sách lần gửi', () => {
     expect(ids()).toEqual([7]);
   });
 
-  it('đọc hỏng thì vẫn giữ các dòng đang có và nói vì sao', async () => {
+  it('a failed read keeps the current rows and says why', async () => {
     let fails = false;
     const engine = fakeEngine({
       'history.list': () => {

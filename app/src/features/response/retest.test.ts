@@ -13,7 +13,7 @@ beforeEach(() => {
   clearReport('xem');
 });
 
-test('chạy lại test không gọi lệnh gửi, và kết quả mới thay kết quả cũ', async () => {
+test('rerunning tests does not send, and the new result replaces the old', async () => {
   const before = sendReport();
   const after = { ...before, tests: [testView({ state: 'passed' })] };
   const engine = fakeEngine({ 'request.retest': () => after });
@@ -24,7 +24,7 @@ test('chạy lại test không gọi lệnh gửi, và kết quả mới thay k�
   expect(useSends.getState().reports.xem).toBe(after);
 });
 
-test('vừa gửi lại trong lúc chờ thì kết quả mới không bị đè', async () => {
+test('sending again while waiting does not get overwritten', async () => {
   const newer = { ...sendReport(), id: 'moi' };
   fakeEngine({
     'request.retest': (params) => {
@@ -37,7 +37,7 @@ test('vừa gửi lại trong lúc chờ thì kết quả mới không bị đè
   expect(useSends.getState().reports.xem).toBe(newer);
 });
 
-test('kết quả nằm trong một lần chạy collection thì không chạy lại test ở đó được', () => {
+test('a result inside a collection run cannot rerun tests there', () => {
   showReportOf('run kho', 'xem', sendReport());
   expect(canRetest('run kho')).toBe(false);
   clearReport('run kho');

@@ -17,7 +17,7 @@ import { BaselineMark } from './BaselineMark';
 import styles from './ExampleHead.module.css';
 import { tryExample } from './work';
 
-/** Request chứa ví dụ, tên sửa được tại chỗ, và những việc làm với ví dụ. */
+/** The request holding the example, a name editable in place, and the example's actions. */
 export function ExampleHead({ owned: { request, example } }: { owned: OwnedExample }) {
   const open = useDocs(({ docs }) => docs[request]);
   const saveKeys = useShortcut('file.save');

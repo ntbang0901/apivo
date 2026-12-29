@@ -37,7 +37,7 @@
   color: var(--text);
 }
 
-/* Ô nhập rộng đúng bằng chữ: lớp chữ ẩn phía sau giữ chỗ cho nó. */
+/* The input is exactly as wide as its text: a hidden text layer behind holds its room. */
 .name {
   display: inline-grid;
   flex: 0 1 auto;
@@ -58,7 +58,7 @@
 
 .name input {
   grid-area: 1 / 1;
-  /* Bề ngang tự có của ô nhập không được đẩy rộng khung quanh chữ. */
+  /* The input's own width must not widen the frame around the text. */
   width: 0;
   min-width: 100%;
   height: 22px;

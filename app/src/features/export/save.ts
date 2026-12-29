@@ -5,7 +5,7 @@ import { platform } from '@/platform';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 
-/** Hỏi chỗ lưu rồi ghi. Trả về `false` khi người dùng đổi ý, để hộp thoại còn nguyên. */
+/** Asks where to save, then writes. Returns `false` when the user changes their mind, so the dialog stays. */
 export async function saveExport(
   selection: Selection,
   plan: ExportPlan,
@@ -18,7 +18,7 @@ export async function saveExport(
     ? await platform.pickFolder({ title: t('Which folder should the files go into?') })
     : await platform.pickSavePath({ title: t('Save the export'), name });
   if (!path) return false;
-  // Hộp lưu của hệ điều hành đã hỏi về đúng file được chọn, còn file trong thư mục thì chưa.
+  // The system save dialog asked about the chosen file, but not about files inside a folder.
   const asked = !isFolder && platform.hasSystemDialogs;
   const write = (overwrite: boolean) =>
     call('export.write', { ...selection, path, asZip: isZip, overwrite });

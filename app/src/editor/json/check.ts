@@ -25,16 +25,16 @@ export interface Wrong {
   from: number;
   to: number;
   why: Why;
-  /** Chữ gây lỗi, hoặc dấu còn thiếu. */
+  /** The offending text, or the missing sign. */
   what?: string;
-  /** Chỗ nên chỉ số dòng, khi khác `from`. */
+  /** Where the line number should point, when it differs from `from`. */
   line?: number;
-  /** Chỉ có khi chắc chắn người gõ muốn gì. */
+  /** Only present when it is certain what the typist meant. */
   fix?: Fix;
 }
 
 const ATOM = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)$/;
-/** Chữ quen chép từ code của ngôn ngữ khác. */
+/** A familiar word copied from another language's code. */
 const WORDS: Record<string, string> = {
   True: 'true',
   False: 'false',
@@ -47,12 +47,15 @@ const WORDS: Record<string, string> = {
 };
 const VARIABLE = /\{\{[^{}]*\}\}/;
 
-/** Trong chuỗi: gạch chéo không mở đầu một mã JSON nào, hay dấu tab gõ thẳng. */
+/** Inside a string: a backslash that starts no JSON escape, or a literal tab. */
 const RAW = /\\(?:["\\/bfnrt]|u[\da-fA-F]{4})|(\\|\t)/g;
-/** Sâu hơn thế thì không ai gõ bằng tay, và đọc tiếp là tràn ngăn xếp. */
+/** Nobody types deeper than this by hand, and reading on would overflow the stack. */
 const DEEPEST = 1000;
 
-/** Đặt lại trong ngoặc kép thẳng mà không đụng tới các mã `\n`, `\u…` đã viết sẵn bên trong. */
+/**
+ * Puts it back in straight quotes without touching the `
+ * `, `\u…` escapes already written inside.
+ */
 export const straight = (inside: string): string =>
   `"${inside.replace(/\\.|"/g, (one) => (one === '"' ? '\\"' : one === "\\'" ? "'" : one))}"`;
 
@@ -62,7 +65,7 @@ class Found {
   constructor(readonly wrong: Wrong) {}
 }
 
-/** Chỗ sai đầu tiên, hay `null`. Ghi chú và `{{biến}}` đứng trần đều được nhận. */
+/** The first error, or `null`. Comments and bare `{{variables}}` are accepted. */
 export function check(text: string): Wrong | null {
   const list = tokens(text).filter(({ kind }) => kind !== 'note');
   if (!list.length) return null;
@@ -83,12 +86,15 @@ export function check(text: string): Wrong | null {
     const tail = open.map(({ kind }) => (kind === '{' ? '}' : ']')).reverse();
     const before = list.at(-1) as Token;
     const isCut = before.kind === ':' || (before.kind === ',' && text.slice(before.to).trim());
-    // Phẩy cuối cùng mà đóng luôn thì thành phẩy thừa; sau dấu hai chấm thì còn thiếu giá trị.
+    // A final comma that closes right after is a trailing comma; after a colon a value is still missing.
     const from = before.kind === ',' ? before.from : end.to;
     const fix = isCut ? undefined : { from, to: end.to, insert: tail.join('') };
     return fail(last, 'unclosed', fix, { what: last.kind });
   };
-  /** Chữ không nháy đứng làm giá trị: cả cụm tới hết dòng là một chuỗi, nếu không có gì mập mờ. */
+  /**
+   * An unquoted word standing as a value: everything to the end of the line is one string, if nothing is
+   * ambiguous.
+   */
   const wordFix = (token: Token): Fix | undefined => {
     const { from, to } = token;
     const meant = Object.hasOwn(WORDS, token.text) ? WORDS[token.text] : undefined;
@@ -179,7 +185,7 @@ export function check(text: string): Wrong | null {
       }
       if (starts(next)) {
         const before = list[at - 1] as Token;
-        // Trong object thì thứ đứng sau dấu phẩy phải là một tên trường, không thì đoán sai.
+        // In an object what follows a comma has to be a field name, otherwise the guess is wrong.
         const isNext = first.kind === '[' || list[at + 1]?.kind === ':';
         const fix = isNext ? insert(before.to, ',') : undefined;
         fail(next, 'comma', fix, { line: before.to });
@@ -198,11 +204,11 @@ export function check(text: string): Wrong | null {
   }
 }
 
-/** Con trỏ còn đang ở chỗ gõ dở, nên chưa phải lỗi. */
+/** The cursor is still where typing is unfinished, so it is not an error yet. */
 export function isUnfinished(text: string, head: number, wrong: Wrong): boolean {
   const { why, from, to } = wrong;
   if (why === 'extra') return head >= to && !text.slice(to, head).trim();
   if (why === 'value' || why === 'name') return head <= from && !text.slice(head, from).trim();
-  // Đang gõ trong chính chữ đó, hoặc vừa sang dòng gõ tiếp phần tử sau.
+  // Typing inside that very word, or just moved to the next line to type the next item.
   return head >= from && head <= to;
 }

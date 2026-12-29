@@ -5,7 +5,7 @@ import { fakeEngine } from '../../../../tests/engine';
 import { moveTo } from '../../../../tests/workspaces';
 import { changeTools, useTools } from './state';
 
-test('ô lọc không mở theo ở request cùng ID của workspace khác, và còn đó khi quay lại', () => {
+test('the filter box does not open on a same-ID request of another workspace, and is still there on return', () => {
   fakeEngine();
   moveTo('a');
   const { result } = renderHook(() => useTools('xem'));

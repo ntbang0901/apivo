@@ -13,7 +13,7 @@ import { RepoFields } from './RepoFields';
 import { isAddress, isPath } from './sources';
 import { addSources, changeText, readRepo, takeText, useImport } from './state';
 
-/** Chờ người dùng ngừng gõ rồi mới đọc. Dán thì đọc ngay. */
+/** Waits for typing to pause before reading. A paste is read at once. */
 const TYPING_DELAY = 600;
 
 export async function pickFiles(): Promise<void> {
@@ -35,7 +35,8 @@ export function InputStep() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const names = [...new Set(formats.map(({ name }) => name))];
   const target = nodeOf(place)?.name;
-  // Đọc cả một thư mục hay tải từ mạng thì chờ người dùng bảo, vì chữ gõ dở vẫn là một đường dẫn hợp lệ.
+  // Reading a whole folder or downloading from the network waits to be asked, since a half-typed path is
+  // still a valid path.
   const waits = isAddress(text) || isPath(text);
   const takesCurl = formats.some(({ id }) => id === 'curl');
   const address = isAddress(text) ? text.trim() : null;

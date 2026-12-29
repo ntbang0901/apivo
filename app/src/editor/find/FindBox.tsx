@@ -25,9 +25,9 @@ import { useKept, WIDTH } from './kept';
 import type { Role } from './matches';
 
 const NARROWEST = 320;
-/** Con trỏ ở trong ô tìm thì những phím này là của nó, không phải của lệnh trong app. */
+/** With the cursor in the search box these keys belong to it, not to app commands. */
 const OWN_KEYS = 'Mod+Alt+C Mod+Alt+W Mod+Alt+R Mod+Alt+L Mod+F Mod+G Mod+Shift+G';
-/** Chỉ có nghĩa khi thay được. Ở chữ chỉ đọc, chúng vẫn là gửi và lọc. */
+/** Only meaningful when replacing is possible. In read-only text they are still send and filter. */
 const REPLACE_KEYS = 'Mod+Alt+F Mod+Enter';
 const ROLES: [Role, () => string][] = [
   ['all', () => t('Everything')],
@@ -35,44 +35,44 @@ const ROLES: [Role, () => string][] = [
   ['values', () => t('Values')],
 ];
 
-/** Những gì ô tìm cần biết về chữ đang được tìm, do bên giữ chữ đó trả lời. */
+/** What the find box needs to know about the searched text, answered by whoever holds that text. */
 export interface Finder {
   count: number;
-  /** Còn nhiều hơn `count`. */
+  /** There are more than `count`. */
   more: boolean;
-  /** Chỗ đang đứng, -1 khi chưa đứng ở chỗ nào. */
+  /** The current match, -1 while on none. */
   current: number;
-  /** Vì sao không tìm được: chữ ngắn cạnh ô và cả câu ở dưới. */
+  /** Why searching failed: a short note beside the field and the full sentence below. */
   problem: { short: string; why: string } | null;
   zoned: boolean;
   replaced?: number | null;
-  /** Câu tìm hay cách tìm vừa đổi. */
+  /** The query or the search options just changed. */
   seek: () => void;
   step: (way: 1 | -1) => void;
-  /** `false` khi chưa bôi đen đoạn nào để giới hạn. */
+  /** `false` while no stretch is selected to limit the search to. */
   toggleZone: () => boolean;
   selectAll: () => void;
   close: () => void;
-  /** Thiếu thì chữ chỉ đọc. */
+  /** Without it the text is read only. */
   replace?: { one: () => void; all: () => void; preview: () => void } | undefined;
 }
 
 interface Props {
   find: Finder;
-  /** Chữ là JSON thì tìm riêng được tên trường hoặc giá trị. */
+  /** For JSON text, field names or values can be searched separately. */
   json: boolean;
-  /** Bề ngang của khung chữ bên dưới, để kéo ô không rộng quá nó. */
+  /** Width of the text pane below, so the box is not dragged wider than it. */
   room: () => number;
-  /** Tên của vùng tìm, khi trên màn hình có hơn một loại. */
+  /** The search region's name, when the screen has more than one kind. */
   label?: string | undefined;
-  /** Tên của ô gõ. */
+  /** The input's name. */
   field?: string | undefined;
   input?: RefObject<HTMLInputElement | null> | undefined;
-  /** Thiếu `input` thì ô tự nhận con trỏ khi hiện ra. */
+  /** Without `input` the field takes focus itself when it appears. */
   autoFocus?: boolean;
 }
 
-/** Ô tìm và thay nổi góc trên bên phải một khung chữ. */
+/** A floating find and replace box at the top right of a text pane. */
 export function FindBox({ find, json, room, label, field, input: given, autoFocus }: Props) {
   const kept = useKept();
   const box = useRef<HTMLDivElement>(null);
@@ -80,7 +80,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
   const input = given ?? own;
   const replacement = useRef<HTMLInputElement>(null);
   const [zoneHint, setZoneHint] = useState(false);
-  /** Vị trí đang xem trong những chữ đã tìm trước đó, -1 là chữ đang gõ. */
+  /** Position in the earlier searches being viewed, -1 is what is being typed. */
   const past = useRef(-1);
   const { count, current, problem, replace } = find;
 
@@ -185,7 +185,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
   ] as const;
   const none = !count;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: `<search>` chưa có trên WebKit của mọi bản macOS
+    // biome-ignore lint/a11y/useSemanticElements: `<search>` is not in WebKit on every macOS version
     <div
       ref={box}
       role="search"
@@ -194,13 +194,12 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
       className={styles.find}
       style={{ width: kept.width }}
       onKeyDown={keyDown}
-      // WebKit không đưa con trỏ vào nút khi bấm chuột; giữ nó ở ô đang gõ thì Esc và Enter vẫn
-      // dùng được.
+      // WebKit does not focus a button when clicked; keeping focus in the input keeps Esc and Enter working.
       onMouseDown={(event) => {
         if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
       }}
     >
-      {/* biome-ignore lint/a11y/useSemanticElements: vạch kéo được, `<hr>` không kéo được */}
+      {/* biome-ignore lint/a11y/useSemanticElements: a draggable divider; `<hr>` cannot be dragged */}
       <div
         role="separator"
         tabIndex={0}
@@ -351,7 +350,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
               onKeyDown={moveInRadios}
             >
               {ROLES.map(([role, label]) => (
-                // biome-ignore lint/a11y/useSemanticElements: nút gạt nhiều ngăn
+                // biome-ignore lint/a11y/useSemanticElements: a segmented toggle
                 <button
                   key={role}
                   type="button"

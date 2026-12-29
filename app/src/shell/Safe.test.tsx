@@ -19,7 +19,7 @@ function Fragile() {
 beforeEach(() => {
   engine = fakeEngine();
   isBroken = true;
-  // React in lại lỗi đã đón được, làm rối kết quả test.
+  // React prints caught errors again, cluttering test output.
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -27,7 +27,7 @@ afterEach(() => {
   adoptPlatform(original);
 });
 
-test('một phần hỏng thì phần bên cạnh vẫn còn, và lỗi được ghi kèm tên phần đó', () => {
+test("when one part breaks the one beside remains, and the error is logged with that part's name", () => {
   render(
     <>
       <Safe place="tab:item">
@@ -43,7 +43,7 @@ test('một phần hỏng thì phần bên cạnh vẫn còn, và lỗi được
   ]);
 });
 
-test('thử lại thì vẽ lại từ đầu', async () => {
+test('retrying draws from scratch', async () => {
   render(
     <Safe place="tab:item">
       <Fragile />
@@ -54,7 +54,7 @@ test('thử lại thì vẽ lại từ đầu', async () => {
   expect(screen.getByText('Nội dung')).toBeVisible();
 });
 
-test('sang thứ khác thì lời báo của thứ cũ không ở lại', () => {
+test('moving to something else does not keep the old notice', () => {
   const { rerender } = render(
     <Safe place="tab:item" of="a">
       <Fragile />
@@ -69,7 +69,7 @@ test('sang thứ khác thì lời báo của thứ cũ không ở lại', () => 
   expect(screen.getByText('Nội dung')).toBeVisible();
 });
 
-test('tải lại cửa sổ ghi nốt những gì đang chờ rồi mới tải', async () => {
+test('reloading the window finishes pending writes before reloading', async () => {
   const reload = vi.fn();
   adoptPlatform({ ...original, reload });
   render(
@@ -81,7 +81,7 @@ test('tải lại cửa sổ ghi nốt những gì đang chờ rồi mới tải
   expect(reload).toHaveBeenCalledOnce();
 });
 
-test('hộp thoại hỏng thì tự đóng, và nơi mở nó không phải đợi mãi', async () => {
+test('a broken dialog closes itself, and whoever opened it need not wait forever', async () => {
   render(
     <>
       <DialogHost onBroken={tellBrokenDialog} />

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Trình phát của WebKitGTK là GStreamer, và nó chỉ mở được địa chỉ của web chứ không mở được địa chỉ
- * riêng của app. Trên Linux phải đọc cả file vào trang rồi mới đưa cho nó.
+ * WebKitGTK plays through GStreamer, which only opens web addresses, not the app's own. On Linux the whole
+ * file has to be read into the page before handing it over.
  */
 const needsReading = (url: string) =>
   url.startsWith('s1blob:') && /Linux/.test(navigator.userAgent);
 
-/** Địa chỉ đưa được cho thẻ phát tiếng và phim. Trống khi còn đang đọc. */
+/** The address for audio and video elements. Empty while still reading. */
 export function usePlayable(url: string, onFail: () => void): string | undefined {
   const [read, setRead] = useState<string>();
   const fail = useRef(onFail);

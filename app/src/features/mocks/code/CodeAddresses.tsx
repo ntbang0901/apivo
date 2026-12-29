@@ -15,7 +15,7 @@ interface Props {
   found: MockEndpoints | null;
 }
 
-/** Địa chỉ khai bằng `// @endpoint` trong code. */
+/** Addresses declared with `// @endpoint` in the code. */
 export function CodeAddresses({ id, doc, url, found }: Props) {
   if (!found) return null;
   const main = doc.scenarios.find((one) => one.default) ?? doc.scenarios[0];

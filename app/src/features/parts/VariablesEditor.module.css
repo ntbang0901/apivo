@@ -44,7 +44,7 @@
   border-left: 1px solid var(--border);
 }
 
-/* Ô giá trị tự có lề trong, tiêu đề của cột thứ hai thì không. */
+/* The value cell has its own padding, the second column's heading does not. */
 .pairHead > :nth-child(2) {
   padding-left: 8px;
 }

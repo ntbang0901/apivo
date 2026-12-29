@@ -8,8 +8,8 @@ import { declareVariable } from '@/state/keepVariable';
 import { toastError } from '@/ui/toast';
 
 /**
- * Lưu thẳng vào một biến đã có, hoàn tác được. Giá trị trông như bí mật mà biến không phải bí mật thì
- * để hộp thoại hỏi, kẻo token nằm thành chữ đọc được.
+ * Saves straight into an existing variable, with undo. A secret-looking value for a non-secret variable goes
+ * through the dialog, so a token does not become readable text.
  */
 export async function keepInto(
   item: string,
@@ -33,7 +33,7 @@ export async function keepInto(
   }
 }
 
-/** Giá trị riêng của máy này trở lại như trước. Chưa có thì bỏ, để dùng lại giá trị trong file. */
+/** This machine's own value goes back. If there was none, remove it to use the file's value again. */
 async function putBack(
   scope: string,
   name: string,

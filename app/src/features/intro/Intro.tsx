@@ -24,14 +24,17 @@ const NUMBERS = Array.from({ length: STEPS }, (_, at) => at + 1);
 
 const GROUPS = '[role="radiogroup"]';
 
-/** Đưa con trỏ vào việc chính của bước vừa hiện, hoặc về nhóm lựa chọn đang dùng dở. */
+/** Focuses the main thing of the step just shown, or returns to the choice group in progress. */
 function focusMain(page: HTMLElement | null): void {
   const group = page?.querySelectorAll(GROUPS)[kept.choosing];
   const chosen = group?.querySelector<HTMLElement>('[aria-checked="true"]');
   (chosen ?? page?.querySelector<HTMLElement>('[data-first-focus]'))?.focus();
 }
 
-/** Bỏ qua thì gõ được ngay vào ô gửi thử của màn chào. Không có màn chào thì về chỗ cũ. */
+/**
+ * Skipping lets you type into the welcome screen's try-it field at once. Without a welcome screen, focus
+ * returns where it was.
+ */
 const welcomeField = () => document.querySelector<HTMLElement>('main [data-first-focus]') ?? true;
 
 function keepPlace({ currentTarget, target }: FocusEvent<HTMLElement>): void {
@@ -39,7 +42,7 @@ function keepPlace({ currentTarget, target }: FocusEvent<HTMLElement>): void {
   kept.choosing = groups.findIndex((group) => group.contains(target));
 }
 
-/** Dấu ở bước đầu. Tên biến thành dấu một lần, lần vẽ lại sau đứng yên. */
+/** The mark on the first step. The name turns into the mark once; later redraws stand still. */
 function Greeting() {
   useEffect(() => {
     kept.greeted = true;

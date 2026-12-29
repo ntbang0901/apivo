@@ -13,7 +13,9 @@ const SHORTEST = 8;
 
 const hasPassword = () => useVault.getState().state?.password ?? false;
 
-/** Đặt mật khẩu lần đầu, hoặc đổi. `code` là mã khôi phục vừa dùng để mở két. */
+/**
+ * Sets the password the first time, or changes it. `code` is the recovery code just used to open the vault.
+ */
 export async function changePassword(code?: string): Promise<void> {
   const isFirst = !hasPassword();
   const made = await openDialog<string>((close) => (
@@ -22,7 +24,7 @@ export async function changePassword(code?: string): Promise<void> {
   if (made) await giveCode(made);
 }
 
-/** Lỡ tay đóng mất mã thì nói ngay, chứ không để tới lúc quên mật khẩu mới biết. */
+/** If the code is closed by accident say so at once, not when the password is forgotten. */
 async function giveCode(code: string): Promise<void> {
   if (await showCode(code)) return;
   toast(t("You haven't stored the recovery code"), {
@@ -147,7 +149,7 @@ interface ConfirmProps {
   onClose: () => void;
 }
 
-/** Két đang mở sẵn không có nghĩa người ngồi trước máy là chủ két. */
+/** An already open vault does not mean the person at the machine owns it. */
 function ConfirmPassword({ run, ...dialog }: ConfirmProps) {
   const [current, setCurrent] = useState('');
   const [problem, setProblem] = useState<string | null>(null);

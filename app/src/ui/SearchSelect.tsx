@@ -9,7 +9,7 @@ import look from './Select.module.css';
 interface Option<T> {
   value: T;
   label: string;
-  /** Những từ khác cũng tìm ra mục này. */
+  /** Other words that also find this item. */
   keywords?: string;
 }
 
@@ -19,21 +19,21 @@ export interface OptionGroup<T> {
 }
 
 interface Props<T> {
-  /** Tên của ô chọn, cho trình đọc màn hình. */
+  /** The select's name, for screen readers. */
   label: string;
-  /** Chữ gợi ý trong ô tìm. */
+  /** The placeholder of the search box. */
   search: string;
-  /** Hiện khi không tìm thấy gì. */
+  /** Shown when nothing is found. */
   nothing: string;
   value: T;
   groups: OptionGroup<T>[];
   onChange: (value: T) => void;
-  /** Cách hiện mục đang chọn trên nút. */
+  /** How the selected item shows on the button. */
   display: ReactNode;
   className?: string | undefined;
 }
 
-/** Ô chọn cho danh sách dài: gõ để tìm, các mục xếp theo nhóm. */
+/** A select for long lists: type to search, items grouped. */
 export function SearchSelect<T extends string>(props: Props<T>) {
   const { label, search, nothing, value, onChange, display, className } = props;
   const groups = useMemo(

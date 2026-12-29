@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 
-/** Nghĩa của một mã đóng theo RFC 6455. */
+/** The meaning of a close code by RFC 6455. */
 export function meaningOf(code: number): string | null {
   if (code >= 4000 && code <= 4999) return t("The server's own code, see its documentation");
   if (code >= 3000 && code <= 3999) return t("A code of the server's library or framework");

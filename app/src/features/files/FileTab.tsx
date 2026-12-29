@@ -16,7 +16,7 @@ import { Banner } from '@/ui/Notice';
 import styles from './files.module.css';
 import { isDirty, keep, load, save, type, useFiles } from './state';
 
-/** Ngừng gõ chừng này thì soát. */
+/** Checks after this long without typing. */
 const CHECK_AFTER = 300;
 
 function languageOf(path: string): CodeLanguage {
@@ -26,7 +26,7 @@ function languageOf(path: string): CodeLanguage {
   return 'text';
 }
 
-/** Đưa con trỏ tới một dòng và nháy dòng đó. */
+/** Moves the cursor to a line and flashes it. */
 function goTo(view: EditorView, line: number): void {
   const at = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines))).from;
   view.dispatch({ selection: { anchor: at }, scrollIntoView: true });
@@ -38,7 +38,7 @@ function goTo(view: EditorView, line: number): void {
   });
 }
 
-/** Sửa thẳng chữ của một file trong workspace, kể cả file đang hỏng. */
+/** Edits a workspace file's text directly, including a broken one. */
 export function FileTab({ tab }: { tab: TabData }) {
   const path = tab.id;
   const file = useFiles((state) => state.open[path]);

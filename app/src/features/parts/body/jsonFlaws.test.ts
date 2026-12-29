@@ -11,22 +11,22 @@ const fixed = (text: string) => {
   return next + text.slice(at);
 };
 
-it('ngoặc kép cong thành ngoặc thẳng, chữ bên trong còn nguyên nghĩa', () => {
+it('curly double quotes become straight ones, the text inside keeping its meaning', () => {
   expect(fixed('{ “tên”: „Bưởi” }')).toBe('{ "tên": "Bưởi" }');
   expect(JSON.parse(fixed('[“nói "chào"”]'))).toEqual(['nói "chào"']);
   expect(fixed('{ “tên: 1 }')).toBe('{ "tên: 1 }');
 });
 
-it('ngoặc đơn cong cũng thành ngoặc thẳng, dấu phẩy trên ở giữa chữ còn nguyên', () => {
+it('curly single quotes become straight too, and apostrophes inside words stay', () => {
   expect(fixed('{ ‘tên’: ‘Bưởi’ }')).toBe('{ "tên": "Bưởi" }');
   expect(JSON.parse(fixed('[‘it’s, ok’\n]'))).toEqual(['it’s, ok']);
 });
 
-it('khoảng trắng lạ và ký tự vô hình ngoài chuỗi được đổi hoặc bỏ', () => {
+it('odd spaces and invisible characters outside strings are changed or removed', () => {
   expect(fixed('\ufeff{\u00a0\u00a0"a\u00a0b":\u200b1 }')).toBe('{ "a\u00a0b":1 }');
 });
 
-it('bỏ dấu phẩy thừa, kể cả khi sau nó là ghi chú', () => {
+it('removes trailing commas, even when a comment follows', () => {
   expect(JSON.parse(fixed('{ "a": [1, 2, ], }'))).toEqual({ a: [1, 2] });
   expect(fixed('{ "a": 1, // hết\n}')).toBe('{ "a": 1 // hết\n}');
 });
@@ -38,6 +38,6 @@ it.each([
   '// “ghi chú”, ]\n1',
   '{ "a": 1, "b": 2 }',
   '',
-])('không bắt lỗi ở %j', (text) => {
+])('does not flag %j', (text) => {
   expect(findFlaws(text)).toEqual([]);
 });

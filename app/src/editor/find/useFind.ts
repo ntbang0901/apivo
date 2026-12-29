@@ -12,11 +12,14 @@ import { setZone, zone } from './zone';
 
 const AFTER_TYPING = 150;
 
-/** Những việc của ô tìm trên khung soạn nó đang mở. `json` thì tìm riêng được tên trường, giá trị. */
+/**
+ * Actions of the find box over the editor it is open on. With `json`, field names and values can be searched
+ * separately.
+ */
 export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: boolean): Finder {
   const [version, setVersion] = useState(0);
   const [replaced, setReplaced] = useState<number | null>(null);
-  /** Chỗ bắt đầu tìm, để gõ thêm chữ không nhảy lần lượt xuống cuối. */
+  /** Where searching started, so typing more does not walk down to the end. */
   const start = useRef(view.state.selection.main.from);
   const mine = useRef(false);
   const asJson = useRef(json);
@@ -60,7 +63,7 @@ export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: 
     [view],
   );
 
-  /** Gõ tới đâu nhảy tới chỗ khớp gần nhất tính từ nơi bắt đầu tìm tới đó. */
+  /** As you type it jumps to the nearest match from where the search started. */
   const seek = () => {
     setReplaced(null);
     send();
@@ -83,8 +86,8 @@ export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: 
     if (next) go(next);
   };
 
-  // Đếm lại chỉ khi khung báo đổi, không phải mỗi lần ô tìm vẽ lại.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi là chữ hay câu tìm đã đổi
+  // Recounts only when the editor reports a change, not on every redraw of the box.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means the text or query changed
   const list = useMemo(() => hits(view.state, getSearchQuery(view.state)), [view, version]);
   const { from, to } = view.state.selection.main;
   const current = list.findIndex((hit) => hit.from === from && hit.to === to);
@@ -121,7 +124,7 @@ export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: 
     });
     view.focus();
   };
-  /** `false` khi chưa bôi đen đoạn nào để giới hạn. */
+  /** `false` while no stretch is selected to limit the search to. */
   const toggleZone = (): boolean => {
     const selected = view.state.selection.main;
     if (view.state.field(zone)) send([setZone.of(null)]);
@@ -140,7 +143,9 @@ export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: 
     view.focus();
   };
 
-  /** Bôi đen vài chữ rồi mở thì tìm chữ đó, bôi đen nhiều dòng thì tìm trong mấy dòng đó. */
+  /**
+   * Selecting a few words and opening searches for them; selecting several lines searches within those lines.
+   */
   const take = useCallback(() => {
     const selected = view.state.selection.main;
     const { doc } = view.state;
@@ -162,9 +167,9 @@ export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: 
       const asked = update.transactions.some((one) =>
         one.effects.some((effect) => effect.is(setSearchQuery)),
       );
-      // Phím của CodeMirror đặt câu tìm riêng, không kèm vùng và phần đang lọc.
+      // CodeMirror's keys set their own query, without the zone and filtered part.
       if (asked && !mine.current) queueMicrotask(take);
-      // Đang gõ vào chữ thì đợi ngừng tay mới đếm lại, để phím không khựng trên văn bản lớn.
+      // While typing in the text, wait for a pause before recounting so keys do not stall on large text.
       clearTimeout(later);
       if (update.docChanged) later = window.setTimeout(redraw, AFTER_TYPING);
       else if (asked || update.selectionSet) queueMicrotask(redraw);

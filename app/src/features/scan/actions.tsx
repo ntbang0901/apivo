@@ -22,12 +22,12 @@ export async function keepInVariable(findings: ScanFinding[]): Promise<void> {
 }
 
 export async function showSpot({ item, pointer, from, to }: Spot): Promise<void> {
-  // Body đã lưu không có ô sửa riêng, phải lấy nó ra ở mục Body.
+  // A saved body has no field of its own; it has to be extracted in the Body section.
   const isSaved = pointer.startsWith('/savedBodies/');
   await openPlace(item, isSaved ? { pointer: '/body', from: 0, to: 0 } : { pointer, from, to });
 }
 
-/** Tên máy trong địa chỉ của request, để gợi ý nơi được nhận giá trị. */
+/** The host in the request's address, to suggest who may receive the value. */
 function hostOf(id: string): string {
   const doc = docOf(id)?.doc;
   const url = doc && 'url' in doc ? doc.url : '';
@@ -45,7 +45,7 @@ export async function keepInVault(finding: ScanFinding): Promise<void> {
   if (moved) announce([{ moved }]);
 }
 
-/** Ghi vào danh sách bỏ qua, hoặc bỏ ra khi `undo`. Trả về các bản đang mở của những phần tử đó. */
+/** Records into the ignore list, or removes with `undo`. Returns the open versions of those items. */
 async function setIgnored(findings: ScanFinding[], how: { reason?: string; undo?: boolean }) {
   const ids = [...new Set(findings.map(({ item }) => item))];
   const opened = ids.map((id) => ({ id, open: docOf(id) }));
@@ -60,7 +60,7 @@ export async function ignore(findings: ScanFinding[], reason = ''): Promise<void
     undoable(t('Written to {scanList}. This value will not be reported again.'), () =>
       attempt(t("Couldn't undo"), () => setIgnored(findings, { undo: true })),
     );
-    // Bản đang chờ vì bị chặn thì giờ lưu được.
+    // A version held by blocking can now be saved.
     for (const open of opened) {
       if (open.dirty && open.saved && useSettings.getState().autoSave) await saveDoc(open.id);
     }

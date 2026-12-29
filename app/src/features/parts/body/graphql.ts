@@ -1,7 +1,7 @@
 const TOKENS = /#[^\n]*|"""[\s\S]*?(?:"""|$)|"(?:\\.|[^"\\\n])*"?|[{}]|[A-Za-z_]\w*/g;
 const KINDS = new Set(['query', 'mutation', 'subscription']);
 
-/** Tên các thao tác, để người dùng chọn cái cần chạy khi tài liệu có nhiều thao tác. */
+/** Operation names, for choosing which to run when a document has several. */
 export function operationNames(document: string): string[] {
   const names: string[] = [];
   let depth = 0;

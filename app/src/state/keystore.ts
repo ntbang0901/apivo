@@ -5,16 +5,16 @@ import { call, EngineError, errorMessage } from '@/engine/client';
 import { onEngine } from './events';
 
 interface Keystores {
-  /** `null` khi chưa đọc lần nào. */
+  /** `null` until first read. */
   list: KeystoreView[] | null;
-  /** Tên những kết nối do bản app mới hơn tạo ra, bản này không đọc được. */
+  /** Names of connections created by a newer app version that this one cannot read. */
   unreadable: string[];
   problem: string | null;
-  /** Bước mới nhất của lần đăng nhập mỗi kết nối, theo ID. */
+  /** The newest step of each connection's sign-in, by ID. */
   signIns: Record<string, KeystoreSignInView>;
 }
 
-/** Các kết nối tới kho ngoài. Không khóa đăng nhập hay giá trị nào nằm ở đây. */
+/** Connections to external stores. No sign-in key or value lives here. */
 export const useKeystores = create<Keystores>(() => ({
   list: null,
   unreadable: [],
@@ -40,7 +40,7 @@ const follow = () => {
 onEngine('vaultChanged', follow);
 onEngine('resync', follow);
 onEngine('keystoreSignIn', ({ view }) => {
-  // Bị dừng thì kho thôi hiện là đang đăng nhập, mà két không đổi gì nên không có tin nào khác.
+  // Once stopped the store no longer shows signing in, while the vault did not change so no other news comes.
   if (view.state === 'cancelled') follow();
   useKeystores.setState(({ signIns }) => ({ signIns: { ...signIns, [view.store]: view } }));
 });
@@ -55,25 +55,25 @@ export function useKeystoreList(): KeystoreView[] | null {
 }
 
 /**
- * Có việc cho người đăng nhập làm. Kho dùng token hay Secret ID gõ sẵn thì chỉ khi còn thiếu: lỗi khác
- * thì đăng nhập không giúp gì.
+ * Something for signing in to do. A store with a typed token or Secret ID only when still missing: other
+ * errors are not helped by signing in.
  */
 export function needsSignIn({ state, step }: KeystoreView): boolean {
   if (step === 'token' || step === 'secretId') return state.type === 'noCredentials';
   return step !== null && ['signedOut', 'signingIn', 'failed'].includes(state.type);
 }
 
-/** Hộp đăng nhập nằm ở tính năng két, còn nơi cần tới nó là cả ô nhập. */
+/** The sign-in dialog lives in the vault feature, while every input may need it. */
 let prompt: (store: string) => Promise<boolean> = async () => false;
 
 export function setSignInPrompt(next: (store: string) => Promise<boolean>): void {
   prompt = next;
 }
 
-/** `false` khi người dùng không đăng nhập. */
+/** `false` when the user does not sign in. */
 export const askToSignIn = (store: string): Promise<boolean> => prompt(store);
 
-/** ID của kết nối mà lỗi này đòi đăng nhập, hoặc `null`. */
+/** The ID of the connection this error requires signing in to, or `null`. */
 function wantsSignIn(error: unknown): string | null {
   if (!(error instanceof EngineError) || error.code !== 'keystoreSignIn') return null;
   const detail = error.detail as { store?: unknown } | null;
@@ -81,8 +81,8 @@ function wantsSignIn(error: unknown): string | null {
 }
 
 /**
- * Làm một việc cần kho ngoài. Chưa đăng nhập thì hỏi rồi làm lại một lần. `undefined` khi người dùng
- * không đăng nhập.
+ * Does work needing an external store. Not signed in, asks and retries once. `undefined` when the user does
+ * not sign in.
  */
 export async function withKeystore<T>(work: () => Promise<T>): Promise<T | undefined> {
   try {

@@ -8,7 +8,7 @@ import { attempt } from './items';
 import { undoable } from './undo';
 
 type Own = (id: string) => string;
-/** `own` cho biết ID bây giờ của một ví dụ. */
+/** `own` gives an example's ID as it is now. */
 type Work = (examples: ExampleDoc[], own: Own) => ExampleDoc[];
 
 interface Changed {
@@ -19,11 +19,11 @@ interface Changed {
 const isShared = ({ link }: RequestDoc) => Boolean(link && !link.own.includes('examples'));
 
 /**
- * Đổi danh sách ví dụ của một request ngay trong file, chữ chưa lưu ở phần khác vẫn chưa lưu. Request
- * chưa có file thì đổi trong nháp. `null` khi không đổi được.
+ * Changes a request's example list right in the file; unsaved text elsewhere stays unsaved. A request without
+ * a file changes its draft. `null` when it cannot be changed.
  *
- * Request theo một bản gốc hiện ra chính những ví dụ của bản gốc. Sửa chúng ở đây là bắt đầu có ví dụ
- * riêng, nên chúng phải mang ID mới để không lẫn với bản gốc.
+ * A request following an original shows the original's examples. Editing them here starts its own examples,
+ * so they need new IDs to not mix with the original's.
  */
 export async function changeExamples(request: string, work: Work): Promise<Changed | null> {
   const fresh = new Map<string, string>();
@@ -57,7 +57,7 @@ const takenName = (name: string, taken: string[]): string => {
   return `${name} ${count}`;
 };
 
-/** Tên theo mã trạng thái, thêm số khi đã có ví dụ cùng tên. */
+/** Named by status code, with a number when the name is taken. */
 export function suggestExampleName(status: number, reason: string, list: { name: string }[]) {
   const name = [status || '', reason].join(' ').trim() || t('New example');
   return takenName(
@@ -66,12 +66,12 @@ export function suggestExampleName(status: number, reason: string, list: { name:
   );
 }
 
-/** `false` khi chưa lưu được. */
+/** `false` when not saved. */
 export async function addExample(request: string, example: ExampleDoc): Promise<boolean> {
   return (await changeExamples(request, (list) => [...list, example])) !== null;
 }
 
-/** Sửa một ví dụ ngay trong file, dùng cho việc làm ở ngoài khung sửa của nó. Trả về bản cũ. */
+/** Edits an example right in the file, for work done outside its editor. Returns the old version. */
 export async function amendExample(
   request: string,
   id: string,
@@ -87,7 +87,7 @@ export async function renameExample(request: string, id: string, name: string): 
   await amendExample(request, id, () => ({ name }));
 }
 
-/** Mỗi request chỉ có một mốc, nên đặt ví dụ này làm mốc là bỏ mốc cũ. */
+/** A request has only one baseline, so setting this one removes the old. */
 export async function setBaseline(request: string, id: string, isOn: boolean): Promise<void> {
   const changed = await changeExamples(request, (list, own) =>
     list.map((one) => ({ ...one, baseline: isOn && one.id === own(id) })),
@@ -107,7 +107,7 @@ export async function setBaseline(request: string, id: string, isOn: boolean): P
   );
 }
 
-/** Trả về ID của các bản sao, trống khi không nhân bản được. */
+/** Returns the IDs of the copies, empty when duplicating failed. */
 export async function duplicateExamples(request: string, ids: string[]): Promise<string[]> {
   const copies = ids.map((id) => ({ of: id, id: crypto.randomUUID() }));
   const changed = await changeExamples(request, (list, own) =>
@@ -133,13 +133,13 @@ export async function removeExamples(request: string, ids: string[]): Promise<vo
   if (!changed) return;
   const { old, own } = changed;
   const isGone = goneWith(own);
-  // Chữ chưa lưu của request vẫn giữ, chỉ tab của ví dụ là không còn gì để hiện.
+  // The request's unsaved text stays; only the example's tab has nothing left to show.
   for (const tab of allTabs()) if (tab.type === EXAMPLE && isGone(tab)) removeTab(tab, true);
   const title =
     ids.length === 1
       ? t('Deleted the example “{name}”', { name: old.find(isGone)?.name ?? '' })
       : t('Deleted {count} {count:example|examples}', { count: ids.length });
-  // Chỉ thêm lại những ví dụ vừa xóa, để không mất ví dụ được lưu thêm trong lúc đó.
+  // Only adds back the deleted examples, so ones saved meanwhile are not lost.
   undoable(title, async () => {
     await changeExamples(request, (now) => {
       const next = [...now];
@@ -148,7 +148,7 @@ export async function removeExamples(request: string, ids: string[]): Promise<vo
       });
       return next;
     });
-    // Lúc xóa còn chữ chưa lưu trong ví dụ thì chữ đó cũng về, và vẫn là chưa lưu.
+    // If the example had unsaved text when deleted, that comes back too, still unsaved.
     for (const example of typed) {
       const id = own(example.id);
       editExample(id, { ...example, id });
@@ -156,7 +156,7 @@ export async function removeExamples(request: string, ids: string[]): Promise<vo
   });
 }
 
-/** `index` đếm khi các ví dụ còn đứng ở chỗ cũ, như khi chuyển phần tử của cây. */
+/** `index` counts while the examples are still in their old places, as when moving tree items. */
 export async function moveExamples(request: string, ids: string[], index: number): Promise<void> {
   await reorderExamples(request, (list, own) => {
     const moving = new Set(ids.map(own));

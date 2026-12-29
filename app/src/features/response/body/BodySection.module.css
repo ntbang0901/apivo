@@ -5,7 +5,7 @@
   min-height: 0;
 }
 
-/* Cộng hàng công cụ và chân khung vừa bằng khung thấp nhất, để chưa mở ô nào thì chỉ chữ cuộn. */
+/* The toolbar and footer add up to the shortest pane, so with no box open only the text scrolls. */
 .text {
   display: flex;
   flex: 1;
@@ -13,7 +13,10 @@
   min-height: 70px;
 }
 
-/* Cửa sổ thấp mà mở cả ô tìm lẫn ô lọc thì cả khung cuộn, chứ chữ không bị ép mất hẳn. */
+/*
+ * In a short window with both find and filter boxes open the whole pane scrolls, instead of squeezing the
+ * text away.
+ */
 .body:has(search) .text {
   min-height: 96px;
 }

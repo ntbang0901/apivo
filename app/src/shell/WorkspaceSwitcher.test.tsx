@@ -25,7 +25,7 @@ beforeEach(async () => {
     known('mat', { name: 'Đã mất', presence: 'missing' }),
   ];
   engine = fakeEngine({
-    // Nhánh Git vừa đổi ở ngoài app, danh sách đang giữ thì chưa biết.
+    // a Git branch just changed outside the app is unknown to the held list
     'workspace.list': () => list.map((one) => ({ ...one, branch: 'nhanh-moi' })),
     'workspace.details': () => ({
       collections: 2,
@@ -42,8 +42,8 @@ beforeEach(async () => {
   await vi.waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
 });
 
-describe('hộp đổi workspace', () => {
-  it('có sao đứng trước, cái đã lưu trữ không hiện', () => {
+describe('the workspace switcher', () => {
+  it('starred come first, archived do not show', () => {
     expect(names()).toEqual([
       expect.stringContaining('Kho hàng'),
       expect.stringContaining('Hiện tại'),
@@ -52,17 +52,17 @@ describe('hộp đổi workspace', () => {
     ]);
   });
 
-  it('mở ra rồi Enter là sang cái khác, không mở lại cái đang mở', async () => {
+  it('opening then Enter goes to another, not reopening the current one', async () => {
     await userEvent.keyboard('{Enter}');
     expect(open).toHaveBeenCalledWith('/du-an/kho');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('mỗi lần mở là hỏi lại nhánh Git', async () => {
+  it('each opening asks the Git branch again', async () => {
     await vi.waitFor(() => expect(pointed()).toHaveTextContent('nhanh-moi'));
   });
 
-  it('gõ không dấu cũng tìm được, tìm được cả theo thư mục', async () => {
+  it('finds without typing accents, and by folder', async () => {
     await userEvent.keyboard('thanh toan');
     expect(names()).toEqual([expect.stringContaining('Thanh toán')]);
     await userEvent.clear(screen.getByRole('combobox'));
@@ -72,13 +72,13 @@ describe('hộp đổi workspace', () => {
     expect(screen.getByText('No matching workspace')).toBeInTheDocument();
   });
 
-  it('chỉ đọc bên trong workspace đang được trỏ tới', async () => {
+  it('only reads inside the workspace pointed at', async () => {
     await vi.waitFor(() => expect(engine.paramsOf('workspace.details')).toEqual([{ id: 'kho' }]));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     expect(pointed()).toHaveTextContent('Thanh toán');
   });
 
-  it('mũi tên phải sang khung xem trước, lên xuống giữa các nút, trái là về ô tìm', async () => {
+  it('right arrow moves to the preview, up and down between buttons, left back to the search box', async () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
@@ -87,7 +87,7 @@ describe('hộp đổi workspace', () => {
     expect(screen.getByRole('combobox')).toHaveFocus();
   });
 
-  it('thư mục đã mất thì không mở, chỉ hỏi nó đang ở đâu', async () => {
+  it('a missing folder does not open, only asks where it is', async () => {
     const pick = vi.spyOn(platform, 'pickFolder').mockResolvedValue(null);
     await userEvent.keyboard('da mat{Meta>}{Enter}{/Meta}');
     expect(open).not.toHaveBeenCalled();

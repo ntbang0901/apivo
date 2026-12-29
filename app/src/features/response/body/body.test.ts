@@ -7,7 +7,7 @@ import { BodyText } from './bodyText';
 import { headOf, saveMenu } from './save';
 import { useBody, type Wanted } from './useBody';
 
-test('chữ dài được chia phần mà không tách đôi emoji hay dấu xuống dòng của Windows', async () => {
+test('long text is chunked without splitting emoji or Windows line endings', async () => {
   const half = 'a'.repeat(1024 * 1024 - 1);
   for (const pair of ['🦗', '\r\n']) {
     const text = `${half}${pair}hết`;
@@ -18,7 +18,7 @@ test('chữ dài được chia phần mà không tách đôi emoji hay dấu xu�
   expect(BodyText.of('k', '')).toMatchObject({ parts: 0, length: 0 });
 });
 
-test('phần đọc hỏng thì lần sau đọc lại được', async () => {
+test('a failed chunk can be read again later', async () => {
   let isBroken = true;
   const { calls } = fakeEngine({
     'response.part': ({ index }) => {
@@ -35,7 +35,7 @@ test('phần đọc hỏng thì lần sau đọc lại được', async () => {
   expect(calls).toHaveLength(2);
 });
 
-test('header trùng với biến bí mật bị che khi ghi cả response ra file', () => {
+test('headers matching secret variables are masked when saving the whole response to a file', () => {
   const header = (name: string, value: string, secret: boolean) => ({ name, value, secret });
   const response = {
     version: 'HTTP/2',
@@ -48,7 +48,7 @@ test('header trùng với biến bí mật bị che khi ghi cả response ra fil
   expect(hidden).toBe(true);
 });
 
-test('response mới không đọc được thì không để lại body của response cũ', async () => {
+test("an unreadable new response does not leave the old response's body", async () => {
   fakeEngine({
     'response.view': ({ view }) => {
       if (view.id === 'mới') throw new Error('đã bị dọn');
@@ -68,7 +68,7 @@ test('response mới không đọc được thì không để lại body của r
   expect(result.current.body).toBeNull();
 });
 
-test('quay về cách nhìn cũ trước khi cách kia đọc xong thì không còn báo đang đọc', async () => {
+test('going back to the old view before the other loads stops the loading notice', async () => {
   fakeEngine({
     'response.view': ({ view }) =>
       view.indent === undefined
@@ -87,7 +87,7 @@ test('quay về cách nhìn cũ trước khi cách kia đọc xong thì không c
   expect(result.current.isLoading).toBe(false);
 });
 
-test('đọc hỏng thì thử lại được mà không phải đổi gì', async () => {
+test('a failed read can be retried without changing anything', async () => {
   let isLost = true;
   fakeEngine({
     'response.view': () => {
@@ -104,7 +104,7 @@ test('đọc hỏng thì thử lại được mà không phải đổi gì', asy
   expect(result.current.problem).toBeNull();
 });
 
-test('nhiều kết quả jq được lưu mỗi kết quả một dòng, một kết quả thì lưu như đang thấy', async () => {
+test('several jq results are saved one per line, a single one as shown', async () => {
   const engine = fakeEngine();
   const pick = vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/x');
   const report = { id: 'r', hops: [{ url: 'http://a.vn/sach' }] } as unknown as SendReport;

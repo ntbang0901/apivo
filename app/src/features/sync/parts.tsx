@@ -4,11 +4,11 @@ import { openItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import styles from './sync.module.css';
 
-/** Đọc lại khi có gì của đồng bộ đổi. */
+/** Reads again when anything about sync changes. */
 export function useListed<T>(state: LinkState, read: () => Promise<T[]>): T[] {
   const [list, setList] = useState<T[]>([]);
   const { syncedAt, questions, held, phase } = state;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: bốn giá trị này chỉ để biết lúc đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these four values only say when to read again
   useEffect(() => {
     let stale = false;
     read()

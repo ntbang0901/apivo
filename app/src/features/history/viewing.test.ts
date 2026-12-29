@@ -23,7 +23,7 @@ import {
 } from './viewing';
 
 const SAVED = 'da-luu';
-/** Bản nháp đã đóng mà chưa lưu. */
+/** A closed draft that was never saved. */
 const CLOSED = 'nhap-da-dong';
 let history: HistoryEntry[];
 const url = (id: string) => {
@@ -68,8 +68,8 @@ beforeEach(() => {
   fillWorld(world);
 });
 
-describe('mở một lần gửi', () => {
-  it('của request đã lưu: chỉ đổi response, chữ đang soạn giữ nguyên', async () => {
+describe('opening a send', () => {
+  it('of a saved request: only the response changes, edits stay', async () => {
     editDoc<'request'>(SAVED, { url: 'https://a.test/dang-soan' });
     await openEntry(entryOf(1, { item: SAVED }));
     expect(url(SAVED)).toBe('https://a.test/dang-soan');
@@ -77,7 +77,7 @@ describe('mở một lần gửi', () => {
     expect(viewingOf(SAVED)?.isNewest).toBe(false);
   });
 
-  it('của request chưa lưu: thành tab mới có đúng nội dung lúc gửi, bấm đúp không mở hai tab', async () => {
+  it('of an unsaved request: a new tab with exactly what was sent, and a double click does not open two', async () => {
     const entry = entryOf(8, { item: 'da-dong' });
     await Promise.all([openEntry(entry, { preview: true }), openEntry(entry)]);
     const drafts = Object.values(useDocs.getState().docs).filter(({ saved }) => !saved);
@@ -85,7 +85,7 @@ describe('mở một lần gửi', () => {
     expect(url(drafts[0]?.id ?? '')).toBe('https://a.test/8');
   });
 
-  it('mở lại lần nữa thì về tab cũ, nhưng tab đó đã sửa thì mở tab khác', async () => {
+  it('opening again returns to the old tab, but an edited tab gets a new one', async () => {
     const entry = entryOf(8);
     await openEntry(entry);
     await openEntry(entry);
@@ -97,8 +97,8 @@ describe('mở một lần gửi', () => {
   });
 });
 
-describe('bản mở ra từ một lần gửi chưa lưu', () => {
-  it('chưa sửa gì thì đóng tab là bỏ, đã sửa thì còn trong Nháp', async () => {
+describe('a tab opened from a send and not saved', () => {
+  it('untouched, closing the tab discards it; edited, it stays in Drafts', async () => {
     await openEntry(entryOf(8));
     removeTab({ type: 'item', id: draftIds()[0] ?? '' });
     expect(draftIds()).toEqual([]);
@@ -110,7 +110,7 @@ describe('bản mở ra từ một lần gửi chưa lưu', () => {
     expect(draftIds()).toEqual([id]);
   });
 
-  it('đọc xong khi người dùng đã sang workspace khác thì không mở gì ở đó', async () => {
+  it('a read finishing after switching workspaces opens nothing there', async () => {
     let answer = () => {};
     const sent = { request: sentOf(entryOf(8)), bodySaved: true, report: reportOf('cu', 8) };
     fakeEngine({
@@ -125,8 +125,8 @@ describe('bản mở ra từ một lần gửi chưa lưu', () => {
   });
 });
 
-describe('rời đi lúc đang xem lần gửi cũ', () => {
-  it('đóng tab rồi mở lại thì thấy bản mới nhất', async () => {
+describe('leaving while viewing an older send', () => {
+  it('closing and reopening the tab shows the latest', async () => {
     const live = reportOf('vua-gui', 3);
     showReport(SAVED, live);
     await showSend(SAVED, 1);
@@ -134,13 +134,13 @@ describe('rời đi lúc đang xem lần gửi cũ', () => {
     expect(shown()).toBe(live);
   });
 
-  it('chưa có bản mới nhất trong bộ nhớ thì để trống', async () => {
+  it('with no latest result in memory it stays empty', async () => {
     await showSend(SAVED, 1);
     forgetDoc(SAVED);
     expect(shown()).toBeUndefined();
   });
 
-  it('sang workspace khác có request cùng ID thì không lẫn, quay lại thì thấy bản mới nhất', async () => {
+  it('another workspace with the same request ID does not mix in, and coming back shows the latest', async () => {
     const live = reportOf('cua-a', 3);
     moveTo('a', world);
     showReport(SAVED, live);
@@ -156,8 +156,8 @@ describe('rời đi lúc đang xem lần gửi cũ', () => {
   });
 });
 
-describe('xem lần gửi cũ', () => {
-  it('đi tới đi lui rồi về bản mới nhất, vốn còn trong bộ nhớ', async () => {
+describe('viewing an older send', () => {
+  it('goes back and forth and returns to the latest, still in memory', async () => {
     const live = reportOf('vua-gui', 3);
     showReport(SAVED, live);
     await stepSend(SAVED, 1);
@@ -170,20 +170,20 @@ describe('xem lần gửi cũ', () => {
     expect(viewingOf(SAVED)).toBeNull();
   });
 
-  it('app vừa mở lại nên chưa có kết quả nào thì bản mới nhất lấy từ lịch sử', async () => {
+  it('a freshly opened app has no result, so the latest comes from history', async () => {
     await showSend(SAVED, 1);
     await showNewest(SAVED);
     expect(shownEntry(SAVED)).toBe(3);
     expect(viewingOf(SAVED)?.isNewest).toBe(true);
   });
 
-  it('gửi lần mới thì thôi báo đang xem bản cũ', async () => {
+  it('a new send ends the notice about viewing an old one', async () => {
     await showSend(SAVED, 1);
     showReport(SAVED, reportOf('moi', 4));
     expect(viewingOf(SAVED)).toBeNull();
   });
 
-  it('của bản nháp đã đóng: lần trước, lần sau là của chính bản nháp đó', async () => {
+  it('of a closed draft: previous and next belong to that same draft', async () => {
     await openEntry(entryOf(12, { item: CLOSED }));
     const [tab = ''] = Object.keys(useDocs.getState().docs).filter((id) => id !== SAVED);
     expect(ownerOf(tab)).toBe(CLOSED);
@@ -196,7 +196,7 @@ describe('xem lần gửi cũ', () => {
     expect(ownerOf(tab)).toBe(tab);
   });
 
-  it('xóa lần đang xem thì sang lần ngay dưới, và không quay về nó được nữa', async () => {
+  it('deleting the viewed send moves to the next, and it cannot be returned to', async () => {
     showReport(SAVED, reportOf('vua-gui', 3));
     await stepSend(SAVED, 1);
     await stepSend(SAVED, -1);
@@ -209,7 +209,7 @@ describe('xem lần gửi cũ', () => {
     expect(engine.paramsOf('history.remove')).toEqual([{ ids: [3] }]);
   });
 
-  it('khôi phục request giữ tên trong file và bật cờ chưa lưu', async () => {
+  it("restoring a request keeps the file's name and marks it unsaved", async () => {
     await showSend(SAVED, 1);
     restoreRequest(SAVED);
     expect(url(SAVED)).toBe('https://a.test/1');

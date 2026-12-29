@@ -6,7 +6,7 @@ import styles from './changes.module.css';
 export const momentOf = (at: number): string =>
   formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
 
-/** Ai, lúc nào, với lời nhắn gì. */
+/** Who, when, with which note. */
 export function VersionHead({ version }: { version: VersionView }) {
   const { at, author, title } = version;
   return (

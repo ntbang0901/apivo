@@ -9,7 +9,7 @@ import { nodeOf } from '@/state/tree';
 import { toast } from '@/ui/toast';
 import { undoImport } from './state';
 
-/** Các file `.env` mà environment của workspace này đang theo dõi. */
+/** The `.env` files environments of this workspace follow. */
 export const useEnvFiles = create<{ files: WatchedEnvFile[] }>(() => ({ files: [] }));
 
 export const fileNameOf = (path: string): string => path.split(/[\\/]/).at(-1) ?? path;
@@ -22,7 +22,7 @@ async function load(): Promise<void> {
   useEnvFiles.setState({ files });
   for (const file of files) {
     const old = before.find(({ environment }) => environment === file.environment);
-    // Vừa mở app mà đã thấy khác thì dấu ở thanh dưới là đủ, không cần chen ngang.
+    // If it differs right at startup the mark in the status bar is enough, without interrupting.
     if (old?.state === 'same' && file.state === 'changed') announce(file);
   }
 }
@@ -36,7 +36,7 @@ function announce({ environment, path }: WatchedEnvFile): void {
   });
 }
 
-/** Lấy giá trị mới từ file. Trả về `true` khi xong. */
+/** Takes the new values from the file. Returns `true` when done. */
 export async function updateFromFile(environment: string): Promise<boolean> {
   const done = await attempt(t('Could not update'), () => call('envFile.update', { environment }));
   if (!done) return false;
@@ -60,7 +60,7 @@ export async function stopWatching(environment: string): Promise<void> {
 
 onEngine('envFilesChanged', () => void load());
 onEngine('resync', () => void load());
-// Có ổ đĩa không báo khi file đổi, nên quay lại cửa sổ thì hỏi thêm một lần.
+// Some drives report no file changes, so returning to the window asks once more.
 window.addEventListener('focus', () => {
   if (useEnvFiles.getState().files.length) void load();
 });

@@ -9,8 +9,8 @@ import { useTourInvite } from './tour/invite';
 import { Tour } from './tour/Tour';
 
 /**
- * Mở phần giới thiệu khi máy này chưa từng mở app hoặc khi người dùng muốn xem lại, và giữ vòng dạo quanh
- * app.
+ * Opens the introduction when this machine never opened the app or the user wants to see it again, and keeps
+ * the tour of the app.
  */
 export function IntroHost() {
   const phase = useSession((state) => state.phase);
@@ -18,7 +18,7 @@ export function IntroHost() {
   const isPending = useSettings((settings) => settings.intro?.done === false);
   const isReplaying = useReplay((state) => state.step !== null);
   const isFirstRun = isPending && phase === 'welcome' && known === 0;
-  // Đã có workspace thì không chặn ai, kể cả người vừa đi từ phần giới thiệu vào app.
+  // With a workspace already open nobody is blocked, including those who just came from the introduction.
   const isUsed = phase === 'open' || (phase === 'welcome' && known > 0);
   const isShown = isFirstRun || isReplaying;
   useTourInvite();
@@ -30,7 +30,8 @@ export function IntroHost() {
     if (isPending && isUsed) finishIntro(useSettings.getState().intro.step > 0);
   }, [isPending, isUsed]);
   useEffect(() => {
-    // Vừa tạo hay mở workspace từ phần giới thiệu là đã đi xong, đứng lại thì nó che mất chỗ vừa mở.
+    // Once a workspace is created or opened from the introduction it is finished; staying would cover what
+    // was just opened.
     if (phase === 'starting') useReplay.setState({ step: null });
   }, [phase]);
   useEffect(() => {

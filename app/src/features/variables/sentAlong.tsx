@@ -2,7 +2,7 @@ import { askInTurn } from '@/features/parts/askInTurn';
 import { t } from '@/i18n';
 import { Questions, remember } from './questions';
 
-// Request được gửi kèm (lấy token, đăng nhập) mà có câu hỏi thì phần ruột dừng lại hỏi ngay lúc cần.
+// A request sent along (token, sign-in) with a question makes the engine stop and ask when needed.
 askInTurn('questions', ({ run, about }, reply) => {
   if (about.type !== 'questions') return null;
   const { request, questions } = about;
@@ -12,7 +12,7 @@ askInTurn('questions', ({ run, about }, reply) => {
       title={t('Fill in for “{name}”', { name: request })}
       description={t('This request is sent too because another one needs its response.')}
       submitLabel={t('Send')}
-      // Đang chạy cả collection thì còn mở lại được từ khung kết quả, nên cho cất đi xem cái khác.
+      // While running a whole collection it can be reopened from the results pane, so it may be set aside.
       later={run === null ? undefined : () => reply('later')}
       close={(answers) => {
         if (answers) remember(questions, answers);

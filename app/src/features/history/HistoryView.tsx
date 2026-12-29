@@ -25,7 +25,7 @@ import {
   useHistoryView,
 } from './view';
 
-/** Từ ô tìm bấm mũi tên xuống là vào danh sách. */
+/** Arrow down from the search box enters the list. */
 function enterList(event: KeyboardEvent): void {
   if (event.key !== 'ArrowDown' || event.nativeEvent.isComposing) return;
   const list = document.getElementById(LIST);
@@ -36,12 +36,12 @@ function enterList(event: KeyboardEvent): void {
   if (first && useHistoryView.getState().cursor === null) select([first.id]);
 }
 
-/** Mục Lịch sử trong thanh bên: mọi lần gửi của workspace, mới nhất ở trên. */
+/** The History section of the sidebar: every send of the workspace, newest on top. */
 export function HistoryView() {
   const text = useHistoryView((state) => state.filter.text);
   const workspace = useSession((state) => state.workspace?.id);
   const [focuses] = useState(takeFocus);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: sang workspace khác thì phải đọc lại
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another workspace has to be read again
   useEffect(showHistory, [workspace]);
   return (
     <SidebarFrame

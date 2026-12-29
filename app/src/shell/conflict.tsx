@@ -18,19 +18,19 @@ import { partName } from './partNames';
 type Answer = 'mine' | 'theirs' | 'both';
 
 /**
- * File và bản đang sửa khác nhau ở cùng một chỗ: cho xem hai bản và để người dùng chọn. Trả về
- * `false` khi họ đóng hộp thoại mà chưa chọn, hoặc đã sang workspace khác.
+ * The file and the edited version differ in the same place: show both and let the user choose. Returns
+ * `false` when they close the dialog without choosing, or moved to another workspace.
  */
 export async function settleConflict(id: string): Promise<boolean> {
   const workspace = currentWorkspace();
   let found = await readBoth(id);
   let answer: Answer | undefined = 'mine';
-  // Trong lúc đó file có thể đã được sửa lại cho hết đụng nhau.
+  // Meanwhile the file may have been fixed so there is no clash any more.
   while (found?.conflicts.length) {
     const shown: Reconciled = found;
     answer = await openDialog<Answer>((close) => <Conflict id={id} found={shown} close={close} />);
     if (!answer || workspace !== currentWorkspace()) return false;
-    // Hộp thoại để mở bao lâu cũng được, nên bản vừa chọn có thể không còn là bản trong file.
+    // The dialog may stay open any length of time, so the chosen version may no longer be the file's.
     found = await readBoth(id);
     if (found?.revision === shown.revision) break;
     toast(t('The file was changed again. Take another look at both versions.'));
@@ -56,7 +56,7 @@ export async function settleConflict(id: string): Promise<boolean> {
   return true;
 }
 
-/** Bản đang sửa, bản trong file ngay lúc này, và những chỗ hai bên đụng nhau. */
+/** The edited version, the file's version right now, and where the two clash. */
 async function readBoth(id: string): Promise<Reconciled | null> {
   const open = docOf(id);
   if (!open?.saved) return null;
@@ -68,8 +68,7 @@ export function openConflict(id: string): void {
 }
 
 /**
- * Bản của người dùng thành một mục riêng, đứng ngay sau mục gốc. `false` khi bản đó chưa được ghi
- * vào file.
+ * The user's version becomes its own item right after the original. `false` when it was not written to file.
  */
 async function saveBeside(id: string, mine: Doc): Promise<boolean> {
   const parent = nodeOf(id)?.parent;
@@ -134,7 +133,7 @@ function Conflict({ id, found: { doc, theirs, conflicts }, close }: Props) {
         </>
       }
       onClose={() => close()}
-      // File đã thành một loại khác thì không ghi đè được, chỉ còn lấy nó hoặc giữ cả hai.
+      // A file that became another kind cannot be overwritten; only take it or keep both.
       onSubmit={doc.kind === theirs.kind ? () => close('mine') : undefined}
     >
       <div className={styles.compare}>

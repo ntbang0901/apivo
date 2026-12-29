@@ -51,7 +51,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Khung hẹp mà đang đứng ở một giá trị thì bỏ số dòng, hẹp nữa thì ba việc chỉ còn trong menu "…". */
+/*
+ * In a narrow pane on a value the line count is dropped; narrower, the three actions stay only in the "…"
+ * menu.
+ */
 @container (max-width: 560px) {
   .foot:has(.act) .size {
     display: none;

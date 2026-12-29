@@ -8,7 +8,7 @@ import { BodyText } from './bodyText';
 import { ExpressionError, parseMarkup, runXPath } from './filter/xpath';
 import { isBeautified, isText } from './kinds';
 
-/** Đọc cả tài liệu thành cây trên luồng của giao diện, nên không nhận tài liệu quá lớn. */
+/** Reading a whole document into a tree on the interface thread, so it does not take very large ones. */
 export const MOST_MARKUP = 10 * 1024 * 1024;
 
 export interface Wanted {
@@ -17,21 +17,21 @@ export interface Wanted {
 }
 
 export interface Body {
-  /** Cách nhìn đã cho ra body này. */
+  /** The view that produced this body. */
   wanted: Wanted;
   info: ViewInfo;
   text: BodyText;
-  /** Số kết quả lọc. */
+  /** The number of filter results. */
   results: number | null;
-  /** `text` là chữ của `wanted.view`, nên hỏi được phần ruột về từng chỗ trong đó. */
+  /** `text` is the text of `wanted.view`, so the engine can be asked about places in it. */
   isFromView: boolean;
-  /** Đã xin bản đẹp mà không làm được. */
+  /** A formatted version was asked for and could not be made. */
   isPlain: boolean;
 }
 
 export interface BodyProblem {
   message: string;
-  /** Chỗ sai trong biểu thức lọc. */
+  /** The error in the filter expression. */
   at: number | null;
   /** The engine dropped this response to make room for a newer one, so asking again is pointless. */
   isGone?: boolean;
@@ -66,7 +66,7 @@ export async function loadBody(wanted: Wanted): Promise<Body> {
   return { ...plain, isPlain: view.indent !== undefined && info.problem !== null };
 }
 
-/** Đọc trước, để khung body mở ra là có chữ ngay. */
+/** Reads ahead, so the body pane has text as soon as it opens. */
 export async function readAhead(wanted: Wanted): Promise<Body> {
   const key = JSON.stringify(wanted);
   const body = cachedBody(key) ?? (await loadBody(wanted));
@@ -81,8 +81,8 @@ interface Reading {
 }
 
 /**
- * Body theo cách nhìn mong muốn. Trong lúc chờ, hoặc khi biểu thức lọc sai, body cũ vẫn ở đó; chưa có
- * body cũ thì hiện bản không lọc.
+ * The body in the wanted view. While waiting, or with a wrong filter, the old body stays; with no old body
+ * the unfiltered one shows.
  */
 export function useBody(wanted: Wanted): Reading & { retry: () => void } {
   const key = JSON.stringify(wanted);
@@ -96,7 +96,7 @@ export function useBody(wanted: Wanted): Reading & { retry: () => void } {
   latest.current = state;
   useEffect(() => {
     if (latest.current.key === key && tried.current === attempt) {
-      // Vừa đổi sang cách nhìn khác rồi quay về trước khi cách kia đọc xong.
+      // Switched views and back before the other finished loading.
       setState((old) => (old.isLoading ? { ...old, isLoading: false } : old));
       return;
     }

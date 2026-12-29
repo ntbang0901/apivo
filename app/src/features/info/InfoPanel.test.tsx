@@ -80,10 +80,10 @@ function open(
   return engine;
 }
 
-describe('khung thông tin', () => {
+describe('the info panel', () => {
   beforeEach(() => vi.restoreAllMocks());
 
-  it('nói file ở đâu, nặng bao nhiêu, và chép được đường dẫn đầy đủ', async () => {
+  it('says where the file is, how large, and copies the full path', async () => {
     const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
     open(FACTS);
     expect(await screen.findByText('API/Sach.yaml')).toBeVisible();
@@ -95,7 +95,7 @@ describe('khung thông tin', () => {
     expect(copy).toHaveBeenLastCalledWith('sach');
   });
 
-  it('có Git thì ngày tạo là ngày commit đầu, không phải ngày chép file về máy', async () => {
+  it('with Git the creation date is the first commit, not when the file was copied here', async () => {
     open({
       ...FACTS,
       git: {
@@ -110,7 +110,7 @@ describe('khung thông tin', () => {
     expect(screen.getByText(/Bình/)).toBeVisible();
   });
 
-  it('không nói chưa commit khi không biết, và không nhắc Git khi chẳng có repo nào', async () => {
+  it('does not say uncommitted when it does not know, and does not mention Git without a repository', async () => {
     open({ ...FACTS, git: { state: 'unknown' } });
     expect(await screen.findByText(/^Couldn't ask Git/)).toBeVisible();
     expect(screen.queryByText('This file has never been committed.')).toBeNull();
@@ -120,7 +120,7 @@ describe('khung thông tin', () => {
     expect(screen.queryByRole('region', { name: 'Git' })).toBeNull();
   });
 
-  it('kể đúng thứ nhận từ cấp trên, bỏ những gì request tự đặt', async () => {
+  it('lists exactly what is inherited from parents, leaving out what the request sets itself', async () => {
     const levels = [
       level({
         auth: { type: 'bearer', token: 'x' },
@@ -141,7 +141,7 @@ describe('khung thông tin', () => {
     expect(within(section).getByText('Wait at most')).toBeVisible();
   });
 
-  it('WebSocket cũng nhận header, xác thực và script chạy trước, không có script sau response', async () => {
+  it('WebSockets also receive headers, authorization and pre-request scripts, with no post-response script', async () => {
     const above = level({
       auth: { type: 'bearer', token: 'x' },
       headers: [blankField({ name: 'X-Client', value: 'a' })],

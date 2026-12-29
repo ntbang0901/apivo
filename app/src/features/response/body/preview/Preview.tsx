@@ -15,7 +15,7 @@ interface Props {
   info: ViewInfo;
 }
 
-/** Nội dung ở dạng dễ đọc nhất: trang, ảnh, tiếng, phim, bảng hoặc các sự kiện. */
+/** The content in its most readable form: page, image, audio, video, table or events. */
 export function Preview({ view, info: { kind, charset, svg, piece } }: Props) {
   const url = responseUrl(view.id);
   if (kind === 'events') return <EventsView view={view} />;
@@ -37,7 +37,7 @@ export function Preview({ view, info: { kind, charset, svg, piece } }: Props) {
   return <TableView view={view} />;
 }
 
-/** Trình phát của WebKit gặp một đoạn thì để khung đen, không báo gì. */
+/** WebKit's player given a fragment leaves a black box and says nothing. */
 function PieceOnly({ piece }: { piece: MediaPiece }) {
   if (piece === 'opening') {
     return (
@@ -65,9 +65,9 @@ function Player({ kind, url: source }: { kind: ContentKind; url: string }) {
   if (!url) return null;
   return (
     <div className={styles.media}>
-      {/* biome-ignore lint/a11y/useMediaCaption: nội dung từ server, không có phụ đề đi kèm */}
+      {/* biome-ignore lint/a11y/useMediaCaption: content from a server comes without captions */}
       {kind === 'audio' && <audio src={url} controls onError={fail} />}
-      {/* biome-ignore lint/a11y/useMediaCaption: nội dung từ server, không có phụ đề đi kèm */}
+      {/* biome-ignore lint/a11y/useMediaCaption: content from a server comes without captions */}
       {kind === 'video' && <video src={url} controls className={styles.fit} onError={fail} />}
     </div>
   );

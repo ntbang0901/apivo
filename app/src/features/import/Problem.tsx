@@ -3,7 +3,7 @@ import { sentence, t } from '@/i18n';
 import { Banner } from '@/ui/Notice';
 import styles from './Problem.module.css';
 
-/** Vì sao không đọc được, và hỏng ở dòng nào. */
+/** Why it could not be read, and at which line. */
 export function Problem({ problem }: { problem: ImportError }) {
   const { message, line, column } = problem;
   return (

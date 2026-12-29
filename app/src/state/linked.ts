@@ -4,13 +4,13 @@ import { docOf, editDoc, type OpenDoc, openDoc, rewrite, useDocs } from './docs'
 import { addOwn, dropOwn, partsBetween, withParts } from './requestParts';
 import { nodeOf, useTree } from './tree';
 
-/** Đặt tên khác hay lưu thêm ví dụ cho bản này là chuyện của riêng nó, nên không cần hỏi. */
+/** A different name or extra examples on this copy are its own business, so no question. */
 const NEVER_ASKED: LinkPart[] = ['name', 'examples'];
 
 const linkOf = (open: OpenDoc | undefined): LinkDoc | null =>
   (open?.doc.kind === 'request' && open.doc.link) || null;
 
-/** Các phần đang theo bản gốc mà người dùng vừa sửa, và chưa chọn sửa ở đâu. */
+/** Parts following the original that the user just edited without choosing where. */
 export function undecidedParts(open: OpenDoc | undefined): LinkPart[] {
   const link = linkOf(open);
   if (!link || !open?.saved) return [];
@@ -22,13 +22,13 @@ export function undecidedParts(open: OpenDoc | undefined): LinkPart[] {
 export interface Linked {
   own: LinkPart[];
   undecided: LinkPart[];
-  /** Trống khi không còn thấy bản gốc trong workspace. */
+  /** Empty when the original is no longer in the workspace. */
   origin: TreeNode | null;
-  /** Số request đang theo cùng bản gốc này. */
+  /** The number of requests following the same original. */
   copies: number;
 }
 
-/** `null` khi request này không theo ai. */
+/** `null` when this request follows nobody. */
 export function useLinked(id: string): Linked | null {
   const open = useDocs(({ docs }) => docs[id]);
   const nodes = useTree((state) => state.nodes);
@@ -43,7 +43,7 @@ export function useLinked(id: string): Linked | null {
   };
 }
 
-/** Từ giờ những phần này được viết riêng, kể cả khi chữ còn giống bản gốc. */
+/** From now these parts are written separately, even while the text matches the original. */
 export function writeHere(id: string, parts: LinkPart[]): void {
   const open = docOf(id);
   if (open?.doc.kind !== 'request' || !open.doc.link) return;
@@ -54,7 +54,7 @@ export function writeHere(id: string, parts: LinkPart[]): void {
 const replaceRequest = (open: OpenDoc, doc: RequestDoc, kept: LinkPart[]): void =>
   rewrite({ ...open, doc: { ...doc, kind: 'request' }, kept });
 
-/** Bỏ phần viết riêng, lấy lại của bản gốc. Trả về hàm làm ngược lại. */
+/** Drops the separate parts and takes the original's again. Returns the reverse function. */
 export async function followAgain(id: string, parts: LinkPart[]): Promise<() => void> {
   const link = linkOf(docOf(id));
   const origin = link && (await call('item.read', { id: link.to })).doc;
@@ -78,8 +78,9 @@ export async function followAgain(id: string, parts: LinkPart[]): Promise<() => 
 }
 
 /**
- * Đưa những gì vừa sửa sang bản gốc và trả phần đó ở đây về như cũ. Bản gốc chưa được lưu, để người
- * dùng xem lại trước khi mọi bản khác đổi theo. `false` khi bản gốc đang có chữ khác chưa lưu ở đó.
+ * Moves what was just edited to the original and puts that part here back. The original is not saved, for the
+ * user to review before every other copy changes. `false` when the original already has other unsaved text
+ * there.
  */
 export async function editOrigin(id: string, parts: LinkPart[]): Promise<boolean> {
   const link = linkOf(docOf(id));
@@ -100,7 +101,7 @@ export async function editOrigin(id: string, parts: LinkPart[]): Promise<boolean
   return true;
 }
 
-/** Request này theo `target`, trực tiếp hoặc qua các bản trung gian. */
+/** This request follows `target`, directly or through intermediates. */
 export function follows(id: string, target: string): boolean {
   const seen = new Set<string>();
   for (let at: string | undefined = id; at && !seen.has(at); at = nodeOf(at)?.link?.to) {

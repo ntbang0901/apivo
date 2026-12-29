@@ -12,18 +12,18 @@ interface Props {
   id: string;
   tab: TabData;
   current: boolean;
-  /** Dòng tích được: đang tích hay chưa. Thiếu thì dòng không có ô tích. */
+  /** A checkable row: checked or not. Without it the row has no checkbox. */
   checked?: boolean | undefined;
-  /** Thiếu khi danh sách đã gom theo chỗ nằm, khỏi phải ghi lại trên từng dòng. */
+  /** Missing when the list is already grouped by location, so it need not be repeated per row. */
   withPlace?: boolean;
   onPoint: () => void;
   onChoose: () => void;
   onOpen?: () => void;
-  /** Thiếu thì dòng không có nút đóng. */
+  /** Without it the row has no close button. */
   onClose?: (() => void) | undefined;
 }
 
-/** Một tab trong danh sách dọc: tên, chỗ nằm, và dấu chưa lưu. */
+/** A tab in a vertical list: name, location and unsaved mark. */
 export function TabRow({
   id,
   tab,
@@ -38,7 +38,7 @@ export function TabRow({
   const dirty = useDocs(({ docs }) => Boolean(docs[itemOf(tab) ?? '']?.dirty));
   return (
     <div className={clsx(styles.row, current && styles.current)} onPointerMove={onPoint}>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do nơi chứa danh sách nhận */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: arrows and Enter are handled by the list's container */}
       <div
         ref={(row) => {
           if (current) row?.scrollIntoView({ block: 'nearest' });

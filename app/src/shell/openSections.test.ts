@@ -31,7 +31,7 @@ beforeEach(() => {
   fakeEngine({ 'state.set': () => null });
 });
 
-test('chưa từng bấm thì mục đang chọn mở cùng Collections, và chưa ghi gì', () => {
+test('never clicked, the selected section opens with Collections and nothing is written yet', () => {
   fillMemory({ app: {}, workspace: { sidebar: 'environments' } });
   expect(isInUse('environments')).toBe(true);
   expect(stored()).toBeNull();
@@ -39,7 +39,7 @@ test('chưa từng bấm thì mục đang chọn mở cùng Collections, và ch�
   expect(stored()).toEqual(['collections', 'environments', 'datasets']);
 });
 
-test('đi tới một mục gập thì mở nó ra, còn mở lại thanh bên thì không', () => {
+test('going to a collapsed section opens it, while reopening the sidebar does not', () => {
   fillMemory({ app: {}, workspace: {} });
   showArea('sidebar', 'environments');
   expect(stored()).toEqual(['collections', 'environments']);
@@ -49,23 +49,23 @@ test('đi tới một mục gập thì mở nó ra, còn mở lại thanh bên t
   expect(stored()).toEqual(['collections']);
 });
 
-test('đang ở tab Git hay Lịch sử thì không mục gập nào được coi là đang dùng', () => {
+test('on the Git or History tab no collapsible section counts as in use', () => {
   fillMemory({ app: {}, workspace: { sidebar: 'history', [OPEN_SECTIONS]: ['datasets'] } });
   expect(isInUse('datasets')).toBe(false);
 });
 
-test('không đủ chỗ thì gập mục lâu chưa đụng tới, chỉ trên màn hình', () => {
+test('without room, the least recently used section collapses, on screen only', () => {
   const all = ['collections', 'environments', 'mocks', 'datasets'];
   const open = ['mocks', 'collections', 'datasets'];
   expect([...fitting(open, all, 600)]).toEqual(open);
   expect([...fitting(open, all, 250)]).toEqual(['collections', 'datasets']);
-  // Chật mấy cũng còn một mục.
+  // However tight, one section remains.
   expect([...fitting(open, all, 40)]).toEqual(['datasets']);
-  // Mục đã ẩn khỏi thanh bên thì không tính.
+  // Sections hidden from the sidebar do not count.
   expect([...fitting(open, ['collections'], 600)]).toEqual(['collections']);
 });
 
-test('đặt lại bố cục thì các mục gập về như lúc đầu', () => {
+test('resetting the layout returns sections to how they were at first', () => {
   fillMemory({ app: {}, workspace: { [OPEN_SECTIONS]: ['datasets'] } });
   resetLayout();
   expect(stored()).toBeNull();

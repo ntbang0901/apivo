@@ -16,7 +16,7 @@ const setByApp = (name: string) =>
     ? t('The app sets this header itself when opening a WebSocket, so this row is not sent')
     : null;
 
-/** Số trên tab: mọi header sẽ được gửi, kể cả những header app tự thêm hay nhận từ cấp trên. */
+/** The tab count: every header to be sent, including ones the app adds or inherits. */
 export function useHeaderCount(id: string): number {
   const rows = useCommon(id)?.headers ?? [];
   const preview = usePreview(id);

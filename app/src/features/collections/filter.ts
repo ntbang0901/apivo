@@ -7,9 +7,9 @@ export interface Filter {
   query: string;
   methods: string[];
   tags: string[];
-  /** Chỉ những phần tử còn chữ chưa lưu. */
+  /** Only items with unsaved changes. */
   unsaved: boolean;
-  /** Chỉ những collection có sao. */
+  /** Only starred collections. */
   starred: boolean;
 }
 
@@ -21,20 +21,20 @@ export const NO_FILTER: Filter = {
   starred: false,
 };
 
-/** Số điều kiện đang chọn, không tính chữ đang gõ. */
+/** The number of conditions selected, not counting typed text. */
 export const countChosen = ({ methods, tags, unsaved, starred }: Filter): number =>
   methods.length + tags.length + (unsaved ? 1 : 0) + (starred ? 1 : 0);
 
 export const isFiltering = (filter: Filter): boolean =>
   filter.query.trim() !== '' || countChosen(filter) > 0;
 
-/** Method của request, nhãn của loại mục khác. Collection và folder thì không có. */
+/** A request's method, the label of other kinds. Collections and folders have none. */
 export const methodOf = ({ method, kind }: TreeNode): string | null =>
   method ?? (isItem(kind) ? kindLabel(kind) : null);
 
 const folded = new WeakMap<object, string>();
 
-/** Chữ dùng để lọc. Nhớ lại vì mỗi lần gõ một phím là lọc cả cây. */
+/** The text used to filter. Cached because every keystroke filters the whole tree. */
 function searchText(item: TreeNode | ExampleNode): string {
   const known = folded.get(item);
   if (known !== undefined) return known;
@@ -45,7 +45,7 @@ function searchText(item: TreeNode | ExampleNode): string {
   return text;
 }
 
-/** Phần còn phải tìm, sau khi trừ đi những gì các cấp trên đã khớp. */
+/** What is left to find after subtracting what the parents already matched. */
 interface Wanted {
   words: string[];
   tag: boolean;
@@ -53,7 +53,7 @@ interface Wanted {
 
 interface Found {
   shown: boolean;
-  /** Tự nó khớp, không phải chỉ nhờ cấp trên khớp. */
+  /** Matches by itself, not only because a parent matched. */
   direct: boolean;
 }
 
@@ -77,7 +77,10 @@ export function matcher({ filter, unsaved }: { filter: Filter; unsaved: Set<stri
   return {
     top,
     item,
-    /** Method, nhãn và chữ chưa lưu là của cả request, nên ví dụ chỉ hiện khi request qua được. */
+    /**
+     * Method, label and unsaved text belong to the whole request, so examples show only when the request
+     * passes.
+     */
     example(example: ExampleNode, { shown, pass }: ReturnType<typeof item>): Found {
       if (shown) return { shown, direct: false };
       if (methods.length || filter.unsaved || pass.tag) return { shown: false, direct: false };

@@ -10,13 +10,13 @@ import { Block } from './Block';
 import { changeLook } from './look';
 import styles from './Overview.module.css';
 
-/** Khác gì so với lần chạy trước đó của cùng những thứ này. */
+/** What differs from the previous run of the same things. */
 export function Compared({ loaded, comparison }: { loaded: Loaded; comparison: RunComparison }) {
   const today = useToday();
   const { other, broken, fixed, slower } = comparison;
   const { entry, items } = loaded;
   const when = momentOf(other.at, today);
-  // Khác môi trường thì mới hỏng chưa chắc là do sửa sai, nên phải nói ra.
+  // With a different environment a new failure is not necessarily from a change, so that has to be said.
   const title =
     other.environment === entry.environment
       ? t('Compared with {when}', { when })

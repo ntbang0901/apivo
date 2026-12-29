@@ -41,7 +41,7 @@
   --syntax-keyword: var(--code-flag);
 }
 
-/* Mã để đọc và chép: không viền, không nền riêng, không tô dòng đang đứng. */
+/* Code to read and copy: no border, no own background, no current line highlight. */
 .code :global(.cm-gutters) {
   background: transparent;
 }

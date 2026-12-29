@@ -13,13 +13,13 @@ import styles from './compare.module.css';
 
 interface Props {
   answers: ComparedAnswers;
-  /** Hai bản chữ đặt cạnh nhau. `null` khi không có gì để đặt. */
+  /** Two texts side by side. `null` when there is nothing to show. */
   sides: { left: Side; right: Side } | null;
   layout: CompareLayout;
   ref: Ref<CompareHandle | null>;
 }
 
-/** Body của hai bên, hoặc lý do không đặt chúng cạnh nhau được. */
+/** The bodies of both sides, or why they cannot be shown side by side. */
 export function BodyView({ answers, sides, layout, ref }: Props) {
   const { form, bodyCount, sizes, problem, texts } = answers;
   const [left, right] = sizes.map(formatBytes);

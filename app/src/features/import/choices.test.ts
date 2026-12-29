@@ -45,19 +45,19 @@ const dotenv = file({
   ],
 });
 
-test('đặt sẵn là nhập hết và không đụng vào thứ đang có', () => {
+test('preselects importing everything without touching what exists', () => {
   const both = file({ collections: [found('A', 'a'), found('B', null)] });
   const choice = choiceFor(both, null);
   expect(choice).toMatchObject({ on: true, collections: ['add', 'add'], globals: 'skip' });
   expect(choiceFor(file({ error: { message: 'hỏng', line: 1, column: 1 } }), null).on).toBe(false);
 });
 
-test('file .env đã nằm trọn trong collection thì không đặt sẵn là nhập', () => {
+test('a .env file already wholly inside a collection is not preselected', () => {
   expect(choiceFor({ ...dotenv, coveredBy: 'Kho' }, null).on).toBe(false);
   expect(choiceFor(dotenv, null).on).toBe(true);
 });
 
-test('thay hết chỉ áp cho phần trùng mà người dùng chưa bỏ ra', () => {
+test('replace all only applies to clashes the user has not removed', () => {
   const many = file({ collections: [found('A', 'a'), found('B', null), found('C', 'c')] });
   const choice = { ...choiceFor(many, null), collections: ['add', 'add', 'skip'] as const };
   const settled = settleClashes(
@@ -68,7 +68,7 @@ test('thay hết chỉ áp cho phần trùng mà người dùng chưa bỏ ra', 
   expect(settled.collections).toEqual(['replace', 'add', 'skip']);
 });
 
-test('số đếm trên nút không tính file bị bỏ và biến toàn cục đã có', () => {
+test('the count on the button leaves out removed files and existing global variables', () => {
   const globals = file({
     id: 'g',
     globals: [
@@ -84,7 +84,7 @@ test('số đếm trên nút không tính file bị bỏ và biến toàn cục 
   expect(totalsOf(files, choices)).toMatchObject({ environments: 0, globals: 2 });
 });
 
-test('thiếu tên môi trường hay tên collection mới thì chưa nhập được', () => {
+test('missing an environment name or new collection name blocks importing', () => {
   const loose = file({
     id: 'r',
     requests: [{ kind: 'request', name: 'View', method: 'GET', children: [] }],
@@ -99,7 +99,7 @@ test('thiếu tên môi trường hay tên collection mới thì chưa nhập đ
   expect(blockedBy([dotenv, loose], choices)).toBe('The new environment needs a name');
 });
 
-test('gửi đi thì bỏ file không chọn và dòng biến không có tên', () => {
+test('sending leaves out unchosen files and unnamed variable rows', () => {
   const choices = {
     env: choiceFor(dotenv, null),
     '0': { ...choiceFor(file({}), null), on: false },
@@ -111,7 +111,7 @@ test('gửi đi thì bỏ file không chọn và dòng biến không có tên', 
   expect(sent[0]?.dotenv?.variables).toEqual([{ name: 'KHOA', value: '1', secret: true }]);
 });
 
-test('nhập một thứ thì lời báo gọi tên nó', () => {
+test('importing one thing names it in the message', () => {
   const item = (name: string) => ({ id: name, kind: 'collection' as const, name });
   expect(
     describeDone({ items: [item('Đơn 😀')], globals: 0, headerPresets: 0, notes: [], unlisted: 0 }),
@@ -127,7 +127,7 @@ test('nhập một thứ thì lời báo gọi tên nó', () => {
   ).toBe('2 collections, 1 global');
 });
 
-test('lời báo đếm WebSocket cùng với request', () => {
+test('the message counts WebSockets with requests', () => {
   const items = (['websocket', 'request', 'websocket'] as const).map((kind, at) => ({
     id: `${at}`,
     kind,

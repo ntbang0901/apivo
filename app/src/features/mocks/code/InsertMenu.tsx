@@ -12,7 +12,7 @@ import { StatusBadge } from '@/ui/Labels';
 import { Menu } from '@/ui/Menu';
 import styles from './Code.module.css';
 
-/** Cách `pm.mock` chỉ tới một request mà đổi tên folder hay trùng tên vẫn đúng. */
+/** How `pm.mock` points at a request so renaming folders or duplicate names still work. */
 const refOf = ({ name, id }: { name: string; id: string }) => `${name} #${id.slice(0, 8)}`;
 
 const hasExamples = (node: TreeNode) => node.examples.length > 0;
@@ -31,7 +31,7 @@ async function pick(): Promise<{ request: string; example: string } | null> {
   if (node.examples.length === 1) return { request, example: request };
   const example = await chooseExample(node.examples);
   if (!example) return null;
-  // Chưa đặt tên hay trùng tên thì chỉ ID mới nói đúng ví dụ nào.
+  // Unnamed or duplicate names: only the ID says which example.
   const isAlone = node.examples.filter(({ name }) => name === example.name).length === 1;
   const isClear = example.name && isAlone;
   return { request, example: isClear ? `${request}/${example.name}` : refOf(example) };
@@ -58,7 +58,7 @@ const chooseExample = (examples: ExampleNode[]): Promise<ExampleNode | undefined
     </Dialog>
   ));
 
-/** Các đoạn code hay viết, chèn vào chỗ con trỏ. */
+/** Commonly written snippets, inserted at the cursor. */
 export function InsertMenu({ insert }: { insert: (code: string) => void }) {
   const match = async () => {
     const found = await pick();

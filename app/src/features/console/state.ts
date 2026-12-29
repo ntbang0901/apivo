@@ -4,12 +4,12 @@ import { call, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
-/** Nhiều hơn thế thì không ai đọc hết, mà bộ nhớ thì cứ phình ra. */
+/** More than this nobody reads, while memory keeps growing. */
 const MOST = 5000;
 /** Characters of all lines together. A line carries the start of a body, so it can weigh hundreds of KB. */
 const MOST_LENGTH = 16 * 1024 * 1024;
 
-/** Script in cả nghìn dòng thì vẽ lại theo từng đợt, mỗi đợt cách nhau chừng này mili giây. */
+/** When a script prints thousands of lines, redraw in batches this many milliseconds apart. */
 const GATHER = 40;
 let arrived: ConsoleEntry[] = [];
 
@@ -48,7 +48,7 @@ function show(): void {
   const fresh = arrived;
   arrived = [];
   useConsole.setState(({ entries, isCut }) => {
-    // Dòng đã có mà tới lần nữa là vì app vừa biết thêm bí mật và che lại dòng đó.
+    // A known line arriving again means the app just learned more secrets and masked it again.
     const latest = new Map(fresh.map((entry) => [entry.id, entry]));
     const last = entries.at(-1)?.id ?? -1;
     const known = entries.map((entry) => latest.get(entry.id) ?? entry);

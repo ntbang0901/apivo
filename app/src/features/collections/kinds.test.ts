@@ -37,13 +37,13 @@ beforeEach(() => {
   fillTree({ collections: ['shop'], environments: [], mocks: [], nodes });
 });
 
-test('sắp theo method thì WebSocket đứng sau các request', async () => {
+test('sorted by method, WebSockets come after requests', async () => {
   const engine = fakeEngine();
   await sortChildren('shop', 'method');
   expect(engine.paramsOf('item.move')[0]?.ids).toEqual(['nhom', 'xem', 'xoa', 'gia']);
 });
 
-test('chỉ request và nhóm chứa chúng dán thành liên kết được', () => {
+test('only requests and the groups holding them can be pasted as links', () => {
   copyItems(['gia']);
   expect(canPasteLinked('shop')).toBe(false);
   copyItems(['gia', 'xem']);

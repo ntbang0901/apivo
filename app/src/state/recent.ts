@@ -2,7 +2,7 @@ import { recall, remember, useMemory } from './memory';
 import { useTabs } from './tabs';
 import { nodeOf } from './tree';
 
-/** Phần tử vừa làm việc cùng, để quay lại ngay từ trang chủ. */
+/** The item just worked with, to return to from the home page. */
 export interface RecentItem {
   id: string;
   at: number;
@@ -19,5 +19,5 @@ useTabs.subscribe(({ active }, before) => {
   remember(KEY, [{ id, at: Date.now() }, ...others].slice(0, KEPT));
 });
 
-/** Mới nhất đứng trước. Có thể còn ID của phần tử đã bị xóa. */
+/** Newest first. May still hold IDs of deleted items. */
 export const useRecentItems = (): RecentItem[] => useMemory(KEY, NONE)[0];

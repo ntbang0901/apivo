@@ -29,8 +29,8 @@ const confirm = () => screen.getByRole('button', { name: 'Move to Trash' });
 
 beforeEach(() => close.mockClear());
 
-describe('hộp xóa workspace', () => {
-  it('kể đúng những gì sẽ mất hẳn', async () => {
+describe('the delete workspace dialog', () => {
+  it('lists exactly what will be lost for good', async () => {
     const data = { secrets: 2, drafts: 1, history: 0, trash: 0 };
     const engine = await show({ data, changes: 3, hasHistory: true });
     expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
@@ -44,32 +44,32 @@ describe('hộp xóa workspace', () => {
     await vi.waitFor(() => expect(close).toHaveBeenCalled());
   });
 
-  it('thư mục có thứ khác thì giữ lại, trừ khi người dùng tự đánh dấu', async () => {
+  it('a folder with other things is kept, unless the user ticks otherwise', async () => {
     const engine = await show({ others: ['src', 'main.rs'] });
     expect(screen.getByText('Left alone: src, main.rs')).toBeInTheDocument();
     await userEvent.click(confirm());
     expect(engine.paramsOf('workspace.remove')).toEqual([{ id: 'kho', whole: false }]);
   });
 
-  it('xóa cả thư mục thì kể tên những file đi kèm', async () => {
+  it('deleting the whole folder names the files going with it', async () => {
     await show({ companions: ['LICENSE', 'README.md'] });
     expect(screen.getByText('Includes LICENSE, README.md.')).toBeInTheDocument();
   });
 
-  it('đánh dấu thì mới xóa cả thư mục', async () => {
+  it('the whole folder is only deleted when ticked', async () => {
     const engine = await show({ others: ['src'] });
     await userEvent.click(screen.getByRole('checkbox', { name: /src/ }));
     await userEvent.click(confirm());
     expect(engine.paramsOf('workspace.remove')).toEqual([{ id: 'kho', whole: true }]);
   });
 
-  it('chỗ không được xóa cả thư mục thì không có ô để đánh dấu', async () => {
+  it('where deleting the whole folder is not allowed there is no checkbox', async () => {
     await show({ others: ['Ảnh'], onlyEntries: 'đây là thư mục nhà' });
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.getByText(/đây là thư mục nhà/)).toBeInTheDocument();
   });
 
-  it('máy không có thùng rác thì không xóa', async () => {
+  it('on a machine without a trash it does not delete', async () => {
     await show({ canTrash: false });
     expect(confirm()).toBeDisabled();
   });

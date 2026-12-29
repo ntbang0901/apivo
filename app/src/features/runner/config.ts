@@ -1,6 +1,6 @@
 import type { RunConfig } from '@/engine/api';
 
-/** Bấm Chạy được ngay: mọi request, một vòng, theo môi trường đang bật. */
+/** Ready to run: every request, one iteration, with the active environment. */
 export const blankConfig = (change: Partial<RunConfig> = {}): RunConfig => ({
   name: '',
   items: [],
@@ -30,8 +30,8 @@ export const blankConfig = (change: Partial<RunConfig> = {}): RunConfig => ({
   ...change,
 });
 
-/** Nghỉ giữa hai lần gửi lâu nhất là một giờ. */
+/** The longest pause between two sends is one hour. */
 export const LONGEST_WAIT = 3_600_000;
 
-/** Nhiều hơn thế này thì chính máy gửi thành chỗ nghẽn. Phần ruột cũng dừng ở số này. */
+/** Beyond this the sending machine itself becomes the bottleneck. The engine stops here too. */
 export const MOST_THREADS = 100;

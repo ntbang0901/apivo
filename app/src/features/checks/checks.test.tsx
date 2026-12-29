@@ -63,14 +63,14 @@ beforeEach(() => {
   useSends.setState({ reports: { xem: sendReport() } });
 });
 
-test('hỏi về các dòng mà không gửi kèm body của ví dụ', async () => {
+test('asks about the rows without sending example bodies', async () => {
   render(<RequestChecks id="xem" />);
   await screen.findByRole('button', { name: 'Delete row 3' });
   const [asked] = engine.paramsOf('check.describe');
   expect(asked?.examples.map(({ name, response }) => [name, response.body])).toEqual([['Đủ', '']]);
 });
 
-test('xóa một dòng thì con trỏ sang nút xóa của dòng kế, hết dòng thì tới nút thêm', async () => {
+test("removing a row moves focus to the next row's delete button, or the add button after the last", async () => {
   render(<RequestChecks id="xem" />);
   await userEvent.click(await screen.findByRole('button', { name: 'Delete row 2' }));
   expect(screen.getByRole('button', { name: 'Delete row 2' })).toHaveFocus();
@@ -81,20 +81,20 @@ test('xóa một dòng thì con trỏ sang nút xóa của dòng kế, hết dò
   expect(screen.getByRole('button', { name: 'Add a check' })).toHaveFocus();
 });
 
-test('hoàn tác việc đổi thành script thì dòng về đúng chỗ cũ', async () => {
+test('undoing a move to script puts the rows back where they were', async () => {
   await toScript('xem', [1]);
   expect(rowsOf('xem')).toEqual([status, price]);
   await undoLast();
   expect(rowsOf('xem')).toEqual([status, same, price]);
 
-  // Bảng đã được sửa tiếp thì giữ phần sửa đó, dòng cũ đứng cuối.
+  // If the table was edited since, those edits stay and the old rows go last.
   await toScript('xem', [0]);
   editDoc<'request'>('xem', ({ checks }) => ({ checks: checks.slice(1) }));
   await undoLast();
   expect(rowsOf('xem')).toEqual([price, status]);
 });
 
-test('đã sang workspace khác thì không ghi vào request cùng ID ở đó', async () => {
+test('after switching workspaces nothing is written into the request with the same ID there', async () => {
   const made = checksFromResponse('xem');
   const moved = toScript('xem', [0]);
   moveTo('khac', [request('xem', [status])]);

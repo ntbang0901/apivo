@@ -13,12 +13,12 @@ function Broken(): never {
 
 beforeEach(() => {
   fakeEngine();
-  // React in lại lỗi đã đón được, làm rối kết quả test.
+  // React prints caught errors again, cluttering test output.
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
 
-test('một phần gắn vào bị hỏng thì chỉ nó biến mất', () => {
+test('when an attached part breaks only it disappears', () => {
   register({
     id: 'thử phần gắn vào',
     responseTools: [
@@ -30,7 +30,7 @@ test('một phần gắn vào bị hỏng thì chỉ nó biến mất', () => {
   expect(screen.getByText('Nút của a')).toBeVisible();
 });
 
-test('tên tab do tính năng vẽ bị hỏng thì danh sách tab vẫn còn', () => {
+test("when a feature's tab name breaks the tab list remains", () => {
   register({
     id: 'thử tên tab',
     tabs: [{ type: 'tab hỏng', component: () => null, label: Broken, name: () => 'Kho hỏng' }],
@@ -49,7 +49,7 @@ test('tên tab do tính năng vẽ bị hỏng thì danh sách tab vẫn còn', 
   expect(screen.getByRole('button', { name: 'Close tab Kho hỏng' })).toBeVisible();
 });
 
-test('lớp phủ lúc kéo file bị hỏng thì cửa sổ vẫn còn', () => {
+test('when the file drop overlay breaks the window remains', () => {
   const taker = { id: 'hỏng', order: 1, accepts: () => true, overlay: Broken, take: () => null };
   useFileDrag.setState({ taker });
   render(

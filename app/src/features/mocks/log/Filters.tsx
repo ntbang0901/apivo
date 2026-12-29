@@ -4,7 +4,7 @@ import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 import styles from './Log.module.css';
 
-/** `minutes` là khoảng tính ngược từ lúc đọc, để "5 phút qua" luôn là 5 phút gần nhất. */
+/** `minutes` counts back from the time of reading, so "last 5 minutes" is always the latest 5. */
 export type LogFilter = Omit<CallFilter, 'since' | 'until'> & { minutes?: number };
 
 export const NO_FILTER: LogFilter = {};

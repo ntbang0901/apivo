@@ -14,11 +14,11 @@ interface Props {
   onPick: (path: string) => void;
 }
 
-/** Số mục hiện mỗi lần, để một mảng rất dài không làm treo giao diện. */
+/** Items shown at a time, so a very long array does not freeze the interface. */
 const STEP = 50;
 const SHORT = 80;
 
-/** Cây JSON mà bấm vào chỗ nào thì chọn đường dẫn của chỗ đó. */
+/** A JSON tree where clicking anywhere picks that place's path. */
 export function JsonPicker({ value, path, name, chosen, onPick }: Props) {
   const [open, setOpen] = useState(path.length < 2);
   const [shown, setShown] = useState(STEP);

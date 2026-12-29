@@ -4,7 +4,7 @@ import { formatMs } from '@/i18n/units';
 import { Tooltip } from '@/ui/Tooltip';
 import styles from './TimeChart.module.css';
 
-/** Bao nhiêu request trả lời trong từng khoảng thời gian. */
+/** How many requests answered in each time slice. */
 export function TimeChart({ buckets }: { buckets: TimeBucket[] }) {
   const most = Math.max(...buckets.map(({ count }) => count), 1);
   if (buckets.length < 2) return null;

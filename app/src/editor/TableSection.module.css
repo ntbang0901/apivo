@@ -64,7 +64,10 @@
   border-top: 1px solid var(--border);
 }
 
-/* Bảng hẹp thì nút đổi cách sửa còn hình, tên vẫn đọc được, để cột cuối đủ chỗ. */
+/*
+ * In a narrow table the edit-mode button shows only its icon, the name still readable, so the last column has
+ * room.
+ */
 @container table (max-width: 440px) {
   .bulk {
     padding: 0 9px;
@@ -74,7 +77,7 @@
     gap: 0;
   }
 
-  /* Chữ cỡ 0 thì không chiếm chỗ mà trình đọc màn hình vẫn đọc. */
+  /* Zero-size text takes no room while screen readers still read it. */
   .bulkName {
     font-size: 0;
   }

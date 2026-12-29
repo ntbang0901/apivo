@@ -29,7 +29,7 @@ const edit = (id: string, change: (request: ExampleRequest) => Partial<ExampleRe
     request ? { request: { ...request, ...change(request) } } : {},
   );
 
-/** Method và địa chỉ được ghi trong ví dụ. */
+/** The method and address recorded in the example. */
 export function Address({ owned: { request: owner, example } }: { owned: OwnedExample }) {
   const variables = useVariables(useParent(owner));
   const { id, request } = example;
@@ -56,7 +56,7 @@ export function Address({ owned: { request: owner, example } }: { owned: OwnedEx
 
 const enabled = (rows: { enabled: boolean }[]) => rows.filter((row) => row.enabled).length;
 
-/** Nửa ghi request của ví dụ. */
+/** The request half of the example. */
 export function RequestHalf({ owned: { request: owner, example } }: { owned: OwnedExample }) {
   const { id, request } = example;
   const variables = useVariables(useParent(owner));
@@ -134,7 +134,7 @@ interface BodyProps {
 }
 
 function Body({ id, body, change, variables }: BodyProps) {
-  // Khung response cũng có nút làm đẹp, nên hai khung phải mang tên khác nhau.
+  // The response pane also has a format button, so the two need different names.
   const composer = `${id} request`;
   return (
     <>
@@ -153,7 +153,7 @@ function Body({ id, body, change, variables }: BodyProps) {
   );
 }
 
-/** Ví dụ nhập từ nơi khác có khi chỉ có response. */
+/** Examples imported from elsewhere sometimes only have a response. */
 function Missing({ owner, id }: { owner: string; id: string }) {
   const copy = () => {
     const doc = docOf(owner)?.doc;

@@ -5,7 +5,7 @@ import { toast } from '@/ui/toast';
 import { openUpdate } from './open';
 import { canUpdate, checkForUpdate, isSeen, useUpdates } from './state';
 
-/** Để phần mở app chạy xong đã, rồi mới dùng tới mạng. */
+/** Let the app finish opening before using the network. */
 const FIRST = 5000;
 const EVERY = 4 * 60 * 60 * 1000;
 
@@ -21,10 +21,10 @@ async function look(): Promise<void> {
   const version = shownVersion(news.version);
   const dismiss = toast(t('{app} {version} is available', { version }), {
     action: { label: t('Update'), run: openUpdate },
-    // Không tự tắt: người dùng có thể đang không nhìn màn hình.
+    // Does not close itself: the user may not be looking.
     timeout: 0,
   });
-  // Đã tự tìm tới khung cập nhật bằng đường khác thì lời nhắc này hết việc.
+  // Already reached the update panel another way, so this reminder is moot.
   const stop = useUpdates.subscribe(({ stage }) => {
     if (stage === 'found' || stage === 'checking') return;
     stop();
@@ -33,8 +33,8 @@ async function look(): Promise<void> {
 }
 
 /**
- * Hỏi lúc mở app rồi vài giờ một lần. Máy ngủ thì đồng hồ của trang cũng đứng, nên quay lại cửa sổ sau
- * một lúc lâu cũng hỏi. Tự hỏi mà hỏng thì im lặng: người dùng không nhờ việc này.
+ * Checks at startup then every few hours. A sleeping machine stops the page's clock, so returning after a
+ * long time checks too. A failed automatic check stays silent: the user did not ask for it.
  */
 export function watchForUpdates(): () => void {
   if (!canUpdate()) return () => {};

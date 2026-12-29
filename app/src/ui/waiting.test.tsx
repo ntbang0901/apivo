@@ -9,8 +9,8 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
-describe('chờ', () => {
-  it('việc xong dưới 200 ms thì không hiện gì cả', () => {
+describe('waiting', () => {
+  it('work done under 200 ms shows nothing', () => {
     const shown: boolean[] = [];
     const { rerender } = renderHook(({ busy }) => shown.push(useBusy(busy), useSlow(busy)), {
       initialProps: { busy: true },
@@ -21,7 +21,7 @@ describe('chờ', () => {
     expect(shown).not.toContain(true);
   });
 
-  it('đã hiện thì đứng ít nhất 300 ms, còn thứ đứng thế nội dung thì tắt ngay', () => {
+  it('once shown it stays at least 300 ms, while content stand-ins turn off at once', () => {
     const { result, rerender } = renderHook(
       ({ busy }) => ({ over: useBusy(busy), instead: useSlow(busy) }),
       { initialProps: { busy: true } },
@@ -37,7 +37,7 @@ describe('chờ', () => {
     expect(result.current.over).toBe(false);
   });
 
-  it('khung xương chỉ đọc "Đang tải" một lần, và chỉ khi phải đợi thật', () => {
+  it('a skeleton reads "Loading" once, and only when there is a real wait', () => {
     render(<Skeleton />);
     expect(screen.queryByText('Loading')).toBeNull();
     pass(200);
@@ -45,7 +45,7 @@ describe('chờ', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
   });
 
-  it('dòng đang làm hiện cùng nút đi kèm sau 200 ms', () => {
+  it('the busy line and its button show after 200 ms', () => {
     render(<BusyLine actions={<button type="button">Dừng</button>}>Đang đọc…</BusyLine>);
     expect(screen.queryByRole('button')).toBeNull();
     pass(200);
@@ -53,7 +53,7 @@ describe('chờ', () => {
     expect(screen.getByRole('button', { name: 'Dừng' })).toBeInTheDocument();
   });
 
-  it('vạch chạy hiện ngay, và việc xong tức thì thì vẫn đứng đủ lâu để kịp thấy', () => {
+  it('the progress line shows at once, and instant work still stays long enough to be seen', () => {
     const { container, rerender } = render(<ProgressBar busy />);
     pass(0);
     const bar = container.querySelector('[data-waiting="bar"]');

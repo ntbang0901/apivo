@@ -10,20 +10,20 @@ import { MethodLabel } from '@/ui/Labels';
 import { SearchField } from '@/ui/TextField';
 import styles from './PickRequest.module.css';
 
-/** Quá chừng này dòng thì gõ để tìm nhanh hơn là cuộn. */
+/** Beyond this many rows, typing to search beats scrolling. */
 const SHOWN = 100;
 
 interface Options {
   title: string;
   description: string;
   submitLabel: string;
-  /** Tên của danh sách, cho trình đọc màn hình. */
+  /** The list's name, for screen readers. */
   label: string;
-  /** Request này chọn được không. */
+  /** Whether this request can be chosen. */
   accepts?: (node: TreeNode) => boolean;
 }
 
-/** Hỏi người dùng chọn một request đã lưu. */
+/** Asks the user to pick a saved request. */
 export const pickRequest = (options: Options): Promise<string | undefined> =>
   openDialog<string>((close) => <PickRequest {...options} close={close} />);
 

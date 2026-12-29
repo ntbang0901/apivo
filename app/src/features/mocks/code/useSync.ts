@@ -7,26 +7,26 @@ import { useDocs } from '@/state/docs';
 import { useVersion } from '../useVersion';
 
 /**
- * Giữ code khớp với nguồn khi trang mock đang mở. Có bản đang sửa dở thì đợi lưu xong, kẻo ghi file
- * ngay dưới chân người đang gõ.
+ * Keeps the code in step with its source while the mock page is open. With unsaved edits it waits for saving,
+ * so the file is not written under the typist.
  */
 export function useSync(id: string, doc: MockDoc) {
   const [found, setFound] = useState<SyncState | null>(null);
   const changes = useVersion('itemsChanged', 'resync');
   const isDirty = useDocs(({ docs }) => docs[id]?.dirty ?? false);
   const from = doc.answers === 'code' && doc.from?.sync ? doc.from.ref : undefined;
-  // File hay link chỉ đọc lại khi mở trang, kẻo mỗi lần lưu ở đâu đó lại tải link một lần.
+  // A file or link is only reread on opening the page, or every save anywhere would download the link again.
   const inWorkspace = doc.from?.kind === 'collection' || doc.from?.kind === 'dataset';
   const version = inWorkspace ? changes : 0;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` đổi nghĩa là nguồn có thể đã đổi
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `version` means the source may have changed
   useEffect(() => {
     if (from === undefined || isDirty) return;
     const isHere = whileHere();
     let isStale = false;
     call('mock.sync', { mock: id }).then(
       (next) => !isStale && isHere() && setFound(next),
-      // Lần đổi sau hỏi lại.
+      // The next change asks again.
       () => {},
     );
     return () => {

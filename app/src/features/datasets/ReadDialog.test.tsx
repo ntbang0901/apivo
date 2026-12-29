@@ -23,7 +23,7 @@ const look: DatasetLook = {
   size: 100,
 };
 
-test('sheet đã lưu không còn thì vẫn chọn được sheet khác', async () => {
+test('when the saved sheet is gone another sheet can still be picked', async () => {
   fakeEngine({
     'dataset.look': ({ options }) => {
       if (options?.sheet === 'Cũ') throw new Error('file không có sheet "Cũ"');

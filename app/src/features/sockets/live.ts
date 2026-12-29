@@ -10,7 +10,7 @@ import { allTabs, keepTab } from '@/state/tabs';
 import { toast, toastError } from '@/ui/toast';
 import { isOpen, type Live, liveOf, put, withView } from './store';
 
-/** Những phần chỉ có tác dụng lúc bắt tay. */
+/** The parts that only take effect at the handshake. */
 const AT_HANDSHAKE = [
   'url',
   'params',
@@ -21,7 +21,7 @@ const AT_HANDSHAKE = [
   'connection',
 ] as const;
 
-/** Đã sửa những gì dùng lúc bắt tay kể từ khi nối. */
+/** What the handshake used was edited since connecting. */
 export const isStale = (doc: WebSocketDoc, { view }: Live): boolean =>
   !AT_HANDSHAKE.every((part) => equal(doc[part], view.doc[part]));
 
@@ -44,7 +44,7 @@ const blank = (session: string, doc: WebSocketDoc, step: number): SocketView => 
   step,
 });
 
-/** Hỏi những gì phải hỏi. `null` khi người dùng đổi ý hoặc đã sang workspace khác. */
+/** Asks what must be asked. `null` when the user changes their mind or moved to another workspace. */
 async function ready(
   id: string,
   message: SocketMessage,
@@ -65,13 +65,13 @@ async function ready(
   return passed && isHere() ? { ...send, ...passed, isConfirmed: asking.isConfirmed } : null;
 }
 
-/** Lần nối đang chạy của từng tab, kể cả lúc còn đang hỏi người dùng. */
+/** The running connection attempt of each tab, including while still asking the user. */
 const dialing = new Map<string, Promise<void>>();
 
-/** Đang hỏi người dùng trước khi nối, nên bấm lần nữa không mở thêm hộp thoại. */
+/** The user is being asked before connecting, so pressing again opens no other dialog. */
 const asking = new Set<string>();
 
-/** Nối, hoặc nối lại theo những gì đang soạn. */
+/** Connects, or reconnects with what is being edited. */
 export function connect(id: string): Promise<void> {
   const current = dialing.get(id);
   if (current && asking.has(id)) return current;
@@ -82,7 +82,7 @@ export function connect(id: string): Promise<void> {
   return mine;
 }
 
-/** Như `connect`, nhưng đang nối dở theo đúng những gì đang soạn thì đợi lần đó. */
+/** Like `connect`, but if already connecting with exactly this, waits for that attempt. */
 export function connectOnce(id: string): Promise<void> {
   const current = dialing.get(id);
   const live = liveOf(id);
@@ -111,10 +111,10 @@ async function dial(id: string, isLatest: () => boolean): Promise<void> {
   try {
     const view = await call('socket.connect', { session, doc, place });
     const live = liveOf(id);
-    // Đã đóng tab, hoặc đã nối lại theo bản sửa sau.
+    // The tab was closed, or it reconnected with a later edit.
     if (live?.session !== session || !isLatest()) return;
     put(id, withView(live, view), workspace);
-    // Bị từ chối thì câu trả lời của server là thứ cần đọc.
+    // When refused, the server's answer is what to read.
     const refused = view.state === 'closed' && view.report?.state !== 'cancelled';
     showSection('socket', id, refused ? 'handshake' : 'messages');
   } catch (error) {
@@ -123,13 +123,15 @@ async function dial(id: string, isLatest: () => boolean): Promise<void> {
   }
 }
 
-/** Tin sau đợi tin trước, để chúng ra đúng thứ tự đã bấm. */
+/** A later message waits for the earlier one, so they go out in the order pressed. */
 const queues = new Map<string, Promise<void>>();
 
-/** Tin đang đợi nối xong. Bấm lại vì sốt ruột thì không phải là muốn gửi hai lần. */
+/**
+ * The message is waiting for the connection. Pressing again out of impatience does not mean sending twice.
+ */
 const early = new Set<string>();
 
-/** Gửi một tin trên phiên đang mở, chưa mở thì nối trước. */
+/** Sends a message on the open session, connecting first if not open. */
 export async function send(id: string, message: SocketMessage): Promise<void> {
   const key = isOpen(liveOf(id)) ? null : JSON.stringify([id, message]);
   if (key) {
@@ -189,7 +191,7 @@ async function ask(id: string, what: (session: string) => Promise<unknown>, fail
   }
 }
 
-/** Đang nối dở hay đang đợi nối lại thì thôi nối. */
+/** Stops connecting when connecting or waiting to reconnect. */
 export async function disconnect(id: string, code?: number, reason?: string): Promise<void> {
   const mark = (isClosing: boolean) => {
     const live = liveOf(id);
@@ -224,7 +226,7 @@ export const ping = (id: string) =>
     () => t("Couldn't send the ping"),
   );
 
-/** Tab đóng thì ngắt, và bỏ luôn những tin đã giữ. */
+/** Closing the tab disconnects and drops the kept messages. */
 export function release(id: string): void {
   void ask(
     id,

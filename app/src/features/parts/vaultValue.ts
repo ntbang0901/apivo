@@ -6,7 +6,7 @@ import { withKeystore } from '@/state/keystore';
 import { useVault, withVault } from '@/state/vault';
 import { attempt } from './items';
 
-/** `null` khi mục trống, két vẫn khóa hoặc không đọc được. */
+/** `null` when the item is empty, or the vault is locked or unreadable. */
 export async function readValue({ id }: VaultItemView): Promise<string | null> {
   const value = await attempt(t("Couldn't read the value"), () =>
     withKeystore(() => withVault(() => call('vault.reveal', { id }))),
@@ -14,18 +14,19 @@ export async function readValue({ id }: VaultItemView): Promise<string | null> {
   return value ?? null;
 }
 
-/** Hiện một giá trị lâu nhất chừng này mili giây rồi tự che lại. */
+/** Shows a value at most this many milliseconds, then masks it again. */
 export const SEEN_FOR = 30_000;
 
-/** Giá trị đang được xem. Nó chỉ sống ở đây, che lại là không còn trong giao diện. */
+/** The value being viewed. It lives only here; once masked it is gone from the interface. */
 export function useSeen(item: VaultItemView | undefined) {
   const [value, setValue] = useState<string | null>(null);
   const isLocked = useVault(({ state }) => state?.locked ?? false);
-  // Chỉ lúc khóa lại. Két vừa mở để xem đúng giá trị này thì tin mở két tới sau giá trị.
+  // Only when locking. When the vault was just unlocked to view this very value, the unlock event arrives
+  // after the value.
   useEffect(() => {
     if (isLocked) setValue(null);
   }, [isLocked]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: giá trị vừa bị thay
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the value was just replaced
   useEffect(() => setValue(null), [item?.id, item?.updatedAt]);
   useEffect(() => {
     if (value === null) return;

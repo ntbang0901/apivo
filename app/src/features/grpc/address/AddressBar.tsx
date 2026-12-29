@@ -12,13 +12,13 @@ import { KindMenu } from './KindMenu';
 import { LockButton } from './LockButton';
 import { MethodPicker } from './MethodPicker';
 
-/** Loại, địa chỉ, method và nút gọi. */
+/** Kind, address, method and call button. */
 export function AddressBar({ id }: { id: string }) {
   const url = useDoc<'grpc'>(id)?.url;
   const variables = useVariables(useParent(id));
   const view = useDefinitions((all) => all[id]?.view);
   const isRunning = useCalls((state) => id in state.running);
-  /** Chỉ hỏi server khi người dùng đã gõ gì đó rồi rời ô. */
+  /** Ask the server only after the user typed something and left the field. */
   const typed = useRef(false);
   if (url === undefined) return null;
   const leave = () => {
@@ -32,7 +32,9 @@ export function AddressBar({ id }: { id: string }) {
       <div className={styles.address} data-address>
         <KindMenu id={id} />
         <LockButton id={id} address={view?.address} />
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe ô nhập bên trong mất con trỏ */}
+        {/*
+         * biome-ignore lint/a11y/noStaticElementInteractions: only listens for the inner input losing focus
+         */}
         <div
           className={styles.url}
           onBlur={(event) => {

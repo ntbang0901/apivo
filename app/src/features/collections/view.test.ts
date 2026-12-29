@@ -4,7 +4,7 @@ import { moveTo } from '../../../tests/workspaces';
 import { NO_FILTER } from './filter';
 import { select, setFilter, useTreeView } from './view';
 
-test('sang workspace khác thì cây không còn dòng đang chọn và bộ lọc của chỗ cũ', () => {
+test('switching workspaces clears the selection and filter of the previous one', () => {
   fakeEngine();
   moveTo('a');
   select(['mot', 'hai']);

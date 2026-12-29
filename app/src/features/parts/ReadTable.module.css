@@ -52,7 +52,7 @@
   grid-template-columns: var(--columns);
 }
 
-/* 1px là chỗ của đường kẻ giữa các cột trong bảng sửa được. */
+/* 1px is the column divider's place in the editable table. */
 .cells > * {
   min-width: 0;
   padding: 0 8px 0 9px;
@@ -81,7 +81,7 @@
   min-width: 0;
 }
 
-/* Nút cao hơn dòng chữ, không để nó làm dòng cao thêm. */
+/* The button is taller than the text; it must not make the row taller. */
 .value button {
   margin: -2px 0;
 }
@@ -137,7 +137,7 @@
   color: var(--text-3);
 }
 
-/* Nối liền với bảng sửa được: cùng chữ, cùng độ cao dòng, chữ nhạt hơn một bậc. */
+/* Continues the editable table: same font, same row height, text one step lighter. */
 .aligned {
   container-type: inline-size;
   margin-top: 8px;
@@ -169,7 +169,7 @@
   color: var(--text-3);
 }
 
-/* Cột mô tả hẹp thì lời giải thích cắt ngắn, còn nút vẫn nằm trọn một dòng. */
+/* In a narrow description column the explanation is truncated, while the button stays on one line. */
 .aligned .note {
   white-space: nowrap;
 }
@@ -184,7 +184,7 @@
   margin-left: 12px;
 }
 
-/* Kẻ cột như bảng sửa được phía trên. */
+/* Column rules like the editable table above. */
 .aligned .cells > * + * {
   border-left: 1px solid var(--border);
 }
@@ -204,8 +204,10 @@
   color: var(--text);
 }
 
-/* Cột mô tả hẹp tới mức lời giải thích chỉ còn một mẩu chữ cụt thì nhường cả cột cho nút. Cỡ 0 để
-   trình đọc màn hình vẫn đọc được. */
+/*
+ * When the description column is so narrow that only a stub of the explanation is left, give the whole column
+ * to the button. Zero size so screen readers still read it.
+ */
 @container (max-width: 520px) {
   .aligned .note > span:not(:only-child) {
     font-size: 0;

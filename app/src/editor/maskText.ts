@@ -13,7 +13,7 @@ function cover(view: EditorView) {
   return RangeSet.of(found);
 }
 
-/** Che chữ trong khung soạn mã như ô mật khẩu, trừ tên các `{{biến}}`. */
+/** Masks text in a code editor like a password field, except the names of `{{variables}}`. */
 export const maskText = ViewPlugin.define(
   (view) => ({
     covered: cover(view),

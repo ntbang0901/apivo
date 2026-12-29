@@ -7,11 +7,11 @@ import { t } from '@/i18n';
 
 export interface Move extends Transfer {
   isMove: boolean;
-  /** Tên để báo khi chỉ có một phần tử, cho lúc nó không nằm trong cây đang mở. */
+  /** The name to report for a single item, for when it is not in the open tree. */
   name?: string;
 }
 
-/** Chuyển hoặc chép sang workspace khác. Trả về ID ở nơi nhận, hoặc `null` khi không được. */
+/** Moves or copies to another workspace. Returns the ID there, or `null` when it fails. */
 export async function transfer(
   { isMove, name: known, ...params }: Move,
   target: string,

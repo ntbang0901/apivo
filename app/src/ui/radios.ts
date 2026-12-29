@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react';
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-/** Mũi tên trong một nhóm chọn một: sang ô kế bên và chọn luôn nó, như ô radio của trình duyệt. */
+/** Arrows in a single-choice group: move to the next and select it, like browser radios. */
 export function moveInRadios(event: KeyboardEvent<HTMLElement>): void {
   const step = STEPS[event.key];
   const radios = [

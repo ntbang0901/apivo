@@ -24,7 +24,7 @@ beforeEach(() => {
   changeTab('kho', { targets: ['kho'], config: blankConfig() });
 });
 
-test('chọn cách chạy đã lưu thì lấy cả cấu hình lẫn những request của nó', async () => {
+test('choosing a saved run takes both its configuration and its requests', async () => {
   render(<SavedRuns tab="kho" />);
   await userEvent.click(screen.getByRole('button', { name: 'Saved configurations' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: /Nhanh/ }));
@@ -32,7 +32,7 @@ test('chọn cách chạy đã lưu thì lấy cả cấu hình lẫn những re
   expect(await screen.findByRole('button', { name: 'Nhanh' })).toBeVisible();
 });
 
-test('sửa cấu hình thì nút nói là đã sửa, và mời lưu lại', async () => {
+test('editing the configuration the button says it was edited and offers to save again', async () => {
   changeTab('kho', {
     targets: ['xem'],
     config: blankConfig({ name: 'Nhanh', items: ['xem'], threads: 2 }),
@@ -42,7 +42,7 @@ test('sửa cấu hình thì nút nói là đã sửa, và mời lưu lại', as
   expect(await screen.findByRole('menuitem', { name: 'Save changes to “Nhanh”' })).toBeVisible();
 });
 
-test('không cho lưu hai cách chạy cùng tên', async () => {
+test('does not allow saving two runs under one name', async () => {
   render(
     <>
       <SavedRuns tab="kho" />

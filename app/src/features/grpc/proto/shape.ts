@@ -4,14 +4,14 @@ import { call } from '@/engine/client';
 
 const known = new Map<string, GrpcShape>();
 
-/** Hình của kiểu nhận, `null` khi chưa đọc xong hoặc chưa có định nghĩa. */
+/** The shape of the input type, `null` while unread or without a definition. */
 export function useShape(key: string | undefined, type: string | undefined): GrpcShape | null {
   const name = key && type ? `${key} ${type}` : null;
   const [read, setRead] = useState<{ name: string; shape: GrpcShape } | null>(null);
   useEffect(() => {
     if (!name || !key || !type || known.has(name)) return;
     let stale = false;
-    // Không đọc được thì chỉ mất gợi ý, lúc gọi phần ruột vẫn kiểm lại message.
+    // Failing to read only loses suggestions; the engine still checks the message when calling.
     call('grpc.shape', { key, type }).then(
       (shape) => {
         known.set(name, shape);
@@ -33,11 +33,11 @@ export const messageNamed = (shape: GrpcShape, name: string): GrpcMessageShape |
 export const enumNamed = (shape: GrpcShape, name: string) =>
   shape.enums.find((one) => one.name === name);
 
-/** JSON của protobuf nhận cả tên gốc và tên camelCase. */
+/** Protobuf JSON accepts both the original name and the camelCase one. */
 export const fieldNamed = (message: GrpcMessageShape, key: string): GrpcFieldShape | undefined =>
   message.fields.find((field) => field.name === key || field.jsonName === key);
 
-/** Dạng JSON mà một giá trị phải có. */
+/** The JSON form a value must take. */
 export type Form = 'string' | 'bytes' | 'number' | 'bool' | 'enum' | 'object' | 'array' | 'any';
 
 const WELL_KNOWN: Record<string, Form> = {
@@ -74,7 +74,7 @@ export function formOf(value: GrpcValueShape): Form {
   return value.type === 'bytes' ? 'bytes' : 'number';
 }
 
-/** Một chỗ trong message: giá trị ở đó có kiểu gì. */
+/** A place in the message: what type the value there has. */
 export interface Slot {
   value: GrpcValueShape;
   list: boolean;
@@ -96,7 +96,7 @@ export const fieldSlot = (field: GrpcFieldShape): Slot => ({
   field,
 });
 
-/** Một bước đi xuống: tên khóa của object, hoặc `null` là một phần tử của mảng. */
+/** One step down: an object key, or `null` for an array element. */
 export type Step = string | null;
 
 export function slotAt(shape: GrpcShape, path: Step[]): Slot | null {
@@ -118,7 +118,7 @@ export function slotAt(shape: GrpcShape, path: Step[]): Slot | null {
   return slot;
 }
 
-/** Kiểu viết như trong .proto, ví dụ `map<string, shop.v1.Item>`. */
+/** The type written as in .proto, for example `map<string, shop.v1.Item>`. */
 export function typeText({ value, list, map, field }: Slot): string {
   if (map) return `map<${field?.mapKey}, ${value.type}>`;
   return list ? `repeated ${value.type}` : value.type;

@@ -2,7 +2,10 @@
   height: 100%;
 }
 
-/* Mới chỉ có nháp: cây cao vừa đủ, chừa chỗ cho lời mời tạo collection. */
+/*
+ * Only drafts so far: the tree is just as tall as needed, leaving room for the invitation to create a
+ * collection.
+ */
 .few {
   flex: 0 1 auto;
   height: 45%;

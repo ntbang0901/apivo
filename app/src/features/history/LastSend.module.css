@@ -34,7 +34,7 @@
   font-size: var(--text-sm);
 }
 
-/* Chữ xám đủ đọc, không làm mờ bằng opacity: mờ thì vài theme không còn đủ tương phản. */
+/* Gray that is readable enough, not dimmed by opacity: dimming leaves some themes short of contrast. */
 .preview {
   flex: 1;
   min-height: 0;

@@ -36,7 +36,7 @@ register({
   emptyResponses: [{ id: 'gợi ý', order: 10, component: () => 'gợi ý' }],
 });
 
-test('gửi hỏng khi đang xem mục khác thì vẫn thấy lý do và đường tới chỗ sửa', async () => {
+test('a failed send while viewing another section still shows why and the way to fix it', async () => {
   const hops = [hop({ response: null })];
   showReport('a', sendReport({ state: 'failed', response: null, error, hops }));
   showSection('response', 'a', 'headers');
@@ -46,11 +46,11 @@ test('gửi hỏng khi đang xem mục khác thì vẫn thấy lý do và đư�
 
   await userEvent.click(screen.getByRole('button', { name: 'See how to fix it' }));
   expect(screen.getByText('phần body')).toBeVisible();
-  // Mục body tự nói lý do, không lặp lại.
+  // The body section states the reason itself, without repeating.
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('xóa response rồi hoàn tác thì kết quả về lại', async () => {
+test('clearing the response then undoing brings the result back', async () => {
   showReport('b', sendReport({ id: 'lần 2' }));
   clearResponse('b', sendReport({ id: 'lần 2' }));
   expect(useSends.getState().reports.b).toBeUndefined();
@@ -58,7 +58,7 @@ test('xóa response rồi hoàn tác thì kết quả về lại', async () => {
   expect(useSends.getState().reports.b?.id).toBe('lần 2');
 });
 
-test('vừa xóa response thì lần gửi trước không hiện lại ngay, có kết quả mới rồi mới thôi', () => {
+test('right after clearing, the previous send does not reappear until there is a new result', () => {
   const report = sendReport({ id: 'lần 3' });
   showReport('c', report);
   render(<ResponsePane id="c" />);
@@ -69,7 +69,7 @@ test('vừa xóa response thì lần gửi trước không hiện lại ngay, c�
   expect(screen.getByText('the previous send')).toBeVisible();
 });
 
-test('chưa biết có lần gửi trước hay không thì chưa hiện gợi ý', () => {
+test('until it knows whether there was a previous send, it shows no suggestion', () => {
   const { rerender } = render(<ResponsePane id="chưa biết" />);
   expect(screen.queryByText('gợi ý')).toBeNull();
   rerender(<ResponsePane id="mới" />);

@@ -13,10 +13,10 @@ import { describeNote, openCurl, titleFor } from '../request/curl';
 import styles from './CurlDialog.module.css';
 import { SnippetView } from './SnippetView';
 
-/** Đợi người dùng ngừng gõ. */
+/** Waits for the user to stop typing. */
 const DELAY = 150;
 
-/** Dán lệnh cURL chép từ nơi khác, nhận mã của ngôn ngữ mình cần. */
+/** Paste a cURL command copied from elsewhere, get code in your language. */
 export async function openCurlConverter(text = ''): Promise<void> {
   await openDialog((close) => <CurlDialog initial={text} close={close} />);
 }
@@ -29,7 +29,7 @@ interface Parsed {
 
 const NOTHING: Parsed = { requests: [], notes: [], problem: null };
 
-/** Lệnh đang gõ dở mà sai thì giữ kết quả của lần đọc được trước, để mã bên cạnh không nháy. */
+/** A half-typed wrong command keeps the previous readable result, so the code beside does not flash. */
 function useParsed(text: string): Parsed {
   const [parsed, setParsed] = useState(NOTHING);
   useEffect(() => {
@@ -61,11 +61,11 @@ function CurlDialog({ initial, close }: { initial: string; close: () => void }) 
   const doc = requests[index];
   const request = useMemo((): Compose | null => {
     if (!doc) return null;
-    // Lời nhắc về cookie app đang giữ là chuyện của app, không phải của lệnh này.
+    // The note about cookies the app holds is about the app, not this command.
     return { doc: { ...doc, settings: { ...doc.settings, useCookies: false } } };
   }, [doc]);
   const create = async () => {
-    // Chữ vừa gõ có thể mới hơn kết quả đang hiện.
+    // What was just typed may be newer than the result shown.
     const found = await attempt(t("Couldn't read the cURL command"), () =>
       call('curl.parse', { text }),
     );

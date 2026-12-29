@@ -7,7 +7,7 @@ import { useSession } from '@/state/session';
 import { confirm } from '@/ui/dialogs';
 import { titleOf } from '../words';
 
-/** Token của workspace. `null` là chưa đọc lần nào. */
+/** The workspace's tokens. `null` means never read. */
 export const useTokens = create<{ tokens: TokenView[] | null; problem: string | null }>(() => ({
   tokens: null,
   problem: null,
@@ -33,7 +33,7 @@ export async function readTokens(): Promise<void> {
 export const isOver = ({ expiresAt, canRefresh }: TokenView): boolean =>
   expiresAt !== null && expiresAt <= Date.now() && !canRefresh;
 
-/** Token chỉ nằm trên máy này nên xóa rồi không lấy lại được, phải hỏi trước. */
+/** A token only lives on this machine, so deleting cannot be undone and must ask first. */
 export async function removeTokens(tokens: TokenView[]): Promise<void> {
   const [first] = tokens;
   if (!first) return;

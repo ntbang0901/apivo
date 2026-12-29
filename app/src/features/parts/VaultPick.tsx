@@ -13,7 +13,7 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import styles from './VaultPick.module.css';
 import { useSeen } from './vaultValue';
 
-/** Tên mục khi cả giá trị chỉ là một chỗ `{{vault:tên}}`. */
+/** The item name when the whole value is one `{{vault:name}}`. */
 export function vaultItemIn(value: unknown): string | null {
   const found = typeof value === 'string' ? /^\{\{([^{}]*)\}\}$/.exec(value) : null;
   return vaultItemOf(found?.[1] ?? '');
@@ -21,14 +21,14 @@ export function vaultItemIn(value: unknown): string | null {
 
 interface Props {
   value: string;
-  /** Nhận `{{vault:tên}}` để đặt vào chỗ này. */
+  /** Takes `{{vault:name}}` to put here. */
   onPick: (place: string) => void;
-  /** Tên gợi ý khi thêm mục mới từ đây. */
+  /** The suggested name when adding a new item from here. */
   suggestedName?: string;
   size?: 'sm' | 'md';
 }
 
-/** Nút chọn một mục trong két cho ô bên cạnh, hoặc cất luôn giá trị vừa gõ. */
+/** The button that picks a vault item for the field beside it, or stores the value just typed. */
 export function VaultPick({ value, onPick, suggestedName, size = 'md' }: Props) {
   const items = useVaultItems();
   const current = vaultItemIn(value);
@@ -72,7 +72,7 @@ export function VaultPick({ value, onPick, suggestedName, size = 'md' }: Props) 
   );
 }
 
-/** Giá trị thật của mục mà ô bên trên đang lấy, để kiểm tra đúng cái cần không. */
+/** The real value of the item the field above reads, to check it is the right one. */
 export function VaultValue({ value }: { value: string }) {
   const items = useVaultItems();
   const name = vaultItemIn(value);

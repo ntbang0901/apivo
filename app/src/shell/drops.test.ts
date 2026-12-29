@@ -19,7 +19,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** Thả `types` lên `target`. `false` là WebKit được làm theo ý nó. */
+/** Drops `types` onto `target`. `false` means WebKit may do as it likes. */
 function drop(target: Element, types: string[], name = 'drop') {
   const event = new Event(name, { bubbles: true, cancelable: true });
   const dataTransfer = { types, dropEffect: 'copy' };
@@ -33,7 +33,7 @@ const add = (html: string) => {
   return document.body.firstElementChild as Element;
 };
 
-test('thả file hay đường link ra ngoài chỗ nhận thì app không bị thay bằng thứ đó', () => {
+test('dropping a file or link outside a drop target does not replace the app with it', () => {
   const place = add('<div></div>');
   expect(drop(place, ['Files'])).toEqual({ isStopped: true, effect: 'none' });
   expect(drop(place, ['Files'], 'dragover')).toEqual({ isStopped: true, effect: 'none' });
@@ -41,20 +41,20 @@ test('thả file hay đường link ra ngoài chỗ nhận thì app không bị 
   expect(drop(add('<input>'), ['Files']).isStopped).toBe(true);
 });
 
-test('kéo chữ vào ô nhập và thả file vào khung soạn vẫn như cũ', () => {
+test('dragging text into an input and files onto the editor stays as before', () => {
   expect(drop(add('<input>'), ['text/plain']).isStopped).toBe(false);
   expect(drop(add('<div class="cm-content" contenteditable></div>'), ['Files']).isStopped).toBe(
     false,
   );
 });
 
-test('chỗ đã tự nhận thì giữ nguyên quyết định của nó', () => {
+test('a place that already takes them keeps its decision', () => {
   const place = add('<div></div>');
   place.addEventListener('dragover', (event) => event.preventDefault());
   expect(drop(place, ['Files'], 'dragover')).toEqual({ isStopped: true, effect: 'copy' });
 });
 
-test('tính năng đã xin nhận thì được đưa file thả ở bất cứ đâu, trừ chỗ tự nhận', () => {
+test('a feature that asked is given files dropped anywhere except places that take them', () => {
   isReady = true;
   const place = add('<div></div>');
   expect(drop(place, ['Files'], 'dragover')).toEqual({ isStopped: true, effect: 'copy' });
@@ -66,7 +66,7 @@ test('tính năng đã xin nhận thì được đưa file thả ở bất cứ 
   expect(take).toHaveBeenCalledOnce();
 });
 
-test('kéo một tấm ảnh có sẵn trong trang không bị coi là file từ ngoài', () => {
+test('dragging a picture already in the page does not count as an outside file', () => {
   isReady = true;
   const place = add('<div></div>');
   drop(place, [], 'dragstart');

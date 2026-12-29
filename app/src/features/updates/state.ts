@@ -7,7 +7,7 @@ type Stage = 'idle' | 'checking' | 'current' | 'found' | 'loading' | 'ready' | '
 export interface State {
   stage: Stage;
   news: AppNews | null;
-  /** Phần trăm đã tải. */
+  /** Percent downloaded. */
   percent: number;
   problem: UpdateProblem | null;
 }
@@ -21,7 +21,7 @@ export const useUpdates = create<State>(() => ({
 
 let watchers = 0;
 
-/** Một khung cập nhật đang hiện ra. Trả về việc báo là nó đã đóng. */
+/** An update panel is showing. Returns the function reporting it closed. */
 export function beSeen(): () => void {
   watchers += 1;
   return () => {
@@ -29,10 +29,10 @@ export function beSeen(): () => void {
   };
 }
 
-/** Người dùng đang nhìn khung cập nhật, nên không cần nhắc họ ở góc màn hình nữa. */
+/** The user is looking at the update panel, so no corner reminder is needed. */
 export const isSeen = (): boolean => watchers > 0;
 
-/** Chỉ cửa sổ của hệ điều hành tự thay được mình. Trong trình duyệt thì không có mục nào về cập nhật. */
+/** Only the operating system window can replace itself. In a browser there is nothing about updates. */
 export const canUpdate = (): boolean => platform.updates !== undefined;
 
 const isProblem = (error: unknown): error is UpdateProblem =>
@@ -41,7 +41,7 @@ const isProblem = (error: unknown): error is UpdateProblem =>
 const problemOf = (error: unknown): UpdateProblem =>
   isProblem(error) ? error : { kind: 'other', detail: String(error) };
 
-/** Nơi phát hành trả lời quá nhanh thì câu "Đang tìm" chỉ nháy một cái, như thể nút bấm bị hụt. */
+/** A release host answering too fast makes "Checking" only flash, as if the press missed. */
 const SEEN = 600;
 
 export async function checkForUpdate(): Promise<void> {
@@ -55,7 +55,7 @@ export async function checkForUpdate(): Promise<void> {
     useUpdates.setState({ news, stage: news ? (news.ready ? 'ready' : 'found') : 'current' });
   } catch (error) {
     await seen;
-    // Hỏi lại không được thì bản đã tìm thấy lần trước vẫn còn đó.
+    // If asking again fails, the version found earlier is still there.
     const back = useUpdates.getState().news ? 'found' : 'idle';
     useUpdates.setState({ stage: back, problem: problemOf(error) });
   }
@@ -75,7 +75,7 @@ export async function installUpdate(): Promise<void> {
   }
 }
 
-/** App đợi mọi cửa sổ ghi nốt rồi mới tắt, nên còn một lúc nữa màn hình mới đổi. */
+/** The app waits for every window to finish writing before quitting, so the screen changes a bit later. */
 export async function restartToUpdate(): Promise<void> {
   if (useUpdates.getState().stage !== 'ready') return;
   useUpdates.setState({ stage: 'leaving', problem: null });

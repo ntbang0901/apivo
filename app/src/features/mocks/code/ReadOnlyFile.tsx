@@ -8,7 +8,7 @@ import { platform } from '@/platform';
 import { Button } from '@/ui/Button';
 import styles from './Code.module.css';
 
-/** Dữ liệu và code dùng chung giữa các mock thì sửa bằng editor ngoài. */
+/** Data and code shared between mocks are edited in an external editor. */
 export function ReadOnlyFile({ file }: { file: MockFile }) {
   return (
     <div className={styles.main}>

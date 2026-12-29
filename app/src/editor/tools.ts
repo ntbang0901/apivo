@@ -1,15 +1,17 @@
 /**
- * Những việc với biến mà phần soạn chữ mời làm nhưng tính năng khác lo. Phần soạn chữ không được
- * biết tới tính năng nào, nên tính năng tự ghi tên mình vào đây.
+ * Variable actions the editor offers but another feature performs. The editor must not know any feature, so
+ * features register themselves here.
  */
 export interface VariableTools {
-  /** Chọn một giá trị trong response của request khác. `null` khi người dùng đổi ý. */
+  /** Picks a value from another request's response. `null` when the user changes their mind. */
   pickResponse: () => Promise<string | null>;
-  /** Mở nơi khai báo, đúng dòng của biến. */
+  /** Opens where it is declared, at the variable's row. */
   open: (scope: string, name: string) => unknown;
-  /** Hỏi tên mới rồi đổi ở nơi khai báo và mọi nơi dùng. `to` là tên gõ sẵn vào ô. */
+  /**
+   * Asks for a new name and renames it where declared and everywhere used. `to` is prefilled in the field.
+   */
   rename: (scope: string, name: string, to?: string) => unknown;
-  /** Người dùng vừa sửa thẳng tên trong bảng, nên mới chỉ có nơi khai báo đổi. */
+  /** The user just edited the name in the table, so only the declaration has changed. */
   renamed: (scope: string, from: string, to: string) => unknown;
   findUses: (scope: string, name: string) => unknown;
 }

@@ -14,12 +14,12 @@ import { attempt } from '../parts/items';
 import styles from './dialogs.module.css';
 import { isSame } from './reset';
 
-/** Thiếu `password` là ghi giá trị ra thành chữ đọc được. */
+/** Without `password` values are written as readable text. */
 interface Choice {
   password?: string;
 }
 
-/** Thiếu `items` là cả két. */
+/** Without `items` it is the whole vault. */
 export async function exportVault(items?: VaultItemView[]): Promise<void> {
   const choice = await openDialog<Choice>((close) => (
     <ExportDialog count={items?.length ?? null} close={close} />

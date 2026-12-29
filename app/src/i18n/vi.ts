@@ -1,6 +1,6 @@
 import type { Dictionary } from '.';
 
-/** Chữ của khung cửa sổ, của các thành phần dùng chung, và những câu nhiều tính năng cùng dùng. */
+/** The text of the window frame, shared components and sentences used by several features. */
 export const vietnamese: Dictionary = {
   Find: 'Tìm',
   'Replace with': 'Thay bằng',

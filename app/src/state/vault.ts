@@ -5,28 +5,28 @@ import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { dispatch, onEngine } from './events';
 
-/** Nơi giữ của các mục trong két, khi chúng đứng chung danh sách với biến. */
+/** The holder of vault items when listed together with variables. */
 export const VAULT = 'vault';
 const PREFIX = 'vault:';
 
-/** Tên của một mục khi nó đứng chung danh sách với biến. */
+/** An item's name when listed with variables. */
 export const vaultVariable = (name: string): string => PREFIX + name;
 
-/** Cách viết một mục trong request. */
+/** How an item is written in a request. */
 export const vaultPlace = (name: string): string => `{{${vaultVariable(name)}}}`;
 
-/** Tên mục như trong két khi `variable` trỏ vào đó, không thì `null`. */
+/** The item's vault name when `variable` points into it, otherwise `null`. */
 export const vaultItemOf = (variable: string): string | null =>
   variable.startsWith(PREFIX) ? variable.slice(PREFIX.length).trim().normalize() : null;
 
 interface Vault {
-  /** `null` khi chưa đọc lần nào. */
+  /** `null` until first read. */
   state: VaultState | null;
   items: VaultItemView[] | null;
   problem: string | null;
 }
 
-/** Két như phần ruột đang giữ. Giá trị không bao giờ nằm ở đây. */
+/** The vault as the engine holds it. Values are never here. */
 export const useVault = create<Vault>(() => ({ state: null, items: null, problem: null }));
 
 let run = 0;
@@ -45,13 +45,13 @@ const follow = () => void readVault();
 onEngine('vaultChanged', follow);
 onEngine('resync', follow);
 
-/** `s1post secret create` ở terminal thêm được mục mà phần ruột đang chạy không hay biết. */
+/** `s1post secret create` in a terminal can add items the running engine does not know about. */
 async function lookOutside(): Promise<void> {
   const { items } = useVault.getState();
   if (!items) return;
   const now = await call('vault.list').catch(() => null);
   if (!now || JSON.stringify(now) === JSON.stringify(items)) return;
-  // Gợi ý và cách tô màu `{{vault:…}}` cũng đang nghe tin này.
+  // Suggestions and `{{vault:…}}` highlighting listen to this too.
   dispatch({ workspace: null, event: { type: 'vaultChanged' } }, null);
 }
 window.addEventListener('focus', () => void lookOutside());
@@ -67,7 +67,7 @@ export function useVaultItems(): VaultItemView[] {
   return items ?? NONE;
 }
 
-/** Vì sao mục này chưa dùng được, hoặc `null` khi dùng được. */
+/** Why this item is not usable yet, or `null` when it is. */
 export function vaultTrouble(name: string, items: VaultItemView[]): string | null {
   const item = items.find((one) => one.name === name);
   if (!item) return t('Not in the vault');
@@ -79,15 +79,15 @@ export function vaultTrouble(name: string, items: VaultItemView[]): string | nul
 export interface VaultDraft {
   name?: string;
   value?: string;
-  /** Mở sẵn ở phần lấy từ kho ngoài. */
+  /** Opens at the external store part. */
   external?: boolean;
 }
 
-/** Hộp thoại nằm ở tính năng két, còn nơi cần tới chúng là cả ô nhập. */
+/** The dialogs live in the vault feature, while every input may need them. */
 interface Prompts {
-  /** `false` khi người dùng đổi ý. */
+  /** `false` when the user changes their mind. */
   unlock: () => Promise<boolean>;
-  /** Tên của mục vừa thêm. */
+  /** The name of the item just added. */
   add: (draft: VaultDraft) => Promise<string | null>;
 }
 
@@ -101,8 +101,8 @@ export const askForVaultItem = (draft: VaultDraft = {}): Promise<string | null> 
   prompts.add(draft);
 
 /**
- * Làm một việc cần két đang mở. Két khóa thì hỏi mật khẩu rồi làm lại. `undefined` khi người dùng
- * không mở.
+ * Does work needing an open vault. Locked, asks the password and retries. `undefined` when the user does not
+ * unlock.
  */
 export async function withVault<T>(work: () => Promise<T>): Promise<T | undefined> {
   for (;;) {

@@ -13,7 +13,7 @@ import { type Filter, isFiltering, NO_FILTER } from './filter';
 import { DRAFTS, type RootOrder } from './rows';
 
 const OPEN = 'open items';
-/** Nhóm Nháp mở sẵn, nên chỉ cần nhớ khi nó bị đóng. */
+/** The Drafts group starts open, so only closing it needs remembering. */
 const DRAFTS_CLOSED = 'drafts closed';
 const STARRED = 'starred collections';
 const ORDER = 'collection order';
@@ -21,13 +21,13 @@ const RECENT = 'recent collections';
 const NONE: string[] = [];
 
 interface TreeViewState {
-  /** Khóa của các dòng đang chọn. */
+  /** Keys of the selected rows. */
   selected: string[];
-  /** Dòng mà phím mũi tên đi từ đó. */
+  /** The row arrow keys move from. */
   cursor: string | null;
-  /** Đầu kia của vùng chọn bằng Shift. */
+  /** The other end of a Shift selection. */
   anchor: string | null;
-  /** Khóa của dòng đang đổi tên. */
+  /** Key of the row being renamed. */
   renaming: string | null;
   filter: Filter;
 }
@@ -40,12 +40,12 @@ const NOTHING: TreeViewState = {
   filter: NO_FILTER,
 };
 
-/** Dòng đang chọn, đang đổi tên và bộ lọc của cây. */
+/** The tree's selected row, renaming row and filter. */
 export const useTreeView = create<TreeViewState>(() => NOTHING);
 
 useTreeView.subscribe(({ selected }) => setPicked(selected));
 
-// Các mục khác trong thanh bên lọc theo cùng ô.
+// Other sidebar sections filter with the same box.
 useTreeView.subscribe(({ filter: { query } }) => {
   if (useSidebarQuery.getState().query !== query) useSidebarQuery.setState({ query });
 });
@@ -68,7 +68,7 @@ export function setOpen(ids: string[], open: boolean): void {
     else now.delete(id);
   }
   const { nodes } = useTree.getState();
-  // Nháp có ví dụ cũng mở ra được, mà nháp thì không nằm trong cây.
+  // A draft with examples can expand too, and drafts are not in the tree.
   remember(
     OPEN,
     [...now].filter((id) => nodes[id] || docOf(id)),
@@ -93,7 +93,7 @@ export function setFilter(change: Partial<Filter>): void {
   useTreeView.setState(({ filter }) => ({ filter: { ...filter, ...change } }));
 }
 
-/** Mở các cấp chứa phần tử rồi chọn nó. Cây tự cuộn tới dòng đang chọn. */
+/** Expands the levels holding an item and selects it. The tree scrolls to the selected row on its own. */
 export function revealItem(id: string, key = id): void {
   const isWithin = key !== id;
   const isLoose = isDraft(docOf(id));
@@ -113,7 +113,7 @@ export type CollectionOrder = 'manual' | 'name' | 'recent';
 
 export const useCollectionOrder = () => useMemory<CollectionOrder>(ORDER, 'manual');
 
-/** Sao và thứ tự xem là chuyện của máy này, nên không nằm trong file. */
+/** Stars and view order belong to this machine, so they are not in files. */
 function useStarred(): Set<string> {
   const [ids] = useMemory<string[]>(STARRED, NONE);
   return useMemo(() => new Set(ids), [ids]);
@@ -144,7 +144,7 @@ function sortRoots(
   return roots.toSorted((a, b) => first(a) - first(b) || compare(a, b));
 }
 
-/** Các collection theo thứ tự đang xem, và những gì cần biết để đổi chỗ chúng. */
+/** Collections in the viewed order, and what is needed to reorder them. */
 export function useRoots(): { shown: string[]; order: RootOrder } {
   const roots = useTree((state) => state.collections);
   const names = useTree(({ collections, nodes }) =>
@@ -152,9 +152,9 @@ export function useRoots(): { shown: string[]; order: RootOrder } {
   );
   const [order] = useCollectionOrder();
   const starred = useStarred();
-  // Lần dùng gần nhất chỉ được đọc lúc danh sách đổi: vừa bấm vào một request mà cả collection của
-  // nó nhảy lên đầu thì con trỏ đang chỉ vào chỗ khác mất.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `names` đổi nghĩa là phải xếp lại
+  // Last use is only read when the list changes: if clicking a request made its whole collection jump to the
+  // top, the pointer would lose its place.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a change in `names` means sort again
   return useMemo(() => {
     const used = recall<Record<string, number>>(RECENT, {});
     const nameOf = (id: string) => useTree.getState().nodes[id]?.name ?? '';

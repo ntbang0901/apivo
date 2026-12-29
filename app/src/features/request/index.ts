@@ -56,14 +56,14 @@ const activeRequest = () => {
   return id && docOf(id)?.doc.kind === 'request' ? id : null;
 };
 
-/** Mục đang mở cùng loại của nó, khi đã có tính năng soạn được loại đó. */
+/** The open item and its kind, once a feature can edit that kind. */
 const activeKind = () => {
   const id = activeItem();
   const kind = id ? itemKindOf(docOf(id)?.doc.kind) : undefined;
   return id && kind ? { id, kind } : null;
 };
 
-/** gRPC không có params, còn header của nó là metadata, sửa ở mục riêng. */
+/** gRPC has no params, and its headers are metadata, edited in their own section. */
 const hasHeaders = (kind: Kind) => isItem(kind) && kind !== 'grpc';
 
 const useRequest = (id: string) => useDoc<'request'>(id);

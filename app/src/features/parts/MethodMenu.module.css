@@ -28,7 +28,7 @@
   background: var(--selected);
 }
 
-/* Viền riêng của ô method, vẽ đè lên viền của hộp nên chữ không xê dịch. */
+/* The method box's own border, drawn over the frame's so text does not shift. */
 .trigger:focus-visible {
   outline: 2px solid var(--highlight);
   outline-offset: -1px;
@@ -134,7 +134,7 @@
   font-size: var(--text-xs);
 }
 
-/* Ô địa chỉ hẹp thì ô method chỉ rộng bằng chữ của nó, nhường chỗ cho địa chỉ. */
+/* In a narrow address bar the method box is only as wide as its text, leaving room for the address. */
 @container address (max-width: 240px) {
   .trigger {
     gap: 2px;

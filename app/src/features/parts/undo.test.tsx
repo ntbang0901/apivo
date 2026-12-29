@@ -8,7 +8,7 @@ import { undoable, undoLast } from './undo';
 
 const button = () => screen.queryByRole('button', { name: 'Undo' });
 
-test('hoàn tác bằng phím xong thì lời báo có nút Hoàn tác biến mất', async () => {
+test('after undoing by keyboard the message with the Undo button disappears', async () => {
   render(<ToastHost />);
   const undo = vi.fn();
   act(() => undoable('Đã xóa', undo));
@@ -18,7 +18,7 @@ test('hoàn tác bằng phím xong thì lời báo có nút Hoàn tác biến m�
   await waitFor(() => expect(button()).not.toBeInTheDocument());
 });
 
-test('sang workspace khác thì không còn nút hoàn tác việc của workspace cũ', async () => {
+test("switching workspaces removes undo buttons of the old workspace's actions", async () => {
   render(<ToastHost />);
   const undo = vi.fn();
   act(() => undoable('Đã xóa', undo));
@@ -29,7 +29,7 @@ test('sang workspace khác thì không còn nút hoàn tác việc của workspa
   expect(undo).not.toHaveBeenCalled();
 });
 
-test('bấm nút thì làm ngược đúng một lần', async () => {
+test('pressing the button reverses exactly once', async () => {
   render(<ToastHost />);
   const undo = vi.fn();
   act(() => undoable('Đã xóa', undo));

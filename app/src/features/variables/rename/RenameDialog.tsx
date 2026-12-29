@@ -13,13 +13,13 @@ import { useUses } from './useUses';
 
 export interface NewName {
   to: string;
-  /** Những nơi khác cũng có biến cùng tên mà người dùng chọn đổi luôn. */
+  /** Other places also having a variable of this name that the user chose to rename too. */
   others: string[];
 }
 
 interface Props {
   scope: string;
-  /** Tên nơi khai báo. */
+  /** The declaring place's name. */
   place: string;
   name: string;
   suggested: string;
@@ -94,7 +94,7 @@ interface OthersProps {
   onChange: (chosen: string[]) => void;
 }
 
-/** Biến cùng tên ở nơi khác là một biến khác, nên chỉ đổi khi người dùng chọn. */
+/** A variable of the same name elsewhere is another variable, so only rename it when chosen. */
 function Others({ uses, name, chosen, onChange }: OthersProps) {
   if (!uses.others.length) return null;
   return (

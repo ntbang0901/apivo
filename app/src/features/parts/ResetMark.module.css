@@ -1,4 +1,4 @@
-/* Nằm ở lề trái để lúc hiện, lúc ẩn không đẩy những thứ khác trên dòng. */
+/* In the left margin so showing and hiding it does not push other things on the row. */
 .mark {
   position: absolute;
   top: 0;

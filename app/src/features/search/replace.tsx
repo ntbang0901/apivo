@@ -17,9 +17,9 @@ import { scopeOf, searchNow, useSearch } from './state';
 
 interface Done {
   workspace: string | undefined;
-  /** Nội dung cũ của những phần tử đã ghi vào file. */
+  /** The old content of items written to file. */
   files: ReplaceUndo[];
-  /** Những bản đang sửa đã đổi. */
+  /** Unsaved edits that changed. */
   drafts: { id: string; before: Doc; after: Doc }[];
 }
 
@@ -31,7 +31,7 @@ const workspaceNow = () => useSession.getState().workspace?.id;
 
 export const useIsReplacing = (): boolean => useReplace(({ working }) => working);
 
-/** Bấm liên tiếp cũng chỉ làm một lần. */
+/** Pressing repeatedly does it once. */
 async function once(work: () => Promise<void>): Promise<void> {
   if (useReplace.getState().working) return;
   useReplace.setState({ working: true });
@@ -62,7 +62,7 @@ const PROBLEMS: Record<ReplaceProblem, () => string> = {
 
 const MOST_LISTED = 8;
 
-/** Hỏi lại khi việc thay làm hỏng thứ gì đó, hoặc đụng tới chỗ người dùng chưa nhìn thấy. */
+/** Asks again when replacing would corrupt something, or touch places the user has not seen. */
 async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number): Promise<boolean> {
   if (!warnings.length && !renamed.length && !unseen) return true;
   const more = warnings.length - MOST_LISTED;
@@ -108,7 +108,7 @@ interface RenamedProps {
   onLeave: () => void;
 }
 
-/** Thay chữ chỉ đổi tên ở nơi khai báo; muốn đổi cả nơi dùng thì có việc riêng cho nó. */
+/** Replacing text only renames where it is declared; renaming uses too has its own action. */
 function Renamed({ list, onLeave }: RenamedProps) {
   const { rename } = variableTools();
   return (
@@ -142,7 +142,7 @@ function Renamed({ list, onLeave }: RenamedProps) {
   );
 }
 
-/** Thay xong trước cú bấm thứ hai của một lần bấm đúp thì cú đó không phải là muốn thay nữa. */
+/** If replacing finished before the second click of a double click, that click no longer means replace. */
 const DOUBLE_CLICK = 500;
 let finished = Number.NEGATIVE_INFINITY;
 
@@ -169,7 +169,7 @@ async function replace(): Promise<void> {
     const sent = new Map(params.scope.drafts?.map(({ id, doc }) => [id, doc]));
     const edited = drafts.flatMap(({ id, doc: after }) => {
       const before = docOf(id)?.doc;
-      // Người dùng gõ tiếp trong lúc đang thay thì giữ chữ của họ.
+      // If the user typed on while replacing, keep their text.
       return before && before === sent.get(id) ? [{ id, before, after }] : [];
     });
     for (const { id, after } of edited) editDoc(id, after);
@@ -199,7 +199,7 @@ function outcome(files: number, drafts: number, missed: number): string {
   return [files > 0 && saved, drafts > 0 && open, missed > 0 && typed].filter(Boolean).join(' ');
 }
 
-/** Đưa mọi thứ về trước lần thay `wanted`, không nói lần nào thì là lần gần nhất. */
+/** Takes everything back to before the replace `wanted`, or the latest when unspecified. */
 export const undoReplace = (wanted = useReplace.getState().done): Promise<void> =>
   once(async () => {
     const reason = whyNot(wanted);
@@ -207,7 +207,7 @@ export const undoReplace = (wanted = useReplace.getState().done): Promise<void> 
     else if (wanted) await undo(wanted);
   });
 
-/** Thông báo "Đã thay" còn nằm đó khi người dùng đã sang việc khác. */
+/** The "Replaced" notice stays after the user moved on. */
 function whyNot(wanted: Done | null): string | null {
   const { done } = useReplace.getState();
   if (!wanted || wanted !== done) return t('Only the latest replace can be undone.');
@@ -217,7 +217,7 @@ function whyNot(wanted: Done | null): string | null {
 
 async function undo(done: Done): Promise<void> {
   const isSame = ({ id, after }: Done['drafts'][number]) => equal(docOf(id)?.doc, after);
-  // Chữ đang sửa nằm trên bản đã thay, đưa file về như cũ thì hai bên lệch nhau.
+  // Unsaved text sits on the replaced version; reverting the file would make the two disagree.
   const isUntouched = ({ id }: ReplaceUndo) => !docOf(id)?.dirty;
   const drafts = done.drafts.filter(isSame);
   const items = done.files.filter(isUntouched);

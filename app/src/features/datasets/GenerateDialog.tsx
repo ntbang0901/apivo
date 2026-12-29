@@ -21,7 +21,7 @@ import { presets } from './presets';
 
 const MOST = 1_000_000;
 
-/** `dataset` là `null` thì tạo dataset mới. */
+/** A `null` `dataset` creates a new dataset. */
 export const openGenerate = (dataset: string | null) =>
   openDialog<void>((close) => <GenerateDialog dataset={dataset} close={close} />);
 
@@ -35,7 +35,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
   const [problem, setProblem] = useState<string | null>(null);
   const [format, setFormat] = useState<DatasetFormat>('csv');
   const [busy, setBusy] = useState(false);
-  /** Để hủy được khi đang sinh dở cả triệu dòng. */
+  /** To be able to cancel while generating millions of rows. */
   const [job] = useState(() => crypto.randomUUID());
   const cancelled = useRef(false);
   const count = Number(rows);
@@ -66,7 +66,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
     if (busy) void call('dataset.cancel', { job }).catch(() => {});
     close();
   };
-  /** Câu INSERT là để nạp vào CSDL khác, nên thành file ở ngoài chứ không thành nguồn. */
+  /** INSERT statements are for loading into another database, so they go to an outside file, not a source. */
   const saveSql = async () => {
     const to = await platform.pickSavePath({
       title: t('Save INSERT statements'),

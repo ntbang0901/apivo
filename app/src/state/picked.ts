@@ -2,13 +2,13 @@ import { nodeOf } from './tree';
 
 let picked: string[] = [];
 
-/** Cây báo những dòng đang được chọn, để lệnh ở tính năng khác làm việc trên đúng chúng. */
+/** The tree reports the selected rows, so commands of other features act on exactly those. */
 export function setPicked(keys: string[]): void {
   picked = keys;
 }
 
-/** Những phần tử đang chọn trong cây, bỏ nháp và mẫu. */
+/** The items selected in the tree, without drafts and examples. */
 export const pickedItems = (): string[] => picked.filter((id) => nodeOf(id));
 
-/** Người dùng đang làm việc trong cây, chứ không phải trong khung soạn. */
+/** The user is working in the tree, not in the editor. */
 export const isInTree = (): boolean => Boolean(document.activeElement?.closest('[role="tree"]'));

@@ -1,17 +1,17 @@
 import type { Row } from './rows';
 
-/** Những dòng mà một việc sẽ làm trên đó: cùng loại với dòng được chỉ, theo thứ tự đang thấy. */
+/** The rows an action applies to: the same kind as the row pointed at, in visible order. */
 export interface Chosen {
   type: Row['type'];
-  /** ID của phần tử, của nháp, hoặc của ví dụ. */
+  /** ID of an item, a draft, or an example. */
   ids: string[];
-  /** Dòng được chỉ. */
+  /** The row pointed at. */
   row: Row;
 }
 
 const idOf = ({ example, node }: Row): string => example?.id ?? node.id;
 
-/** Dòng nằm ngoài vùng chọn thì chỉ tính một mình nó. Dòng đang bị lọc mất không bị đụng tới. */
+/** A row outside the selection counts alone. Rows filtered out are not touched. */
 export function chosenFrom(rows: Row[], selected: string[], row: Row): Chosen {
   const keys = new Set(selected.includes(row.key) ? selected : [row.key]);
   const same = rows.filter(

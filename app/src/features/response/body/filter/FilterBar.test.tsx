@@ -43,7 +43,7 @@ function Bar({ isLive = true, shape = NO_KEYS }: { isLive?: boolean; shape?: Sha
   );
 }
 
-test('gõ là lọc ngay, gõ dở thì chỉ nói chưa chạy được', async () => {
+test('typing filters at once, and half typing only says it cannot run yet', async () => {
   applied.mockClear();
   const user = userEvent.setup();
   render(<Bar />);
@@ -58,7 +58,7 @@ test('gõ là lọc ngay, gõ dở thì chỉ nói chưa chạy được', async
   expect(screen.getByRole('alert')).toHaveTextContent('thiếu dấu ]');
 });
 
-test('Esc lần đầu bỏ lọc, lần nữa mới đóng ô', async () => {
+test('the first Esc clears the filter, the next closes the box', async () => {
   closed.mockClear();
   const user = userEvent.setup();
   render(<Bar />);
@@ -73,7 +73,7 @@ test('Esc lần đầu bỏ lọc, lần nữa mới đóng ô', async () => {
   expect(closed).toHaveBeenCalledOnce();
 });
 
-test('bỏ lọc bằng Esc thì không mở lại gợi ý, nên Esc lần nữa là đóng ô', async () => {
+test('clearing the filter with Esc does not reopen suggestions, so another Esc closes the box', async () => {
   closed.mockClear();
   const user = userEvent.setup();
   render(<Bar shape={BOOKS} />);
@@ -85,7 +85,7 @@ test('bỏ lọc bằng Esc thì không mở lại gợi ý, nên Esc lần nữ
   expect(closed).toHaveBeenCalledOnce();
 });
 
-test('body quá lớn thì đợi Enter mới lọc', async () => {
+test('a too large body waits for Enter before filtering', async () => {
   applied.mockClear();
   const user = userEvent.setup();
   render(<Bar isLive={false} />);
@@ -96,7 +96,7 @@ test('body quá lớn thì đợi Enter mới lọc', async () => {
   expect(applied).toHaveBeenCalledExactlyOnceWith('$.a', true, 'jsonpath');
 });
 
-test('bấm Enter ngay sau khi gõ thì lời báo lỗi ở lại, không bị lượt lọc theo nhịp gõ đè lên', async () => {
+test('pressing Enter right after typing keeps the error message, not overwritten by the delayed run', async () => {
   applied.mockClear();
   const user = userEvent.setup();
   render(<Bar />);
@@ -107,7 +107,7 @@ test('bấm Enter ngay sau khi gõ thì lời báo lỗi ở lại, không bị 
   expect(applied.mock.calls.filter(([, isAsked]) => !isAsked)).toEqual([]);
 });
 
-test('đổi ngôn ngữ sau khi đã lọc thì lọc lại bằng ngôn ngữ mới', async () => {
+test('changing language after filtering filters again in the new language', async () => {
   applied.mockClear();
   const user = userEvent.setup();
   render(<Bar />);
@@ -116,7 +116,7 @@ test('đổi ngôn ngữ sau khi đã lọc thì lọc lại bằng ngôn ngữ 
   await expect.poll(() => applied.mock.calls.at(-1)).toEqual(['.a', false, 'jq']);
 });
 
-test('body lớn không lọc theo nhịp gõ thì đổi ngôn ngữ xong nút Lọc bấm được', async () => {
+test('for a large body that does not filter as you type, changing language leaves the Filter button usable', async () => {
   const user = userEvent.setup();
   render(<Bar isLive={false} />);
   await user.type(screen.getByRole('combobox', { name: 'Filter expression' }), '.a{Enter}');

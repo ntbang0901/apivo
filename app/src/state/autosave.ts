@@ -5,12 +5,12 @@ import { writeLater } from './later';
 import { undecidedParts } from './linked';
 import { useSettings } from './settings';
 
-/** Ngừng gõ chừng này thì lưu. */
+/** Saves after this long without typing. */
 const DELAY = 1000;
 
 /**
- * Request chưa có chỗ trong cây, file vừa bị sửa từ ngoài, hay đang hỏi sửa bản gốc hoặc sửa riêng,
- * thì phải để người dùng quyết.
+ * A request with no place in the tree, a file just changed outside, or a pending question about editing the
+ * original or separately, is left to the user.
  */
 const canSave = (open: OpenDoc) =>
   open.dirty && open.saved !== null && open.outside === null && !undecidedParts(open).length;
@@ -29,7 +29,7 @@ function schedule(open: OpenDoc): void {
   if (canSave(open)) writeLater(`save ${open.id}`, DELAY, () => save(open.id));
 }
 
-/** Lưu thay người dùng khi cài đặt cho phép. Trả về hàm ngừng. */
+/** Saves for the user when settings allow. Returns the stop function. */
 export function startAutosave(): () => void {
   const stopDocs = useDocs.subscribe(({ docs }, before) => {
     if (!useSettings.getState().autoSave) return;

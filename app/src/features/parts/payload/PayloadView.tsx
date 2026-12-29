@@ -22,26 +22,26 @@ import { isBinary, viewedAs } from './payload';
 const KINDS: readonly PayloadKind[] = ['text', 'json', 'xml', 'html', 'base64', 'hex'];
 
 interface Props {
-  /** Kiểu mà `text` đang được viết. */
+  /** The type `text` is written in. */
   kind: PayloadKind;
   text: string;
-  /** Số byte của cả nội dung. */
+  /** Byte count of the whole content. */
   size: number;
-  /** `text` mới là phần đầu. */
+  /** `text` is only the first part. */
   cut?: boolean;
   onMore?: () => void;
   onSave?: () => void;
 }
 
-/** Đọc một tin nhắn: đổi kiểu xem, xuống dòng, tìm, gập khối, chép, lưu ra file. */
+/** Reads one message: change view type, wrap, search, fold, copy, save to a file. */
 export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: Props) {
   const [chosen, setChosen] = useState<{ kind: PayloadKind; forBytes: boolean } | null>(null);
   const [isPage, setPage] = useState(false);
   const [wrap, setWrap] = useMemory('payload wrap', true, 'app');
   const indent = indentOf(useSettings((settings) => settings.editor));
   const view = useRef<EditorView | null>(null);
-  // Byte xem như chữ thường ra toàn ký tự lạ, nên kiểu chữ chọn ở tin chữ không theo sang tin nhị
-  // phân. Chọn ngay ở tin nhị phân thì là người dùng muốn vậy.
+  // Bytes viewed as plain text are mostly odd characters, so the text type chosen for a text message does not
+  // carry to a binary one. Choosing it right on the binary message means the user wants that.
   const fits = chosen && (isBinary(chosen.kind) || !isBinary(kind) || chosen.forBytes);
   const shownAs = fits ? chosen.kind : kind;
   const raw = viewedAs(kind, text, shownAs);

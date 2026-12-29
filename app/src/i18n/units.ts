@@ -2,7 +2,7 @@ import { formatNumber, t } from './index';
 
 const UNITS = ['B', 'KB', 'MB', 'GB'];
 
-/** Ba chữ số có nghĩa là đủ để so sánh hai lần gửi. */
+/** Three significant figures are enough to compare two sends. */
 function short(value: number): string {
   return formatNumber(value, value < 10 ? 2 : value < 100 ? 1 : 0);
 }

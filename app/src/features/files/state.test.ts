@@ -20,7 +20,7 @@ function open(text = 'name: cũ\n', revision = '1') {
   return { engine, disk };
 }
 
-/** Như tải lại trang: những gì đang mở mất hết, chỉ còn thứ đã được nhớ. */
+/** Like reloading the page: everything open is gone, only what was remembered stays. */
 const reload = () => useFiles.setState({ open: {} });
 
 beforeEach(() => {
@@ -28,8 +28,8 @@ beforeEach(() => {
   reload();
 });
 
-describe('khung sửa file thô', () => {
-  it('chữ chưa lưu còn nguyên sau khi tải lại trang', async () => {
+describe('the raw file editor', () => {
+  it('unsaved text survives reloading the page', async () => {
     open();
     await load(PATH);
     type(PATH, 'name: mới 😀\n');
@@ -39,7 +39,7 @@ describe('khung sửa file thô', () => {
     expect(now()).toMatchObject({ text: 'name: mới 😀\n', saved: 'name: cũ\n', outside: false });
   });
 
-  it('file đổi trên đĩa trong lúc app tắt thì báo chứ không ghi đè', async () => {
+  it('a file changed on disk while the app was closed is reported, not overwritten', async () => {
     const { disk } = open();
     await load(PATH);
     type(PATH, 'a');
@@ -50,7 +50,7 @@ describe('khung sửa file thô', () => {
     expect(now()).toMatchObject({ text: 'a', saved: 'b', revision: '1', outside: true });
   });
 
-  it('có giá trị bí mật thì không nhớ lại, lưu xong hay bỏ đi cũng vậy', async () => {
+  it('with secret values nothing is remembered, whether saved or discarded', async () => {
     open();
     await load(PATH);
     const kept = () => recall(`file ${PATH}`, null);

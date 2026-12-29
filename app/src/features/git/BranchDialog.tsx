@@ -86,7 +86,7 @@ function BranchDialog({ first, known, close }: Props) {
   const [leaving, setLeaving] = useState<{ name: string; index: number } | null>(null);
   const all = branches.value ?? known ?? NONE;
   const name = query.trim();
-  // Gõ "main" rồi Enter phải vào đúng "main", dù "domain" đứng trước trong danh sách.
+  // Typing "main" and Enter must go to exactly "main", even if "domain" is listed first.
   const shown = name
     ? all
         .map((branch) => ({ branch, points: score(name, branch.name) }))

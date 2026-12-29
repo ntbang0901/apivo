@@ -15,7 +15,7 @@ import { readDefinition, useDefinitions } from '../definitions';
 import styles from './Definition.module.css';
 import { DefinitionEditor } from './DefinitionEditor';
 
-/** Mục Định nghĩa của một request gRPC. */
+/** The Definition section of a gRPC request. */
 export function DefinitionSection({ id }: { id: string }) {
   const doc = useDoc<'grpc'>(id);
   const definition = useDefinitions((all) => all[id]);
@@ -36,7 +36,7 @@ export function DefinitionSection({ id }: { id: string }) {
       : undefined;
   const change = (next: GrpcDefinition | null) => {
     editDoc<'grpc'>(id, { definition: next });
-    // Chép thêm file vào đường import đã có thì định nghĩa không đổi mà kết quả đọc thì đổi.
+    // Copying files into an existing import path does not change the definition but changes what it reads.
     void readDefinition(id, { refresh: true });
   };
   const share = async () => {
@@ -68,7 +68,7 @@ export function DefinitionSection({ id }: { id: string }) {
         value={own}
         onChange={change}
         above={above}
-        // Chỗ hỏng của file cấp trên cũng hiện ở đây, vì request này không gọi được vì nó.
+        // Problems in a parent's files show here too, since this request cannot be called because of them.
         problems={view?.problems ?? []}
       />
       <div className={styles.tools}>

@@ -6,15 +6,15 @@ import { addSaveGuard } from '@/state/saveGuards';
 import { useSession } from '@/state/session';
 import { bringBack, setFound, useScan } from './state';
 
-/** Đợi một nhịp để việc lưu và việc đổi file cùng lúc chỉ xét một lần. */
+/** Waits a tick so a save and a file change at once are considered once. */
 const DELAY = 300;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const isBlocking = () => useScan.getState().settings?.mode === 'block';
 
 /**
- * Bình thường chỉ nhắc về thứ đã nằm trong file. Khi chặn thì xét cả bản đang gõ, vì nó sắp được
- * ghi.
+ * Normally only reminds about what is already in a file. When blocking, the text being typed is checked too,
+ * since it is about to be written.
  */
 function isWatched(open: OpenDoc): boolean {
   return Boolean(useScan.getState().settings?.active) && (open.saved !== null || isBlocking());
@@ -30,7 +30,7 @@ async function check(id: string): Promise<void> {
     if (!isHere()) return;
     useScan.setState({ problem });
     setFound(id, findings);
-    // Vừa gõ thêm trong lúc xét.
+    // More was typed while checking.
     if (findings.length && docOf(id)?.doc !== doc) schedule(id);
   } catch (error) {
     if (isHere()) useScan.setState({ problem: errorMessage(error) });
@@ -52,7 +52,7 @@ const checkAll = () => Object.keys(useDocs.getState().docs).forEach(schedule);
 
 let reading: Promise<void> = Promise.resolve();
 
-/** Lần đọc mức xử lý mới nhất, để việc lưu đợi nó xong chứ không đoán. */
+/** The newest read of the handling level, so saving waits for it instead of guessing. */
 export function readSettings(): Promise<void> {
   reading = read();
   return reading;
@@ -71,7 +71,7 @@ async function read(): Promise<void> {
   }
 }
 
-/** Ở mức chặn, bản còn bí mật không được ghi vào file. */
+/** In block mode a version still holding a secret is not written to file. */
 async function allows(id: string, doc: Doc, old?: Doc): Promise<boolean> {
   await reading;
   if (!isBlocking()) return true;

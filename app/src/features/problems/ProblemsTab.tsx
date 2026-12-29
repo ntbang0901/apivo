@@ -35,7 +35,7 @@ function Row({ finding }: { finding: Finding }) {
       ? t('line {line}, column {column}', { line, column })
       : t('line {line}', { line })
     : '';
-  // Đổi tên được cả thư mục, mà thư mục thì không sửa như file.
+  // Folders can be renamed, but a folder is not edited like a file.
   const isFile = /\.[^/]+$/.test(path);
   return (
     <li className={styles.row}>
@@ -68,7 +68,7 @@ function Row({ finding }: { finding: Finding }) {
   );
 }
 
-/** Mọi file hỏng hay đáng ngờ của workspace, gom theo file. */
+/** Every broken or suspicious file of the workspace, grouped by file. */
 export function ProblemsTab() {
   const { list, problem, checking } = useProblems();
   useEffect(() => void checkAll(), []);

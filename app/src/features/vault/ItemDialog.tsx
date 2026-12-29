@@ -17,10 +17,10 @@ import { domainsIn, freeName } from './rows';
 import { withStore } from './stores/actions';
 import { LinkFields } from './stores/LinkFields';
 
-/** Bằng `SHORTEST` trong phần ruột: che một chữ ngắn hơn thế thì che nhầm khắp nơi. */
+/** Equal to `SHORTEST` in the engine: masking anything shorter would mask by mistake everywhere. */
 const MASKED_FROM = 4;
 
-/** Tên của mục vừa thêm, hoặc `null` khi người dùng đổi ý. */
+/** The new item's name, or `null` when the user changes their mind. */
 export async function addItem({ name = '', ...draft }: VaultDraft = {}): Promise<string | null> {
   if (!useVault.getState().items) await readVault();
   const free = freeName(name, useVault.getState().items ?? []);
@@ -30,15 +30,15 @@ export async function addItem({ name = '', ...draft }: VaultDraft = {}): Promise
   return added ?? null;
 }
 
-/** Chỗ giá trị nằm. */
+/** Where the value lives. */
 type Source = 'here' | 'store';
 
-/** `uses` là số chỗ trong workspace đang viết tên của mục này. */
+/** `uses` is the number of places in the workspace writing this item's name. */
 export async function editItem(item: VaultItemView, uses: number): Promise<void> {
   await openDialog<string>((close) => <ItemDialog item={item} uses={uses} close={close} />);
 }
 
-/** Không hỏi đăng nhập: mục đã lưu, đây chỉ là lời nhắc. */
+/** No sign-in question: the item is saved, this is only a reminder. */
 async function tryNow(name: string, store: string, place: string): Promise<void> {
   try {
     const { length, fields } = await call('vault.tryPlace', { store, place });
@@ -68,13 +68,13 @@ interface Props {
 
 function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
   const [name, setName] = useState(item?.name ?? draft.name ?? '');
-  /** `null` khi chưa đụng tới, để lưu lại không ghi đè giá trị đang có. */
+  /** `null` while untouched, so saving does not overwrite the existing value. */
   const [value, setValue] = useState<string | null>(draft.value ?? null);
   const [source, setSource] = useState<Source>(item?.store || draft.external ? 'store' : 'here');
   const [store, setStore] = useState(item?.store ?? null);
   const [place, setPlace] = useState(item?.place ?? '');
   const isLinked = source === 'store';
-  /** Mục đang lấy từ kho thì ở máy không giữ gì để xem. */
+  /** An item taken from a store keeps nothing on the machine to view. */
   const hasKept = Boolean(item?.hasValue && !item.store);
   const [read, setRead] = useState('');
   const [seen, setSeen] = useState(false);
@@ -116,9 +116,9 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
       await call('vault.add', { ...fields, ...(value ? { value } : {}) });
       return typed;
     }
-    // Danh sách máy phải có tác dụng trước khi giá trị mới dùng được.
+    // The host list must take effect before the new value can be used.
     await call('vault.change', { id: item.id, ...fields });
-    // Để trống ô giá trị của mục đang lấy từ kho là gỡ liên kết.
+    // Leaving the value field of a store item empty removes the link.
     if (value !== null || item.store) {
       await call('vault.setValue', { id: item.id, value: value ?? '' });
     }
@@ -130,9 +130,9 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
     try {
       const saved = await withStore(save);
       if (saved === undefined) return;
-      // Thử lấy ngay, để chỗ viết sai lộ ra bây giờ chứ không phải lúc gửi.
+      // Fetches at once, so a mistyped place shows now rather than at send.
       if (isLinked && store) void tryNow(saved, store, place);
-      // Thêm từ một ô nhập thì ô đó tự có chỗ lấy, không cần chỉ cách viết nữa.
+      // Added from an input, that input gets the reference itself, with nothing to explain.
       if (!item && !draft.name && draft.value === undefined) {
         tellKept(saved);
       }

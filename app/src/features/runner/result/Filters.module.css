@@ -6,7 +6,7 @@
   padding: 0 12px 8px;
 }
 
-/* Có dải nhắc ngay trên thì nó đã ăn hết khoảng cách. */
+/* With a notice right above, it already takes the spacing. */
 [role='status'] + .bar,
 [role='alert'] + .bar {
   padding-top: 8px;

@@ -17,7 +17,7 @@ function swapLayout(): void {
   changeSettings({ requestLayout: requestLayout === 'columns' ? 'rows' : 'columns' });
 }
 
-/** Trên macOS, Option cùng một phím số là để gõ ký hiệu. */
+/** On macOS, Option with a number key types symbols. */
 const NUMBERED = onMac ? 'Ctrl' : 'Alt';
 
 const sectionCommands = (row: SectionRow, keys: string, title: (number: number) => string) =>
@@ -34,7 +34,7 @@ const sectionCommands = (row: SectionRow, keys: string, title: (number: number) 
   );
 
 function goToHalf(half: 'request' | 'response'): void {
-  // Nửa đang bị cất thì chưa có trên trang, phải hiện ra rồi mới đưa con trỏ tới được.
+  // A hidden half is not on the page yet, so show it before focusing.
   showPane('both');
   requestAnimationFrame(() => focusHalf(half));
 }

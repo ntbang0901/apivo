@@ -5,7 +5,7 @@ import { BACKGROUNDS, colorsFor, looksLikeDanger, wearLook, wearTheme } from './
 import { THEMES, type Theme, themeById } from './themes';
 
 const TINTS = ['none', 'soft', 'strong'] as const;
-/** Những màu người dùng có thể chọn mà không ai nên để nguyên. */
+/** Colors users can pick that nobody should leave as is. */
 const EXTREMES = [
   '#ffffff',
   '#000000',
@@ -25,19 +25,19 @@ afterEach(() => {
   wearTheme(theme('ember-light'));
 });
 
-it('đổi qua lại giữa hai cách ghi mà không lệch màu', () => {
+it('converting between the two notations does not shift the color', () => {
   for (const color of [...EXTREMES, '#ff6c37', '#0e7478']) expect(toHex(toLch(color))).toBe(color);
 });
 
 describe.each(THEMES.map((one) => [one.id, one] as const))(
-  'màu riêng của workspace trên theme %s',
+  'a workspace color on theme %s',
   (_, worn) => {
     const base = worn.colors;
     const clear = worn.highContrast ? 7 : 4.5;
     const worst = (colors: Record<string, string>, ink: string, backs = BACKGROUNDS) =>
       Math.min(...backs.map((back) => contrast(colors[ink] ?? '', colors[back] ?? '')));
 
-    it.each(TINTS)('mức %s: màu nhấn và nút luôn đọc được', (tint) => {
+    it.each(TINTS)('strength %s: accent and button stay readable', (tint) => {
       for (const accent of every) {
         const all = { ...base, ...colorsFor({ accent, tint }, worn) };
         const soft = [...BACKGROUNDS, 'accent-soft'];
@@ -58,7 +58,7 @@ describe.each(THEMES.map((one) => [one.id, one] as const))(
       }
     });
 
-    it.each(TINTS)('mức %s: chữ khác không khó đọc hơn trước', (tint) => {
+    it.each(TINTS)('strength %s: other text is no harder to read than before', (tint) => {
       const inks = Object.keys(base).filter((name) =>
         /^(text|method|syntax|ok$|warn$|error$|info$)/.test(name),
       );
@@ -76,7 +76,7 @@ describe.each(THEMES.map((one) => [one.id, one] as const))(
   },
 );
 
-it('nút Gửi mang màu của workspace chứ không giữ màu của theme', () => {
+it("the Send button takes the workspace color rather than the theme's", () => {
   for (const worn of THEMES) {
     const colors = colorsFor({ accent: '#1f74d1', tint: 'none' }, worn);
     expect(colors['accent-fill'], worn.id).toBe(colors.accent);
@@ -84,27 +84,27 @@ it('nút Gửi mang màu của workspace chứ không giữ màu của theme', (
   }
 });
 
-it('chấm chưa lưu màu cam giữ nguyên trong workspace có màu, chấm theo màu nhấn thì đổi theo', () => {
+it('the orange unsaved dot stays in a colored workspace, an accent-colored one follows', () => {
   const look = { accent: '#1f74d1', tint: 'none' as const };
   expect(colorsFor(look, theme('ember-dark')).unsaved).toBeUndefined();
   const colors = colorsFor(look, theme('dracula'));
   expect(colors.unsaved).toBe(colors.accent);
 });
 
-it('màu đủ rõ thì giữ đúng màu người dùng chọn, màu quá nhạt thì đậm lên', () => {
+it('a clear enough color stays exactly as picked, a too pale one darkens', () => {
   const plain = { tint: 'none' as const };
   const light = theme('ember-light');
   expect(colorsFor({ ...plain, accent: '#7a1fa2' }, light).accent).toBe('#7a1fa2');
   expect(colorsFor({ ...plain, accent: '#fffde0' }, light).accent).not.toBe('#fffde0');
 });
 
-it('nhắc khi màu chọn gần đỏ của Production, còn màu cam của app thì không', () => {
+it("warns when the color is close to the production red, but not the app's orange", () => {
   expect(looksLikeDanger('#e5484d')).toBe(true);
   expect(looksLikeDanger('#ff6c37')).toBe(false);
   expect(ACCENTS.filter(({ value }) => looksLikeDanger(value))).toEqual([]);
 });
 
-it('không màu workspace có sẵn nào dễ lẫn với màu cam của app', () => {
+it("no preset workspace color is easy to mistake for the app's orange", () => {
   const app = toLch('#ff6c37').hue;
   const near = ACCENTS.filter(({ value }) => {
     const { chroma, hue } = toLch(value);
@@ -113,7 +113,7 @@ it('không màu workspace có sẵn nào dễ lẫn với màu cam của app', (
   expect(near).toEqual([]);
 });
 
-it('đổi theme thì màu workspace khoác lại theo theme mới, cởi ra là về màu của theme', () => {
+it("changing theme re-dresses the workspace color for it, removing it returns the theme's colors", () => {
   const look = { accent: '#0f8f8c', tint: 'soft' as const };
   wearLook(look);
   wearTheme(theme('dracula'));
@@ -125,7 +125,7 @@ it('đổi theme thì màu workspace khoác lại theo theme mới, cởi ra là
   expect(document.getElementById('workspace-look')).toBeNull();
 });
 
-it('màu workspace không đè mất phần tăng tương phản của theme', () => {
+it("the workspace color does not undo the theme's high contrast additions", () => {
   wearTheme(theme('nord'));
   wearLook({ accent: '#1f74d1', tint: 'none' });
   const more = styleText().split('@media (prefers-contrast: more)')[1] ?? '';
@@ -133,7 +133,7 @@ it('màu workspace không đè mất phần tăng tương phản của theme', (
   expect(more).toContain(`--text-2:${theme('nord').moreContrast['text-2']}`);
 });
 
-it('nền rê, nền đang chọn và nút phụ ngả theo màu workspace mà chữ trên đó vẫn đọc được', () => {
+it('hover, selected and secondary button backgrounds tint with the workspace color while text stays readable', () => {
   const names = ['hover', 'selected', 'selected-hover', 'button', 'button-hover'];
   for (const worn of THEMES) {
     for (const accent of every) {

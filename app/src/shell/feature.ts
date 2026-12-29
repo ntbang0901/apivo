@@ -176,7 +176,7 @@ const commands: Command[] = [
   ...windowCommands,
 ];
 
-/** Những lệnh và tab có sẵn của chính khung cửa sổ. */
+/** The commands and tabs built into the window frame. */
 export const shell: Feature = {
   id: 'shell',
   commands,

@@ -1,15 +1,17 @@
-/** Ngắn hơn chừng này thì người dùng chưa kịp đọc gì, nên khung response mở từ đầu như thường. */
+/** Shorter than this the user read nothing, so the response pane opens from the top as usual. */
 const SEEN = 1000;
 const MOST_KEPT = 20;
 
-/** Vị trí của dòng trên cùng (số ký tự với chữ, điểm ảnh với danh sách), hoặc `end` khi đang đi theo phần mới nhất. */
+/**
+ * The position of the top line (characters for text, pixels for lists), or `end` while following the newest.
+ */
 export type Place = number | 'end';
 
 const places = new Map<string, Place>();
 
 type Shape = 'text' | 'events';
 
-/** Nhớ chỗ đang đọc, để response nhận xong thì không bị đưa về đầu. */
+/** Remembers the reading place, so finishing does not send you back to the top. */
 export function leaveAt(shape: Shape, id: string, place: Place, since: number): void {
   if (Date.now() - since < SEEN) return;
   const key = `${shape} ${id}`;
@@ -18,7 +20,7 @@ export function leaveAt(shape: Shape, id: string, place: Place, since: number): 
   if (places.size > MOST_KEPT) places.delete(places.keys().next().value ?? '');
 }
 
-/** Lấy ra một lần, để lần mở sau theo chỗ người dùng tự cuộn tới. */
+/** Taken once, so the next open follows where the user scrolls. */
 export function takePlace(shape: Shape, id: string): Place | undefined {
   const key = `${shape} ${id}`;
   const place = places.get(key);

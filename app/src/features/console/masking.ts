@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import { useVault } from '@/state/vault';
 import { attempt } from '../parts/items';
 
-/** Người dùng đã tắt che trong console. Phần ruột nhớ, và quên khi app đóng. */
+/** The user turned masking off in the console. The engine remembers it and forgets when the app closes. */
 export const useUnmasked = (): boolean => useVault(({ state }) => state?.inConsole ?? false);
 
 export async function showSecrets(on: boolean): Promise<void> {

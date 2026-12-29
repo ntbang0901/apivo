@@ -11,7 +11,7 @@ import styles from './FilterBar.module.css';
 import { countChosen, methodOf, NO_FILTER } from './filter';
 import { byName, setFilter, useTreeView } from './view';
 
-/** Ô lọc của cây, và những điều kiện hay dùng bấm một cái là lọc. */
+/** The tree's filter box, with common conditions one click away. */
 export function FilterBar() {
   const filter = useTreeView((state) => state.filter);
   const [isWide, setWide] = useMemory('tree filters', false);
@@ -62,7 +62,7 @@ function Conditions() {
   const filter = useTreeView((state) => state.filter);
   const { methods, tags, unsaved, starred } = filter;
   const known = useMemo(() => facetsOf([...Object.values(nodes), ...drafts]), [nodes, drafts]);
-  // Điều kiện đang chọn mà không còn phần tử nào mang nó thì vẫn phải hiện, để bỏ chọn được.
+  // A selected condition no item carries any more still has to show, so it can be unselected.
   const all = (list: string[], picked: string[]) => [
     ...list,
     ...picked.filter((one) => !list.includes(one)),

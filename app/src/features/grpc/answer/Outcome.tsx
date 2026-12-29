@@ -5,7 +5,7 @@ import { useSends } from '@/state/send';
 import { Banner } from '@/ui/Notice';
 import styles from './Answer.module.css';
 
-/** Mã khác 0: câu của server và các chi tiết đi kèm, đọc được ngay không phải giải mã. */
+/** A non-zero code: the server's message and attached details, readable without decoding. */
 export function Outcome({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const result = report?.response ? report.grpc : null;
@@ -34,7 +34,7 @@ function Refusal({ result }: { result: GrpcResult }) {
         </strong>
         <span className="selectable">{sentence(result.message || result.explain)}</span>
         {result.details.map((detail, index) => (
-          // Chi tiết không có gì riêng để làm khóa.
+          // Details have nothing of their own to key on.
           <Detail key={index} detail={detail} />
         ))}
       </div>
@@ -47,7 +47,7 @@ interface Violation {
   description?: string;
 }
 
-/** `BadRequest` thì hiện từng trường sai, loại khác hiện JSON. */
+/** `BadRequest` shows each bad field, other kinds show JSON. */
 function Detail({ detail }: { detail: GrpcDetail }) {
   const fields = violations(detail);
   if (fields.length) {

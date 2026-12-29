@@ -93,7 +93,7 @@ export function DomainList({ domains, current, query, onSearch }: Props) {
           onClick={(event) => choose(domainAt(event.target as Element))}
         >
           {domains.map(({ name, cookies }) => (
-            // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
+            // biome-ignore lint/a11y/useFocusableInteractive: the list holds focus and reports the current row with aria-activedescendant
             <div
               key={name}
               id={idOf(name)}

@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('trên Linux thì đọc cả file rồi mới đưa cho trình phát, xong thì trả lại bộ nhớ', async () => {
+it('on Linux the whole file is read before giving it to the player, and memory is returned after', async () => {
   agent(LINUX);
   const fetch = vi.fn(async () => new Response('RIFF'));
   vi.stubGlobal('fetch', fetch);
@@ -26,7 +26,7 @@ it('trên Linux thì đọc cả file rồi mới đưa cho trình phát, xong t
   expect(fail).not.toHaveBeenCalled();
 });
 
-it('đọc không được thì báo là không phát được', async () => {
+it('an unreadable file is reported as not playable', async () => {
   agent(LINUX);
   vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
   const fail = vi.fn();
@@ -34,7 +34,7 @@ it('đọc không được thì báo là không phát được', async () => {
   await waitFor(() => expect(fail).toHaveBeenCalledOnce());
 });
 
-it('nơi khác thì trình phát tự đọc từng đoạn', () => {
+it('elsewhere the player reads it in ranges itself', () => {
   agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15');
   const { result } = renderHook(() => usePlayable('s1blob://localhost/a', vi.fn()));
   expect(result.current).toBe('s1blob://localhost/a');

@@ -5,7 +5,7 @@ import { Floating } from '@/ui/Floating';
 import styles from './Suggestions.module.css';
 import type { Suggestion } from './suggest';
 
-/** Một dòng chọn được trong danh sách dưới ô nhập. */
+/** One selectable row in the list under the input. */
 export interface Offer {
   key: string;
   content: ReactNode;
@@ -15,12 +15,12 @@ export interface Offer {
 interface Props {
   id: string;
   list: readonly Offer[];
-  /** `-1` khi chưa dòng nào được chọn. */
+  /** `-1` while no row is selected. */
   current: number;
-  /** Rộng bằng chỗ treo, thay vì vừa đủ cho nội dung. */
+  /** As wide as what it hangs from, instead of just fitting its content. */
   wide: boolean;
   anchor: () => DOMRect | undefined;
-  /** Thiếu thì rê chuột qua chỉ làm sáng dòng, không đổi dòng mà Enter sẽ chọn. */
+  /** Without it, hovering only highlights a row and does not change which row Enter picks. */
   onPoint: ((index: number) => void) | undefined;
   onPick: (offer: Offer) => void;
 }
@@ -36,7 +36,7 @@ export function Suggestions({ id, list, current, wide, anchor, onPoint, onPick }
       className={clsx(styles.list, wide && styles.wide)}
     >
       {list.map((offer, index) => (
-        // biome-ignore lint/a11y/useKeyWithClickEvents: phím mũi tên và Enter do ô nhập nhận
+        // biome-ignore lint/a11y/useKeyWithClickEvents: arrows and Enter are handled by the input
         <div
           key={offer.key}
           ref={(row) => {
@@ -48,7 +48,7 @@ export function Suggestions({ id, list, current, wide, anchor, onPoint, onPick }
           aria-selected={index === current}
           className={clsx(styles.option, index === current && styles.current)}
           onPointerMove={() => onPoint?.(index)}
-          // Giữ con trỏ ở lại ô nhập.
+          // Keeps the cursor in the input.
           onPointerDown={(event) => event.preventDefault()}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(offer)}

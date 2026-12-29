@@ -18,13 +18,13 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
   const methods = THEME_VARIABLES.filter((name) => name.startsWith('method-'));
   const syntax = THEME_VARIABLES.filter((name) => /^(syntax|code)-/.test(name));
 
-  it('có đúng những biến màu mà app dùng', () => {
+  it('has exactly the color variables the app uses', () => {
     expect(Object.keys(colors).toSorted()).toEqual(THEME_VARIABLES.toSorted());
     const hex = Object.entries(colors).filter(([name]) => !/^(shadow|scrim)/.test(name));
     expect(hex.filter(([, value]) => !/^#[0-9a-f]{6}$/.test(value))).toEqual([]);
   });
 
-  it('chữ đọc được trên mọi nền mà nó có thể nằm', () => {
+  it('text reads on every background it can sit on', () => {
     expect(weak(colors, ['text', 'text-2', ...methods], SURFACES, clear)).toEqual([]);
     const inks = ['text-3', 'accent', ...syntax];
     expect(weak(colors, inks, ['bg', 'surface', 'surface-2'], clear)).toEqual([]);
@@ -40,14 +40,14 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
     expect(weak(colors, syntax, ['selection'], 3)).toEqual([]);
   });
 
-  it('chữ trên nút đọc được, kể cả khi đang rê chuột', () => {
+  it('text on buttons reads, even on hover', () => {
     expect(weak(colors, ['on-accent'], ['accent', 'accent-hover'], clear)).toEqual([]);
     const fills = ['accent-fill', 'accent-fill-hover'];
     expect(weak(colors, ['on-accent-fill'], fills, clear)).toEqual([]);
     expect(weak(colors, ['surface'], ['error', 'warn'], clear)).toEqual([]);
   });
 
-  it('chữ đọc được trên nền rê, nền đang chọn, nút phụ, nút đang bấm và nút xóa', () => {
+  it('text reads on hover, selected, secondary, pressed and delete button backgrounds', () => {
     expect(weak(colors, ['text', 'text-2', 'text-3', ...methods], ['hover'], clear)).toEqual([]);
     expect(weak(colors, ['text', 'text-2', ...methods], ['selected'], clear)).toEqual([]);
     const pressed = ['selected-hover', 'button', 'button-hover'];
@@ -56,7 +56,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
     expect(weak(colors, ['on-danger-fill'], ['danger-fill'], clear)).toEqual([]);
   });
 
-  it('chấm báo trạng thái và viền nhấn thấy rõ trên mọi nền', () => {
+  it('status dots and accent borders stand out on every background', () => {
     const rows = [...SURFACES, 'hover', 'selected', 'selected-hover'];
     expect(weak(colors, ['unsaved', 'ok-dot'], rows, 3)).toEqual([]);
     const marked = ['bg', 'surface', 'surface-2', 'hover', 'on-highlight'];
@@ -64,34 +64,34 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
     expect(weak(colors, ['focus'], ['hover', 'selected', 'accent-soft'], 3)).toEqual([]);
   });
 
-  it('vòng sáng khi nhận phím thấy rõ trên mọi nền', () => {
+  it('the focus ring stands out on every background', () => {
     expect(weak(colors, ['focus'], SURFACES, 3)).toEqual([]);
     if (!highContrast) return;
     expect(weak(colors, ['border'], ['surface', 'surface-2'], 3)).toEqual([]);
     expect(weak(colors, ['border-strong'], SURFACES, 4.5)).toEqual([]);
   });
 
-  it('tăng tương phản của hệ điều hành thì viền và chữ mờ đậm lên theo màu của chính theme', () => {
+  it("the system's increased contrast darkens borders and faint text in the theme's own colors", () => {
     const more = { ...colors, ...theme.moreContrast };
     expect(weak(more, ['text-2', 'text-3'], SURFACES, 7)).toEqual([]);
     expect(weak(more, ['border'], ['surface'], 3)).toEqual([]);
     expect(weak(more, ['border-strong'], ['surface'], 4.5)).toEqual([]);
   });
 
-  it('cặp sáng tối trỏ về nhau và khác phía', () => {
+  it('light and dark pairs point at each other and are on opposite sides', () => {
     if (!theme.pair) return;
     const other = themeById(theme.pair);
     expect([other?.pair, other?.kind === theme.kind]).toEqual([theme.id, false]);
   });
 });
 
-describe('CSS sinh từ các theme', () => {
+describe('the CSS generated from themes', () => {
   const css = themeCss(THEMES);
-  /** Phần nằm giữa `selector {` và dấu đóng đầu tiên. */
+  /** The part between `selector {` and the first closing brace. */
   const blockOf = (source: string, selector: string) =>
     source.split(`${selector} {`)[1]?.split('}')[0] ?? '';
 
-  it('mọi theme có đủ biến, cả bóng đổ và lớp phủ không viết bằng mã hex', () => {
+  it('every theme has all variables, with shadow and overlay not written as hex', () => {
     for (const { id, kind, colors } of THEMES) {
       const block = blockOf(css, `:root[data-theme='${id}']`);
       expect(block).toContain(`color-scheme: ${kind};`);
@@ -101,7 +101,7 @@ describe('CSS sinh từ các theme', () => {
     }
   });
 
-  it('trang chưa biết theme thì mặc theme mặc định theo sáng tối của máy', () => {
+  it("a page that does not know the theme yet wears the default for the machine's light or dark", () => {
     expect(css).toContain(":root,\n:root[data-theme='ember-light'] {");
     const dark = css.split('@media (prefers-color-scheme: dark) {')[1] ?? '';
     expect(blockOf(dark, ':root:not([data-theme])')).toContain(
@@ -109,7 +109,7 @@ describe('CSS sinh từ các theme', () => {
     );
   });
 
-  it('tăng tương phản lấy màu từ từng theme, không phải một bộ xám cho tất cả', () => {
+  it('increased contrast takes colors from each theme, not one gray set for all', () => {
     const more = css.split('@media (prefers-contrast: more) {')[1] ?? '';
     for (const { id, moreContrast } of THEMES) {
       expect(blockOf(more, `:root[data-theme='${id}']`)).toContain(
@@ -121,7 +121,7 @@ describe('CSS sinh từ các theme', () => {
   });
 });
 
-it('bảng màu công khai đi kèm nguyên văn giấy phép và dòng bản quyền', () => {
+it('public palettes ship their license text and copyright line verbatim', () => {
   const licenses = readFileSync('src/styles/themes/LICENSES.txt', 'utf8');
   for (const theme of THEMES as (Theme & { copyright: string | null })[]) {
     if (theme.copyright) expect(licenses).toContain(theme.copyright);
@@ -129,7 +129,7 @@ it('bảng màu công khai đi kèm nguyên văn giấy phép và dòng bản qu
   expect(licenses.match(/The above copyright notice and this permission notice/g)).toHaveLength(3);
 });
 
-it('hai theme Cam có nút chính màu xanh, còn chấm chưa lưu vẫn màu cam', () => {
+it('the two Ember themes have a blue primary button, while the unsaved dot stays orange', () => {
   for (const id of ['ember-light', 'ember-dark']) {
     const { colors } = themeById(id) as Theme;
     expect(colors['accent-fill'], id).toBe('#2f67cc');
@@ -137,7 +137,7 @@ it('hai theme Cam có nút chính màu xanh, còn chấm chưa lưu vẫn màu c
   }
 });
 
-it('màu xanh cũ của app không còn ở đâu trong giao diện', () => {
+it("the app's old blue is nowhere left in the interface", () => {
   const files = import.meta.glob<string>(['/src/**/*.{ts,tsx,css,json}', '!/src/**/*.test.*'], {
     query: '?raw',
     import: 'default',

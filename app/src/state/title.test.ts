@@ -7,7 +7,7 @@ import './title';
 const original = { ...platform };
 afterEach(() => adoptPlatform(original));
 
-test('cửa sổ mang tên workspace, để phân biệt được trong danh sách cửa sổ', () => {
+test('the window carries the workspace name, to tell it apart in the window list', () => {
   const setTitle = vi.fn();
   adoptPlatform({ ...original, setTitle });
   useSession.setState({ workspace: opened('a', { name: 'Cửa hàng' }) });

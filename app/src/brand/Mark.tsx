@@ -2,14 +2,14 @@ import { useId } from 'react';
 import './mark.css';
 import { MARK, type MarkLook } from './shape';
 
-/** Từ cỡ này trở xuống thì dùng bản nét dày. */
+/** At this size and below the heavier cut is used. */
 const SMALL = 20;
 
 interface MarkProps extends MarkLook {
   size?: number;
 }
 
-/** Dấu của app. Chỉ để nhìn: chỗ nào cần đọc tên app thì đã có chữ bên cạnh. */
+/** The app's mark. Decorative: wherever the name has to be read, there is text beside it. */
 export function Mark({ size = 32, mono, writing }: MarkProps) {
   const own = useId().replace(/\W/g, '');
   const shape = size <= SMALL ? MARK.small : MARK.full;
@@ -21,7 +21,7 @@ export function Mark({ size = 32, mono, writing }: MarkProps) {
       width={size}
       height={size}
       aria-hidden
-      // Hình vẽ là hằng của app, không lấy từ đâu vào.
+      // The shape is a constant of the app and comes from no input.
       dangerouslySetInnerHTML={{ __html: shape.markup((part) => `${own}-${part}`, look) }}
     />
   );

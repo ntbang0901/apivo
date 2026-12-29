@@ -17,12 +17,12 @@ interface Props {
   draft: Draft;
   variables: VisibleVariable[];
   onChange: (draft: Draft) => void;
-  /** Đã lưu, hoặc người dùng thôi sửa. */
+  /** Saved, or the user gave up editing. */
   onDone: () => void;
   close: () => void;
 }
 
-/** Sửa tên và các header của một mẫu. */
+/** Edits a preset's name and headers. */
 export function PresetForm({ draft, variables, onChange, onDone, close }: Props) {
   const { id, name, headers } = draft;
   const [problem, setProblem] = useState<string | null>(null);

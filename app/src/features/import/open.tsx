@@ -10,19 +10,19 @@ export function openImport(options: { place?: string; page?: Page } = {}): void 
   void openDialog<void>((close) => <ImportDialog close={close} />);
 }
 
-/** Mở lại danh sách những chỗ cần để ý của lần nhập vừa xong. */
+/** Reopens the list of things to check from the last import. */
 export const openReview = (): void => openImport({ page: 'done' });
 
-/** Mở hộp nhập rồi xem trước luôn chữ đã dán ở nơi khác. */
+/** Opens the import box and previews text already pasted elsewhere. */
 export function importText(text: string): void {
   openImport();
-  // Quay lại bước đầu thì vẫn thấy chữ đó.
+  // Going back to the first step still shows that text.
   void takeText(text);
 }
 
-/** Thả file vào bất cứ đâu: mở hộp nhập nếu chưa mở, rồi đọc luôn. */
+/** Dropping files anywhere: opens the import box if closed, then reads at once. */
 export function takeFiles(data: DataTransfer): void {
-  // Lần nhập trước đã xong thì đây là một lần nhập mới, không thêm vào lần cũ.
+  // The previous import is finished, so this is a new one, not added to the old.
   if (useImport.getState().page === 'done') begin();
   openImport();
   void addFiles(data);

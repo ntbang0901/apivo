@@ -11,7 +11,7 @@ import { Select } from '@/ui/Select';
 import { Field, TextField } from '@/ui/TextField';
 import styles from './questions.module.css';
 
-/** Câu trả lời lần trước, chỉ trong bộ nhớ và riêng từng workspace. */
+/** The previous answer, only in memory and per workspace. */
 const remembered = new Map<string, string>();
 const keyOf = (name: string) => `${currentWorkspace()} ${name}`;
 
@@ -27,9 +27,9 @@ export function remember(questions: Asked[], answers: Answers): void {
   }
 }
 
-/** Một dấu hỏi trong `{{?Mã OTP}}` là một câu phải trả lời trước khi đi. */
+/** A question mark in `{{?OTP code}}` is a question that must be answered before going. */
 addGate('questions', async (departure) => {
-  // Không đọc được câu hỏi thì cứ đi: lần gửi hay lần chạy sẽ nói rõ thiếu gì.
+  // If the questions cannot be read just go: the send or run will say what is missing.
   const asked =
     'send' in departure ? call('request.questions', departure.send) : askedByRun(departure);
   const questions = await asked.catch(() => null);
@@ -38,7 +38,7 @@ addGate('questions', async (departure) => {
 
 const askedByRun = ({ run }: Extract<Departure, { run: unknown }>) => call('run.questions', run);
 
-/** Hỏi mọi giá trị còn thiếu và mọi điều phải đồng ý trong một hộp. */
+/** Asks every missing value and everything needing consent in one dialog. */
 setGatePrompt(async (departure, questions, warnings) => {
   const [warning] = warnings;
   const message = warnings.map((one) => one.message).join(' ');
@@ -73,7 +73,7 @@ setGatePrompt(async (departure, questions, warnings) => {
   return answers;
 });
 
-/** Enter là đi, kể cả khi đang đứng ở ô chọn. Mở danh sách của ô chọn thì có phím cách và mũi tên. */
+/** Enter goes, even on a select. A select's list opens with Space and arrows. */
 function sendOnEnter(event: KeyboardEvent<HTMLElement>): void {
   const field = event.target as HTMLElement;
   if (event.key !== 'Enter' || field.getAttribute('aria-expanded') !== 'false') return;
@@ -103,10 +103,10 @@ interface Props {
   title: string;
   submitLabel: string;
   description?: string;
-  /** Vì sao phải nghĩ kỹ trước khi bấm nút chính. */
+  /** Why to think hard before pressing the primary button. */
   warning?: Warning['message'] | undefined;
   list?: Sent[];
-  /** Cất câu hỏi đi để xem cái khác, chỉ khi có chỗ mở lại. */
+  /** Sets the question aside to look at something else, only where it can be reopened. */
   later?: (() => void) | undefined;
   close: (answers?: Answers) => void;
 }
@@ -123,7 +123,7 @@ export function Questions(props: Props) {
       description={description}
       submitLabel={submitLabel}
       danger={Boolean(warning)}
-      // Đang chạy cả collection thì bấm lỡ ra ngoài không được thành lời từ chối.
+      // While running a whole collection, clicking outside by accident must not count as refusing.
       steady={later !== undefined}
       extra={
         later && (

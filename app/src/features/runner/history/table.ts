@@ -8,7 +8,7 @@ export type Order = 'newest' | 'oldest' | 'longest' | 'worst' | 'name';
 
 export interface Wanted {
   query: string;
-  /** Trống là mọi thứ. */
+  /** Empty means everything. */
   collection: string;
   environment: string;
   verdict: Verdict;
@@ -25,7 +25,7 @@ export const ANY: Wanted = {
   order: 'newest',
 };
 
-/** Lần chạy có đụng tới phần tử này không: chính nó, thứ nằm trong nó, hoặc thứ chứa nó. */
+/** Whether the run touched this item: itself, something inside it, or something holding it. */
 export const isAbout = (entry: RunEntry, id: string): boolean =>
   entry.targets.some(
     (target) =>
@@ -34,7 +34,7 @@ export const isAbout = (entry: RunEntry, id: string): boolean =>
       pathTo(id).some((node) => node.id === target),
   );
 
-/** Collection của một lần chạy, theo tên lúc này trong cây. Lần nhập từ file thì không có. */
+/** A run's collection, by its current name in the tree. An imported run has none. */
 export const collectionOf = ({ targets }: RunEntry): string | null =>
   targets.map((target) => pathTo(target)[0]?.id).find(Boolean) ?? null;
 

@@ -26,10 +26,12 @@ export const DATA_FILES = {
   ],
 };
 
-/** File lớn hơn thế không tự chép vào workspace: Git giữ mọi phiên bản của nó. */
+/** Larger files are not copied into the workspace automatically: Git keeps every version. */
 export const COPIED = 5 * 1024 * 1024;
 
-/** Đường dẫn để ghi vào dataset cho file vừa chọn: file nhỏ ở ngoài thì chép vào workspace. */
+/**
+ * The path to write into the dataset for the chosen file: a small outside file is copied into the workspace.
+ */
 export async function keptPath(root: string, path: string): Promise<string> {
   const inside = inWorkspace(root, path);
   if (inside !== null) return inside;
@@ -50,11 +52,11 @@ export async function pickDataFile(): Promise<string | null> {
   return path ?? null;
 }
 
-/** Tên của mọi nguồn và view. Hai thứ trong một dataset không được cùng tên. */
+/** Names of all sources and views. Two things in one dataset cannot share a name. */
 export const namesIn = (doc: Pick<DatasetDoc, 'sources' | 'views'>): string[] =>
   [...doc.sources, ...doc.views].map(({ name }) => name);
 
-/** Tên bảng gọi được trong SQL mà không cần nháy, không trùng tên đang có. */
+/** A table name usable in SQL without quotes, not clashing with existing names. */
 export function freeSourceName(wanted: string, taken: string[]): string {
   const stem = wanted
     .replace(/\.[^.]*$/, '')
@@ -74,7 +76,7 @@ export const freeViewName = (wanted: string, taken: string[]): string => {
   return name;
 };
 
-/** Hỏi một file rồi thêm nó vào dataset. */
+/** Asks for a file and adds it to the dataset. */
 export async function addFile(id: string): Promise<void> {
   const path = await pickDataFile();
   if (path) await addSource({ path, dataset: id, dropped: false });
@@ -85,7 +87,7 @@ export async function newFromFile(): Promise<void> {
   if (path) await addSource({ path, dataset: null, dropped: false });
 }
 
-/** Dataset mới giữ đúng một nguồn. */
+/** The new dataset holds exactly one source. */
 export async function createDataset(
   name: string,
   source: SourceDoc,

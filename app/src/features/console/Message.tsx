@@ -9,10 +9,10 @@ import { LongText } from '@/ui/LongText';
 import { ValueTree } from '@/ui/ValueTree';
 import styles from './EntryRow.module.css';
 
-/** Dài hơn chừng này ký tự thì gấp lại, để một dòng không đẩy mất cả màn hình. */
+/** Longer than this many characters is folded, so one line does not push the whole screen away. */
 const LONG = 600;
 
-/** Nội dung chính của một dòng. */
+/** The main content of one line. */
 export function Message({ body }: { body: ConsoleBody }): ReactNode {
   switch (body.type) {
     case 'log':

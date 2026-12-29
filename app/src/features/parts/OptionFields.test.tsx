@@ -18,14 +18,14 @@ const TEXTS = {
   },
 };
 
-test('lựa chọn chưa đụng tới thì hiện giá trị mặc định', () => {
+test('an untouched option shows its default', () => {
   render(<OptionFields specs={SPECS} texts={TEXTS} values={{ indent: 4 }} onChange={() => {}} />);
   expect(screen.getByRole('switch', { name: 'Bỏ khoảng trắng' })).toBeChecked();
   expect(screen.getByRole('textbox', { name: 'Số dấu cách' })).toHaveValue('4');
   expect(screen.getByRole('combobox', { name: 'Kiểu dấu nháy' })).toHaveTextContent('Nháy đơn');
 });
 
-test('chọn xong thì báo đúng tên lựa chọn và giá trị mới', async () => {
+test('choosing reports the option name and new value', async () => {
   const change = vi.fn();
   render(<OptionFields specs={SPECS} texts={TEXTS} values={{}} onChange={change} />);
   await userEvent.click(screen.getByRole('switch', { name: 'Bỏ khoảng trắng' }));

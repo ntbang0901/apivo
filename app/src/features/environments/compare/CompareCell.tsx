@@ -13,12 +13,12 @@ import styles from './CompareTab.module.css';
 import { type Cell, lacks, withValue } from './rows';
 
 interface Props {
-  /** Môi trường của cột này. */
+  /** This column's environment. */
   id: string;
   name: string;
   secret: boolean;
   cell: Cell;
-  /** Giá trị riêng của máy này, ở chính nơi mà ô này lấy giá trị. */
+  /** This machine's own value, at the very place this cell takes its value from. */
   local: LocalValue | undefined;
 }
 
@@ -47,16 +47,16 @@ const MOST_ROWS = 4;
 
 const textIn = (cell: Cell) => (cell.state === 'missing' ? '' : valueText(cell.row.value));
 
-/** Nơi khác giữ biến này bí mật, còn ở đây ai mở file cũng đọc được. */
+/** Another place keeps this variable secret, while here anyone opening the file can read it. */
 const isExposed = (cell: Cell) =>
   (cell.state === 'own' || cell.state === 'inherited') &&
   !cell.row.secret &&
   valueText(cell.row.value) !== '';
 
 function PlainInput({ id, name, cell, label }: Props & { label: string }) {
-  // Giá trị chỉ có trên máy này hiện mờ, vì gõ vào đây là ghi vào file.
+  // A value only on this machine shows faded, because typing here writes to the file.
   const value = cell.state === 'local' ? '' : textIn(cell);
-  /** `null` khi người dùng không gõ gì, nên ô luôn hiện đúng giá trị mới nhất. */
+  /** `null` when the user typed nothing, so the cell always shows the newest value. */
   const [typed, setTyped] = useState<string | null>(null);
   const done = () => {
     if (typed !== null && typed !== value) void write(id, name, typed);
@@ -130,7 +130,7 @@ function Note({
   );
 }
 
-/** Enter là xong ô này và xuống ô dưới, để điền cả một cột mà không cần chuột. */
+/** Enter finishes this cell and moves down, to fill a whole column without the mouse. */
 function move(event: KeyboardEvent<HTMLElement>, forget: () => void): void {
   if (event.nativeEvent.isComposing) return;
   if (event.key === 'Escape') forget();
@@ -143,7 +143,7 @@ function move(event: KeyboardEvent<HTMLElement>, forget: () => void): void {
   else event.currentTarget.blur();
 }
 
-/** Ghi giá trị chung thẳng vào file của môi trường. */
+/** Writes the shared value straight into the environment file. */
 async function write(id: string, name: string, text: string): Promise<void> {
   const before = await readEnvironment(id);
   if (!before) return;
@@ -162,7 +162,7 @@ async function write(id: string, name: string, text: string): Promise<void> {
   );
 }
 
-/** Trả lại đúng những dòng của biến này, các biến khác có thể đã được sửa tiếp. */
+/** Restores exactly this variable's rows; other variables may have been edited since. */
 function restored(now: EnvironmentDoc, before: EnvironmentDoc, name: string) {
   const old = before.variables.filter((one) => one.name === name);
   return now.variables.flatMap((one) => {

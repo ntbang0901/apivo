@@ -10,7 +10,7 @@ import { JwtDialog, TextDialog } from './TextDialog';
 import { textActions } from './textActions';
 import { decodeBase64, decodeUrl, encodeBase64, encodeUrl, readJwt } from './transform';
 
-/** Những cách đổi chữ đang chọn. Chỗ chỉ để đọc thì hiện kết quả ra để chép. */
+/** Ways to transform the selected text. Read-only places show the result for copying. */
 export function transformItems(text: string, replace?: (text: string) => void): MenuEntry[] {
   const show = (title: string, result: string) =>
     void openDialog((close) => <TextDialog title={title} text={result} onClose={() => close()} />);
@@ -37,7 +37,9 @@ export function transformItems(text: string, replace?: (text: string) => void): 
   ];
 }
 
-/** Menu của chữ đang chọn trong ô nhập, thay cho menu của hệ điều hành nên có đủ cắt, chép, dán. */
+/**
+ * The menu of the selected text in an input, replacing the system menu, so it includes cut, copy and paste.
+ */
 export function selectionMenu(field: FocusedText): MenuEntry[] {
   const { replace } = field;
   const text = field.selected();

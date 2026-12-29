@@ -5,7 +5,7 @@ import { layoutChanges } from './layout';
 
 export type FormatKind = 'json' | 'xml' | 'html' | 'javascript' | 'graphql';
 
-/** Trình bày lại cả đoạn. Ném lỗi kèm dòng và cột khi sai cú pháp. */
+/** Reformats the whole stretch. Throws with line and column on a syntax error. */
 export async function pretty(text: string, kind: FormatKind, indent: string): Promise<string> {
   if (kind === 'graphql') return prettyGraphql(text, indent);
   if (kind === 'json' || kind === 'xml') return call('text.format', { text, kind, indent });
@@ -22,7 +22,7 @@ export async function pretty(text: string, kind: FormatKind, indent: string): Pr
       ? beautify.html(text, options)
       : beautify.js_beautify(text, {
           ...options,
-          // Kiểu của thư viện chưa kể cách viết ghép này, dù tài liệu của nó có.
+          // The library's types do not list this combined form, although its documentation does.
           brace_style: 'collapse,preserve-inline' as 'preserve-inline',
         });
   if (!layoutChanges(text, next)) {
@@ -32,11 +32,11 @@ export async function pretty(text: string, kind: FormatKind, indent: string): Pr
 }
 
 /**
- * Trình bày lại một đoạn nằm giữa văn bản. Vài dòng liền nhau của một object hay một mảng JSON không
- * phải là JSON trọn vẹn, nên được đặt vào cặp ngoặc rồi lấy ra lại.
+ * Reformats a stretch in the middle of a document. A few adjacent lines of a JSON object or array are not
+ * complete JSON, so they are wrapped in brackets and unwrapped again.
  */
 export async function prettyPart(text: string, kind: FormatKind, indent: string): Promise<string> {
-  // Vài trường chọn từ giữa một truy vấn cũng phải mỗi trường một dòng như khi nằm trong ngoặc.
+  // Fields selected from the middle of a query also go one per line, as when inside braces.
   if (kind === 'graphql' && !/^(\{|(query|mutation|subscription|fragment)\b)/.test(text)) {
     return inside(await pretty(`{${text}}`, kind, indent), indent);
   }
@@ -53,7 +53,7 @@ export async function prettyPart(text: string, kind: FormatKind, indent: string)
   }
 }
 
-/** Phần nằm giữa cặp ngoặc vừa bọc thêm, lùi lại một cấp. */
+/** What sits between the added brackets, outdented one level. */
 const inside = (whole: string, indent: string): string =>
   whole
     .split('\n')

@@ -12,10 +12,13 @@ import { changeConfig, useRunTab } from '../tab';
 import styles from './Options.module.css';
 import { RunData } from './RunData';
 
-/** Giá trị trong ô chọn cho "theo môi trường đang bật", vì `null` và chuỗi trống đã có nghĩa khác. */
+/**
+ * The select value for "follow the active environment", since `null` and an empty string already mean
+ * something else.
+ */
 const FOLLOW = 'follow';
 
-/** Chạy thế nào. Mọi ô đều có sẵn giá trị dùng được. */
+/** How to run. Every field has a usable default. */
 export function Options({ id: tab }: { id: string }) {
   const { config, targets } = useRunTab(tab);
   const change = (some: Parameters<typeof changeConfig>[1]) => changeConfig(tab, some);

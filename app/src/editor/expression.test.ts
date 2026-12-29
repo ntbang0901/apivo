@@ -10,13 +10,13 @@ const functions: VariableFunction[] = ['base64', 'sha256', 'hmacSha256', 'hex'].
 const read = (text: string) => readExpression(text, functions);
 
 describe('readExpression', () => {
-  it('tên biến bình thường thì để nguyên, dù có dấu lạ', () => {
+  it('an ordinary variable name is left alone, however unusual its accents', () => {
     for (const name of ['host', ' y ', '$guid', "Today's", 'a (b)', 'giá | cũ của em', '']) {
       expect(read(name), name).toBeNull();
     }
   });
 
-  it('đọc các hàm và mọi biến nằm trong chúng', () => {
+  it('reads the functions and every variable inside them', () => {
     expect(read('token | hmacSha256(khóa ký) | hex')).toEqual({
       source: { kind: 'variable', name: 'token' },
       calls: ['hmacSha256(khóa ký)', 'hex'],
@@ -27,7 +27,7 @@ describe('readExpression', () => {
     expect(read('a | bam')?.strange).toBe('bam');
   });
 
-  it('câu hỏi: lựa chọn khác với hàm', () => {
+  it('a prompt: choices are told apart from functions', () => {
     expect(read('?Kho|HN|SG')).toMatchObject({ source: { name: 'Kho', masked: false }, calls: [] });
     expect(read('?*Mật khẩu | sha256')).toMatchObject({
       source: { name: 'Mật khẩu', masked: true },
@@ -37,7 +37,7 @@ describe('readExpression', () => {
     expect(read('?')).toBeNull();
   });
 
-  it('file và response của request khác', () => {
+  it('files and responses of other requests', () => {
     expect(read("$file('./khóa.txt') | base64")?.source).toEqual({
       kind: 'file',
       path: './khóa.txt',
@@ -49,7 +49,7 @@ describe('readExpression', () => {
     });
   });
 
-  it('bỏ phần ID mà bộ chọn thêm vào tên', () => {
+  it('strips the ID the picker adds to the name', () => {
     expect(plainName('Đăng nhập #1a2b3c4d')).toBe('Đăng nhập');
     expect(plainName('Đơn #12')).toBe('Đơn #12');
   });

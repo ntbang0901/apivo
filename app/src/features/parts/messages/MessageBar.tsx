@@ -15,7 +15,7 @@ import styles from './Messages.module.css';
 
 const TYPING = 150;
 
-/** Những gì người dùng đang chọn để xem. */
+/** What the user chooses to view. */
 export interface Chosen {
   text: string;
   side: MessageSide | null;
@@ -28,7 +28,7 @@ interface Props {
   filter: MessageFilter;
   chosen: Chosen;
   onChoose: (chosen: Chosen) => void;
-  /** Số tin đang xem được. */
+  /** The number of messages viewable. */
   found: number;
   more: MenuEntry[];
 }

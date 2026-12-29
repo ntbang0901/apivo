@@ -50,7 +50,7 @@ export const sockets: Feature = {
       run: () => {
         const id = activeSocket();
         if (!id) return;
-        // Ô đặt tên nằm ở mục Tin.
+        // The naming field is in the Messages section.
         showSection('websocket', id, 'message');
         saveComposed(id);
       },
@@ -102,7 +102,7 @@ export const sockets: Feature = {
       },
     },
   ],
-  // Request HTTP mang địa chỉ ws:// đã bị từ chối lúc gửi thì đổi ngay được từ chỗ báo lỗi.
+  // An HTTP request with a ws:// address rejected at send can be switched right from the error.
   sendFixes: [
     {
       id: 'websocket',

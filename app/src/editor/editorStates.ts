@@ -9,7 +9,7 @@ import { allTabs, useTabs } from '@/state/tabs';
 export interface Saved {
   doc: Text;
   selection: EditorSelection;
-  /** Giữ nguyên giá trị chứ không qua JSON: JSON bỏ mất những bước không đổi chữ. */
+  /** Keeps the value itself rather than JSON: JSON loses the steps that change no text. */
   history: unknown;
   folds: DecorationSet;
   scroll: StateEffect<unknown>;

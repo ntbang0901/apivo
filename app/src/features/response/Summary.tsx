@@ -21,11 +21,11 @@ import styles from './Summary.module.css';
 interface Props {
   id: string;
   onNetwork: () => void;
-  /** Công cụ đứng giữa phần tóm tắt và nút "…". */
+  /** Tools sit between the summary and the "…" button. */
   children?: ReactNode;
 }
 
-/** Trạng thái, thời gian, dung lượng và đường truyền, luôn thấy dù đang xem mục nào. */
+/** Status, time, size and network, always visible whatever section is viewed. */
 export function Summary({ id, onNetwork, children }: Props) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;
@@ -50,7 +50,7 @@ export function Summary({ id, onNetwork, children }: Props) {
     );
   }
   const { status, reason } = response;
-  // Ví dụ hiện ra để xem trước thì chưa đi qua mạng, không có thời gian hay kết nối nào để nói.
+  // An example shown as a preview never crossed the network, so there is no time or connection to tell.
   const wasSent = report.hops.length > 0;
   const isOdd = certificateProblem(report.hops.at(-1)?.connection);
   return (
@@ -60,7 +60,7 @@ export function Summary({ id, onNetwork, children }: Props) {
         content={(close) => <StatusCard id={id} report={report} onLeave={close} />}
       >
         <StatusPill tone={httpTone(status)}>
-          {/* 0 là response mẫu mà đặc tả không ghi mã. */}
+          {/* 0 is a sample response whose spec gives no code. */}
           {status || '–'}
           {reason && <span data-shed="4"> {reason}</span>}
         </StatusPill>
@@ -90,7 +90,7 @@ export function Summary({ id, onNetwork, children }: Props) {
         </HoverCard>
       </span>
       {wasSent && (
-        // Chứng chỉ có vấn đề thì không bao giờ bớt, vì người dùng sẽ không tự mở ra xem.
+        // A certificate problem is never dropped, since users will not open it on their own.
         <span className={styles.item} data-shed={isOdd ? undefined : 9}>
           <HoverCard
             label={t('Connection')}
@@ -115,7 +115,7 @@ export function Summary({ id, onNetwork, children }: Props) {
   );
 }
 
-/** Biểu tượng đổi khi chứng chỉ có vấn đề, vì người dùng sẽ không tự mở ra xem. */
+/** The icon changes on a certificate problem, since users will not open it on their own. */
 function NetworkButton({ report, ...rest }: { report: SendReport } & ComponentProps<'button'>) {
   const connection = report.hops.at(-1)?.connection;
   const isOdd = certificateProblem(connection);

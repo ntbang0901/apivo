@@ -12,15 +12,15 @@ export const formatDay = (at: number) =>
 export const formatMoment = (at: number) =>
   formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
 
-/** Bao lâu nữa thì tự xóa hẳn. */
+/** How long until purged. */
 export function timeLeft({ expiresAt }: TrashItem, now = Date.now()): string {
   if (expiresAt === null) return t('Kept forever');
-  // Thùng rác chỉ được dọn khi mở workspace, nên thứ đã quá hạn vẫn còn ở đây tới lúc đó.
+  // The trash is only cleaned when a workspace opens, so expired things stay until then.
   if (expiresAt <= now) return t('Next time the app opens');
   return t('In {count} {count:day|days}', { count: Math.ceil((expiresAt - now) / DAY) });
 }
 
-/** Vì sao đồng bộ cất nó đi. `null` khi người dùng tự xóa. */
+/** Why sync put it away. `null` when the user deleted it. */
 export function removedWhy({ reason }: TrashItem): string | null {
   if (!reason) return null;
   if (reason.why === 'unseen') return t('You can no longer see it');
@@ -29,6 +29,6 @@ export function removedWhy({ reason }: TrashItem): string | null {
     : t('Deleted on the server');
 }
 
-/** Workspace rồi tới các cấp từng chứa nó. */
+/** The workspace, then the levels that held it. */
 export const oldPlace = ({ workspaceName, trail }: TrashItem): string =>
   [workspaceName, ...trail.map(namedOr)].join(' / ');

@@ -12,8 +12,8 @@ interface Turn {
 const turned = StateEffect.define<Turn>();
 
 /**
- * Ngôn ngữ của raw nằm trong tài liệu chứ không nằm trong chữ, nên lịch sử của khung soạn không tự
- * biết. Ghi mỗi lần đổi vào đó để hoàn tác đi ngược đúng thứ tự người dùng đã làm.
+ * The raw language lives in the document, not the text, so the editor history does not know it. Each change
+ * is recorded there so undo goes back in the order the user did things.
  */
 export function useLanguageUndo(
   view: RefObject<EditorView | null>,

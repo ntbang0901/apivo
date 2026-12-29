@@ -16,7 +16,7 @@ const originOf = (id: string) => {
   return doc?.kind === 'request' ? nodeOf(doc.link?.to) : undefined;
 };
 
-/** Mang chữ vừa gõ sang bản gốc rồi mở nó ra, để người dùng xem lại và lưu. */
+/** Carries what was just typed to the original and opens it, for the user to review and save. */
 export async function editThere(id: string, parts: LinkPart[], section: string): Promise<void> {
   const origin = originOf(id);
   if (!origin) return;

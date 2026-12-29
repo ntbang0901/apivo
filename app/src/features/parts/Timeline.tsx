@@ -7,11 +7,11 @@ import styles from './Timeline.module.css';
 
 interface Props {
   timings: TimingsView;
-  /** Kết nối đã mở từ trước nên không có các chặng đầu. */
+  /** The connection was already open, so there are no first phases. */
   reused?: boolean;
 }
 
-/** Mỗi chặng một dòng, thanh bắt đầu ở lúc chặng trước kết thúc. */
+/** One line per phase, its bar starting where the previous one ended. */
 export function Timeline({ timings, reused = false }: Props) {
   const { total } = timings;
   const phases = phasesOf(timings);

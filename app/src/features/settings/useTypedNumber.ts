@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Số đang gõ chỉ có tác dụng khi gõ xong, cho những cài đặt mà số nhỏ đi là xóa mất dữ liệu. Muốn đổi
- * 1000 thành 500 thì phải đi qua số 5, mà một lần gửi lúc đó là xóa gần hết lịch sử.
+ * A typed number only takes effect once finished, for settings where a smaller number deletes data. Changing
+ * 1000 to 500 passes through 5, and applying that would delete almost all history.
  */
 export function useTypedNumber(saved: number, save: (value: number) => void) {
   const [typed, setTyped] = useState<number | null | undefined>();
@@ -14,7 +14,7 @@ export function useTypedNumber(saved: number, save: (value: number) => void) {
   useEffect(() => {
     last.current = done;
   });
-  // Đóng tab bằng phím tắt thì ô mất đi mà không kịp báo là đã rời ô.
+  // Closing the tab by shortcut removes the field before it can report losing focus.
   useEffect(() => () => last.current(), []);
   return { value: typed === undefined ? saved : typed, onChange: setTyped, onDone: done };
 }

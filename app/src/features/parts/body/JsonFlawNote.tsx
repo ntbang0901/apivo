@@ -11,9 +11,9 @@ interface Found {
   count: number;
   line: number;
   at: number;
-  /** Sai gì, khi chỉ có một chỗ. */
+  /** What is wrong, when there is a single place. */
   what?: string;
-  /** Lỗi cú pháp, khi không phải lỗi chép dán. */
+  /** A syntax error, when it is not a pasting mistake. */
   wrong?: Wrong;
 }
 
@@ -28,7 +28,7 @@ function look(view: EditorView): Found | null {
     return { count: 1, line, at: wrong.from, what: whyWrong(wrong), wrong };
   }
   const { head } = state.selection.main;
-  // Vừa gõ dấu phẩy và sắp gõ phần tử tiếp theo thì dấu đó chưa phải là thừa.
+  // A comma just typed before the next item is not extra yet.
   const isTyping = (comma: number) =>
     hasFocus && comma <= head && head < comma + NEAR && !state.sliceDoc(comma, head).trim();
   const flaws = flawsIn(state.doc).filter(({ kind, to }) => kind !== 'comma' || !isTyping(to));
@@ -55,7 +55,7 @@ const watch = (report: (found: Found | null) => void): Extension =>
     };
   });
 
-/** Phần thêm cho khung soạn JSON, và những gì nó vừa tìm thấy. */
+/** The extension added to the JSON editor, and what it just found. */
 export function useJsonFlaws(): { extension: Extension; found: Found | null } {
   const [found, setFound] = useState<Found | null>(null);
   const extension = useMemo(() => [jsonLint, watch(setFound)], []);
@@ -67,14 +67,14 @@ interface Props {
   view: RefObject<EditorView | null>;
 }
 
-/** Vạch đỏ dưới chữ chỉ người rê chuột mới đọc được, nên còn có dải này. */
+/** The red underline is only readable by hovering, hence this bar as well. */
 export function JsonFlawNote({ found, view }: Props) {
   if (!found) return null;
   const { count, line, at, what, wrong } = found;
   const fix = () => {
     if (wrong?.fix) view.current?.dispatch({ changes: wrong.fix, userEvent: 'input.fix' });
     else if (view.current) fixAll(view.current);
-    // Nút biến mất cùng với lỗi, nên con trỏ về chỗ đang soạn.
+    // The button disappears with the error, so focus returns to the editor.
     view.current?.focus();
   };
   const show = () => {

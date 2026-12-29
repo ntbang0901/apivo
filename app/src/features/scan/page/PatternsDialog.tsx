@@ -12,7 +12,7 @@ import styles from './PatternsDialog.module.css';
 
 const BLANK: CustomPattern = { id: '', name: '', regex: '', enabled: true };
 
-/** Tô những đoạn khớp trong chữ người dùng dán vào. */
+/** Highlights matching stretches in text the user pasted. */
 function marked(sample: string, matches: PatternTrial['matches']): ReactNode[] {
   const parts: ReactNode[] = [];
   let at = 0;
@@ -56,7 +56,7 @@ export function PatternsDialog({
       setBusy(false);
     }
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ đọc lúc mở hộp
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only read when the dialog opens
   useEffect(() => {
     void run(async () => {
       setPatterns(await call('scan.patterns'));

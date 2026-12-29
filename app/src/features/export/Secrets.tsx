@@ -20,9 +20,9 @@ interface Props {
   localValues: boolean;
   onSecrets: (on: boolean) => void;
   onLocalValues: (on: boolean) => void;
-  /** Đóng hộp thoại để đi tới một chỗ. */
+  /** Closes the dialog to go to a place. */
   onLeave: () => void;
-  /** File của workspace vừa đổi nên phải tính lại. */
+  /** A workspace file just changed, so it has to be computed again. */
   onMoved: () => void;
 }
 
@@ -30,7 +30,7 @@ export function Secrets(props: Props) {
   const { plan, secrets, localValues, onSecrets, onLocalValues, onLeave, onMoved } = props;
   const [isMoving, setMoving] = useState(false);
   const count = secretCount(plan);
-  // Chỗ chỉ nhận ra theo tên ô, không rõ đoạn nào là bí mật, thì người dùng tự sửa.
+  // A place recognized only by field name, unclear which part is secret, is left for the user to fix.
   const movable = plan.plain.flatMap(({ item, pointer, from }) =>
     from === undefined ? [] : [{ item, pointer, from }],
   );
@@ -45,7 +45,7 @@ export function Secrets(props: Props) {
   const names = secretNames(plan);
   const go = async (item: string, pointer: string) => {
     onLeave();
-    // Body đã lưu không có ô sửa riêng, phải lấy nó ra ở mục Body.
+    // A saved body has no field of its own; it has to be extracted in the Body section.
     if (pointer.startsWith('/savedBodies/')) {
       return openPlace(item, { pointer: '/body', from: 0, to: 0 });
     }
@@ -57,7 +57,7 @@ export function Secrets(props: Props) {
     <>
       {count > 0 && (
         <section className={styles.part}>
-          {/* Ô chọn đứng đầu: chữ bên dưới đổi theo nó mà không đẩy nó chạy chỗ khác. */}
+          {/* The picker comes first: the text below changes with it without pushing it around. */}
           <Checkbox label={t('Include secret values')} checked={secrets} onChange={onSecrets} />
           {secrets ? (
             <Banner kind="warn">

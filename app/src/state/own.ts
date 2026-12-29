@@ -1,9 +1,9 @@
 /**
- * Những gì chỉ của cửa sổ này. Hai cửa sổ mở cùng một workspace vẫn có tab, môi trường đang chọn và
- * cỡ khung riêng, kể cả sau khi tải lại trang.
+ * What belongs only to this window. Two windows on one workspace still have their own tabs, selected
+ * environment and panel sizes, even after reloading.
  */
 
-/** Phân biệt cửa sổ này với các cửa sổ khác khi nghe tin. */
+/** Tells this window from others when hearing news. */
 export const WINDOW: string = crypto.randomUUID();
 
 const PREFIX = 's1post ';
@@ -17,6 +17,6 @@ export function writeOwn(key: string, value: string | null): void {
     if (value === null) sessionStorage.removeItem(PREFIX + key);
     else sessionStorage.setItem(PREFIX + key, value);
   } catch {
-    // Hết chỗ thì cửa sổ vẫn chạy đúng, chỉ là tải lại trang sẽ lấy trạng thái chung.
+    // Out of space the window still works right, only reloading takes the shared state.
   }
 }

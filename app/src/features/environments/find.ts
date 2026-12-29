@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-/** Chữ đang tìm trong khung Biến, nhớ riêng theo từng tab. */
+/** The text being searched in the Variables panel, remembered per tab. */
 export const useFind = create<{ queries: Record<string, string> }>(() => ({ queries: {} }));
 
 export const findVariables = (tab: string, query: string): void =>

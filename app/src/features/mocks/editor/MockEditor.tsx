@@ -58,7 +58,7 @@ export function MockEditor({ id }: { id: string }) {
   useRevealWithin('/helpers', (rest) => reveal(`/helpers/${rest}`));
   if (!doc) return null;
   const url = running?.url ?? `http://localhost:${doc.port}`;
-  // Chương trình khác chạy mock thì kịch bản và số đếm nằm ở đó, app không biết.
+  // When another program runs the mock, scenarios and counters live there and the app does not know them.
   const isElsewhere = running?.run === null;
   const scenario = activeScenario(doc, running?.scenario)?.name;
   const choose = (name: string) => {
@@ -68,7 +68,7 @@ export function MockEditor({ id }: { id: string }) {
     });
   };
   const isCode = doc.answers === 'code';
-  // Gửi thử tới chỗ mock trả lời được, ưu tiên GET vì gọi nó không đổi gì.
+  // Try sending where the mock can answer, preferring GET since calling it changes nothing.
   const answered = isCode
     ? (found?.code ?? [])
     : (found?.endpoints.filter((one) => one.examples.length) ?? []);

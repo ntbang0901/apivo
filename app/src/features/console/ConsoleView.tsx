@@ -20,16 +20,16 @@ import { sourceOf } from './source';
 import { useConsole } from './state';
 
 const ROW = 26;
-/** Còn cách đáy chừng này điểm ảnh thì coi như đang đọc dòng mới nhất. */
+/** Within this many pixels of the bottom counts as reading the newest line. */
 const NEAR_END = 24;
 
-/** Mọi thứ đã gửi, đã nhận và đã in ra từ script. */
+/** Everything sent, received and printed by scripts. */
 export function ConsoleView() {
   const { entries, isCut } = useConsole();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
-  // Đổi tên hay xóa request thì tên và nút mở ở từng dòng phải đổi theo.
+  // Renaming or deleting a request has to change the name and open button on each line.
   useTree((state) => state.nodes);
   const [timed, setTimed] = useMemory('console time', true, 'app');
   const unmasked = useUnmasked();
@@ -119,7 +119,7 @@ export function ConsoleView() {
           ref={box}
           role="log"
           aria-label="Console"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: WebKit chỉ cuộn bằng phím khi khung đã nhận focus.
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: WebKit only scrolls by keyboard once the pane has focus.
           tabIndex={0}
           className={styles.list}
           hidden={shown.length === 0}

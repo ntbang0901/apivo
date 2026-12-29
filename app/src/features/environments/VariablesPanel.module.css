@@ -1,4 +1,7 @@
-/* Lấy chỗ thừa trước tên khung, nên khung hẹp thì ô tìm hẹp theo còn tên vẫn đủ chữ. */
+/*
+ * Takes the spare room before the panel title, so in a narrow panel the search box shrinks while the title
+ * keeps its text.
+ */
 .find {
   flex: 1000 1 56px;
   min-width: 56px;
@@ -88,7 +91,7 @@
   font-size: var(--text-xs);
 }
 
-/* Chỉ hiện khi rê hay đi phím tới nhóm, nhưng vẫn giữ chỗ. */
+/* Shows only on hover or keyboard focus of the group, but keeps its room. */
 .open {
   opacity: 0;
 }
@@ -152,7 +155,7 @@ button.row:focus-visible {
   font-weight: 500;
 }
 
-/* Không đặt `position` ở đây: nền của ô sẽ đè lên vòng bàn phím của cả dòng. */
+/* No `position` here: the input's background would cover the row's focus ring. */
 .cell {
   display: flex;
   flex-direction: column;

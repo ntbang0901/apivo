@@ -27,7 +27,7 @@ const reading: Ask = {
   },
 };
 
-it('nói script muốn đọc cookie của máy nào, và Enter lỡ tay là từ chối', async () => {
+it("says which host's cookies the script wants to read, and an accidental Enter refuses", async () => {
   const engine = fakeEngine();
   fillWorld();
   render(<DialogHost />);
@@ -40,7 +40,7 @@ it('nói script muốn đọc cookie của máy nào, và Enter lỡ tay là t�
   await waitFor(() => expect(engine.paramsOf('asks.answer')).toEqual([{ id: 7, answer: 'deny' }]));
 });
 
-it('kể những nơi được đọc cookie không cần hỏi, và thu hồi được từng cái', async () => {
+it('lists places allowed to read cookies without asking, each revocable', async () => {
   let grants: CookieGrantView[] = [
     { owner: 'c1', name: 'Đơn hàng', host: 'ngan-hang.vn', at: Date.now() },
   ];

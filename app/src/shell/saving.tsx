@@ -18,10 +18,10 @@ import { PlaceDialog } from './place/PlaceDialog';
 import { itemKindOf } from './registry';
 import styles from './saving.module.css';
 
-/** Nơi lưu lần trước, để lần sau khỏi phải chọn lại. */
+/** The last save place, so it need not be chosen again. */
 export const LAST_PLACE = 'last place';
 
-/** Lưu phần tử đang mở. Trả về ID của nó sau khi lưu, hoặc `null` khi chưa lưu được. */
+/** Saves the open item. Returns its ID after saving, or `null` when not saved. */
 export async function save(id: string): Promise<string | null> {
   try {
     const result = await saveDoc(id);
@@ -39,7 +39,7 @@ export async function save(id: string): Promise<string | null> {
   }
 }
 
-/** Hỏi tên và chỗ lưu, rồi chuyển tab sang bản vừa lưu. */
+/** Asks for name and place, then moves the tab to the saved version. */
 export async function saveAs(id: string): Promise<string | null> {
   const open = docOf(id);
   if (!open || !isItem(open.doc.kind)) return null;
@@ -72,7 +72,7 @@ export async function saveAs(id: string): Promise<string | null> {
   }
 }
 
-/** Đặt một mục vào cây. Tab và response đang xem của nó, nếu có, đi theo sang bản vừa lưu. */
+/** Puts an item into the tree. Its tab and viewed response, if any, follow to the saved version. */
 export async function placeAt(id: string, place: Spot, name: string): Promise<string> {
   const kind = itemKindOf(docOf(id)?.doc.kind);
   const placed = await placeDoc(id, place, name);
@@ -85,7 +85,7 @@ export async function placeAt(id: string, place: Spot, name: string): Promise<st
   return placed;
 }
 
-/** Request vừa mang ID khác, còn response đang xem thì vẫn là của nó. */
+/** The request just got another ID, while the viewed response is still its. */
 export function carryReport(from: string, to: string): void {
   carry(from, to);
   const report = useSends.getState().reports[from];
@@ -123,7 +123,7 @@ function SaveDialog({ title, initial, close }: SaveDialogProps) {
           placeholder={t('Markdown is supported')}
           value={description}
           onChange={setDescription}
-          // Đã có sẵn mô tả thì con trỏ vẫn ở ô tên.
+          // With a description already there, focus stays in the name field.
           autoFocus={!initial.description}
         />
       ) : (
@@ -140,7 +140,7 @@ function SaveDialog({ title, initial, close }: SaveDialogProps) {
   );
 }
 
-/** Dành cho phần tử đã bị xóa khỏi ổ đĩa trong lúc còn chữ chưa lưu. */
+/** For an item deleted from disk while it had unsaved text. */
 export function keepAsNew(id: string): void {
   const isRequest = docOf(id)?.doc.kind === 'request';
   detachDoc(id);

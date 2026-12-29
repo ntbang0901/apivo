@@ -4,7 +4,7 @@ import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
 
-/** Hỏi một tên chưa ai dùng. */
+/** Asks for a name nobody uses yet. */
 export const askName = (title: string, initial: string, taken: string[]) =>
   openDialog<string>((close) => (
     <NameDialog title={title} initial={initial} taken={taken} close={close} />

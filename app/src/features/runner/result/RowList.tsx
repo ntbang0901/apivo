@@ -24,7 +24,7 @@ interface Props {
 
 const keyOf = ({ key }: Line) => key;
 
-/** Các request đã chạy, gom theo vòng rồi theo folder. */
+/** The requests that ran, grouped by iteration and then folder. */
 export function RowList({ tab, loaded, laps }: Props) {
   const { entry, items, setup } = loaded;
   const run = entry.id;
@@ -56,7 +56,7 @@ export function RowList({ tab, loaded, laps }: Props) {
       return true;
     }
     if (key.toLowerCase() === 'r' && line?.type === 'row' && canRunAgain(loaded)) {
-      // Giữ phím thì vẫn chỉ là một lần chạy.
+      // Holding the key is still just one run.
       if (!repeat) void runAgain(tab, loaded, [line.row]);
       return true;
     }
@@ -65,7 +65,7 @@ export function RowList({ tab, loaded, laps }: Props) {
       return true;
     }
     let next = stepTo(lines, at, key);
-    // Tên folder chỉ để đọc, nên con trỏ đi qua nó.
+    // Folder names are read only, so the cursor passes over them.
     if (next?.type === 'folder') next = stepTo(lines, lines.indexOf(next), key);
     if (next) goTo(next);
     return next !== null;

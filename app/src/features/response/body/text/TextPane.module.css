@@ -19,7 +19,7 @@
   text-decoration-color: currentcolor;
 }
 
-/* Vạch thụt: mỗi cấp một nét, bề rộng theo số ô chữ mà chữ này thụt. */
+/* Indent rules: one stroke per level, as wide as this text indents. */
 .pane :global(.cm-guides) {
   background-image: repeating-linear-gradient(
     to right,
@@ -27,12 +27,12 @@
     transparent 1px calc(var(--unit) * 1ch)
   );
   background-origin: content-box;
-  /* Bớt 1px để nét của cấp kế không ló ra ở mép. */
+  /* 1px less so the next level's stroke does not poke out at the edge. */
   background-size: calc(var(--depth) * var(--unit) * 1ch - 1px) 100%;
   background-repeat: no-repeat;
 }
 
-/* Chưa bấm vào thì không tô dòng đang đứng, không khoanh ngoặc: chẳng có con trỏ nào ở đó. */
+/* Not yet clicked into, so no current line or bracket highlighting: there is no cursor there. */
 .pane :global(.cm-editor:not(.cm-focused) :is(.cm-activeLine, .cm-activeLineGutter)) {
   background-color: transparent;
 }

@@ -12,7 +12,7 @@ export function StatusBar() {
   const items = useBar('status', contributions('status'));
   const [sidebar] = useSidebar();
   const [sidePanel] = useSidePanel();
-  // Đổi tab là đổi những khung bên phải dùng được.
+  // Changing tabs changes which right panels are usable.
   useTabs((state) => state.active);
   const side = (wanted: 'left' | 'right') =>
     items

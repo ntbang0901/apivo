@@ -20,7 +20,7 @@ import { JsonPicker } from './JsonPicker';
 import styles from './ResponsePicker.module.css';
 import { type Sample, sampleOf } from './sample';
 
-/** Chọn một giá trị trong response của request khác. Trả về cả `{{$response(…)}}`. */
+/** Picks a value from another request's response. Returns the whole `{{$response(…)}}`. */
 export const pickResponse = async (): Promise<string | null> =>
   (await openDialog<string>((close) => <ResponsePicker close={close} />)) ?? null;
 
@@ -198,7 +198,7 @@ function SampleView({ sample, problem, path, onPick, action }: SampleProps) {
   );
 }
 
-/** Collection đang làm đứng trước. Request đang mở không có trong danh sách, vì lấy của chính nó là vòng lặp. */
+/** The working collection comes first. The open request is not listed, since taking from itself is a loop. */
 function groupsOf(collections: string[]): OptionGroup<string>[] {
   const active = activeItem();
   const [here] = active ? pathTo(active) : [];

@@ -7,7 +7,7 @@ const labels = (entries: MenuEntry[]) =>
     entry && typeof entry === 'object' && 'onSelect' in entry ? [entry.label] : [],
   );
 
-test('chỗ đã có nút Dùng thử thì menu của ví dụ không nhắc lại', () => {
+test('where there is already a Try button the example menu does not repeat it', () => {
   expect(labels(exampleEntries('yeu-cau', ['vi-du']))).toEqual(['Try it', 'Set as baseline']);
   expect(labels(exampleEntries('yeu-cau', ['vi-du'], { hasTryButton: true }))).toEqual([
     'Set as baseline',

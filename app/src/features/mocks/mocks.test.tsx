@@ -53,7 +53,7 @@ beforeEach(() => {
   useSends.setState({ sending: {}, reports: {} });
 });
 
-// Hộp thoại nằm ngoài cây của từng test, nên hộp còn mở sẽ che test sau.
+// The dialog sits outside each test's tree, so an open one covers later tests.
 afterEach(async () => {
   render(<DialogHost />);
   while (isDialogOpen()) await userEvent.keyboard('{Escape}');
@@ -64,14 +64,14 @@ const labels = () =>
     entry && typeof entry === 'object' && 'label' in entry ? entry.label : entry,
   );
 
-describe('menu của collection', () => {
-  it('chưa có mock thì chỉ một lần bấm là dựng', () => {
+describe('the collection menu', () => {
+  it('with no mock yet, one click builds it', () => {
     fakeEngine();
     fillWorld([collection]);
     expect(labels()).toEqual(['Build mock']);
   });
 
-  it('có mock rồi thì mở nó, và vẫn dựng thêm được', () => {
+  it('with a mock already it opens it, and more can still be built', () => {
     fakeEngine();
     fillWorld(withMock);
     expect(labels()).toEqual(['Open mock Kho giả', 'Build another mock']);
@@ -79,8 +79,8 @@ describe('menu của collection', () => {
   });
 });
 
-describe('thanh bên Mock', () => {
-  it('chưa có gì thì nói mock để làm gì và mời dựng', () => {
+describe('the Mocks sidebar', () => {
+  it('with nothing yet it says what mocks are for and invites building one', () => {
     fakeEngine();
     fillWorld([collection]);
     render(<MocksView />);
@@ -89,7 +89,7 @@ describe('thanh bên Mock', () => {
     expect(screen.getByRole('button', { name: 'New mock…' })).toBeEnabled();
   });
 
-  it('chưa có collection nào thì không mời dựng từ collection, hộp mở sẵn ở bộ mẫu', async () => {
+  it('with no collection it does not invite building from one, and the dialog opens on templates', async () => {
     fakeEngine();
     fillWorld([]);
     render(
@@ -101,13 +101,13 @@ describe('thanh bên Mock', () => {
     expect(screen.queryByRole('button', { name: 'Build from a collection…' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'New mock…' }));
     expect(await screen.findByRole('radio', { name: 'Template' })).toBeChecked();
-    // Enter là dựng luôn, không phải chọn gì thêm.
+    // Enter builds at once, with nothing else to choose.
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Build and run' })).toHaveFocus(),
     );
   });
 
-  it('chạy mock ngay trên dòng của nó', async () => {
+  it('running a mock right on its row', async () => {
     const engine = fakeEngine();
     fillWorld(withMock);
     render(<MocksView />);
@@ -116,7 +116,7 @@ describe('thanh bên Mock', () => {
   });
 });
 
-describe('mock từ dataset', () => {
+describe('a mock from a dataset', () => {
   const dataset = {
     id: 'ds-1',
     doc: { kind: 'dataset' as const, name: 'Cửa hàng', description: '', sources: [], views: [] },
@@ -127,7 +127,7 @@ describe('mock từ dataset', () => {
     </>
   );
 
-  it('chọn dataset của workspace ở mục Dữ liệu rồi dựng', async () => {
+  it('choose a workspace dataset in the Data section, then build', async () => {
     const engine = fakeEngine();
     fillWorld([collection, dataset]);
     render(dialog);
@@ -140,7 +140,7 @@ describe('mock từ dataset', () => {
     );
   });
 
-  it('chưa có dataset nào thì không hỏi lấy từ đâu', async () => {
+  it('with no dataset it does not ask where to take data from', async () => {
     fakeEngine();
     fillWorld([collection]);
     render(dialog);
@@ -149,7 +149,7 @@ describe('mock từ dataset', () => {
     expect(screen.queryByRole('radio', { name: 'Dataset' })).toBeNull();
   });
 
-  it('menu của dataset dựng mock bằng một lần bấm, dataset hỏng thì không mời', async () => {
+  it("a dataset's menu builds a mock in one click, a broken dataset is not offered", async () => {
     const engine = fakeEngine();
     fillWorld([dataset]);
     const node = useTree.getState().nodes['ds-1'];
@@ -169,7 +169,7 @@ describe('mock từ dataset', () => {
   });
 });
 
-describe('nguồn của mock code', () => {
+describe('the source of a code mock', () => {
   const dataset = {
     id: 'ds-1',
     doc: { kind: 'dataset' as const, name: 'Cửa hàng', description: '', sources: [], views: [] },
@@ -183,7 +183,7 @@ describe('nguồn của mock code', () => {
   });
   const doc = (ref: string): MockDoc => ({ ...mockDoc('Giả', 'kho'), from: from(ref) });
 
-  it('gọi nguồn bằng tên, không lộ ID, kể cả khi nguồn đã bị xóa', () => {
+  it('calls the source by name without showing IDs, even when the source was deleted', () => {
     fakeEngine();
     fillWorld([dataset]);
     const { rerender } = render(<CodeSettings doc={doc('ds-1')} change={() => {}} />);
@@ -194,7 +194,7 @@ describe('nguồn của mock code', () => {
     expect(screen.getByText(/Generated from datasets\/cua-hang\.yaml\./)).toBeVisible();
   });
 
-  it('cỡ body gõ sai thì báo ngay, vì mock sẽ bỏ qua nó', () => {
+  it('a mistyped body size is reported at once, since the mock would ignore it', () => {
     const doc = { ...mockDoc('Kho giả', 'kho'), answers: 'code' as const };
     const error = () => screen.queryByText(/^Enter a number with a unit/);
     const { rerender } = render(<CodeSettings doc={doc} change={() => {}} />);
@@ -209,8 +209,8 @@ describe('nguồn của mock code', () => {
   });
 });
 
-describe('cấu hình lần chạy', () => {
-  it('chọn mock cho một địa chỉ gốc, rồi trả về gửi thật', async () => {
+describe('run configuration', () => {
+  it('pick a mock for a base address, then go back to sending for real', async () => {
     fakeEngine({ 'run.bases': () => [{ name: '{{baseUrl}}', count: 3 }] });
     fillWorld(withMock);
     const changes: unknown[] = [];
@@ -244,8 +244,8 @@ function Shown() {
   return <p>{useFromMock('xem') ? 'có' : 'không'}</p>;
 }
 
-describe('phần Mock của response', () => {
-  it('chỉ hiện khi response do mock trả', () => {
+describe('the Mock part of a response', () => {
+  it('shows only when a mock answered', () => {
     fakeEngine();
     fillWorld([]);
     useSends.setState({ reports: { xem: report(null) } });
@@ -253,7 +253,7 @@ describe('phần Mock của response', () => {
     expect(screen.getByText('không')).toBeVisible();
   });
 
-  it('nói ví dụ nào đã được chọn và vì sao', async () => {
+  it('says which example was picked and why', async () => {
     fakeEngine({
       'mock.call': () =>
         ({
@@ -277,7 +277,7 @@ describe('phần Mock của response', () => {
     expect(useMocks.getState().looking.gia).toEqual({ run: 7, seq: 2 });
   });
 
-  it('mock chạy ở dòng lệnh thì nói xem nhật ký ở đó', () => {
+  it('a mock running on the command line says to read the log there', () => {
     fakeEngine();
     fillWorld([]);
     useSends.setState({ reports: { xem: report('0-1') } });
@@ -286,19 +286,19 @@ describe('phần Mock của response', () => {
   });
 });
 
-describe('tên kịch bản', () => {
+describe('scenario names', () => {
   it.each([
     ['Kho chậm', 'kho-cham'],
     ['Đơn  lỗi 500!', 'don-loi-500'],
     ['  ', ''],
     ['a_b', 'a_b'],
-  ])('"%s" thành "%s"', (typed, name) => {
+  ])('"%s" becomes "%s"', (typed, name) => {
     expect(scenarioName(typed)).toBe(name);
   });
 });
 
-describe('mọi lần gửi trong một ngày', () => {
-  it('đọc từng trang tới khi qua ngày khác, không lấy lẫn ngày khác', async () => {
+describe('every send of one day', () => {
+  it('reads page by page until another day, without mixing them in', async () => {
     const noon = new Date(2026, 2, 10, 12).getTime();
     const send = (id: number, at: number) => ({ id, at }) as never;
     const first = Array.from({ length: 200 }, (_, n) => send(1000 - n, noon - n));
@@ -340,7 +340,7 @@ const address = (method: string, path: string, examples = 1) => ({
   })),
 });
 
-describe('gửi thử từ trang mock', () => {
+describe('trying a send from the mock page', () => {
   it.each([
     ['địa chỉ GET có examples', [address('POST', '/don'), address('GET', '/sach')], 'GET', '/sach'],
     ['địa chỉ duy nhất là POST', [address('POST', '/don')], 'POST', '/don'],
@@ -367,8 +367,8 @@ describe('gửi thử từ trang mock', () => {
 
 const line = (seq: number) => ({ seq, path: `/${seq}`, kind: 'call' }) as CallRecord;
 
-describe('nhật ký đang xem dòng cũ', () => {
-  it('trở lại đầu danh sách bằng cách cuộn thì dòng tới lúc đó không bị hụt', async () => {
+describe('a log viewing older rows', () => {
+  it('scrolling back to the top of the list misses no rows that arrived meanwhile', async () => {
     const written = [line(1)];
     const engine = fakeEngine({ 'mock.calls': () => ({ rows: [...written], more: false }) });
     const view = renderHook(({ holding }) => useCalls(1, NO_FILTER, holding), {
@@ -386,8 +386,8 @@ describe('nhật ký đang xem dòng cũ', () => {
   });
 });
 
-describe('log đang chạy', () => {
-  it('dòng tới trong lúc đang đọc lại vẫn còn, và đứng đúng thứ tự', async () => {
+describe('a running log', () => {
+  it('rows arriving during a reread are kept, in the right order', async () => {
     let answer = (_: { rows: CallRecord[]; more: boolean }) => {};
     const engine = fakeEngine({
       'mock.calls': () =>
@@ -395,13 +395,13 @@ describe('log đang chạy', () => {
     });
     const view = renderHook(() => useCalls(1, NO_FILTER, false));
     act(() => engine.emit({ type: 'mockCalls', run: 1, rows: [line(4)], counts }));
-    // Lời gọi 3 bị giữ chậm nên xong sau lời gọi 4.
+    // Call 3 is held slow, so it finishes after call 4.
     act(() => engine.emit({ type: 'mockCalls', run: 1, rows: [line(3)], counts }));
     await act(async () => answer({ rows: [line(2), line(1)], more: false }));
     expect(view.result.current.rows.map(({ seq }) => seq)).toEqual([4, 3, 2, 1]);
   });
 
-  it('khoảng thời gian tính ngược từ lúc đọc, ô lọc không tự đổi sang khoảng khác', async () => {
+  it('the time range counts back from the read, and the filter does not switch ranges by itself', async () => {
     const changes: unknown[] = [];
     const view = render(<Filters value={NO_FILTER} onChange={(one) => changes.push(one)} />);
     await userEvent.click(screen.getByRole('combobox', { name: 'Time' }));
@@ -413,7 +413,7 @@ describe('log đang chạy', () => {
     const since = engine.paramsOf('mock.calls')[0]?.filter.since ?? 0;
     expect(Date.now() - since).toBeLessThan(5 * 60_000 + 5_000);
     expect(Date.now() - since).toBeGreaterThanOrEqual(5 * 60_000);
-    // Bỏ lọc thì về đúng trạng thái chưa lọc, để log trống nói đúng câu của nó.
+    // Clearing the filter returns to the unfiltered state, so an empty log says its own sentence.
     view.rerender(<Filters value={filter} onChange={(one) => changes.push(one)} />);
     await userEvent.click(screen.getByRole('combobox', { name: 'Time' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Any time' }));
@@ -421,8 +421,8 @@ describe('log đang chạy', () => {
   });
 });
 
-describe('chi tiết một lời gọi', () => {
-  it('đường dẫn đọc được chữ có dấu, giá trị đã che chỉ hiện khi bấm', async () => {
+describe('details of one call', () => {
+  it('the path shows accented text, masked values show only when pressed', async () => {
     const message = (value: string) => ({
       headers: [['Authorization', value]],
       body: '',
@@ -459,8 +459,8 @@ describe('chi tiết một lời gọi', () => {
   });
 });
 
-describe('bản đang sửa chưa lưu', () => {
-  it('ví dụ sửa dở trong collection của mock cũng được nhắc, lưu ngay được', async () => {
+describe('an unsaved edit', () => {
+  it("a half-edited example in the mock's collection is mentioned too, and can be saved at once", async () => {
     const engine = fakeEngine({ 'item.save': () => ({ revision: '2' }) as never });
     const request = { kind: 'request' as const, ...blankRequest({ name: 'Xem đơn' }) };
     fillWorld([
@@ -475,17 +475,17 @@ describe('bản đang sửa chưa lưu', () => {
     expect(screen.queryByText(/unsaved/)).toBeNull();
     act(() => editDoc<'request'>('xem', { url: '/don' }));
     expect(screen.getByText(/^Unsaved changes in "Xem đơn"/)).toBeVisible();
-    // Nút đầu tiên là của chính mock, ở đầu trang.
+    // The first button is the mock's own, at the top of the page.
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1) as HTMLElement);
     expect(engine.paramsOf('item.save').map(({ id }) => id)).toEqual(['xem']);
     await waitFor(() => expect(screen.queryByText(/unsaved/)).toBeNull());
   });
 });
 
-describe('mock do chương trình khác chạy', () => {
+describe('a mock run by another program', () => {
   const elsewhere: MockRunning = { ...running, run: null, scenario: '' };
 
-  it('cửa sổ được nhìn lại thì hỏi xem mock nào đang chạy', async () => {
+  it('looking at the window again asks which mocks are running', async () => {
     const engine = fakeEngine({ 'mock.state': () => [elsewhere] });
     useSession.setState({ workspace: { id: 'w' } as never });
     fillWorld(withMock);
@@ -495,7 +495,7 @@ describe('mock do chương trình khác chạy', () => {
     expect(engine.paramsOf('mock.state')).toHaveLength(1);
   });
 
-  it('trang mock không bịa số lần gọi, kịch bản và nút đổi kịch bản', async () => {
+  it('the mock page does not invent call counts, scenarios or a scenario button', async () => {
     const endpoints = [address('GET', '/sach')];
     fakeEngine({
       'mock.endpoints': () =>
@@ -570,7 +570,7 @@ describe('mock do chương trình khác chạy', () => {
     expect(screen.getByRole('button', { name: /^mac-dinh/ })).toHaveFocus();
   });
 
-  it('log của nó tự đọc lại vì không có tin báo về', async () => {
+  it('its log rereads by itself since no events come', async () => {
     const written = [line(1)];
     fakeEngine({ 'mock.calls': () => ({ rows: [...written], more: false }) });
     const view = renderHook(() => useCalls(1, NO_FILTER, false, true));
@@ -582,8 +582,8 @@ describe('mock do chương trình khác chạy', () => {
   });
 });
 
-describe('thứ chưa đặt tên', () => {
-  it('request và ví dụ trống tên vẫn có chữ để bấm vào', async () => {
+describe('unnamed things', () => {
+  it('unnamed requests and examples still have text to click', async () => {
     const sach = { ...address('GET', '/sach', 0), name: '' };
     const endpoints = [{ ...sach, examples: [{ id: 'v1', name: '', status: 200 }] }];
     fakeEngine({
@@ -608,7 +608,7 @@ describe('thứ chưa đặt tên', () => {
     expect(screen.getByText('GET /sach').closest('li')).toHaveTextContent('Untitled');
   });
 
-  it('collection trống tên vẫn chọn được để dựng mock', async () => {
+  it('an unnamed collection can still be chosen to build a mock', async () => {
     fakeEngine();
     fillWorld([{ id: 'kho', doc: { kind: 'collection', ...blankCollection('') } }]);
     render(<DialogHost />);
@@ -618,7 +618,7 @@ describe('thứ chưa đặt tên', () => {
   });
 });
 
-describe('mock trả lời bằng code', () => {
+describe('a mock answering with code', () => {
   const coded = (scenarios: MockDoc['scenarios'], helpers: MockDoc['helpers'] = []) => {
     const doc = { ...mockDoc('Kho giả', 'kho'), answers: 'code' as const, scenarios, helpers };
     fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
@@ -632,7 +632,7 @@ describe('mock trả lời bằng code', () => {
     'mock.files': () => [],
   };
 
-  it('hoàn tác xóa chỉ trả lại file đã xóa, không lấy lại bản cũ của file khác', async () => {
+  it('undoing a delete restores only the deleted file, not old versions of others', async () => {
     fakeEngine(answers);
     const now = coded(
       [scenario('default', '1', true), scenario('khac', '2')],
@@ -662,7 +662,7 @@ describe('mock trả lời bằng code', () => {
     ]);
   });
 
-  it('file không đọc được thì nói rõ, không mở khung trống để gõ đè lên', async () => {
+  it('an unreadable file says so instead of opening an empty pane to overwrite it', async () => {
     fakeEngine(answers);
     const now = coded([scenario('default', null, true)]);
     useMocks.setState({ sections: { gia: 'code' } });
@@ -673,7 +673,7 @@ describe('mock trả lời bằng code', () => {
     expect(now().scenarios[0]?.code).toContain('module.exports');
   });
 
-  it('tới một chỗ trong code thì mở đúng file, tới chỗ khác của kịch bản thì mở mục Kịch bản', async () => {
+  it('going to a place in code opens that file, and other places in a scenario open the Scenarios section', async () => {
     fakeEngine(answers);
     const lib = [{ name: 'gia', code: 'const tim = 1;' }];
     coded([scenario('default', 'const a = 1;', true), scenario('khac', 'const b = 2;')], lib);
@@ -697,7 +697,7 @@ describe('mock trả lời bằng code', () => {
     expect(await screen.findByRole('heading', { name: 'khac' })).toBeVisible();
   });
 
-  it('hộp thêm kịch bản nói tên sẽ thành file nào', async () => {
+  it('the add scenario box says which file the name becomes', async () => {
     fakeEngine(answers);
     const now = coded([scenario('default', '1', true)]);
     useMocks.setState({ sections: { gia: 'scenarios' } });
@@ -718,7 +718,7 @@ describe('mock trả lời bằng code', () => {
     expect(now().scenarios[1]?.name.length).toBeLessThanOrEqual(90);
   });
 
-  it('đọc state hỏng thì có nút thử lại', async () => {
+  it('a failed state read offers a retry', async () => {
     let isBroken = true;
     fakeEngine({
       ...answers,
@@ -737,7 +737,7 @@ describe('mock trả lời bằng code', () => {
   });
 });
 
-it('góp đủ chỗ cho người dùng tới được mock', () => {
+it('offers enough places for users to reach a mock', () => {
   expect(mocks.commands?.map(({ id }) => id)).toEqual(['mock.new', 'mock.toggle', 'mock.stopAll']);
   expect(mocks.sendMenus?.[0]?.entries([])).toEqual([]);
 });

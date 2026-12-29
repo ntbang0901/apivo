@@ -12,19 +12,19 @@ import { type Found, findAll, nearest, type Query } from './find';
 import { Reader, TooSlow } from './reader';
 import { matchIn, reveal, setMarks, setOutline } from './viewer';
 
-/** Chữ dài thế này thì mỗi lần tìm mất cả trăm ms, nên gõ nhanh chỉ tìm chữ cuối cùng. */
+/** With text this long each search takes hundreds of ms, so fast typing only searches the final text. */
 const LONG = 5_000_000;
 const TYPING = 100;
-/** Một dòng dài hàng MB thì chỉ quét chừng này trước khi có kết quả thật. */
+/** A line several MB long is only scanned this far before there is a real result. */
 const GLANCE = 200_000;
 
 interface Options {
-  /** Khung chữ đã có đủ những phần cần hiện. */
+  /** The text pane has all the parts it needs. */
   isReady: boolean;
   open: boolean;
   /** This text was read before, so the reading place and the search term have to be intact. */
   isBack: boolean;
-  /** Chữ là JSON đủ nhỏ để tìm riêng tên trường, giá trị. */
+  /** The text is JSON small enough to search field names and values separately. */
   json: boolean;
   onClose: () => void;
 }
@@ -37,7 +37,7 @@ interface State {
 
 const NOTHING: State = { found: null, current: -1, problem: null };
 
-/** Tìm trong những phần đang hiện, và tính dáng thụt vào của chúng để gấp mở được. */
+/** Searches the visible parts and computes their indent outline so they can fold. */
 export function useFind(
   view: RefObject<EditorView | null>,
   text: BodyText,
@@ -81,9 +81,12 @@ export function useFind(
     };
   }, [text, shown, isReady, view]);
 
-  /** Nơi bắt đầu tìm, và chỗ khớp đang chọn từ đó. */
+  /** Where the search started, and the match picked from there. */
   const origin = useRef({ from: 0, hit: -1 });
-  /** Gõ thêm hay xóa bớt một chữ vẫn tìm từ chỗ cũ, chỉ dời khi người dùng tự đặt con trỏ đi nơi khác. */
+  /**
+   * Adding or removing a character still searches from the old place; it only moves when the user places the
+   * cursor elsewhere.
+   */
   const startOf = useCallback(() => {
     const at = view.current?.state.selection.main.from ?? 0;
     if (at !== origin.current.hit) origin.current = { from: at, hit: -1 };
@@ -112,7 +115,10 @@ export function useFind(
     },
     [view],
   );
-  /** Tô ngay phần đang nhìn thấy theo chữ vừa gõ, để màu cũ không nằm lại trong lúc tìm cả body. */
+  /**
+   * Highlights the visible part for the new text at once, so old colors do not linger while the whole body is
+   * searched.
+   */
   const glance = useCallback(
     (wanted: Query) => {
       const now = view.current;
@@ -125,7 +131,7 @@ export function useFind(
     [view, startOf],
   );
 
-  /** Đặt hay bỏ vùng đang giới hạn, cả phần tô trên chữ. */
+  /** Sets or clears the limiting zone, with its highlight. */
   const narrow = useCallback(
     (next: Zone | null) => {
       if (view.current?.state.field(zone, false) !== undefined) {
@@ -136,7 +142,7 @@ export function useFind(
     [view],
   );
 
-  // Vừa mở mà đang bôi đen vài chữ thì tìm chữ đó, bôi đen nhiều dòng thì tìm trong mấy dòng đó.
+  // Opened with a few words selected it searches for them; several lines selected, it searches within them.
   useEffect(() => {
     const now = view.current;
     if (!open || !now) return;
@@ -164,7 +170,7 @@ export function useFind(
     }
     if (!loaded) return;
     let stale = false;
-    // Biểu thức chính quy có thể chạy mãi, còn tên trường và vùng giới hạn thì phải đọc cả body mới biết.
+    // A regular expression can run forever, while field names and the zone need the whole body read.
     if (!query.regexp && query.role === 'all' && !limit) glance(query);
     const search = () => {
       loaded.find(query).then(
@@ -226,7 +232,7 @@ export function useFind(
       return true;
     }
     const selected = view.current?.state.selection.main;
-    // Chỗ đang đứng cũng đang được bôi đen, nhưng không phải vùng người dùng chọn.
+    // The current match is selected too, but it is not a zone the user chose.
     const isHit = selected && state.found?.starts[state.current] === selected.from;
     if (!selected || selected.empty || isHit) return false;
     narrow({ from: selected.from, to: selected.to });
@@ -239,7 +245,7 @@ export function useFind(
     current: state.current,
     problem: state.problem,
     zoned: limit !== null,
-    // Câu tìm đổi thì hiệu ứng phía trên tự tìm lại.
+    // A new query is searched again by the effect above.
     seek: () => {},
     step,
     selectAll,
@@ -251,7 +257,7 @@ export function useFind(
   };
 }
 
-/** Những kết quả nằm trọn trong một đoạn. */
+/** Matches lying entirely inside one range. */
 function within({ starts, ends, more }: Found, { from, to }: Zone): Found {
   const inside = (_: number, at: number) => (starts[at] ?? 0) >= from && (ends[at] ?? 0) <= to;
   return { starts: starts.filter(inside), ends: ends.filter(inside), more };

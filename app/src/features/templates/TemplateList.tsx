@@ -12,7 +12,7 @@ interface Props {
   onRemove: (template: TemplateInfo) => void;
 }
 
-/** Mẫu của người dùng đứng trên, mẫu có sẵn đứng dưới. */
+/** The user's templates on top, built-in ones below. */
 export function TemplateList({ list, ...rest }: Props) {
   const group = useId();
   const mine = list.filter((one) => one.mine);
@@ -27,7 +27,7 @@ export function TemplateList({ list, ...rest }: Props) {
 
 interface GroupProps extends Props {
   title: string;
-  /** Hai nhóm chung một tên để phím mũi tên đi được từ nhóm này sang nhóm kia. */
+  /** The two groups share a name so arrow keys move from one to the other. */
   group: string;
 }
 

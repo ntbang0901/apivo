@@ -33,7 +33,7 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
   const request = composeAuth(id, auth, place);
   const latest = useRef(auth);
   latest.current = auth;
-  /** Điền sẵn rồi báo, kèm nút trả lại những ô vừa bị thay. */
+  /** Fills in and reports, with a button to restore the fields just replaced. */
   const fill = (filling: Filling, before = auth) => {
     onChange(filled(before, filling));
     toast(t('URLs filled in'), {
@@ -47,7 +47,7 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
   const { discover, busy, problem } = useDiscovery(place, (found, typedIn) =>
     fill(fillingFrom(found), { ...latest.current, ...(typedIn ? { [typedIn]: '' } : {}) }),
   );
-  /** Token dán sẵn bị cất đi khi đổi cách lấy, để đổi lại thì còn. */
+  /** A pasted token is set aside when the method changes, so switching back keeps it. */
   const pasted = useRef(auth.accessToken);
   const isManaged = grantOf(auth) !== '';
   const unread = ADDRESSES.find((key) => isDiscovery(String(auth[key] ?? '')));
@@ -116,7 +116,7 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
           <TokenCard
             auth={auth}
             request={request}
-            // Trong lúc chờ token thì các ô khác vẫn sửa được.
+            // Other fields stay editable while waiting for the token.
             onToken={() => latest.current.accessToken && onChange(withoutToken(latest.current))}
           />
         )}
@@ -129,7 +129,7 @@ function withoutToken({ accessToken: _, ...rest }: AuthDoc): AuthDoc {
   return rest as AuthDoc;
 }
 
-/** Đọc địa chỉ `.well-known`. */
+/** Reads a `.well-known` address. */
 function useDiscovery(
   place: string | null,
   onFound: (found: ProviderView, typedIn: string | undefined) => void,
@@ -137,14 +137,17 @@ function useDiscovery(
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const run = useRef(0);
-  // Câu trả lời tới khi người dùng đã sang chỗ khác thì không được sửa request nữa.
+  // An answer arriving after the user moved on must not edit the request.
   useEffect(
     () => () => {
       run.current += 1;
     },
     [],
   );
-  /** `typedIn` là ô chứa chính địa chỉ này, nên phải được thay kể cả khi server không khai ô đó. */
+  /**
+   * `typedIn` is the field holding this very address, so it has to be replaced even if the server does not
+   * declare it.
+   */
   const discover = async (address: string, typedIn?: string) => {
     const mine = ++run.current;
     setBusy(true);

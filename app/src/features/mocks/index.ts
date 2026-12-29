@@ -15,7 +15,7 @@ import { MockStatus } from './Status';
 import { stopMock, toggleMock, useMocks } from './state';
 import { vietnamese } from './vietnamese';
 
-/** Mock của tab đang mở. */
+/** The mock of the open tab. */
 function openedMock(): string | null {
   const id = activeItem();
   return id && useTree.getState().mocks.includes(id) ? id : null;
@@ -73,7 +73,7 @@ export const mocks: Feature = {
           onSelect: () => void makeMock({ type: 'sends', ids: sends.map(({ id }) => id) }),
         };
         if (sends.length > 1) return [chosen];
-        // Từ một dòng thì dựng được cả từ mọi lần gửi trong ngày của nó, khỏi phải chọn từng dòng.
+        // From one row you can build from all the sends of its day, without selecting each.
         const day = {
           label: t('Build a mock from all sends of that day'),
           icon: CalendarDays,
@@ -97,7 +97,7 @@ export const mocks: Feature = {
       shortcut: 'Mod+Shift+M',
       icon: Play,
       menu: ['request', 500],
-      // Không đứng ở trang mock nào thì mở danh sách để chọn.
+      // Not on any mock page, so open the list to choose.
       run: () => {
         const id = openedMock();
         if (id) void toggleMock(id);

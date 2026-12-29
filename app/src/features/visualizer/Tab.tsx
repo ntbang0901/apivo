@@ -13,7 +13,7 @@ import { Page } from './Page';
 export function VisualizerTab({ tab: { id } }: { tab: TabData }) {
   const report = useSends((state) => state.reports[id]);
   const isSending = useSends((state) => id in state.sending);
-  // Mở lại app thì tab này còn mà tài liệu chưa đọc, thiếu nó thì không gửi được.
+  // After reopening the app this tab remains while the document is unread; without it sending fails.
   useEffect(() => void openDoc(id), [id]);
   if (report?.visualizer) {
     return <Page id={id} view={report.visualizer} isOwnTab />;

@@ -17,8 +17,8 @@ const asJson = (header: Field): Field =>
   isType(header) ? { ...header, value: 'application/json' } : header;
 
 /**
- * Trả lại kiểu body, bảng và `Content-Type` cũ. Chữ đã sửa và header thêm sau khi chuyển thì giữ: nút
- * hoàn tác còn đó sau nhiều việc khác.
+ * Restores the body type, table and `Content-Type`. Text edited and headers added after switching stay: the
+ * undo button lingers after many other actions.
  */
 function takeBack(now: RequestDoc, old: RequestDoc, written: string): Partial<RequestDoc> {
   const { type, form, parts, text } = old.body;
@@ -33,7 +33,7 @@ function takeBack(now: RequestDoc, old: RequestDoc, written: string): Partial<Re
   };
 }
 
-/** Lời nhắc dưới bảng khi ô tên đang chứa cả một khối JSON, kèm nút đổi sang raw. */
+/** The hint under the table when a name cell holds a whole JSON block, with a button to switch to raw. */
 export function RawOffer({ id }: { id: string }) {
   const doc = useDoc<'request'>(id);
   const [refused, setRefused] = useMemory<string[]>('kept as form', NONE);
@@ -54,7 +54,7 @@ export function RawOffer({ id }: { id: string }) {
   };
   const refuse = () => {
     setRefused([...refused, id]);
-    // Lời nhắc biến mất cùng nút vừa bấm, nên con trỏ về đúng ô nó đang nói tới.
+    // The hint disappears with the pressed button, so focus returns to the cell it talked about.
     const { type, form, parts } = doc.body;
     const at = (type === 'form' ? form : parts).findIndex(({ name }) => name === text);
     const list = type === 'form' ? 'form' : 'parts';

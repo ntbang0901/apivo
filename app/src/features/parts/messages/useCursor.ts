@@ -2,7 +2,7 @@ import { type KeyboardEvent, useState } from 'react';
 import type { MessageRow } from '@/engine/api';
 import type { useMessages } from './useMessages';
 
-/** Dòng đang được chỉ tới, tính theo vị trí để tin mới không làm nó đổi. */
+/** The row pointed at, by position, so new messages do not change it. */
 interface Cursor {
   position: number;
   row: MessageRow | null;
@@ -11,19 +11,19 @@ interface Cursor {
 
 interface Options {
   messages: ReturnType<typeof useMessages>;
-  /** Bộ lọc đang xem. */
+  /** The filter being viewed. */
   era: string;
   reveal: (position: number) => void;
 }
 
-/** Tin đang được chỉ tới, và tin thứ hai để so giờ, bằng chuột hay bằng phím. */
+/** The message pointed at, and a second to compare times, by mouse or keyboard. */
 export function useCursor({ messages, era, reveal }: Options) {
   const [cursor, setCursor] = useState<Cursor | null>(null);
   const [second, setSecond] = useState<Pick<Cursor, 'position' | 'row'> | null>(null);
   const { data, count } = messages;
   const total = data?.total ?? 0;
 
-  // Đổi bộ lọc hay vừa xóa thì vị trí cũ chỉ vào tin khác.
+  // After changing the filter or deleting, the old position points at another message.
   const [before, setBefore] = useState({ era, total });
   if (before.era !== era || before.total !== total) {
     setBefore({ era, total });
@@ -35,7 +35,7 @@ export function useCursor({ messages, era, reveal }: Options) {
 
   const loaded = cursor && messages.at(cursor.position);
   if (cursor && loaded && loaded !== cursor.row) {
-    // Xóa rồi đưa lại thì vị trí cũ thành chỗ của tin khác, mà tổng số tin không hề giảm.
+    // Deleting then restoring makes the old position another message's, while the total never decreased.
     const isSame = !cursor.row || cursor.row.seq === loaded.seq;
     setCursor(isSame ? { ...cursor, row: loaded } : null);
     if (!isSame) setSecond(null);
@@ -74,7 +74,7 @@ export function useCursor({ messages, era, reveal }: Options) {
     if (step === undefined && end === undefined) return;
     event.preventDefault();
     const from = (event.shiftKey && second) || cursor;
-    // Chưa chỉ vào đâu thì mũi tên đầu tiên chọn tin mới nhất.
+    // Pointing at nothing yet, the first arrow picks the newest message.
     moveTo(end ?? (from ? from.position + (step ?? 0) : total - 1), event.shiftKey);
   };
 
@@ -91,11 +91,11 @@ export function useCursor({ messages, era, reveal }: Options) {
   return {
     cursor,
     second,
-    /** Tin đang được chỉ tới. */
+    /** The message pointed at. */
     current,
-    /** Tin đem ra so giờ với nó. */
+    /** The message compared with it for time. */
     compared,
-    /** Tin đang chỉ tới đã bị bỏ khỏi kho. */
+    /** The pointed message was dropped from the store. */
     isGone,
     keyDown,
     click,

@@ -12,22 +12,22 @@ import { openExample, openItem, whenTabsReady } from './tabs';
 import { nodeOf } from './tree';
 import { useKnown } from './workspaces';
 
-/** Chỉ thẳng tới một phần tử trong app trên máy này. */
+/** Points straight at an item in the app on this machine. */
 export interface Link {
   workspace: string;
   item: string;
-  /** Ví dụ nằm trong `item`. */
+  /** The example is in `item`. */
   example: string | null;
 }
 
-/** Phần tử vừa được mở bằng link, để cây hiện nó ra. */
+/** The item just opened by link, for the tree to reveal. */
 export const useOpenedLink = create<{ link: Link | null }>(() => ({ link: null }));
 
 const START = `${LINK_SCHEME}://open?`;
-/** Trình duyệt thêm gạch chéo sau `open`, còn ứng dụng soạn thảo bọc link trong `<…>`. */
+/** Browsers add a slash after `open`, and editors wrap links in `<…>`. */
 const LINK = new RegExp(`^<?${LINK_SCHEME}://open/?\\?([^>]*)>?$`, 'i');
 
-/** `null` khi chưa mở workspace nào. */
+/** `null` when no workspace is open. */
 export function linkTo(item: string, example?: string): string | null {
   const { workspace } = useSession.getState();
   if (!workspace) return null;
@@ -43,7 +43,7 @@ export function parseLink(text: string): Link | null {
   return workspace && item ? { workspace, item, example: parts.get('example') } : null;
 }
 
-/** Để cây hiện một ví dụ ra, dùng khi nó vừa được tạo ở nơi khác. */
+/** For the tree to reveal an example, used when it was just created elsewhere. */
 export function showInTree(item: string, example: string): void {
   const { workspace } = useSession.getState();
   if (workspace) useOpenedLink.setState({ link: { workspace: workspace.id, item, example } });
@@ -51,7 +51,7 @@ export function showInTree(item: string, example: string): void {
 
 const others: { prefix: RegExp; open: (text: string) => void }[] = [];
 
-/** Tính năng nhận thêm một kiểu link `s1post://`. */
+/** A feature accepts one more kind of `s1post://` link. */
 export function addLinkHandler(prefix: RegExp, open: (text: string) => void): void {
   others.push({ prefix, open });
 }
@@ -66,7 +66,7 @@ export async function openLink(text: string): Promise<boolean> {
   return link ? goTo(link) : refuse(t("This isn't a valid app link"));
 }
 
-/** Mở đúng chỗ mà link chỉ tới, kể cả khi nó ở workspace khác. `false` khi không mở được. */
+/** Opens exactly the place the link points at, even in another workspace. `false` when it cannot. */
 export async function goTo(link: Link): Promise<boolean> {
   if (useSession.getState().workspace?.id !== link.workspace && !(await enter(link))) return false;
   if (!nodeOf(link.item)) {

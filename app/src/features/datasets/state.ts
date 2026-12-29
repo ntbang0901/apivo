@@ -2,11 +2,11 @@ import { create } from 'zustand';
 import type { DatasetShape, DatasetTrouble, DatasetWhat, SourceShape } from '@/engine/api';
 import { recall, remember, useMemory } from '@/state/memory';
 
-/** Phần đang xem trong tab của một dataset. `draft` là câu SQL chưa thành view. */
+/** The part shown in a dataset's tab. `draft` is SQL not yet a view. */
 export type Picked =
   { kind: 'source'; id: string } | { kind: 'view'; id: string } | { kind: 'draft' };
 
-/** Những dòng đang đọc được. */
+/** The rows that could be read. */
 interface Rows {
   result: string;
   columns: { name: string; kind: string }[];
@@ -17,31 +17,31 @@ export interface Run {
   job: string;
   what: DatasetWhat;
   params: string[];
-  /** Cấu hình của nguồn lúc chạy, để biết khi nào phải chạy lại. */
+  /** The source configuration at run time, to know when to run again. */
   read?: string | undefined;
   running: boolean;
-  /** Kết quả đang đọc được, thiếu khi câu chưa có dòng nào. */
+  /** The readable result, missing while the query has no rows. */
   result?: string | undefined;
   columns: { name: string; kind: string }[];
   rows: number;
-  /** Kết quả của lần chạy trước, còn trên màn hình cho tới khi lần này có dòng đầu tiên. */
+  /** The previous run's result, on screen until this run has its first row. */
   before?: Rows | undefined;
   elapsed?: number | undefined;
   trouble?: DatasetTrouble | undefined;
-  /** Nguồn đang được nạp. */
+  /** The source is loading. */
   loading?: { source: string; done: number; total: number } | undefined;
-  /** Màn hình chỉ giữ một phần kết quả. */
+  /** The screen holds only part of the result. */
   truncated?: boolean | undefined;
 }
 
 interface State {
-  /** Tình trạng từng nguồn của mỗi dataset đã xem. */
+  /** The state of each source of every viewed dataset. */
   shapes: Record<string, Record<string, SourceShape>>;
   /** Theo `runKey`. */
   runs: Record<string, Run>;
-  /** Dataset đang xổ ra trong thanh bên. */
+  /** The dataset expanded in the sidebar. */
   unfolded: Record<string, boolean>;
-  /** Vì sao một dataset có nguồn không đọc được, kể cả dataset chưa mở. */
+  /** Why a dataset has an unreadable source, including unopened datasets. */
   lost: Record<string, string>;
 }
 
@@ -66,7 +66,7 @@ export const pickedOf = (dataset: string): Picked | null =>
 
 export const pick = (dataset: string, part: Picked): void => remember(pickedKey(dataset), part);
 
-/** Câu chưa thành view cũng là chữ người dùng gõ, nên tải lại app vẫn còn. */
+/** A query not yet a view is also text the user typed, so it survives reloading the app. */
 export const useDraft = (dataset: string): string => useMemory(draftKey(dataset), '')[0];
 
 export const draftOf = (dataset: string): string => recall(draftKey(dataset), '');
@@ -74,15 +74,15 @@ export const draftOf = (dataset: string): string => recall(draftKey(dataset), ''
 export const writeDraft = (dataset: string, sql: string): void =>
   remember(draftKey(dataset), sql || null);
 
-/** Kết quả đang nằm trên màn hình, của lần này hoặc của lần trước. */
+/** The result on screen, from this run or the previous one. */
 export const rowsOf = ({ result, columns, rows, before }: Run): Rows | undefined =>
   result ? { result, columns, rows } : before;
 
-/** Câu vừa thành view thì kết quả đang xem đi theo nó. */
+/** A query that just became a view takes the result shown with it. */
 export function adoptRun(from: string, to: string, sql: string): void {
   const { runs } = useDatasets.getState();
   const run = runs[from];
-  // Câu còn đang chạy thì các mẩu sau vẫn về chỗ cũ.
+  // While a query is running later chunks still arrive at the old slot.
   if (!run || run.running || !('sql' in run.what) || run.what.sql !== sql) return;
   const { [from]: _, ...others } = runs;
   useDatasets.setState({ runs: { ...others, [to]: run } });

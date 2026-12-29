@@ -42,8 +42,8 @@ beforeEach(() => {
 
 const sent = () => engine.paramsOf('request.send').map(({ request }) => request);
 
-describe('gửi lại', () => {
-  it('lần lượt theo thứ tự đã gửi, bằng đúng nội dung cũ', async () => {
+describe('resending', () => {
+  it('one by one in the order sent, with the exact old content', async () => {
     await resend([3, 1, 2]);
     expect(sent().map(({ doc }) => doc.url)).toEqual([
       'https://a.test/1',
@@ -53,13 +53,13 @@ describe('gửi lại', () => {
     expect(sent()[0]?.item).toBe(SAVED);
   });
 
-  it('request đã xóa khỏi cây thì vẫn gửi lại được', async () => {
+  it('a request removed from the tree can still be resent', async () => {
     useTree.setState({ nodes: {} });
     await resend([1, 2]);
     expect(sent()[0]?.item).toBeUndefined();
   });
 
-  it('của bản nháp thì lần mới vẫn nằm trong các lần gửi của bản nháp đó', async () => {
+  it("a draft's resend stays among that draft's sends", async () => {
     await resend([8]);
     expect(sent()[0]?.draft).toBe('nhap');
     const [tab = ''] = Object.keys(useDocs.getState().docs);
@@ -67,14 +67,14 @@ describe('gửi lại', () => {
     expect(ownerOf(tab)).toBe('nhap');
   });
 
-  it('chuyển workspace giữa chừng thì không gửi tiếp những lần còn lại', async () => {
+  it('switching workspaces midway stops sending the rest', async () => {
     whileSending = () => useSession.setState({ workspace: { id: 'khac' } as never });
     await resend([1, 2, 3]);
     expect(sent()).toHaveLength(1);
     expect(useResending.getState().now).toBeNull();
   });
 
-  it('bấm dừng mà không liên lạc được với phần ruột thì nói ra', async () => {
+  it('pressing stop without reaching the engine says so', async () => {
     render(createElement(ToastHost));
     engine = fakeEngine({
       'history.request': ({ id }) => sentOf(find(id)),
@@ -90,7 +90,7 @@ describe('gửi lại', () => {
     useResending.setState({ now: null });
   });
 
-  it('trả lời tới khi đã sang workspace khác thì không mở ra ở đó', async () => {
+  it('answers arriving after switching workspaces do not open there', async () => {
     whileSending = () => moveTo('khac', world);
     await resend([8]);
     expect(useDocs.getState().docs).toEqual({});

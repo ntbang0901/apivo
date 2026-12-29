@@ -20,11 +20,11 @@ import { copiesData, makeMock, mocksOf } from './make';
 import { copyUrl, runningMock, startMock, stopMock, useMocks } from './state';
 import { toCode } from './toCode';
 
-/** Địa chỉ của mock, đang chạy hay chưa. */
+/** The mock's address, running or not. */
 export const urlOf = (id: string): string =>
   runningMock(id)?.url ?? `http://localhost:${nodeOf(id)?.mock?.port ?? 4500}`;
 
-/** Menu của một dòng trong thanh bên. */
+/** The menu of a row in the sidebar. */
 export function menuFor(id: string): MenuEntry[] {
   const node = nodeOf(id);
   if (!node) return [];
@@ -51,7 +51,7 @@ export function menuFor(id: string): MenuEntry[] {
   ];
 }
 
-/** Mục trong menu của collection: một lần bấm là có mock đang chạy. */
+/** The item in the collection menu: one click gives a running mock. */
 export function collectionEntries(nodes: TreeNode[]): MenuEntry[] {
   const [node] = nodes;
   if (nodes.length !== 1 || node?.kind !== 'collection' || node.problem) return [];

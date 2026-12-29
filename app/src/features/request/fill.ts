@@ -6,12 +6,12 @@ import { equal } from '@/state/equal';
 import { toast } from '@/ui/toast';
 
 const ADDRESS = ['method', 'url', 'params', 'pathParams'] as const;
-/** Tên, script và tài liệu là của riêng request đang mở nên không bao giờ bị thay. */
+/** Name, scripts and docs belong to the open request, so they are never replaced. */
 const EVERYTHING = [...ADDRESS, 'headers', 'auth', 'body', 'settings'] as const;
 
 type Key = keyof RequestDoc;
 
-/** Request chưa ai soạn gì. Tên và method không tính, vì chúng chưa phải là nội dung để mất. */
+/** A request nobody composed. Name and method do not count, being no content to lose yet. */
 export function isBlank(doc: RequestDoc, ignored: readonly Key[] = []): boolean {
   const blank = blankRequest({ name: doc.name, method: doc.method });
   return (Object.keys(blank) as Key[]).every(
@@ -19,7 +19,7 @@ export function isBlank(doc: RequestDoc, ignored: readonly Key[] = []): boolean 
   );
 }
 
-/** Như `isBlank`, nhưng người dùng đã gõ một phần địa chỉ. */
+/** Like `isBlank`, but the user already typed part of an address. */
 export const hasOnlyAddress = (doc: RequestDoc): boolean => isBlank(doc, ADDRESS);
 
 interface Fill {
@@ -34,10 +34,10 @@ function take(doc: RequestDoc, keys: readonly Key[]): Partial<RequestDoc> {
   return Object.fromEntries(keys.map((key) => [key, doc[key]]));
 }
 
-/** Chỉ thay method, địa chỉ và params. Trả về cách hoàn tác. */
+/** Replaces only method, address and params. Returns how to undo. */
 export const fillAddress = (id: string, doc: RequestDoc) => fill(id, doc, ADDRESS);
 
-/** Thay mọi thứ quyết định request được gửi ra sao. Trả về cách hoàn tác. */
+/** Replaces everything deciding how the request is sent. Returns how to undo. */
 export const fillEverything = (id: string, doc: RequestDoc) => fill(id, doc, EVERYTHING);
 
 function fill(id: string, doc: RequestDoc, keys: readonly Key[]): () => void {
@@ -59,7 +59,7 @@ function undo(id: string, { before, parent }: Fill): void {
   moveDraft(id, parent);
 }
 
-/** Hoàn tác lần điền gần nhất, trừ khi người dùng đã sửa tiếp. Trả về `false` khi không làm gì. */
+/** Undoes the latest fill, unless the user edited since. Returns `false` when it did nothing. */
 export function undoFill(id: string): boolean {
   const step = fills.get(id);
   const doc = docOf(id)?.doc;

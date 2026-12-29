@@ -17,16 +17,16 @@ export interface PreviewNode extends Pick<TreeNode, 'id' | 'kind' | 'name' | 'me
 }
 
 interface Props {
-  /** Theo thứ tự hiện trong cây, phần tử ngoài cùng đứng đầu. */
+  /** In tree order, the outermost item first. */
   nodes: PreviewNode[];
   read: (id: string) => Promise<Doc>;
 }
 
-/** Xem một nhánh của cây mà không đưa nó vào workspace: chọn phần tử nào thì hiện nội dung phần tử đó. */
+/** Views a branch of a tree without adding it to the workspace: selecting an item shows its content. */
 export function ContentPreview({ nodes, read }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
-  // Mở ra là thấy ngay một request, thay vì phần chung thường trống của collection.
+  // Opens on a request, instead of the collection's usually empty shared part.
   const first = nodes.find(({ kind }) => isItem(kind)) ?? nodes[0];
   const current = nodes.find(({ id }) => id === chosen) ?? first;
   const list = useVirtualizer({

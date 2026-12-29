@@ -31,7 +31,7 @@ interface Kept {
   chosen: number | null;
 }
 
-/** Đang lọc và xem gì ở mỗi response, để nhận xong không phải làm lại. */
+/** What is filtered and viewed per response, so it need not be redone once received. */
 const kept = new Map<string, Kept>();
 const MOST_KEPT = 20;
 
@@ -43,11 +43,11 @@ function keep(id: string, state: Kept): void {
 
 interface Props {
   view: ViewOf;
-  /** Số sự kiện đã về khi response còn đang nhận. */
+  /** Events arrived while the response is still coming in. */
   live?: number;
 }
 
-/** Các sự kiện của một `text/event-stream`, kể cả khi còn đang về. */
+/** The events of a `text/event-stream`, even while still arriving. */
 export function EventsView({ view, live }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [info, setInfo] = useHeld<Omit<EventPage, 'page'> | null>('events info', null, view.id);
@@ -56,7 +56,7 @@ export function EventsView({ view, live }: Props) {
   const [typed, setTyped] = useState(before?.typed ?? '');
   const [filter, setFilter] = useState(typed.trim());
   const [chosen, setChosen] = useState<number | null>(before?.chosen ?? null);
-  /** Đang xem cuối danh sách nên sự kiện mới đến thì cuộn theo. */
+  /** Watching the end of the list, so new events scroll along. */
   const follows = useRef(live !== undefined);
   const top = useRef(0);
   useEffect(() => {
@@ -80,7 +80,7 @@ export function EventsView({ view, live }: Props) {
       if (isGone()) return;
       setInfo(page);
       setProblem(null);
-      // Đổi bộ lọc thì số thứ tự cũ chỉ vào sự kiện khác.
+      // After changing the filter the old index points at another event.
       if (asked.current !== key) {
         asked.current = key;
         setChosen(null);
@@ -104,7 +104,7 @@ export function EventsView({ view, live }: Props) {
   });
   const seen = rows.getVirtualItems();
   const [firstSeen, lastSeen] = [seen[0]?.index ?? 0, seen.at(-1)?.index ?? 0];
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` đổi mỗi lần vẽ
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `pages` changes every render
   useEffect(() => {
     if (count) pages.want(firstSeen, lastSeen);
   }, [firstSeen, lastSeen, count, key]);
@@ -188,7 +188,7 @@ export function EventsView({ view, live }: Props) {
         onKeyDown={keyDown}
         onScroll={({ currentTarget: list }) => {
           const { scrollTop, scrollHeight, clientHeight } = list;
-          // Khung thấp lại hay danh sách dài thêm thì đáy lùi xa mà chưa ai cuộn đi đâu.
+          // A shorter pane or a longer list moves the bottom away with nobody scrolling.
           if (scrollHeight - scrollTop - clientHeight < NEAR_END)
             follows.current = live !== undefined;
           else if (scrollTop < top.current) follows.current = false;
@@ -199,7 +199,7 @@ export function EventsView({ view, live }: Props) {
           {seen.map(({ index, start }) => {
             const event = pages.at(index);
             return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: mũi tên do cả danh sách nhận
+              // biome-ignore lint/a11y/useKeyWithClickEvents: arrows are handled by the whole list
               <div
                 key={index}
                 id={`${rowId}-${index}`}
@@ -209,7 +209,7 @@ export function EventsView({ view, live }: Props) {
                 className={clsx(styles.row, index === chosen && styles.chosen)}
                 style={{ transform: `translateY(${start}px)` }}
                 onClick={() => {
-                  // Đang đọc một sự kiện thì sự kiện mới không được kéo nó đi mất.
+                  // While reading an event, new ones must not drag it away.
                   follows.current = false;
                   setChosen(index === chosen ? null : index);
                 }}

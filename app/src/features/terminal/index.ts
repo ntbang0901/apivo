@@ -26,7 +26,7 @@ export const terminal: Feature = {
     {
       id: 'view.terminal',
       title: () => t('Open terminal'),
-      // macOS dùng ⌘ kèm phím này để đổi cửa sổ.
+      // macOS uses ⌘ with this key to switch windows.
       shortcut: onMac ? 'Ctrl+`' : 'Mod+`',
       icon: SquareTerminal,
       menu: ['view', 240],

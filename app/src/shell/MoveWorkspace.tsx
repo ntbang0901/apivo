@@ -14,7 +14,7 @@ interface Props {
   close: () => void;
 }
 
-/** Hỏi chỗ mới rồi chuyển cả thư mục của workspace tới đó. */
+/** Asks for a new place and moves the whole workspace folder there. */
 export function MoveWorkspace({ known: { id, name, path }, close }: Props) {
   const [target, setTarget] = useState(path);
   const [busy, setBusy] = useState(false);

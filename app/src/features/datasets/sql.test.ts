@@ -15,46 +15,46 @@ const suggest = (sql: string) => {
   return result && 'options' in result ? result.options.map(({ label }) => label) : [];
 };
 
-test('gợi ý cột của đúng bảng câu đang đọc', () => {
+test('suggests columns of the table the query reads', () => {
   const found = suggest('SELECT | FROM khach');
   expect(found).toContain('ten');
   expect(found).not.toContain('ma_don');
   expect(found).toContain('đơn hàng');
 });
 
-test('sau dấu chấm chỉ gợi ý cột của bảng đó', () => {
+test("after a dot only that table's columns are suggested", () => {
   expect(suggest('SELECT "đơn hàng".| FROM khach')).toEqual(['ma_don']);
 });
 
-test('tên trùng từ khóa SQL cũng phải bọc nháy, từ khác thì không', () => {
+test('names that are SQL keywords are quoted, other words are not', () => {
   expect(sqlName('order')).toBe('"order"');
   expect(sqlName('Group')).toBe('"Group"');
   expect(sqlName('key')).toBe('key');
   expect(sqlName('orders')).toBe('orders');
 });
 
-test('tham số đánh số dùng lại nhiều chỗ chỉ cần một ô', () => {
+test('a numbered parameter used several times needs only one field', () => {
   expect(countPlaceholders('SELECT ?1, ?1')).toBe(1);
   expect(countPlaceholders('SELECT ?2 FROM a WHERE b = ?1')).toBe(2);
   expect(countPlaceholders('SELECT $1, $1')).toBe(1);
   expect(countPlaceholders('SELECT ?, ?')).toBe(2);
 });
 
-test('tên có dấu cách phải bọc nháy', () => {
+test('a name with spaces must be quoted', () => {
   expect(sqlName('đơn hàng')).toBe('"đơn hàng"');
   expect(sqlName('khách_2')).toBe('khách_2');
 });
 
-test('đếm chỗ điền, bỏ qua dấu hỏi trong chữ và chú thích', () => {
+test('counts placeholders, skipping question marks in strings and comments', () => {
   expect(countPlaceholders("SELECT ?, '?' -- ?\n/* ? */ WHERE a = ?")).toBe(2);
   expect(countPlaceholders('SELECT $2, $1, $2')).toBe(2);
 });
 
-test('vị trí theo ký tự đổi ra vị trí trong chuỗi', () => {
+test('converts a character position into a string position', () => {
   expect(offsetOf('😀 SELECT', 2)).toBe(3);
 });
 
-test('tên bảng lấy từ tên file, gọi được trong SQL mà không trùng', () => {
+test('a table name taken from the file name is usable in SQL and unique', () => {
   expect(freeSourceName('Khách hàng (2).csv', [])).toBe('Khách_hàng_2');
   expect(freeSourceName('2026-03.csv', [])).toBe('data_2026_03');
   expect(freeSourceName('khach.csv', ['Khach'])).toBe('khach_2');

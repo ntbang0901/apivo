@@ -43,7 +43,7 @@ const editor = async () =>
 const typed = async () => (await editor()).state.doc.toString();
 const open = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
-test('câu chưa lưu được nhớ lại, và vẫn nằm trong danh sách khi xem phần khác', async () => {
+test('the unsaved query is remembered and stays listed while viewing other parts', async () => {
   const engine = start();
   await open('New SQL query');
   const view = await editor();
@@ -61,7 +61,7 @@ test('câu chưa lưu được nhớ lại, và vẫn nằm trong danh sách khi
   expect(await typed()).toBe('SELECT dở');
 });
 
-test('phím lưu ở câu chưa lưu thì hỏi tên view, ở view đã có thì là lưu dataset', async () => {
+test('the save key on an unsaved query asks for a view name, on a view it saves the dataset', async () => {
   start();
   act(() => writeDraft('d1', 'SELECT 2'));
   act(() => pick('d1', { kind: 'draft' }));
@@ -76,7 +76,7 @@ test('phím lưu ở câu chưa lưu thì hỏi tên view, ở view đã có th�
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('bấm Viết SQL khi còn câu viết dở thì hỏi trước khi thay', async () => {
+test('pressing Write SQL while a query is half written asks before replacing it', async () => {
   start();
   act(() => writeDraft('d1', 'SELECT dở'));
   act(() => pick('d1', { kind: 'source', id: 's1' }));
@@ -93,7 +93,7 @@ test('bấm Viết SQL khi còn câu viết dở thì hỏi trước khi thay', 
   expect(await typed()).toBe('SELECT * FROM khach\nLIMIT 100');
 });
 
-test('đổi tên và bỏ một phần làm được từ nút cạnh tên nó', async () => {
+test('renaming and removing a part works from the button beside its name', async () => {
   const engine = start();
   await open('More actions for khach');
   expect(await screen.findByRole('menuitem', { name: 'Rename…' })).toBeInTheDocument();

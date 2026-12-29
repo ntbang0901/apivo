@@ -61,7 +61,7 @@
   outline-offset: -2px;
 }
 
-/* Hẹp quá thì nhường chỗ cho tên. Ngày xóa còn ở phần chi tiết. */
+/* Too narrow, make room for the name. The deletion date is still in the details. */
 @container (width < 420px) {
   .head {
     grid-template-columns: minmax(0, 1fr) 96px;

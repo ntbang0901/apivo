@@ -14,7 +14,7 @@ interface Props {
   id: string;
   description: string;
   onDescription: (description: string) => void;
-  /** Thiếu khi nhãn được đặt ở chỗ khác. */
+  /** Missing when the label is placed elsewhere. */
   tags?: string[];
   onTags?: (tags: string[]) => void;
   variables: VisibleVariable[];
@@ -22,7 +22,7 @@ interface Props {
 
 const PLACE = '/description';
 
-/** Tài liệu bằng Markdown. Đọc trước, bấm sửa mới hiện khung soạn. */
+/** Documentation in Markdown. Read first; the editor shows only on pressing edit. */
 export function DocsEditor({ id, description, onDescription, tags, onTags, variables }: Props) {
   const [editing, setEditing] = useHeld(`docs editing ${id}`, false);
   useRevealBefore(PLACE, !editing, () => setEditing(true));

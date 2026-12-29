@@ -5,10 +5,10 @@ import { t } from '@/i18n';
 import { namedOr } from '@/ui/ItemName';
 import { onEngine } from './events';
 
-/** ID của file giữ biến toàn cục. File này luôn có và không đổi tên được. */
+/** ID of the file holding global variables. It always exists and cannot be renamed. */
 export const GLOBALS = 'globals';
 
-/** Mục lá của collection: đứng trong cây như một request, không chứa gì. */
+/** A collection's leaf item: stands in the tree like a request and holds nothing. */
 const ITEMS: Kind[] = ['request', 'websocket', 'grpc'];
 
 export const isItem = (kind: Kind | undefined): boolean =>
@@ -17,7 +17,7 @@ export const isItem = (kind: Kind | undefined): boolean =>
 export const isGroup = (kind: Kind | undefined): boolean =>
   kind === 'collection' || kind === 'folder';
 
-/** Cây của workspace, trải phẳng theo ID để sửa một nhánh không phải vẽ lại cả cây. */
+/** The workspace tree, flattened by ID so editing a branch does not redraw it all. */
 export const useTree = create<{
   collections: string[];
   environments: string[];
@@ -26,7 +26,7 @@ export const useTree = create<{
   nodes: Record<string, TreeNode>;
 }>(() => ({ collections: [], environments: [], datasets: [], mocks: [], nodes: {} }));
 
-/** Số lần cây được thay cả, để biết một câu trả lời đang chờ đã cũ. */
+/** The number of times the tree was replaced, to know a pending answer is stale. */
 let fills = 0;
 
 export function fillTree(tree: TreeView): void {
@@ -40,8 +40,8 @@ let reading: Promise<void> | null = null;
 let waiting: Promise<void> | null = null;
 
 /**
- * Đọc lại cả cây. Gọi lúc đang đọc thì chờ đọc thêm đúng một lượt nữa, vì lượt đang đọc có thể chưa
- * thấy thay đổi vừa rồi.
+ * Reads the whole tree again. Called during a read it waits for exactly one more, since the running read may
+ * miss the latest change.
  */
 export function reloadTree(): Promise<void> {
   if (reading) {
@@ -62,7 +62,7 @@ export function reloadTree(): Promise<void> {
 async function readTree(): Promise<void> {
   const before = fills;
   const tree = await call('workspace.tree');
-  // Trong lúc chờ, một workspace khác đã được mở và mang theo cây của nó.
+  // While waiting, another workspace was opened and brought its own tree.
   if (fills === before) fillTree(tree);
 }
 
@@ -82,12 +82,13 @@ onEngine('itemsChanged', ({ added, changed, removed, moved }) => {
   void (isWhole ? reloadTree() : readNodes(changed)).catch(unheard);
 });
 
-/** Quá lâu mà cây chưa đổi thì tin báo đã lạc, không đợi nữa. */
+/** The tree unchanged after this long means the event was lost; stop waiting. */
 const TREE_WAIT = 2000;
 
 /**
- * Đợi cây thấy được thay đổi vừa xin. Phần ruột trả lời trước khi cây được đọc lại, nên làm ngay thì
- * phần tử mới chưa có cha, có tên. `false` khi đợi không được, hoặc cây của workspace khác đã tới.
+ * Waits for the tree to see the change just asked for. The engine answers before the tree is reread, so
+ * acting at once the new item has no parent or name. `false` when waiting failed, or another workspace's tree
+ * arrived.
  */
 export function whenTree(isReady: () => boolean): Promise<boolean> {
   if (isReady()) return Promise.resolve(true);
@@ -113,7 +114,7 @@ export function nodeOf(id: string | null | undefined): TreeNode | undefined {
 export const nameOf = ({ id, name }: Pick<TreeNode, 'id' | 'name'>): string =>
   id === GLOBALS ? t('Globals') : namedOr(name);
 
-/** Từ collection xuống tới chính phần tử đó. */
+/** From the collection down to the item itself. */
 export function pathTo(id: string, nodes = useTree.getState().nodes): TreeNode[] {
   const path: TreeNode[] = [];
   for (let node = nodes[id]; node; node = node.parent ? nodes[node.parent] : undefined) {
@@ -126,7 +127,7 @@ export function isInside(id: string, container: string): boolean {
   return pathTo(id).some((node) => node.id === container);
 }
 
-/** Bỏ những phần tử đã nằm trong một phần tử khác cũng được chọn. */
+/** Drops items already inside another selected item. */
 export function outermost(ids: string[], nodes = useTree.getState().nodes): string[] {
   const chosen = new Set(ids);
   return ids.filter((id) => {
@@ -135,7 +136,7 @@ export function outermost(ids: string[], nodes = useTree.getState().nodes): stri
   });
 }
 
-/** Phần tử và mọi thứ bên trong, theo thứ tự hiện trong cây. */
+/** The item and everything inside, in tree order. */
 export function everythingIn(id: string, nodes = useTree.getState().nodes): TreeNode[] {
   const node = nodes[id];
   return node ? [node, ...node.children.flatMap((child) => everythingIn(child, nodes))] : [];

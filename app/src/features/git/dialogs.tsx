@@ -16,7 +16,7 @@ export async function addRemote(): Promise<void> {
     initial: current?.url ?? '',
     submitLabel: t('Save'),
   });
-  // Địa chỉ đang hiện đã bỏ tên đăng nhập và mật khẩu, ghi lại nguyên nó là làm mất chúng.
+  // The shown address has the user name and password removed; saving it back as is would lose them.
   if (!url || url === current?.url) return;
   try {
     await call('git.addRemote', { url });
@@ -28,10 +28,10 @@ export async function addRemote(): Promise<void> {
   void refresh();
 }
 
-/** Tên và email mà git ghi vào mỗi commit, chỉ đặt cho repo này. */
+/** The name and email git writes into each commit, set for this repository only. */
 export async function setIdentity(): Promise<void> {
   const here = whileHere();
-  // Không đọc được thì vẫn cho gõ mới.
+  // If it cannot be read, new values can still be typed.
   const now = await call('git.author').catch(() => ({ name: '', email: '' }));
   if (here()) await openDialog((close) => <IdentityDialog now={now} close={() => close()} />);
 }

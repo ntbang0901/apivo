@@ -1,20 +1,20 @@
 import { type Part, type Role, roleIn } from '@/editor/json/roles';
 
-/** Điều người dùng muốn tìm trong body. */
+/** What the user wants to find in the body. */
 export interface Query {
   text: string;
   matchCase: boolean;
   wholeWord: boolean;
   regexp: boolean;
-  /** Chỉ tìm trong tên trường hay giá trị của JSON. */
+  /** Searches only field names or values of JSON. */
   role?: Role;
 }
 
-/** Chỗ bắt đầu và kết thúc của từng kết quả, xếp theo thứ tự. */
+/** Start and end of each match, in order. */
 export interface Found {
   starts: Uint32Array;
   ends: Uint32Array;
-  /** Còn kết quả nữa nhưng đã đủ nhiều. */
+  /** There are more matches but enough already. */
   more: boolean;
 }
 
@@ -22,7 +22,7 @@ export const MOST_FOUND = 200_000;
 
 const LETTER = '[\\p{L}\\p{N}_]';
 
-/** Báo lỗi của trình duyệt khi biểu thức viết sai. */
+/** The browser's error for a badly written expression. */
 export function patternOf({ text, matchCase, wholeWord, regexp }: Query): RegExp {
   const source = regexp ? text : text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
   const flags = matchCase ? 'gm' : 'gim';
@@ -31,12 +31,12 @@ export function patternOf({ text, matchCase, wholeWord, regexp }: Query): RegExp
   try {
     return new RegExp(whole, `${flags}u`);
   } catch {
-    // Nhiều biểu thức quen tay như `\-` chỉ đúng khi không xét theo Unicode.
+    // Many habitual expressions like `\-` are only right without Unicode mode.
     return new RegExp(whole, flags);
   }
 }
 
-/** `parts` là chỗ của từng tên trường, giá trị; chỉ cần khi `query.role` lọc theo chúng. */
+/** `parts` are the positions of each field name and value; only needed when `query.role` filters by them. */
 export function findAll(text: string, query: Query, most = MOST_FOUND, parts: Part[] = []): Found {
   const starts: number[] = [];
   const ends: number[] = [];
@@ -52,14 +52,14 @@ export function findAll(text: string, query: Query, most = MOST_FOUND, parts: Pa
       starts.push(match.index);
       ends.push(end);
     } else {
-      // Rơi vào giữa một emoji thì trình duyệt lùi về đầu của nó, và tìm mãi không đi tiếp.
+      // Landing in the middle of an emoji, the browser steps back to its start and never moves on.
       pattern.lastIndex = end + ((text.codePointAt(end) ?? 0) > 0xffff ? 2 : 1);
     }
   }
   return { starts: Uint32Array.from(starts), ends: Uint32Array.from(ends), more: false };
 }
 
-/** Kết quả đầu tiên bắt đầu từ `at` trở đi, tính cả việc quay lại đầu. */
+/** The first match from `at` on, including wrapping to the start. */
 export function nearest(starts: Uint32Array, at: number): number {
   let low = 0;
   let high = starts.length;

@@ -22,12 +22,13 @@ interface Props {
   found: MockEndpoints | null;
 }
 
-/** Giá trị của "để mock tự chọn ví dụ". */
+/** The value of "let the mock choose the example". */
 const AUTO = '';
 
 export function Addresses({ id, doc, url, found }: Props) {
   const running = useRunningMock(id);
-  // Lỗi của cả mock đã có dải báo ở trên, đừng mời thêm ví dụ vào collection không còn.
+  // A whole-mock error already has its banner above; do not invite adding examples to a collection that is
+  // gone.
   if (!found || (found.problem && !found.endpoints.length)) return null;
   if (!found.endpoints.length) {
     return (

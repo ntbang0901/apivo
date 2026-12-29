@@ -3,7 +3,7 @@ import styles from './Lockup.module.css';
 import { Mark } from './Mark';
 import { APP_NAME, STAGE } from './name';
 
-/** Dấu đứng cạnh tên. */
+/** The mark standing beside the name. */
 export function Lockup({ size = 40, className }: { size?: number; className?: string }) {
   return (
     <span className={clsx(styles.lockup, className)}>

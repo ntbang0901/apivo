@@ -19,7 +19,7 @@ import { fileName } from './files';
 import styles from './PartsTable.module.css';
 import { usePickFiles } from './pick';
 
-/** Địa chỉ của bảng trong tài liệu request. */
+/** Address of the table in the request document. */
 const PLACE = '/body/parts';
 
 interface Props {
@@ -28,7 +28,7 @@ interface Props {
   variables: VisibleVariable[];
 }
 
-/** Các phần của `multipart/form-data`. Mỗi phần là chữ hoặc một hay nhiều file. */
+/** The parts of `multipart/form-data`. Each part is text or one or more files. */
 export function PartsTable(props: Props) {
   const { parts, onChange, variables } = props;
   return (

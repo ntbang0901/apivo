@@ -37,7 +37,7 @@ beforeEach(() => {
   useSession.setState({ workspace: { id: 'w', path: '/w', name: 'W' } as never });
 });
 
-/** Mục đã lưu trong file, để việc ghi vào file đi qua `item.read` và `item.save`. */
+/** An item saved in a file, so writing goes through `item.read` and `item.save`. */
 const show = (values: LocalValue[] = local, more: Parameters<typeof fakeEngine>[0] = {}) => {
   const doc = { kind: 'environment', name: 'Thử', variables: rows };
   const engine = fakeEngine({
@@ -59,8 +59,8 @@ const show = (values: LocalValue[] = local, more: Parameters<typeof fakeEngine>[
 
 const current = (at: number) => screen.getByRole('combobox', { name: `Current, row ${at}` });
 
-describe('bảng biến hai cột', () => {
-  it('cất giá trị Current khi rời ô, và chỉ khi nó đổi', async () => {
+describe('the two-column variable table', () => {
+  it('stores Current on leaving the field, and only when changed', async () => {
     const engine = show([own('goc', 'rieng')]);
     await vi.waitFor(() => expect(current(1)).toHaveValue('rieng'));
     expect(current(2)).toHaveValue('');
@@ -77,7 +77,7 @@ describe('bảng biến hai cột', () => {
     ]);
   });
 
-  it('xóa trống ô Current là đặt giá trị rỗng, không phải quay về Initial', async () => {
+  it('emptying Current sets an empty value rather than returning to Initial', async () => {
     const engine = show([own('goc', 'rieng')]);
     await vi.waitFor(() => expect(current(1)).toHaveValue('rieng'));
     await userEvent.clear(current(1));
@@ -87,7 +87,7 @@ describe('bảng biến hai cột', () => {
     ]);
   });
 
-  it('ô biến mất khi con trỏ còn ở trong thì chữ đang gõ vẫn được cất', async () => {
+  it('a field disappearing with the cursor in it still stores what was typed', async () => {
     const engine = show([]);
     await userEvent.type(current(1), 'moi');
     cleanup();
@@ -103,7 +103,7 @@ describe('bảng biến hai cột', () => {
     ]);
   });
 
-  it('Persist ghi giá trị mới nhất, không phải bản đã cũ trên màn hình', async () => {
+  it('Persist writes the newest value, not the stale one on screen', async () => {
     const values = [own('goc', 'cu')];
     const engine = show(values);
     const button = await screen.findByRole('button', { name: 'Persist' });
@@ -116,7 +116,7 @@ describe('bảng biến hai cột', () => {
     );
   });
 
-  it('hoàn tác Persist trả lại cả Initial đang sửa mà chưa lưu', async () => {
+  it('undoing Persist also restores the unsaved Initial being edited', async () => {
     const saved = { kind: 'environment' as const, ...blankEnvironment('Thử'), variables: rows };
     const doc = { ...saved, variables: [row('goc', 'chưa lưu'), ...rows.slice(1)] };
     const open = { id: 'e', doc, saved: { doc: saved, revision: '1' }, parent: null };
@@ -138,7 +138,7 @@ describe('bảng biến hai cột', () => {
     expect(initial(file)).toBe('chung');
   });
 
-  it('Persist all hỏi trước, ghi vào file rồi mới bỏ Current, và chừa biến bí mật', async () => {
+  it('Persist all asks first, writes to the file before removing Current, and leaves secrets', async () => {
     const engine = show();
     await userEvent.click(await screen.findByRole('button', { name: 'Persist all' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Write to file' }));
@@ -158,7 +158,7 @@ describe('bảng biến hai cột', () => {
     ]);
   });
 
-  it('Reset all bỏ Current rồi hoàn tác được, và không đụng biến bí mật', async () => {
+  it('Reset all removes Current, can be undone, and leaves secret variables alone', async () => {
     const engine = show();
     await userEvent.click(await screen.findByRole('button', { name: 'Reset all' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Clear' }));
@@ -179,7 +179,7 @@ describe('bảng biến hai cột', () => {
     ]);
   });
 
-  it('biến bí mật ghi rõ là không nằm trong file, chưa có Current thì không ghi được gì', async () => {
+  it('a secret variable says it is not in the file, and with no Current nothing can be written', async () => {
     show([]);
     expect(screen.getByText('Not in the file')).toBeVisible();
     await vi.waitFor(() =>

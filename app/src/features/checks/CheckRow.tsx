@@ -22,10 +22,10 @@ import {
   withSubject,
 } from './options';
 
-/** Việc làm với một dòng, theo vị trí của nó. Không đổi qua các lần vẽ, để gõ một dòng chỉ vẽ lại dòng đó. */
+/** Actions on a row, by position. Stable across renders, so typing in one row redraws only that row. */
 export interface RowActions {
   change: (index: number, row: CheckDoc) => void;
-  /** Thêm một dòng cùng kiểu ngay bên dưới. */
+  /** Adds a row of the same kind right below. */
   add: (index: number) => void;
   remove: (index: number) => void;
   menu: (index: number) => MenuEntry[];
@@ -34,19 +34,19 @@ export interface RowActions {
 export interface RowProps {
   row: CheckDoc;
   index: number;
-  /** Tên test mà dòng này sinh ra, trống khi chưa đọc xong. */
+  /** The test name this row produces, empty until read. */
   title: string;
-  /** Vì sao dòng này chưa chạy được. */
+  /** Why this row cannot run yet. */
   problem: string | null;
   result: TestView | undefined;
-  /** Script lỗi nên lần gửi cuối không chạy tới dòng này. */
+  /** A script error stopped the last send before this row. */
   isMissed: boolean;
   variables: VisibleVariable[];
-  /** Tên header, đường dẫn JSON… có thật trong response gần nhất. */
+  /** A header name, JSON path… that exists in the latest response. */
   offered: (check: string) => readonly string[];
-  /** Tên các ví dụ đã lưu; `null` ở folder và collection, nơi không có ví dụ để so. */
+  /** Names of saved examples; `null` for folders and collections, which have no example to compare. */
   examples: readonly string[] | null;
-  /** Mã trạng thái của response gần nhất. */
+  /** Status code of the latest response. */
   status: string;
   autoFocus: boolean;
   act: RowActions;
@@ -116,7 +116,7 @@ function Cells(props: RowProps) {
             label={t('Where to look in row {number}', { number })}
             value={row.path}
             onChange={(path) => onChange({ ...row, path })}
-            // Hai loại đường dẫn này được đọc lúc soạn, trước khi biến có giá trị.
+            // These two path kinds are read while editing, before variables have values.
             variables={['json', 'schema', 'xpath'].includes(row.check) ? [] : variables}
             suggestions={offered(row.check)}
             placeholder={placeholderOf(row.check)}
@@ -162,7 +162,7 @@ const placeholderOf = (check: string): string => {
   return check === 'schema' ? t('Whole body') : '$.data.id';
 };
 
-/** Ô giá trị mong đợi, tùy phép so. */
+/** The expected value field, depending on the operator. */
 function Expected({ row, index, variables, autoFocus, act }: RowProps) {
   const number = index + 1;
   const label = t('Expected value in row {number}', { number });
@@ -248,7 +248,7 @@ function Notes({ row, title, problem, result, isMissed }: RowProps) {
     : broken
       ? t('Invalid regular expression')
       : problem && sentence(problem);
-  // Dòng viết sai thì hỏng cũng vì lý do vừa nói ở trên.
+  // A badly written row also fails for the reason stated above.
   const failed = result?.state === 'failed' && !warning ? result.message : null;
   return (
     <>
@@ -268,7 +268,7 @@ function Notes({ row, title, problem, result, isMissed }: RowProps) {
   );
 }
 
-/** `/mẫu/i` hoặc chỉ `mẫu`. Chữ có `{{biến}}` thì phải chạy mới biết. */
+/** `/pattern/i` or just `pattern`. Text with `{{variables}}` is only known at run time. */
 function badPattern(text: string): boolean {
   if (!text || text.includes('{{')) return false;
   const [, source = text, flags = ''] = /^\/(.*)\/([a-z]*)$/s.exec(text) ?? [];

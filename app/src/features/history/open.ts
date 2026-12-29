@@ -7,21 +7,21 @@ import { nodeOf } from '@/state/tree';
 import { attempt } from '../parts/items';
 import { holdsNow, shownEntry, showSend, view } from './viewing';
 
-/** Tab đã mở ra từ một lần gửi của request chưa lưu. */
+/** The tab already opened from a send of an unsaved request. */
 const reopened = new Map<number, string>();
 const opening = new Map<number, Promise<string | null>>();
 
 export const isSaved = (item: string | null): item is string => nodeOf(item)?.kind === 'request';
 
 /**
- * Mở lại một lần gửi. Request đã lưu thì mở chính nó, chữ đang soạn giữ nguyên và chỉ khung response
- * hiện kết quả cũ. Request chưa lưu thì thành một tab mới có đúng nội dung lúc gửi.
+ * Reopens a send. A saved request opens itself, keeping what is being edited, with only the response pane
+ * showing the old result. An unsaved request becomes a new tab with exactly what was sent.
  */
 export async function openEntry(
   entry: HistoryEntry,
   options: { preview?: boolean; beside?: boolean } = {},
 ): Promise<void> {
-  // Bấm đúp là bấm hai lần: lần sau dùng chung kết quả của lần trước.
+  // A double click is two clicks: the second shares the first's result.
   const work = opening.get(entry.id) ?? prepare(entry);
   opening.set(entry.id, work);
   const id = await work.finally(() => opening.delete(entry.id));
@@ -46,7 +46,10 @@ function prepare(entry: HistoryEntry): Promise<string | null> {
   });
 }
 
-/** Tab còn giữ đúng nội dung đó thì dùng lại, không thì mở tab mới để khỏi đè lên chữ đang soạn. */
+/**
+ * Reuses the tab while it still holds that exact content, otherwise opens a new one so edits are not
+ * overwritten.
+ */
 export function tabFor({ entry, doc, parent }: SentRequest): string {
   const known = [entry.item, reopened.get(entry.id)].find((id) => id && holdsNow(id, doc));
   if (known) return known;

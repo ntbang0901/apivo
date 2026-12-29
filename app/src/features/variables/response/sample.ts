@@ -2,7 +2,7 @@ import type { HistoryEntry, SendReport } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useSends } from '@/state/send';
 
-/** Số lớn hơn mức JavaScript giữ đúng được, giữ nguyên chữ số như server gửi. */
+/** Numbers larger than JavaScript holds exactly, digits kept as the server sent them. */
 export class LongNumber {
   constructor(readonly text: string) {}
 }
@@ -11,14 +11,14 @@ export type Json = null | boolean | number | string | LongNumber | Json[] | { [k
 
 export interface Sample {
   report: SendReport;
-  /** `undefined` khi body không phải JSON, hoặc quá lớn để hiện. */
+  /** `undefined` when the body is not JSON or too large to show. */
   json: Json | undefined;
   isTooLarge: boolean;
 }
 
 const MOST = 4 * 1024 * 1024;
 
-/** Response mới nhất của một request: từ lần gửi trong phiên này, rồi tới lịch sử. */
+/** A request's latest response: from a send this session, then from history. */
 export async function sampleOf(id: string): Promise<Sample | null> {
   const report = useSends.getState().reports[id] ?? (await fromHistory(id));
   if (!report?.response) return null;

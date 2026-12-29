@@ -27,7 +27,9 @@ export function Swatches({ accent, onChoose }: SwatchesProps) {
       >
         {all.map(({ value, name }, index) => (
           <Tooltip key={value} content={name()}>
-            {/* biome-ignore lint/a11y/useSemanticElements: ô màu không vẽ được bằng input radio */}
+            {/*
+             * biome-ignore lint/a11y/useSemanticElements: a color swatch cannot be drawn with a radio input
+             */}
             <button
               type="button"
               role="radio"
@@ -49,7 +51,7 @@ export function Swatches({ accent, onChoose }: SwatchesProps) {
   );
 }
 
-/** `#abc` thành `#aabbcc`. `null` khi chưa phải là một màu. */
+/** `#abc` becomes `#aabbcc`. `null` while not yet a color. */
 function readColor(text: string): string | null {
   const digits = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim())?.[1]?.toLowerCase();
   if (!digits) return null;

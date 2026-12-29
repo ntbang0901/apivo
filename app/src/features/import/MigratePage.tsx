@@ -13,13 +13,13 @@ import { useImport } from './state';
 
 interface App {
   name: string;
-  /** Lấy dữ liệu ra khỏi app đó thế nào. */
+  /** How to get the data out of that app. */
   steps: () => ReactNode[];
-  /** App đó lưu thẳng ra thư mục. `both` là file hay thư mục đều có. */
+  /** That app saves straight into folders. `both` means files or folders. */
   folder?: 'only' | 'both';
-  /** Tên định dạng, khi tên app không chứa nó. */
+  /** The format name, when the app name does not contain it. */
   format?: string;
-  /** App cất dữ liệu ở chỗ mà phần ruột biết. */
+  /** The app keeps data somewhere the engine knows. */
   here?: OtherApp;
 }
 
@@ -98,7 +98,7 @@ const APPS: App[] = [
   },
 ];
 
-/** Hướng dẫn mang dữ liệu từ app khác sang. Chỉ kể những app mà s1post đọc được file. */
+/** Guides for bringing data over from another app. Only lists apps whose files s1post can read. */
 export function MigratePage() {
   const { formats, reading, problem } = useImport();
   const apps = APPS.filter((app) =>

@@ -6,7 +6,7 @@ import styles from './ExportDialog.module.css';
 import { Folded } from './Folded';
 import { noteText, placeName } from './texts';
 
-/** Cùng một lý do gặp ở nhiều phần tử thì chỉ nói lý do một lần. */
+/** The same reason on several items is stated once. */
 function grouped(notes: ExportNote[]): [string, ExportNote[]][] {
   const groups = new Map<string, ExportNote[]>();
   for (const note of notes) {
@@ -31,11 +31,11 @@ export function Omissions({ notes, onLeave }: { notes: ExportNote[]; onLeave: ()
         <div key={text} className={styles.group}>
           <p>{sentence(text)}</p>
           <Folded
-            // Chuyện của cả workspace thì không có phần tử nào để mở.
+            // Things about the whole workspace have no item to open.
             entries={group.filter((note) => note.item)}
             render={(note) => (
               <li key={note.item}>
-                {/* Monitor không nằm trong cây nên không có tab nào để mở. */}
+                {/* Monitors are not in the tree, so there is no tab to open. */}
                 {nodeOf(note.item) || note.item === GLOBALS ? (
                   <button type="button" className={styles.link} onClick={() => go(note.item)}>
                     {placeName(note)}

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { appSettings } from '../../../tests/world';
 import { differences, withValue } from './catalog';
 
-it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi nó nói lên điều gì', () => {
+it('lists exactly the differing entries, with old and new values when they mean something', () => {
   const before = appSettings();
   const after = appSettings({
     theme: 'dark',
@@ -31,7 +31,7 @@ it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi
   expect(differences(before, appSettings())).toEqual([]);
 });
 
-it('cho thấy proxy và chứng chỉ mới là gì, vì chúng quyết định request đi đâu', () => {
+it('shows what the new proxy and certificates are, since they decide where requests go', () => {
   const before = appSettings();
   const after = appSettings({
     proxy: { ...before.proxy, mode: 'custom', host: 'la.test', bypass: ['a.test', 'b.test'] },
@@ -46,7 +46,7 @@ it('cho thấy proxy và chứng chỉ mới là gì, vì chúng quyết định
   ]);
 });
 
-it('mọi mục của cài đặt đều được kể khi khác', () => {
+it('every settings entry is listed when it differs', () => {
   const before = appSettings();
   const missed = Object.entries(before).flatMap(([group, value]) => {
     const isGroup = value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -59,12 +59,12 @@ it('mọi mục của cài đặt đều được kể khi khác', () => {
       return differences(before, after).length !== 1;
     });
   });
-  // Header bị ẩn được chọn ở từng request, còn phần giới thiệu là việc app tự nhớ. Cả hai không có
-  // dòng nào trong trang cài đặt.
+  // Hidden headers are chosen per request, and the introduction is remembered by the app. Neither has a row
+  // in settings.
   expect(missed).toEqual(['send.hiddenHeaders', 'intro.step', 'intro.done', 'intro.tourDue']);
 });
 
-it('theme trong file cài đặt mà bản này không có thì nói rõ, kể cả khi tên trùng hàm có sẵn', () => {
+it('a theme in the settings file that this version lacks is stated, even when the name matches a built-in function', () => {
   for (const fixedTheme of ['cua-ban-sau', 'constructor', '__proto__']) {
     const [found] = differences(appSettings(), appSettings({ fixedTheme }));
     expect(found?.after).toBe(`${fixedTheme} (not in this version)`);

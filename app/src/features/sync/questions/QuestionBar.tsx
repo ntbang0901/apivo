@@ -6,7 +6,7 @@ import { Segmented } from '@/ui/Toggle';
 import styles from './questions.module.css';
 import { DONE } from './words';
 
-/** Lần chọn vừa xong, khi hộp còn mở vì còn mục khác. */
+/** The choice just made, while the dialog stays open for other items. */
 export interface Answered {
   id: string;
   name: string;
@@ -17,7 +17,7 @@ export interface Answered {
 export type Look = 'spots' | 'yaml';
 
 interface Props {
-  /** Mục thứ mấy, đếm từ 1. */
+  /** Item number, counted from 1. */
   at: number;
   count: number;
   answered: Answered | null;

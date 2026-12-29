@@ -9,16 +9,16 @@ import styles from './StylePanel.module.css';
 import { useResolve, useStyles } from './state';
 
 interface Props {
-  /** `id` của khung, để nút mở khung trỏ tới. */
+  /** The panel's `id`, for the button that opens it to point at. */
   id: string;
   target: SnippetTarget;
   secrets: boolean;
-  /** `null` khi mã luôn viết giá trị đúng như trong request, không có gì để chọn. */
+  /** `null` when code always writes values as in the request, with nothing to choose. */
   onSecrets: ((secrets: boolean) => void) | null;
   onClose: () => void;
 }
 
-/** Cách viết mã, mở ngay trên mã để thấy mã đổi theo từng lần gạt. */
+/** The code style, opened above the code to see it change with each toggle. */
 export function StylePanel({ id, target, secrets, onSecrets, onClose }: Props) {
   const [resolve, setResolve] = useResolve();
   const [all, setAll] = useStyles();
@@ -29,7 +29,7 @@ export function StylePanel({ id, target, secrets, onSecrets, onClose }: Props) {
     setAll({ ...all, [target.id]: isDefault ? rest : { ...rest, [option]: value } });
   };
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ bắt Escape của các ô bên trong
+    // biome-ignore lint/a11y/noStaticElementInteractions: only catches Escape from the inner fields
     <div
       id={id}
       className={styles.panel}
@@ -117,7 +117,7 @@ function Option({ spec, value, onChange }: OptionProps) {
           id={id}
           value={Number(value)}
           max={spec.type === 'number' ? spec.max : Number.MAX_SAFE_INTEGER}
-          // Phần ruột tính bằng mili giây, còn người dùng nghĩ bằng giây như cờ của cURL.
+          // The engine counts milliseconds, while users think in seconds like cURL's flag.
           scale={spec.id === 'timeout' ? 1000 : 1}
           onChange={onChange}
         />
@@ -130,13 +130,13 @@ interface NumberProps {
   id: string;
   value: number;
   max: number;
-  /** Một đơn vị người dùng gõ bằng chừng này đơn vị được nhớ. Lớn hơn 1 thì gõ được số lẻ. */
+  /** One unit the user types equals this many stored units. Above 1, decimals can be typed. */
   scale: number;
   onChange: (value: number) => void;
 }
 
 function NumberField({ id, value, max, scale, onChange }: NumberProps) {
-  /** Chữ đang gõ, giữ riêng để `1,` không bị đổi ngay thành `1`. */
+  /** The text being typed, kept apart so `1,` does not turn into `1` at once. */
   const [typed, setTyped] = useState<string | null>(null);
   const extra = scale > 1 ? /[^\d.,]/g : /\D/g;
   return (

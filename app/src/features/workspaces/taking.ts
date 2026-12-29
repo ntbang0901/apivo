@@ -16,7 +16,7 @@ export interface Source {
 export const nodesIn = (tree: TreeView, ids: string[]): TreeNode[] =>
   ids.map((id) => tree.nodes[id]).filter((node) => node !== undefined);
 
-/** Số request nằm trong một nhánh. */
+/** The number of requests in a branch. */
 export function requestsIn(tree: TreeView, id: string): number {
   const node = tree.nodes[id];
   if (!node) return 0;
@@ -24,7 +24,7 @@ export function requestsIn(tree: TreeView, id: string): number {
   return inside + Number(isItem(node.kind));
 }
 
-/** Chép sang workspace đang mở rồi cho người dùng thấy ngay chỗ của chúng. */
+/** Copies into the open workspace, then shows the user where they are. */
 export async function take({ name, path }: Source, wanted: TreeNode[]): Promise<void> {
   const { ids, created, secrets, files, kept } = await call('item.copyTo', {
     ids: wanted.map(({ id }) => id),

@@ -11,14 +11,17 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  /* Vừa hàng công cụ và vài dòng body. Khung thấp hơn nữa thì cả khung cuộn. */
+  /* Fits the toolbar and a few body lines. Any shorter pane scrolls as a whole. */
   min-height: 130px;
   overflow: auto;
   transition: opacity var(--quick);
   container-type: inline-size;
 }
 
-/* Trả lời nhanh thì không mờ đi rồi sáng lại, trông như nháy. Bằng `BEFORE` trong `ui/delay.ts`. */
+/*
+ * A fast reply does not fade and brighten again, which looks like a flash. Equal to `BEFORE` in
+ * `ui/delay.ts`.
+ */
 .pane[aria-busy='true'] .content {
   opacity: 0.45;
   transition-delay: 200ms;

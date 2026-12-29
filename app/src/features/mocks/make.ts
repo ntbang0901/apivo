@@ -43,7 +43,7 @@ export async function makeMock(
 
 const PAGE = 200;
 
-/** ID của mọi lần gửi cùng ngày với lúc này, đọc từng trang cho tới khi qua hết ngày đó. */
+/** IDs of every send from the same day as now, read page by page until past that day. */
 export async function sendsOfDay(at: number): Promise<number[]> {
   const [from, to] = dayAround(at);
   const ids: number[] = [];
@@ -65,7 +65,7 @@ export async function makeFromDay(at: number): Promise<void> {
   if (ids) await makeMock({ type: 'sends', ids });
 }
 
-/** Những mock đang dùng ví dụ của collection này. */
+/** Mocks using this collection's examples. */
 export function mocksOf(collection: string): string[] {
   const { mocks, nodes } = useTree.getState();
   return mocks.filter((id) => nodes[id]?.mock?.collection === collection && nodeOf(id));

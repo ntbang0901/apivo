@@ -6,7 +6,7 @@ const fixed = (text: string) => {
   return fix ? text.slice(0, fix.from) + fix.insert + text.slice(fix.to) : null;
 };
 
-describe('kiểm JSON đang gõ', () => {
+describe('checking JSON as it is typed', () => {
   it.each([
     '',
     '  ',
@@ -24,7 +24,7 @@ describe('kiểm JSON đang gõ', () => {
     '{"a":"b\\\\"}',
     '{"u":"http://a/b"}',
     '{"số": 9007199254740993, "vui": "🍊"}',
-  ])('nhận %j', (text) => {
+  ])('accepts %j', (text) => {
     expect(check(text)).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe('kiểm JSON đang gõ', () => {
     [String.raw`['it\'s "b"\n']`, 'quote', String.raw`["it's \"b\"\n"]`],
     [String.raw`{"a": "C:\data\new"}`, 'escape', String.raw`{"a": "C:\\data\new"}`],
     ['{"a": "x\ty"}', 'escape', String.raw`{"a": "x\ty"}`],
-  ])('chỉ đúng chỗ sai của %j và sửa hộ được', (text, why, want) => {
+  ])('points at the error in %j and can fix it', (text, why, want) => {
     expect(check(text)?.why).toBe(why);
     expect(fixed(text)).toBe(want);
   });
@@ -63,12 +63,12 @@ describe('kiểm JSON đang gõ', () => {
     ['{"a": "xin" chào"}', 'comma'],
     ['{"a": https://a.test/b}', 'word'],
     ['[xin chào]', 'word'],
-  ])('báo %j mà không đoán cách sửa', (text, why) => {
+  ])('reports %j without guessing a fix', (text, why) => {
     expect(check(text)?.why).toBe(why);
     expect(fixed(text)).toBeNull();
   });
 
-  it('chưa báo khi con trỏ còn đứng ở chỗ đang gõ', () => {
+  it('does not report while the cursor is still where you are typing', () => {
     for (const [text, head] of [
       ['{"a": 1,}', 8],
       ['{"a": }', 6],
@@ -80,11 +80,11 @@ describe('kiểm JSON đang gõ', () => {
     }
   });
 
-  it('ngoặc lồng hàng vạn cấp thì thôi, không sập', () => {
+  it('brackets nested tens of thousands deep are given up on, not crashed on', () => {
     expect(check('['.repeat(20_000))).toBeNull();
   });
 
-  it('body 250 KB vẫn kiểm xong ngay', () => {
+  it('a 250 KB body is still checked at once', () => {
     const big = JSON.stringify(
       Array.from({ length: 6000 }, (_, id) => ({ id, name: `Sách số ${id}` })),
     );

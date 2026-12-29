@@ -4,7 +4,10 @@ import { creatorSearch, groupedCreators } from './creators';
 
 const useNewMenu = create<{ at: Point | null }>(() => ({ at: null }));
 
-/** Mở ngay dưới nút tạo mới của thanh bên. Thanh bên đang cất thì mở ở góc trên của phần soạn. */
+/**
+ * Opens right under the sidebar's new button. With the sidebar hidden it opens at the top corner of the
+ * editor.
+ */
 export function openNewMenu(): void {
   const button = document.querySelector<HTMLElement>('[data-new]');
   if (button?.checkVisibility()) {

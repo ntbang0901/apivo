@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.spyOn(tabs, 'openNewRequest').mockReset().mockReturnValue('new');
 });
 
-describe('đọc chữ dán vào bảng lệnh', () => {
+describe('reading text pasted into the command palette', () => {
   it.each([
     ['https://api.test/users?page=2', 'GET', 'https://api.test/users?page=2', true],
     [':3000/users', 'GET', 'http://localhost:3000/users', true],
@@ -22,7 +22,7 @@ describe('đọc chữ dán vào bảng lệnh', () => {
     ['api.example.com/v1', 'GET', 'api.example.com/v1', true],
     ['readme.md', 'GET', 'readme.md', false],
     ['http://a.test/tim?q=áo dài', 'GET', 'http://a.test/tim?q=áo dài', true],
-  ])('%s là một địa chỉ', (text, method, url, sure) => {
+  ])('%s is an address', (text, method, url, sure) => {
     expect(addressIn(text)).toEqual({ method, url, sure });
   });
 
@@ -34,11 +34,11 @@ describe('đọc chữ dán vào bảng lệnh', () => {
     'https://',
     'xem api.test nhé',
     'https://a.test nhé',
-  ])('%s không phải địa chỉ', (text) => {
+  ])('%s is not an address', (text) => {
     expect(addressIn(text)).toBeNull();
   });
 
-  it('tạo request từ địa chỉ thì các param vào đúng bảng', async () => {
+  it('creating a request from an address puts params in their table', async () => {
     const row = await read('address', 'https://api.test/users/:id?page=2');
     expect(row?.title).toBe('Create request GET https://api.test/users/:id?page=2');
     row?.run?.();
@@ -53,10 +53,10 @@ describe('đọc chữ dán vào bảng lệnh', () => {
   });
 });
 
-describe('lệnh cURL dán vào bảng lệnh', () => {
+describe('a cURL command pasted into the command palette', () => {
   const doc = blankRequest({ method: 'POST', url: 'https://la.test/users' });
 
-  it('thành request cạnh thứ đang mở, nhưng không gửi token của collection tới đó', async () => {
+  it("becomes a request beside the open one, without sending the collection's token there", async () => {
     fakeEngine({
       'curl.parse': () => ({ requests: [doc], notes: [] }),
       'item.lineage': () => [
@@ -86,14 +86,14 @@ describe('lệnh cURL dán vào bảng lệnh', () => {
     expect(made?.doc).toMatchObject({ method: 'POST', url: doc.url, auth: { type: 'none' } });
   });
 
-  it('nhiều hơn số tab mở được một lần thì mời đưa vào một collection', async () => {
+  it('more than can open at once offers a collection', async () => {
     fakeEngine({ 'curl.parse': () => ({ requests: Array(11).fill(doc), notes: [] }) });
     expect(await read('curl', 'curl la.test; curl la.test')).toMatchObject({
       title: 'Import 11 requests from the cURL command',
     });
   });
 
-  it('đọc không được thì nói lý do và không chọn được', async () => {
+  it('an unreadable one says why and cannot be chosen', async () => {
     fakeEngine({
       'curl.parse': () => {
         throw new EngineError({ code: 'invalid', message: 'thiếu dấu nháy đóng', detail: null });

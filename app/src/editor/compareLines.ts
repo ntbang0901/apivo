@@ -1,7 +1,7 @@
 import { type EditorState, type Extension, RangeSetBuilder, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
 
-/** Dòng đầu và dòng cuối, đếm từ 1. */
+/** First and last line, counted from 1. */
 export type LineRange = [first: number, last: number];
 
 const look = Decoration.line({ class: 'cm-skippedLine' });
@@ -17,7 +17,7 @@ function mark(state: EditorState, ranges: LineRange[]): DecorationSet {
   return builder.finish();
 }
 
-/** Làm mờ những dòng không đem đi so. */
+/** Dims the lines left out of the comparison. */
 export const skipped = (ranges: LineRange[]): Extension =>
   ranges.length
     ? StateField.define({

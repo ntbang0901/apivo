@@ -18,10 +18,10 @@ import { isItem, nodeOf } from '@/state/tree';
 import { toast } from '@/ui/toast';
 import { closeTabs } from './closing';
 
-/** Các tab trong cùng khung. Khung khác là việc khác, đừng đóng nhầm sang đó. */
+/** Tabs in the same group. Other groups are another matter; do not close over there. */
 const siblings = (tab: TabData): TabData[] => tabsetOf(tab)?.tabs.map(({ data }) => data) ?? [];
 
-/** Đã ghim là muốn giữ, nên đóng cả loạt không đụng tới. */
+/** Pinned means keep, so closing in bulk leaves them. */
 const loose = (tabs: TabData[]) => tabs.filter(({ pinned }) => !pinned);
 
 export const othersOf = (tab: TabData): TabData[] =>
@@ -43,7 +43,7 @@ export const closableTabs = (): TabData[] => loose(allTabs());
 export const isItemTab = ({ type, id }: TabData): boolean =>
   type === 'item' && isItem(docOf(id)?.doc.kind);
 
-/** Bản sao chưa lưu của một mục, kể cả những gì đang sửa dở. */
+/** An unsaved copy of an item, including half edits. */
 function duplicateTab(tab: TabData): void {
   const open = docOf(tab.id);
   if (!open || !isItem(open.doc.kind)) return;
@@ -57,20 +57,20 @@ function duplicateTab(tab: TabData): void {
   openNewRequest({ ...request, name }, parent, { after: tab });
 }
 
-/** Bỏ những gì chưa lưu, có đường quay lại. */
+/** Discards unsaved changes, with a way back. */
 export async function dropChanges(id: string): Promise<void> {
   const open = docOf(id);
   if (!open?.saved) return;
   await revertDoc(id);
   const undo = () => {
-    // File có thể vừa đổi, nên so với bản mới nhất đang biết.
+    // The file may just have changed, so compare with the newest known version.
     rewrite({ ...open, saved: docOf(id)?.saved ?? open.saved });
     openItem(id);
   };
   toast(t('Unsaved changes discarded'), { action: { label: t('Undo'), run: undo } });
 }
 
-/** Lệnh dùng cho tab đang làm việc. */
+/** Commands acting on the tab being worked in. */
 export const onActive = (work: (tab: TabData) => unknown) => () => {
   const { active } = useTabs.getState();
   return active ? work(active) : undefined;

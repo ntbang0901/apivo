@@ -21,7 +21,10 @@
   background: var(--surface);
 }
 
-/* WebKit lấy kiểu thanh cuộn của trang trong từ thẻ `iframe`, rãnh không tô thì trắng cả ở theme tối. */
+/*
+ * WebKit takes the inner page's scroll bar style from the `iframe` tag; an unpainted track stays white even
+ * in dark themes.
+ */
 .frame::-webkit-scrollbar-track,
 .frame::-webkit-scrollbar-corner {
   background: var(--surface);

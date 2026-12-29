@@ -7,11 +7,11 @@ interface Props {
   pressed: boolean;
   onClick: () => void;
   children: ReactNode;
-  /** Nút đổi cả phần đang xem, nên bấm xong thì con trỏ phải sang nút cùng loại ở hàng mới. */
+  /** The button replaces the whole view, so after pressing, focus moves to the same button on the new row. */
   isView?: boolean;
 }
 
-/** Nút bật tắt một cách xem. Hàng hẹp thì còn biểu tượng, tên vẫn đọc được. */
+/** A toggle for one view. In a narrow row only the icon shows, the name still readable. */
 export function Toggle({ icon: Icon, pressed, onClick, children, isView }: Props) {
   return (
     <button

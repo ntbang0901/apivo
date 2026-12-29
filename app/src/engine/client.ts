@@ -1,10 +1,10 @@
 import { fromEngine, sentence, t } from '@/i18n';
 import type { Api, ApiError, Envelope, ErrorCode, JsonValue, Nothing } from './api';
 
-/** Đường nối tới phần ruột viết bằng Rust: cửa sổ Tauri, hoặc HTTP khi chạy trong trình duyệt. */
+/** The line to the engine written in Rust: the Tauri window, or HTTP when running in a browser. */
 export interface Transport {
   call(workspace: string | null, method: string, params: unknown): Promise<unknown>;
-  /** Trả về hàm ngừng nghe. */
+  /** Returns the function that stops listening. */
   listen(handler: (envelope: Envelope) => void): () => void;
   blobUrl(name: string): string;
 }
@@ -33,15 +33,18 @@ export function connect(next: Transport): void {
   transport = next;
 }
 
-/** Workspace mà các lời gọi sau đó làm việc cùng. */
+/** The workspace later calls work with. */
 export function enterWorkspace(id: string | null): void {
   workspace = id;
 }
 
-/** ID trong cây có thể trùng giữa hai workspace, ví dụ tạo từ cùng một mẫu, nên bộ nhớ đệm phải kèm nó. */
+/**
+ * Tree IDs can repeat between two workspaces, for example created from one template, so caches must include
+ * it.
+ */
 export const currentWorkspace = (): string | null => workspace;
 
-/** Hỏi lại sau mỗi lần đợi: người dùng có thể đã sang workspace khác, nơi có phần tử cùng ID. */
+/** Ask again after every await: the user may have moved to another workspace with an item of the same ID. */
 export function whileHere(): () => boolean {
   const here = workspace;
   return () => workspace === here;
@@ -52,7 +55,10 @@ export const call = <M extends Method>(
   ...params: Params<M>
 ): Promise<Api[M]['result']> => callIn(workspace, method, ...params);
 
-/** Gọi trong một workspace khác với cái đang làm, ví dụ để trả lại một cái mở xong khi không còn cần. */
+/**
+ * Calls in a workspace other than the current one, for example to give back one that finished opening but is
+ * no longer needed.
+ */
 export async function callIn<M extends Method>(
   workspace: string | null,
   method: M,
@@ -67,12 +73,12 @@ export function listen(handler: (envelope: Envelope) => void): () => void {
   return transport.listen(handler);
 }
 
-/** Địa chỉ mà thẻ `<img>` hay `<iframe>` đọc được một nội dung phần ruột giữ. */
+/** An address an `<img>` or `<iframe>` can read for content held by the engine. */
 export function blobUrl(name: string): string {
   return transport?.blobUrl(name) ?? '';
 }
 
-/** Địa chỉ của body một response, dùng cho ảnh, PDF, âm thanh và trang xem trước. */
+/** The address of a response body, used for images, PDF, audio and the preview page. */
 export function responseUrl(id: string): string {
   return blobUrl(`response/${id}`);
 }

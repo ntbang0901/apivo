@@ -17,7 +17,7 @@ function open() {
 }
 
 test.each(['{Enter}', '{Escape}'])(
-  'xong bằng phím %s thì danh sách nhận lại bàn phím',
+  'finishing by %s returns the keyboard to the list',
   async (key) => {
     const onDone = open();
     await userEvent.keyboard(`Mới${key}`);
@@ -26,7 +26,7 @@ test.each(['{Enter}', '{Escape}'])(
   },
 );
 
-test('bấm sang chỗ khác là nhận tên, và chỗ đó giữ bàn phím', async () => {
+test('clicking elsewhere accepts the name, and that place keeps the keyboard', async () => {
   const onDone = open();
   await userEvent.keyboard('Mới');
   await userEvent.click(screen.getByRole('button', { name: 'Chỗ khác' }));
