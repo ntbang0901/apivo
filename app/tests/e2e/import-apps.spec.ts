@@ -179,7 +179,7 @@ const CASES: Case[] = [
 ];
 
 for (const one of CASES) {
-  test(`chuyển từ ${one.app}: nhập rồi gửi request, test of đó passed`, async ({
+  test(`coming from ${one.app}: import, send a request, and its tests pass`, async ({
     openApp,
     workspace,
     bridge,

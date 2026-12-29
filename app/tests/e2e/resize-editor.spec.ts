@@ -139,7 +139,7 @@ async function eachSection(page: Page, visit: (name: string) => Promise<void>) {
 }
 
 for (const language of ['en', 'vi'] as const) {
-  test(`khung soạn không tràn, không đè, không cắt chữ ở mọi bề rộng (${language})`, async ({
+  test(`the editor never overflows, overlaps or clips text at any width (${language})`, async ({
     openApp,
     workspace,
     bridge,
@@ -207,17 +207,17 @@ test('dragging the divider fully both ways leaves both halves enough to use', as
 /** Layouts other than default: response on the right, large text, swapped sides, focus mode. */
 const LAYOUTS = [
   {
-    name: 'response bên phải',
+    name: 'the response on the right',
     settings: { requestLayout: 'columns' },
     widths: [880, 1000, 1280, 1600],
   },
-  { name: 'phóng 150%', settings: { zoom: 150 }, widths: [880, 1280, 1600] },
-  { name: 'đổi chỗ hai bên', memory: 'sides swapped', widths: [880, 1200] },
-  { name: 'tập trung', memory: 'focus mode', widths: [640, 960] },
+  { name: 'zoom at 150%', settings: { zoom: 150 }, widths: [880, 1280, 1600] },
+  { name: 'the sidebars swapped', memory: 'sides swapped', widths: [880, 1200] },
+  { name: 'focus mode', memory: 'focus mode', widths: [640, 960] },
 ] as const;
 
 for (const layout of LAYOUTS) {
-  test(`khung soạn vẫn lành khi ${layout.name}`, async ({ openApp, workspace, bridge }) => {
+  test(`the editor holds together with ${layout.name}`, async ({ openApp, workspace, bridge }) => {
     test.setTimeout(120_000);
     await fill(workspace);
     await bridge.call('settings.change', {

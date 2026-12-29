@@ -46,8 +46,11 @@ const ON_PURPOSE: [(&str, &str); 23] = [
     ("crates/testkit/src/", TEST_DATA),
 ];
 
-/// Joining words that carry no accents, so a short phrase such as `file hay folder` still shows.
-const PLAIN_WORDS: [&str; 5] = [" hay ", " khi ", " sau ", " theo ", " trong "];
+/// Common words with no letter that only Vietnamese uses, so a short phrase such as `file hay folder`
+/// or `không có` still shows.
+const PLAIN_WORDS: [&str; 10] = [
+    " hay ", " khi ", " sau ", " theo ", " trong ", "không", " là ", " và ", " này", " nào",
+];
 
 /// Letters only Vietnamese uses. The ones other languages share, such as `é`, are left out.
 fn is_vietnamese(letter: char) -> bool {

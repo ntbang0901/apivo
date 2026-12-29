@@ -81,10 +81,10 @@ const PANEL = { vi: 'Panel phải', en: 'Right panel' };
 
 for (const language of ['vi', 'en'] as const) {
   for (const [kind, request] of [
-    ['đầy', /Thêm sách/],
+    ['filled', /Thêm sách/],
     ['empty', /Trống/],
   ] as const) {
-    test(`mọi bề rộng, ${language}, request ${kind}: không gì tràn, đè hay cụt`, async ({
+    test(`every width, ${language}, ${kind} request: nothing overflows, overlaps or is cut off`, async ({
       openApp,
       workspace,
       server,

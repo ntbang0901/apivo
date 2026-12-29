@@ -149,7 +149,9 @@ test('store a value into a secret variable then use it in another request', asyn
   await page.getByRole('treeitem', { name: /Dùng token/ }).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).click();
   await expect
-    .poll(() => server.received.at(-1)?.headers['x-token'], { message: 'server nhận được token' })
+    .poll(() => server.received.at(-1)?.headers['x-token'], {
+      message: 'the server receives the token',
+    })
     .toBe('abc123');
 });
 

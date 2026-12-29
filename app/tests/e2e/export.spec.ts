@@ -154,7 +154,7 @@ test('export .http files, import them back and send', async ({
   server,
 }) => {
   const formats = await workspace.call('import.formats');
-  test.skip(!formats.some(({ id }) => id === 'http-file'), 'app chưa có phần đọc file .http');
+  test.skip(!formats.some(({ id }) => id === 'http-file'), 'the app cannot read .http files yet');
   await fillShop(workspace, server.url);
   const page = await openApp();
   await exportFromTree(page, /Cửa hàng/);

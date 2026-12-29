@@ -32,7 +32,7 @@ test('a long open shows the boot screen on the right dark background, says what 
   page,
   workspace,
 }) => {
-  test.skip(process.platform === 'win32', 'cần mkfifo');
+  test.skip(process.platform === 'win32', 'needs mkfifo');
   test.setTimeout(60_000);
   await bridge.call('settings.change', { change: { theme: 'dark' } });
   const stuck = await stuckWorkspace(bridge);

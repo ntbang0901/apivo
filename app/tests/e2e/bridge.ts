@@ -74,7 +74,7 @@ export async function startBridge(
   const ended = new Promise((done) => child.once('exit', done));
   const url = await new Promise<string>((done, fail) => {
     child.once('error', fail);
-    ended.then(() => fail(new Error('phần ruột tắt trước khi kịp mở cổng')));
+    ended.then(() => fail(new Error('the bridge exited before opening its port')));
     createInterface(child.stdout).once('line', done);
   });
   const { origin, hash } = new URL(url);

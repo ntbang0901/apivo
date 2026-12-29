@@ -540,7 +540,7 @@ test('environment variables from the vault, and the console shows values only wh
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`trang két và các hộp thoại có tên đủ, đủ tương phản, nền ${theme}`, async ({
+  test(`the vault page and its dialogs have names and enough contrast, ${theme}`, async ({
     openApp,
     workspace,
     bridge,

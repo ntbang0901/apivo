@@ -100,7 +100,7 @@ pub(super) fn title(row: &CheckDoc) -> String {
     }
 }
 
-/// Chỉ hạ chữ đầu của `Header`, `Cookie`, `Body`; đường dẫn giữ nguyên.
+/// Lowers only the first letter of `Header`, `Cookie`, `Body`; paths stay as they are.
 fn lower_first(subject: &str) -> String {
     for (upper, lower) in [("Header ", "header "), ("Cookie ", "cookie ")] {
         if let Some(rest) = subject.strip_prefix(upper) {

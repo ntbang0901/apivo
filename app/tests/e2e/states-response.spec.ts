@@ -144,7 +144,7 @@ const SELECTED = 'var(--selected)';
 const CHOSEN = 'color-mix(in srgb, var(--hover) 67%, var(--surface))';
 
 for (const theme of THEMES) {
-  test(`trạng thái của khung response ở ${theme}`, async ({ openApp, workspace, server }) => {
+  test(`states of the response pane in ${theme}`, async ({ openApp, workspace, server }) => {
     test.setTimeout(90_000);
     await fill(workspace, server.url, theme);
     const page = await openApp();

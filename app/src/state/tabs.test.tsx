@@ -57,7 +57,7 @@ beforeEach(() => {
 
 const open = (...list: string[]) => act(() => list.map((id) => openTab(item(id))));
 
-describe('các tab', () => {
+describe('the tabs', () => {
   it('restoring the old split does not lose tabs opened since', () => {
     open('a', 'b');
     act(() => splitTab(item('b'), 'right'));
@@ -69,7 +69,7 @@ describe('các tab', () => {
     expect(ids().toSorted()).toEqual(['b', 'c']);
   });
 
-  it('tab mở tạm bị thay thì không tính là tab vừa đóng', () => {
+  it('a replaced preview tab does not count as recently closed', () => {
     act(() => openTab(item('a'), { preview: true }));
     act(() => openTab(item('b'), { preview: true }));
     expect(ids()).toEqual(['b']);
@@ -78,7 +78,7 @@ describe('các tab', () => {
     expect(closed).toEqual([item('b')]);
   });
 
-  it('tới tab ở khung đang bị che thì khung đó phải hiện ra', () => {
+  it('going to a tab in a hidden pane brings that pane into view', () => {
     open('a', 'b');
     act(() => splitTab(item('b'), 'right'));
     act(togglePaneSize);
@@ -90,7 +90,7 @@ describe('các tab', () => {
     expect(covering()).toBeFalsy();
   });
 
-  it('lui và tới theo thứ tự đã xem, mở lại cả tab đã đóng', () => {
+  it('back and forward follow the viewing order and reopen closed tabs', () => {
     open('a', 'b', 'c');
     act(() => stepVisit(-1));
     expect(active()).toBe('b');
@@ -108,7 +108,7 @@ describe('các tab', () => {
     expect(active()).toBe('a');
   });
 
-  it('đóng tab trước khi có header thì luồng về sau đó được dừng', async () => {
+  it('closing a tab before the headers arrive stops the stream that follows', async () => {
     const engine = fakeEngine({
       'item.read': () => ({ doc: { kind: 'request', ...blankRequest() }, revision: '1' }) as never,
       'request.send': () => new Promise<never>(() => {}),
@@ -135,7 +135,7 @@ describe('các tab', () => {
   });
 });
 
-describe('khung tab ở góc trên', () => {
+describe('the tab pane in the top corner', () => {
   const leaf = (id: string) => ({ type: 'tabset' as const, id, tabs: [] });
   const split = (
     orientation: 'horizontal' | 'vertical',
@@ -152,7 +152,7 @@ describe('khung tab ở góc trên', () => {
     ...(maximizedTabsetId ? { maximizedTabsetId } : {}),
   });
 
-  it('là khung trên cùng nằm sát mép đó', () => {
+  it('is the topmost pane touching that edge', () => {
     const tree = split(
       'horizontal',
       split('vertical', leaf('trái trên'), leaf('trái dưới')),
@@ -163,7 +163,7 @@ describe('khung tab ở góc trên', () => {
     expect(cornerSet(model(leaf('một')), 'right')).toBe('một');
   });
 
-  it('đếm những khung đứng cạnh nhau, khung xếp chồng chỉ tính một', () => {
+  it('counts panes side by side, stacked panes count once', () => {
     const tree = split(
       'horizontal',
       split('vertical', leaf('a'), leaf('b')),
@@ -173,7 +173,7 @@ describe('khung tab ở góc trên', () => {
     expect(columnsOf(model(tree, 'a'))).toBe(1);
   });
 
-  it('đang phóng to một khung thì chính khung đó nằm ở cả hai góc', () => {
+  it('a maximized pane sits in both corners', () => {
     const tree = split('horizontal', leaf('a'), leaf('b'));
     expect(cornerSet(model(tree, 'a'), 'right')).toBe('a');
     expect(cornerSet(model(tree, 'a'), 'left')).toBe('a');

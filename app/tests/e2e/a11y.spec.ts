@@ -77,7 +77,7 @@ async function walk(page: Page, check: (screen: string) => Promise<void>) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`các màn hình chính có tên đủ, đủ tương phản, không trùng id, nền ${theme}`, async ({
+  test(`the main screens have names, enough contrast and no duplicate ids, ${theme}`, async ({
     openApp,
     workspace,
     server,
@@ -99,7 +99,7 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`màn hình WebSocket có tên đủ, đủ tương phản, nền ${theme}`, async ({
+  test(`the WebSocket screen has names and enough contrast, ${theme}`, async ({
     openApp,
     workspace,
   }) => {

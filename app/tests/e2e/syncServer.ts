@@ -78,7 +78,7 @@ export async function startSyncServer(): Promise<SyncServer> {
     child = serving;
     ended = new Promise((done) => serving.once('exit', done));
     await new Promise<void>((done, fail) => {
-      ended.then(() => fail(new Error('server tắt trước khi kịp mở cổng')));
+      ended.then(() => fail(new Error('the server exited before opening its port')));
       createInterface(serving.stdout).on('line', (line) => line.includes('listening') && done());
     });
   };

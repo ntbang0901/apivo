@@ -5,7 +5,7 @@ import type { TestServer } from './server';
 
 // Tracing keeps the page content in the memory of the very process being measured.
 test.use({ trace: 'off' });
-test.skip(process.platform !== 'darwin', 'Số đo lấy bằng `footprint` của macOS');
+test.skip(process.platform !== 'darwin', 'measured with `footprint`, which only macOS has');
 
 const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
