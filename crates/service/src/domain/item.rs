@@ -21,7 +21,7 @@ pub(crate) use apivo_shared::names::copy_name;
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::{agent, cookies, rename::EditedDoc, trash, vault},
+    domain::{cookies, rename::EditedDoc, trash, vault},
     route::Route,
 };
 use carry::Brought;
@@ -165,12 +165,6 @@ struct Saved {
 
 async fn save(ctx: Ctx, params: SaveItem) -> Result<Saved, ApiError> {
     let new = scripts_of(&params.doc).cloned();
-    let (id, saved) = (params.id.clone(), params.doc.clone());
-    let wanted = id.clone();
-    let before = ctx
-        .files(move |files| Ok(files.get(&wanted).ok().map(|entry| entry.doc.clone())))
-        .await?;
-    agent::note_saved_scripts(&ctx, &id, before.as_deref(), &saved)?;
     let (revision, root, old) = ctx
         .files(move |files| {
             if params.revision.is_none() {

@@ -152,6 +152,9 @@ pub(crate) async fn send_composed(
     };
     let send = Some(send_name.to_owned());
     let scripts = &compose.doc.scripts;
+    if let Some(id) = &compose.place.item {
+        agent::follow_draft(&ctx, id, Doc::Request(Box::new(compose.doc.clone()))).await?;
+    }
     // Trusting an edited script is for the user's own edits only.
     if ctx.agent.is_none() {
         vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;

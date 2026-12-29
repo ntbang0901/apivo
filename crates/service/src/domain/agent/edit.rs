@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use super::{
     outward::Outward,
     permit::{AgentChange, AgentWhat},
-    reach::note_agent_scripts,
     run::{Reply, route},
+    scripts::{Changed, note_agent_scripts},
     turn::{Step, touch},
     write::{Planned, change_of, permit_change, routes_of, write},
 };
@@ -230,7 +230,12 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
     for entry in &docs {
         let id = entry["id"].as_str().unwrap_or_default();
         let doc: Doc = serde_json::from_value(entry["doc"].clone()).map_err(|e| e.to_string())?;
-        note_agent_scripts(ctx, id, None, &doc).map_err(said)?;
+        let changed = Changed {
+            id,
+            old: None,
+            new: &doc,
+        };
+        note_agent_scripts(ctx, &changed).map_err(said)?;
     }
     let first = ids.first().cloned().unwrap_or_default();
     step.done(ctx, &first, &json!({ "ids": ids, "docs": docs }))

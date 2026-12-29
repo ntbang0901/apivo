@@ -22,6 +22,7 @@ use tokio::sync::Notify;
 use crate::{
     ApiError, App, AppEvent,
     domain::{
+        agent::{self, Changed},
         change::record::{self, Shadow},
         import,
         login::Logins,
@@ -146,7 +147,17 @@ impl Space {
         let change = files.take_change();
         if !change.is_empty() {
             // `files` is still held so versions are recorded in the order they happened.
-            let versions = lock(&self.shadow).follow(&files, &change, reason);
+            let mut shadow = lock(&self.shadow);
+            let changed = change.changed.iter().filter_map(|id| {
+                Some(Changed {
+                    id,
+                    old: Some(shadow.last(id)?),
+                    new: files.get(id).ok()?.written(),
+                })
+            });
+            agent::follow_scripts(app, &self.id, changed);
+            let versions = shadow.follow(&files, &change, reason);
+            drop(shadow);
             record::save(app, &self.id, &versions);
         }
         drop(files);

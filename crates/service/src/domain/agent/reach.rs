@@ -11,9 +11,12 @@ use apivo_core::{Part, Request, Scope, Scopes, WireUrl};
 use apivo_local::{HistoryFilter, script_hash};
 use apivo_model::{Collection, Encoding, Node, RequestDef, UrlDef};
 use apivo_runner::{Barred, Guard, Redactor, Seal, Source};
-use apivo_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
+use apivo_store::{StoreError, Workspace};
 
-use super::Seat;
+use super::{
+    Seat,
+    scripts::{sources_in, unreviewed},
+};
 use crate::{ApiError, ctx::Ctx};
 
 /// The pair recorded once history has been read into the table.
@@ -275,80 +278,6 @@ impl Seal for Sealing {
             _ => keeper,
         })
     }
-}
-
-/// The text of every script the engine would run for this collection.
-pub(super) fn sources_in(collection: &Collection) -> Vec<String> {
-    fn walk<'a>(nodes: &'a [Node], into: &mut Vec<&'a apivo_model::Event>) {
-        for node in nodes {
-            match node {
-                Node::Folder(folder) => {
-                    into.extend(&folder.events);
-                    walk(&folder.nodes, into);
-                }
-                Node::Item(item) => into.extend(&item.events),
-            }
-        }
-    }
-    let mut events: Vec<_> = collection.events.iter().collect();
-    walk(&collection.nodes, &mut events);
-    events
-        .into_iter()
-        .filter(|event| !event.source.trim().is_empty())
-        .map(|event| event.source.clone())
-        .collect()
-}
-
-fn sources_of(doc: &Doc) -> Vec<String> {
-    let tree = Tree {
-        id: new_id(),
-        doc: Arc::new(doc.clone()),
-        children: vec![],
-    };
-    sources_in(&collection_to_model(&tree))
-}
-
-/// Scripts an agent wrote run sealed until the user reviews them.
-pub(super) fn note_agent_scripts(
-    ctx: &Ctx,
-    id: &str,
-    old: Option<&Doc>,
-    new: &Doc,
-) -> Result<(), ApiError> {
-    let before: HashSet<String> = old.map(sources_of).into_iter().flatten().collect();
-    let workspace = &ctx.space()?.id;
-    for source in sources_of(new) {
-        if !before.contains(&source) {
-            // Text the user already ran stays reviewed.
-            ctx.db()
-                .record_agent_script(workspace, &source, false, id, new.name(), false)?;
-        }
-    }
-    Ok(())
-}
-
-/// The user editing an unreviewed script has not reviewed it by doing so.
-pub(crate) fn note_saved_scripts(
-    ctx: &Ctx,
-    id: &str,
-    old: Option<&Doc>,
-    new: &Doc,
-) -> Result<(), ApiError> {
-    let waiting = unreviewed(ctx)?;
-    let waits = |source: &String| waiting.contains(&script_hash(source));
-    if old.is_some_and(|old| sources_of(old).iter().any(waits)) {
-        note_agent_scripts(ctx, id, old, new)?;
-    }
-    Ok(())
-}
-
-fn unreviewed(ctx: &Ctx) -> Result<HashSet<Vec<u8>>, ApiError> {
-    let all = ctx.db().agent_scripts(&ctx.space()?.id)?;
-    Ok(all
-        .into_iter()
-        .filter(|one| !one.reviewed)
-        .map(|one| one.hash)
-        .collect())
 }
 
 fn names_in(text: &str, into: &mut Vec<String>) {
@@ -629,7 +558,7 @@ fn sealing(
         let reviewed = all.into_iter().filter(|one| one.reviewed);
         reviewed.map(|one| one.hash).collect()
     } else {
-        let waiting = unreviewed(ctx)?;
+        let waiting = unreviewed(ctx.db(), &ctx.space()?.id)?;
         let used = sources_in(collection);
         if !used.iter().any(|one| waiting.contains(&script_hash(one))) {
             return Ok(None);

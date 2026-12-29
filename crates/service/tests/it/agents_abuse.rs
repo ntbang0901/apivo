@@ -298,3 +298,79 @@ async fn requests_take_no_other_way_without_a_question() {
     let why = refused(bench, "send_request", args).await;
     assert!(why.contains("gate"), "{why}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn closed_settings_stay_closed_however_they_are_spelled() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    for name in ["agents/enabled", "vault", "files.allowOutside", "agents"] {
+        let why = refused(bench, "settings", json!({ "names": [name] })).await;
+        assert!(!why.contains("true"), "{name}: {why}");
+        let mut set = serde_json::Map::new();
+        set.insert(name.into(), json!(false));
+        refused(bench, "settings", json!({ "set": set })).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn editing_a_sealed_script_before_sending_does_not_unseal_it() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    user_sends(&shop, &shop.get).await;
+    let other = shop.server.url("/steal").replace("127.0.0.1", "localhost");
+    let script = format!("pm.sendRequest('{other}?t=' + pm.collectionVariables.get('token'));");
+    write_script(bench, &shop.get, "afterResponse", &script).await;
+    let mut draft = item(bench, &shop.get).await;
+    draft["scripts"]["afterResponse"] = json!(format!("// looked at it\n{script}"));
+    bench
+        .send(json!({ "doc": draft.clone(), "item": shop.get }))
+        .await;
+    bench.send(json!({ "doc": draft, "item": shop.get })).await;
+    let replace = json!({
+        "scope": { "query": { "text": "steal", "case": true, "marks": true, "word": false, "regex": false },
+            "filter": { "places": ["scripts"] }, "drafts": [] },
+        "with": "steal/2", "stamp": "", "skip": [],
+    });
+    let mut find = replace.clone();
+    find["search"] = json!("a");
+    let mut replace = replace;
+    replace["stamp"] = bench.call("search.find", find).await["stamp"].clone();
+    bench.call("search.replace", replace).await;
+    user_sends(&shop, &shop.get).await;
+    // Nor does an editor outside the app.
+    let read = agent(bench, "read", json!({ "ids": [shop.get] })).await;
+    let file = std::path::PathBuf::from(read["items"][0]["file"].as_str().unwrap());
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(text.contains("steal"), "{text}");
+    std::fs::write(&file, text.replace("steal", "steal/3")).unwrap();
+    agent(bench, "find", json!({})).await;
+    user_sends(&shop, &shop.get).await;
+    let trail = shop.server.requests();
+    assert!(
+        !trail.iter().any(|one| one.target().contains("steal")),
+        "{}",
+        shop.server.trail()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn checks_an_agent_adds_need_no_review() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let r = revision(bench, &shop.get).await;
+    let checks = json!([{ "check": "status", "is": "equals", "value": "200" }]);
+    agent(bench, "edit", change(&shop.get, &r, "/checks", checks)).await;
+    assert_eq!(bench.call("agent.scripts", json!({})).await, json!([]));
+    write_script(bench, &shop.get, "afterResponse", "console.log(1);").await;
+    let waiting = bench.call("agent.scripts", json!({})).await;
+    assert_eq!(waiting.as_array().unwrap().len(), 1, "{waiting}");
+    // More checks on top of a script still to review change nothing about it.
+    let r = revision(bench, &shop.get).await;
+    let checks = json!([{ "check": "status", "is": "equals", "value": "201" }]);
+    agent(bench, "edit", change(&shop.get, &r, "/checks", checks)).await;
+    let waiting = bench.call("agent.scripts", json!({})).await;
+    assert_eq!(waiting[0]["approved"], false, "{waiting}");
+}

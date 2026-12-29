@@ -9,7 +9,8 @@ use serde_json::{Value, json};
 use super::{
     outward::Outward,
     permit::{AgentAction, AgentChange, AgentWhat, permit},
-    reach::{address_variables, note_agent_scripts},
+    reach::address_variables,
+    scripts::{Changed, note_agent_scripts},
     turn::Step,
 };
 use crate::{ApiError, ctx::Ctx, domain::snippet::is_sensitive as signs_in};
@@ -163,7 +164,12 @@ async fn save(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, String> {
     let mut steps = vec![];
     for one in plans {
         // Before writing: a script in a file and not yet noted would run as the user's own.
-        note_agent_scripts(ctx, &one.id, Some(&one.before), &one.after).map_err(said)?;
+        let changed = Changed {
+            id: &one.id,
+            old: Some(&one.before),
+            new: &one.after,
+        };
+        note_agent_scripts(ctx, &changed).map_err(said)?;
         let detail = json!({ "before": one.before, "after": one.after });
         let step = Step::begin(ctx, "edit", &one.id, one.after.name(), &detail);
         steps.push(step.map_err(said)?);

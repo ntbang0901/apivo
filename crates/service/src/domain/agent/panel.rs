@@ -12,7 +12,7 @@ use ts_rs::TS;
 
 use super::{
     Seat,
-    reach::sources_in,
+    scripts::sources_in,
     undo::{UndoReport, resolve, state_parts, undo_turn},
 };
 use crate::{

@@ -55,6 +55,11 @@ impl Shadow {
         )
     }
 
+    /// The content before what just changed.
+    pub fn last(&self, id: &str) -> Option<&Doc> {
+        self.0.get(id).map(|seen| seen.written.as_ref())
+    }
+
     /// The versions to record for what just changed. `reason` is what the user was doing, when it
     /// is more than an edit.
     pub fn follow(
