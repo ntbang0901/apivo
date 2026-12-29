@@ -1,13 +1,19 @@
 //! A piece of a content model: element, group, choice, with its occurrence limits.
 
-use super::{DEEPEST, MOST_COPIES, MOST_ELEMENTS, Sampler};
+use super::{DEEPEST, DEEPEST_BLOCKS, MOST_COPIES, MOST_ELEMENTS, Sampler};
 use crate::xsd::{Def, owned};
 
 impl<'a> Sampler<'_, 'a> {
     pub(super) fn particle(&mut self, def: Def<'a>) {
-        if self.count >= MOST_ELEMENTS {
+        if self.count >= MOST_ELEMENTS || self.blocks >= DEEPEST_BLOCKS {
             return;
         }
+        self.blocks += 1;
+        self.block(def);
+        self.blocks -= 1;
+    }
+
+    fn block(&mut self, def: Def<'a>) {
         let Def { node, unit } = def;
         let (least, most) = occurs(def);
         if most == 0 || (least == 0 && !self.fill_optional) {

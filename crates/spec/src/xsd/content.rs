@@ -5,6 +5,8 @@ use s1post_exchange::xml::Element;
 use super::{Def, Name, SOAP_ENCODING, Schemas, XSD, owned};
 
 const DEEPEST: usize = 32;
+/// A type or attribute group reached twice at every level would otherwise be read billions of times.
+const MOST_STEPS: usize = 2_000;
 
 #[derive(Default)]
 pub(super) struct Content<'a> {
@@ -15,6 +17,7 @@ pub(super) struct Content<'a> {
     pub text: Option<String>,
     /// Element type of an array written in SOAP encoding.
     pub array_of: Option<Name>,
+    steps: usize,
 }
 
 pub(super) struct Attribute {
@@ -33,7 +36,8 @@ impl<'a> Schemas<'a> {
     }
 
     fn gather(&self, complex: Def<'a>, content: &mut Content<'a>, depth: usize) {
-        if depth > DEEPEST {
+        content.steps += 1;
+        if depth > DEEPEST || content.steps > MOST_STEPS {
             return;
         }
         let Def { node, unit } = complex;

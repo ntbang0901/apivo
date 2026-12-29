@@ -1,0 +1,11 @@
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:t="urn:t" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:t">
+  <types><xs:schema targetNamespace="urn:t"><xs:element name="In" type="t:T"/><!--types--></xs:schema></types>
+  <message name="In"><part name="body" element="t:In"/></message>
+  <portType name="Port"><operation name="Do"><input message="t:In"/></operation></portType>
+  <binding name="Binding" type="t:Port">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="Do"><soap:operation soapAction="do"/><input><soap:body use="literal"/></input></operation>
+  </binding>
+  <service name="Service"><port name="Port" binding="t:Binding"><soap:address location="https://a.test/"/></port></service>
+</definitions>

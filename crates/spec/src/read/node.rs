@@ -49,6 +49,19 @@ impl Node {
         Self::new(at, Value::Map(entries.collect()))
     }
 
+    /// How many nodes there are, and how many lists and maps are open at the deepest one.
+    pub fn extent(&self) -> (usize, usize) {
+        let within = |(size, depth): (usize, usize), one: &Self| {
+            let (more, inside) = one.extent();
+            (size + more, depth.max(inside + 1))
+        };
+        match &self.value {
+            Value::List(items) => items.iter().fold((1, 1), within),
+            Value::Map(entries) => entries.iter().map(|(_, one)| one).fold((1, 1), within),
+            _ => (1, 0),
+        }
+    }
+
     /// A copy without one key.
     pub fn without(mut self, key: &str) -> Self {
         if let Value::Map(entries) = &mut self.value {

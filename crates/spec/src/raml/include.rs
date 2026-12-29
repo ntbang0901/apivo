@@ -5,8 +5,10 @@ use crate::{
 };
 
 const DEEPEST: usize = 60;
-/// A small file that references itself many times can expand enormously.
-const MOST_INCLUDES: usize = 20_000;
+/// Nodes copied in from other files. One large file included many times can expand enormously.
+const MOST_COPIED: usize = 2_000_000;
+/// What an include costs at least, since even an empty file takes time.
+const LEAST_COST: usize = 100;
 
 impl Converter<'_> {
     /// A copy of a file with every `!include` and `uses` replaced by the real content.
@@ -18,8 +20,8 @@ impl Converter<'_> {
     }
 
     fn expand(&mut self, node: &mut Node, depth: usize, count: &mut usize) {
-        if depth > DEEPEST || *count > MOST_INCLUDES {
-            if *count <= MOST_INCLUDES || !matches!(node.value, Value::Null) {
+        if depth > DEEPEST || *count > MOST_COPIED {
+            if *count <= MOST_COPIED || !matches!(node.value, Value::Null) {
                 node.value = Value::Null;
             }
             return;
@@ -27,8 +29,7 @@ impl Converter<'_> {
         match &mut node.value {
             Value::Include(path) => {
                 let path = path.to_string();
-                *count += 1;
-                if let Some(included) = self.included(node, &path) {
+                if let Some(included) = self.included(node, &path, count) {
                     *node = included;
                     self.expand(node, depth + 1, count);
                     if let Some(scope) = self.scopes.get(&node.at.file).cloned()
@@ -58,13 +59,22 @@ impl Converter<'_> {
         }
     }
 
-    fn included(&mut self, node: &Node, path: &str) -> Option<Node> {
+    fn included(&mut self, node: &Node, path: &str, count: &mut usize) -> Option<Node> {
+        *count += LEAST_COST;
         let from = node.at.file;
         let whole = join(self.files.path(from), path);
         match self.files.open(&whole, self.beside) {
             Ok(file) => {
                 let mut scope = self.scopes.get(&from).cloned().unwrap_or_default();
-                let root = self.files.file(file).clone();
+                let root = self.files.file(file);
+                let (size, _) = root.extent();
+                *count += size;
+                if *count > MOST_COPIED {
+                    let text = "the included files add up to too much, so the rest were left out";
+                    self.issue(node.at, text.to_owned());
+                    return None;
+                }
+                let root = root.clone();
                 // A fragment with its own `uses` is the only one that understands its library names.
                 if root.has("uses") {
                     scope += &format!("#{file}.");
@@ -88,8 +98,7 @@ impl Converter<'_> {
             let Some(path) = library.text().map(str::to_owned) else {
                 continue;
             };
-            *count += 1;
-            let found = self.included(library, &path);
+            let found = self.included(library, &path, count);
             *library = found.unwrap_or_default();
             // Each library level counts as several plain ones, so two libraries using each other stop early.
             self.expand(library, depth + 8, count);

@@ -12,6 +12,8 @@ const DEEPEST: usize = 32;
 /// Schemas of large systems give endless samples; this is enough to edit by hand.
 const MOST_ELEMENTS: usize = 1500;
 const MOST_COPIES: u32 = 3;
+/// Model blocks inside one another do not show in `depth`, and a group can lead back to itself.
+const DEEPEST_BLOCKS: usize = 300;
 
 mod particle;
 
@@ -30,6 +32,7 @@ pub struct Sampler<'s, 'a> {
     pub encoded: bool,
     out: String,
     depth: usize,
+    blocks: usize,
     open_types: Vec<Name>,
     count: usize,
 }
@@ -43,6 +46,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
             encoded: false,
             out: String::new(),
             depth: 0,
+            blocks: 0,
             open_types: vec![],
             count: 0,
         }

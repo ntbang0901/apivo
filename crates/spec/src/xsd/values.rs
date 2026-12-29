@@ -49,28 +49,37 @@ impl<'a> Facets<'a> {
 impl Schemas<'_> {
     /// A sample value of a named simple type.
     pub(crate) fn named_value(&self, space: &str, name: &str) -> String {
+        self.named_within(space, name, DEEPEST)
+    }
+
+    fn named_within(&self, space: &str, name: &str, left: usize) -> String {
         if space == XSD {
             return builtin(name, &Facets::default());
         }
         match self.type_of(&(space.to_owned(), name.to_owned())) {
-            Some(def) => self.value_of(def.node),
+            Some(def) => self.value_within(def.node, left),
             None => builtin(name, &Facets::default()),
         }
     }
 
     /// `simple` is a `<simpleType>` element, or anything containing a `restriction`.
     pub(super) fn value_of(&self, simple: &Element) -> String {
+        self.value_within(simple, DEEPEST)
+    }
+
+    /// `left` steps remain for the whole chain: a list or union can lead back to its own type.
+    fn value_within(&self, simple: &Element, left: usize) -> String {
         let mut facets = Facets::default();
         let mut node = simple;
-        for _ in 0..DEEPEST {
+        for left in (0..left).rev() {
             if let Some(list) = node.child("list") {
                 return match list.value("itemType") {
                     "" => list
                         .child("simpleType")
-                        .map_or_else(String::new, |one| self.value_of(one)),
+                        .map_or_else(String::new, |one| self.value_within(one, left)),
                     item => {
                         let (space, name) = owned(list.resolve(item));
-                        self.named_value(&space, &name)
+                        self.named_within(&space, &name, left)
                     }
                 };
             }
@@ -79,11 +88,11 @@ impl Schemas<'_> {
                 return match member {
                     Some(member) => {
                         let (space, name) = owned(union.resolve(member));
-                        self.named_value(&space, &name)
+                        self.named_within(&space, &name, left)
                     }
                     None => union
                         .child("simpleType")
-                        .map_or_else(String::new, |one| self.value_of(one)),
+                        .map_or_else(String::new, |one| self.value_within(one, left)),
                 };
             }
             let Some(restriction) = node.child("restriction") else {

@@ -12,6 +12,7 @@ use super::{
 /// A small file stacking `*name` aliases can expand into billions of elements.
 const MOST_COPIED: usize = 500_000;
 const DEEPEST: usize = 200;
+const TOO_DEEP: &str = "the nesting is too deep";
 
 pub fn parse(text: &str, file: u16) -> Result<Node, Broken> {
     read(text, file).or_else(|broken| match without_controls(text) {
@@ -103,11 +104,19 @@ impl Builder {
                 None => Ok(()),
             },
             Event::Alias { anchor_id, .. } => {
-                let node = self.known.get(&anchor_id).cloned().unwrap_or_default();
+                let Some(node) = self.known.get(&anchor_id) else {
+                    return self.close(Node::default(), 0);
+                };
+                let (size, depth) = node.extent();
                 self.room = self
                     .room
-                    .checked_sub(size(&node))
+                    .checked_sub(size)
                     .ok_or("the * aliases expand into something too large")?;
+                // Aliases inside aliases add up, so the depth is not limited by `open` alone.
+                if self.open.len() + depth > DEEPEST {
+                    return Err(TOO_DEEP);
+                }
+                let node = node.clone();
                 self.close(node, 0)
             }
             _ => Ok(()),
@@ -116,7 +125,7 @@ impl Builder {
 
     fn start(&mut self, node: Node, anchor: usize) -> Result<(), &'static str> {
         if self.open.len() > DEEPEST {
-            return Err("the nesting is too deep");
+            return Err(TOO_DEEP);
         }
         self.open.push(Open {
             node,
@@ -172,15 +181,6 @@ fn merge(entries: &mut Vec<(Box<str>, Node)>, node: Node) {
         Value::List(items) => items.into_iter().for_each(|item| merge(entries, item)),
         _ => {}
     }
-}
-
-fn size(node: &Node) -> usize {
-    let inside: usize = match &node.value {
-        Value::List(items) => items.iter().map(size).sum(),
-        Value::Map(entries) => entries.iter().map(|(_, node)| size(node)).sum(),
-        _ => 0,
-    };
-    inside + 1
 }
 
 fn scalar(text: Cow<'_, str>, style: ScalarStyle, tag: Option<Cow<'_, Tag>>) -> Value {

@@ -8,6 +8,8 @@ use run::{MOST_STEPS, Run};
 
 /// A pattern like `[a-z]{1,60000}` does not need text that long.
 const MOST_REPEATS: usize = 10_000;
+/// Repeats inside repeats multiply, so the parts built for one example are counted too.
+const MOST_PARTS: usize = 50_000;
 
 pub struct Pattern {
     root: Re,
@@ -101,7 +103,8 @@ impl Pattern {
         for extra in extras {
             for branch in 0..6 {
                 let mut text = String::new();
-                build(&self.root, extra, branch, turn, &mut text)?;
+                let mut left = MOST_PARTS;
+                build(&self.root, extra, branch, turn, &mut left, &mut text)?;
                 let length = text.chars().count();
                 if (least..=most).contains(&length) && self.matches(&text) {
                     return Some(text);
@@ -112,23 +115,34 @@ impl Pattern {
     }
 }
 
-/// `None` when some part matches no character.
-fn build(re: &Re, extra: usize, branch: usize, turn: usize, text: &mut String) -> Option<()> {
+/// `None` when some part matches no character. Stops early, leaving the text unfinished, once `left` runs out.
+fn build(
+    re: &Re,
+    extra: usize,
+    branch: usize,
+    turn: usize,
+    left: &mut usize,
+    text: &mut String,
+) -> Option<()> {
+    *left = left.saturating_sub(1);
     match re {
         Re::One(set) => text.push(pick(set, turn)?),
         Re::All(items) => {
             for item in items {
-                build(item, extra, branch, turn, text)?;
+                build(item, extra, branch, turn, left, text)?;
             }
         }
         Re::Any(branches) => {
             let chosen = &branches[(branch + turn) % branches.len()];
-            build(chosen, extra, branch, turn, text)?;
+            build(chosen, extra, branch, turn, left, text)?;
         }
         Re::Repeat(inside, least, most) => {
             let times = (least + extra).min(*most).min(MOST_REPEATS);
             for _ in 0..times {
-                build(inside, extra, branch, turn, text)?;
+                if *left == 0 {
+                    break;
+                }
+                build(inside, extra, branch, turn, left, text)?;
             }
         }
         Re::Start | Re::End | Re::Edge(_) | Re::Look { .. } => {}
