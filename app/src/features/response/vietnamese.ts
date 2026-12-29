@@ -11,7 +11,7 @@ export const vietnamese: Dictionary = {
   'A script skipped this request': 'Script đã bỏ qua request này',
   'This send was canceled': 'Đã hủy lần gửi này',
   'Send again': 'Gửi lại',
-  'The app removed this content to save memory.': 'App đã bỏ nội dung này để đỡ tốn bộ nhớ.',
+  'This content is no longer in the app.': 'Nội dung này không còn trong app.',
   'Turn off certificate checks for this request and send again':
     'Bỏ kiểm tra certificate cho request này rồi gửi lại',
   'Open request settings': 'Mở cài đặt của request',

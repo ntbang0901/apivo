@@ -105,7 +105,7 @@ test('a response the engine has let go of offers to send again, not a pointless 
   const id = openNewRequest({ url: 'http://a.test' });
   showReport(id, sendReport({ id: 'đã bỏ' }));
   const { unmount } = render(<ResponsePane id={id} />);
-  expect(await screen.findByText(/^The app removed this content/)).toBeVisible();
+  expect(await screen.findByText(/^This content is no longer in the app/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
   await waitFor(() => expect(paramsOf('request.send')).toHaveLength(1));
@@ -113,6 +113,6 @@ test('a response the engine has let go of offers to send again, not a pointless 
 
   showReportOf('run 2', id, sendReport({ id: 'đã bỏ của lần chạy' }));
   render(<BodySection id="run 2" />);
-  expect(await screen.findByText(/^The app removed this content/)).toBeVisible();
+  expect(await screen.findByText(/^This content is no longer in the app/)).toBeVisible();
   expect(screen.queryByRole('button', { name: /again/i })).toBeNull();
 });
