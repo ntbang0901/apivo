@@ -25,10 +25,16 @@ struct Range {
 }
 
 #[derive(Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct New {
     name: String,
     #[serde(default)]
     id: Option<String>,
+    /// Who besides the creator can open it, set in the same step so it is never shared by halves.
+    #[serde(default)]
+    audience: Option<String>,
+    #[serde(default)]
+    team_role: Option<String>,
 }
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -163,14 +169,16 @@ async fn create(
         .write(move |tx, access, who| {
             let pass = spot.pass::<need::CreateWorkspace>(access, who)?;
             let team = pass.path.team.as_deref().ok_or_else(Trouble::not_found)?;
-            workspaces::create(
+            let id = workspaces::create(
                 tx,
                 team,
                 &who.account,
                 Some(&who.credential),
                 new.id.as_deref(),
                 &new.name,
-            )
+            )?;
+            workspaces::open_to(tx, &id, new.audience.as_deref(), new.team_role.as_deref())?;
+            Ok(id)
         })
         .await?;
     // Read the key again: the Admin role just granted was not in the earlier read.

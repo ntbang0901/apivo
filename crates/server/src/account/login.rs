@@ -248,8 +248,8 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
             .optional()?
             .ok_or_else(|| {
                 Trouble::invalid(
-                    "the password reset code is wrong, already used or \
-                expired",
+                    "the one-time code is wrong, already used or expired; ask the server owner for \
+                        a new one",
                 )
             })
         };

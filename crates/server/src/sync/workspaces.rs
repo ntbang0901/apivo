@@ -97,19 +97,15 @@ pub struct Change {
 pub fn change(tx: &Tx, pass: &Pass<need::Settings>, change: &Change) -> Result<(), Trouble> {
     let (workspace, team) = space(pass)?;
     let name = change.name.as_deref().map(name_of).transpose()?;
-    let allowed = |value: &Option<String>, field: &str, values: [&str; 2]| match value {
-        Some(value) if !values.contains(&value.as_str()) => Err(Trouble::invalid_field(
-            field,
-            format!("{field} must be {} or {}", values[0], values[1]),
-        )),
-        _ => Ok(()),
-    };
-    allowed(&change.audience, "audience", ["invited", "team"])?;
-    allowed(&change.team_role, "teamRole", ["viewer", "editor"])?;
+    open_to(
+        tx,
+        workspace,
+        change.audience.as_deref(),
+        change.team_role.as_deref(),
+    )?;
     tx.db.execute(
-        "UPDATE workspace SET name = coalesce(?2, name), audience = coalesce(?3, audience),
-             team_role = coalesce(?4, team_role) WHERE id = ?1",
-        params![workspace, name, change.audience, change.team_role],
+        "UPDATE workspace SET name = coalesce(?2, name) WHERE id = ?1",
+        params![workspace, name],
     )?;
     audit::write(
         tx.db,
@@ -125,6 +121,30 @@ pub fn change(tx: &Tx, pass: &Pass<need::Settings>, change: &Change) -> Result<(
         },
     )?;
     tx.changed(|c| c.everyone = true);
+    Ok(())
+}
+
+/// Sets who besides those with a role on it can open a workspace. Empty values stay as they are.
+pub fn open_to(
+    tx: &Tx,
+    workspace: &str,
+    audience: Option<&str>,
+    team_role: Option<&str>,
+) -> Result<(), Trouble> {
+    let allowed = |value: Option<&str>, field: &str, values: [&str; 2]| match value {
+        Some(value) if !values.contains(&value) => Err(Trouble::invalid_field(
+            field,
+            format!("{field} must be {} or {}", values[0], values[1]),
+        )),
+        _ => Ok(()),
+    };
+    allowed(audience, "audience", ["invited", "team"])?;
+    allowed(team_role, "teamRole", ["viewer", "editor"])?;
+    tx.db.execute(
+        "UPDATE workspace SET audience = coalesce(?2, audience), team_role = coalesce(?3, team_role)
+         WHERE id = ?1",
+        params![workspace, audience, team_role],
+    )?;
     Ok(())
 }
 
