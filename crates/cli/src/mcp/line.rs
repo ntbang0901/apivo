@@ -8,6 +8,8 @@ pub(super) use other::{Line, send};
 
 use apivo_service::Outcome;
 
+/// Only Unix has a line to the app, so elsewhere two of these never happen.
+#[cfg_attr(not(unix), allow(dead_code))]
 pub(super) enum Heard {
     Answer(Outcome),
     /// No app is listening, so the call runs here.

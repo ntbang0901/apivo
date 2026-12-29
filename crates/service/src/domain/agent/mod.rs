@@ -107,6 +107,7 @@ pub(crate) struct Hub {
     last: AtomicU64,
     /// Held while asking to connect, so calls arriving together show one question.
     connecting: tokio::sync::Mutex<()>,
+    #[cfg_attr(not(unix), allow(dead_code))]
     gate: Mutex<Option<tokio::task::AbortHandle>>,
     /// Wakes the gate when settings change. Not an event subscription, which would count as a window
     /// able to answer questions.
