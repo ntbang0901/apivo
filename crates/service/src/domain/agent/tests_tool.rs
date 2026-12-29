@@ -1,6 +1,9 @@
 //! Running a folder or collection: one question for the whole run, then the app's own runner.
 
-use std::collections::{BTreeMap, HashSet};
+use std::{
+    collections::{BTreeMap, HashSet},
+    time::Duration,
+};
 
 use apivo_agent::policy::{Deed, is_safe};
 use apivo_store::{Kind, StoreError, Workspace};
@@ -16,7 +19,11 @@ use super::{
     send::{StopOnDrop, built, composed, new_pairs, record_consent, within_ceiling},
     turn::Step,
 };
-use crate::{ApiError, AppEvent, ctx::Ctx};
+use crate::{
+    ApiError,
+    ctx::Ctx,
+    domain::run::start::{StartRun, launch},
+};
 
 /// Lines of the question; the rest are counted.
 const SHOWN: usize = 50;
@@ -126,15 +133,16 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
     let name = format!("{total} requests");
     let step =
         Step::begin(ctx, "send", &targets[0], &name, &json!({ "run": true })).map_err(said)?;
-    let mut events = ctx.app.events();
-    let entry = match route(ctx, "run.start", params).await {
-        Ok(entry) => entry,
+    let params: StartRun = serde_json::from_value(params).map_err(|error| error.to_string())?;
+    let started = launch(ctx.clone(), params, None).await;
+    let (entry, mut finished) = match started {
+        Ok(started) => started,
         Err(error) => {
             step.drop(ctx);
-            return Err(error);
+            return Err(error.message);
         }
     };
-    let run = entry["id"].as_i64().ok_or("the run did not start")?;
+    let run = entry.id;
     step.done(ctx, &targets[0], &json!({ "run": run }))
         .map_err(said)?;
     let mut stop = StopOnDrop {
@@ -142,25 +150,19 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
         run,
         armed: true,
     };
+    // No event subscription: that would look like a window able to answer questions.
     let progress = ctx.agent.as_ref().and_then(|seat| seat.progress.clone());
-    while let Some(envelope) = events.next().await {
-        match envelope.event {
-            AppEvent::RunEnded { entry } if entry.id == run => break,
-            AppEvent::RunProgress {
-                run: of, counts, ..
-            } if of == run => {
-                if let Some(progress) = &progress {
-                    let _ = progress.send(format!("{} of {} done", counts.done, counts.planned));
-                }
-            }
-            // The end may have been among the events lost.
-            AppEvent::Resync => {
+    loop {
+        tokio::select! {
+            _ = &mut finished => break,
+            () = tokio::time::sleep(Duration::from_secs(1)), if progress.is_some() => {
                 let opened = route(ctx, "run.open", json!({ "run": run })).await?;
-                if opened["entry"]["state"] != "running" {
-                    break;
+                let counts = &opened["entry"]["counts"];
+                if let Some(progress) = &progress {
+                    let line = format!("{} of {} done", counts["done"], counts["planned"]);
+                    let _ = progress.send(line);
                 }
             }
-            _ => {}
         }
     }
     stop.armed = false;

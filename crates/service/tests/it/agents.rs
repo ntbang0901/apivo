@@ -880,6 +880,8 @@ async fn without_a_window_only_what_was_allowed_runs() {
     // The listener task keeps running, so the app is quit and reopened to have no window.
     let server = shop.server;
     let bench = shop.bench.restart().await;
+    // The door agents connect through must not count as a window able to answer.
+    bench.app.listen_for_agents();
     let sent = server.requests().len();
     let why = refused(&bench, "send_request", json!({ "id": shop.post })).await;
     assert!(why.contains("open the app"), "{why}");

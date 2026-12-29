@@ -12,7 +12,7 @@ mod mocked;
 mod past;
 mod record;
 pub(crate) mod result;
-mod start;
+pub(crate) mod start;
 pub(crate) mod tally;
 mod writer;
 

@@ -48,25 +48,26 @@ mod unix {
     use tokio::{
         io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
         net::{UnixListener, UnixStream, unix::OwnedWriteHalf},
-        sync::mpsc,
+        sync::{mpsc, watch},
     };
 
     use super::{socket_path, user};
-    use crate::{App, AppEvent, app::WeakApp, space::lock};
+    use crate::{App, app::WeakApp, space::lock};
 
     const RESTART: &str = "Restart your agent session to use the updated app.";
 
     impl App {
         /// Opens the door for agents while the setting allows it. Needs a Tokio runtime.
         pub fn listen_for_agents(&self) {
-            let task = tokio::spawn(keep_open(self.downgrade(), self.events()));
+            let changed = self.agents().settings_changed.subscribe();
+            let task = tokio::spawn(keep_open(self.downgrade(), changed));
             if let Some(old) = lock(&self.agents().gate).replace(task.abort_handle()) {
                 old.abort();
             }
         }
     }
 
-    async fn keep_open(app: WeakApp, mut events: crate::Events) {
+    async fn keep_open(app: WeakApp, mut changed: watch::Receiver<()>) {
         let mut listener: Option<(UnixListener, Door)> = None;
         loop {
             let Some(open) = app.upgrade() else { return };
@@ -98,10 +99,8 @@ mod unix {
                 accepted = accepted => if let (Ok((stream, _)), Some(app)) = (accepted, app.upgrade()) {
                     tokio::spawn(serve(app, stream));
                 },
-                event = events.next() => match event {
-                    Some(envelope) if !matches!(envelope.event, AppEvent::SettingsChanged | AppEvent::Resync) => {}
-                    Some(_) => {}
-                    None => return,
+                changed = changed.changed() => if changed.is_err() {
+                    return;
                 },
             }
         }

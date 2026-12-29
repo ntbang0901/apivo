@@ -522,6 +522,7 @@ impl App {
         }
         self.keystores().use_network(|| self.keystore_client());
         self.emit(None, AppEvent::SettingsChanged);
+        self.agents().settings_changed.send_replace(());
         Ok(())
     }
 

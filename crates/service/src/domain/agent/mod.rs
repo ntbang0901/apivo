@@ -106,6 +106,9 @@ pub(crate) struct Hub {
     /// Held while asking to connect, so calls arriving together show one question.
     connecting: tokio::sync::Mutex<()>,
     gate: Mutex<Option<tokio::task::AbortHandle>>,
+    /// Wakes the gate when settings change. Not an event subscription, which would count as a window
+    /// able to answer questions.
+    pub(crate) settings_changed: tokio::sync::watch::Sender<()>,
     /// How long a caller waits, when not the usual.
     pub(crate) wait: std::sync::OnceLock<std::time::Duration>,
 }
