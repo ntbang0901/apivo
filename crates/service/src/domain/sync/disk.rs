@@ -3,7 +3,7 @@
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::UNIX_EPOCH,
 };
 
@@ -98,6 +98,11 @@ impl<'a> AppDisk<'a> {
         i64::try_from(since.as_millis()).ok()
     }
 
+    /// Where the item was the last time it could be read, from the workspace root.
+    fn last_place(&self, id: &str) -> Option<&Path> {
+        self.memory.paths.get(id)?.as_deref()
+    }
+
     fn workspace(&self) -> Result<String, Trouble> {
         Ok(self.ctx.space().map_err(trouble)?.id.clone())
     }
@@ -173,8 +178,12 @@ impl Disk for AppDisk<'_> {
         Ok(())
     }
 
-    fn is_blocked(&self, content: &Content) -> bool {
-        Tracked::is_blocked(self.files, content)
+    fn is_blocked(&self, id: &str, content: &Content) -> bool {
+        Tracked::is_blocked(self.files, content, self.last_place(id))
+    }
+
+    fn is_behind_link(&self, id: &str, content: &Content) -> bool {
+        Tracked::is_behind_link(self.files, content, self.last_place(id))
     }
 
     fn settle(&mut self) -> Result<(), Trouble> {

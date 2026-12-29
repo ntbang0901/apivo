@@ -108,8 +108,8 @@ impl Disk for Files {
             .map(drop)
             .map_err(failed)
     }
-    fn is_blocked(&self, content: &Content) -> bool {
-        Tracked::is_blocked(&self.ws, content)
+    fn is_blocked(&self, _: &str, content: &Content) -> bool {
+        Tracked::is_blocked(&self.ws, content, None)
     }
     fn settle(&mut self) -> Result<(), Trouble> {
         self.fuse.alive()

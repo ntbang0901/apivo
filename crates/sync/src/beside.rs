@@ -139,10 +139,28 @@ pub(crate) fn misfit_file(id: &str, node: &Node) -> Option<Reason> {
     (!fits || file_bytes(&node.content).is_none()).then_some(Reason::NotTaken)
 }
 
+fn is_shared(content: &Content) -> bool {
+    content.get("kind").and_then(Value::as_str) == Some(FILE)
+}
+
 /// What is on disk now leaves no room for this shared file.
 pub(crate) fn is_blocked(ws: &Workspace, content: &Content) -> bool {
-    let is_file = content.get("kind").and_then(Value::as_str) == Some(FILE);
-    is_file && file_path(content).is_some_and(|path| !ws.has_room_for_shared(path))
+    is_shared(content) && file_path(content).is_some_and(|path| !ws.has_room_for_shared(path))
+}
+
+/// The item, or a file it carries, sits behind a symlink of the user's own. `at` is where the item
+/// was last seen, from the workspace root.
+pub(crate) fn is_behind_link(ws: &Workspace, content: &Content, at: Option<&Path>) -> bool {
+    if is_shared(content) {
+        return file_path(content).is_some_and(|path| ws.is_behind_link(Path::new(path)));
+    }
+    let Some(at) = at else {
+        return false;
+    };
+    let carried = content.get("files").and_then(Value::as_object);
+    let home = at.parent().unwrap_or(at);
+    ws.is_behind_link(at)
+        || carried.is_some_and(|files| files.keys().any(|name| ws.is_behind_link(&home.join(name))))
 }
 
 fn folders_of(path: &str) -> impl Iterator<Item = &str> {

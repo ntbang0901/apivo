@@ -17,7 +17,7 @@ mod state;
 pub use beside::{Beside, FILE, file_id};
 pub use engine::{Call, Change, ChangeKind, Engine, Heard, Report, Step, Why};
 pub use files::Tracked;
-pub use ops::operations;
+pub use ops::{operations, sendable};
 pub use plan::{Plan, reconcile, top_down};
 pub use rules::Notes;
 #[cfg(feature = "broken-rules")]

@@ -4,7 +4,24 @@ use std::collections::HashSet;
 
 use s1post_wire::Op;
 
-use crate::{Node, Snapshot, plan::top_down, state::State};
+use crate::{
+    Node, Snapshot,
+    plan::top_down,
+    state::{Disk, State},
+};
+
+/// [`operations`] without those that would take something from everyone because this machine cannot
+/// see it: a broken file of an unknown item, or a symlink the app does not follow.
+pub fn sendable(state: &State, local: &Snapshot, disk: &impl Disk) -> Vec<Op> {
+    let mut ops = operations(state, local);
+    let unsure = disk.unsure();
+    ops.retain(|op| {
+        let base = state.base.get(&op.id).filter(|base| !base.deleted);
+        let is_hidden = base.is_some_and(|base| disk.is_behind_link(&op.id, &base.content));
+        !(is_hidden || op.delete && unsure)
+    });
+    ops
+}
 
 /// Creates and updates go from the top down; deletes go from the bottom up, and last.
 pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {

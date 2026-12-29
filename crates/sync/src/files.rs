@@ -183,9 +183,14 @@ impl Tracked {
         Ok(snapshot)
     }
 
-    /// Something on disk is in the way of this item.
-    pub fn is_blocked(ws: &Workspace, content: &Content) -> bool {
-        beside::is_blocked(ws, content)
+    /// Something on disk is in the way of this item, last seen at `at`.
+    pub fn is_blocked(ws: &Workspace, content: &Content, at: Option<&Path>) -> bool {
+        beside::is_blocked(ws, content) || beside::is_behind_link(ws, content, at)
+    }
+
+    /// The item, or a file it carries, looks missing only because a symlink stands in its place.
+    pub fn is_behind_link(ws: &Workspace, content: &Content, at: Option<&Path>) -> bool {
+        beside::is_behind_link(ws, content, at)
     }
 
     fn content(

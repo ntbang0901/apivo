@@ -9,7 +9,7 @@ use std::{
 };
 
 use s1post_local::{ChangeKind, now};
-use s1post_sync::{Engine, Trouble, operations};
+use s1post_sync::{Engine, Trouble, operations, sendable};
 use tokio::sync::Notify;
 
 use super::{
@@ -221,7 +221,14 @@ impl Session {
                     .filter(|(id, node)| node.broken && !is_listed(id))
                     .map(|(id, _)| id.clone())
                     .collect();
-                Ok((operations(state, &local).len() + unsent, broken))
+                // An edit that cannot go counts too. Something that only looks missing does not.
+                let edits = operations(state, &local)
+                    .iter()
+                    .filter(|op| !op.delete)
+                    .count();
+                let going = sendable(state, &local, disk);
+                let removals = going.iter().filter(|op| op.delete).count();
+                Ok((edits + removals + unsent, broken))
             })
             .await?;
         self.set_status(|status| {

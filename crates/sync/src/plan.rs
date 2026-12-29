@@ -415,9 +415,9 @@ fn refuse_misfits(
                     return None;
                 }
                 let node = plan.target.get(&news.id)?;
-                let clash = node.kind == FILE
-                    && (blocked.contains(&news.id)
-                        || is_file_and_folder(&news.id, node, &plan.target, &folders));
+                let clash = blocked.contains(&news.id)
+                    || (node.kind == FILE
+                        && is_file_and_folder(&news.id, node, &plan.target, &folders));
                 let reason = misfit(&news.id, node, local.get(&news.id), &plan.target)
                     .or(clash.then_some(Reason::NotTaken))?;
                 Some((news.id.clone(), reason, remote.clone()))

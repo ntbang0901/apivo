@@ -265,7 +265,12 @@ pub trait Disk {
     fn trash(&mut self, id: &str, aside: bool, by: &str) -> Result<(), Trouble>;
     /// Something on this machine is in the way of this item, such as a symlink of the user's own:
     /// `put` would fail every time.
-    fn is_blocked(&self, _: &Content) -> bool {
+    fn is_blocked(&self, _id: &str, _: &Content) -> bool {
+        false
+    }
+    /// The item, whose last shared content is given, or a file it carries sits behind a symlink of
+    /// the user's own: it looks missing, but nobody removed it.
+    fn is_behind_link(&self, _id: &str, _: &Content) -> bool {
         false
     }
     /// Every file just written is on disk.

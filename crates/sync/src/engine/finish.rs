@@ -10,7 +10,7 @@ use super::{Change, ChangeKind, Engine, Stage, Why};
 use crate::{
     Node, Snapshot,
     beside::TOO_LARGE,
-    ops::operations,
+    ops::sendable,
     plan::{Plan, reconcile, stranded, top_down},
     rules::broken,
     state::{Applying, Asking, Disk, Refusal, Refused, Trouble},
@@ -123,9 +123,9 @@ impl Engine {
             .retain(|id, refused| !got.contains_key(id) && !touched(&refused.parent));
         self.state.undo.extend(stranded(&self.state, &now));
         let blocked = (got.iter())
-            .filter(|(_, news)| {
+            .filter(|(id, news)| {
                 let remote = news.item.as_ref().filter(|remote| !remote.deleted);
-                remote.is_some_and(|remote| disk.is_blocked(&remote.content))
+                remote.is_some_and(|remote| disk.is_blocked(id, &remote.content))
             })
             .map(|(id, _)| id.clone())
             .collect();
@@ -266,10 +266,7 @@ impl Engine {
 
     /// Pack what still differs from the server, or end the run.
     fn pack(&mut self, disk: &mut impl Disk, plan: &Plan, writes: usize) -> Result<(), Trouble> {
-        let mut ops = operations(&self.state, &plan.target);
-        if disk.unsure() {
-            ops.retain(|op| !op.delete);
-        }
+        let ops = sendable(&self.state, &plan.target, disk);
         let deletes: Vec<String> = (ops.iter().filter(|op| op.delete))
             .map(|op| op.id.clone())
             .collect();

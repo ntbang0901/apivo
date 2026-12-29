@@ -232,6 +232,45 @@ async fn proto_files_go_to_the_other_machine() {
     }
 }
 
+/// Someone keeps a definition in another repository and links to it. The link stays on their
+/// machine, and nobody loses the file.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shared_file_replaced_by_a_link_stays_for_everyone_else() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = &binh.bench;
+    for bench in [&an, binh] {
+        by_hand(bench).await;
+    }
+    for path in ["shop.proto", "api/order.proto"] {
+        add_proto(&an, path, SHOP).await;
+    }
+    both(&an, binh).await;
+    let elsewhere = binh.dir().join("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    let there = binh.dir().join("tai-ve/proto");
+    for name in ["shop.proto", "api"] {
+        fs::rename(there.join(name), elsewhere.join(name)).unwrap();
+        std::os::unix::fs::symlink(elsewhere.join(name), there.join(name)).unwrap();
+    }
+
+    both(binh, &an).await;
+    for path in ["shop.proto", "api/order.proto"] {
+        assert_eq!(proto(&an.root(), path).as_deref(), Some(SHOP), "{path}");
+    }
+
+    // A change from the others waits, and does not go through the link.
+    let changed = SHOP.replace("string id", "string code");
+    add_proto(&an, "shop.proto", &changed).await;
+    let state = both(&an, binh).await;
+    assert_eq!(state["held"], 1, "{state}");
+    assert_eq!(proto(&an.root(), "shop.proto"), Some(changed));
+    assert!(there.join("shop.proto").is_symlink());
+    let linked = fs::read_to_string(elsewhere.join("shop.proto")).unwrap();
+    assert_eq!(linked, SHOP);
+}
+
 /// Folder of the only mock in the workspace at `root`.
 fn mock_home(root: &Path) -> std::path::PathBuf {
     let mut found = fs::read_dir(root.join("mocks")).unwrap();
@@ -282,4 +321,50 @@ async fn a_mock_file_changing_only_letter_case_is_kept_on_every_machine() {
             "[1]"
         );
     }
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_or_mock_file_replaced_by_a_link_stays_for_everyone_else() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = &binh.bench;
+    for bench in [&an, binh] {
+        by_hand(bench).await;
+    }
+    let shop = find(&an, "Cửa hàng 📚").await;
+    an.add(None, json!({ "kind": "mock", "name": "Shop" }))
+        .await;
+    let here = mock_home(&an.root());
+    fs::write(here.join("extra.json"), "[1]").unwrap();
+    both(&an, binh).await;
+
+    let root = binh.dir().join("tai-ve");
+    let elsewhere = binh.dir().join("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    let linked = |path: &Path| {
+        let target = elsewhere.join(path.file_name().unwrap());
+        fs::rename(path, &target).unwrap();
+        std::os::unix::fs::symlink(target, path).unwrap();
+    };
+    linked(&root.join("collections"));
+    linked(&mock_home(&root).join("extra.json"));
+    let state = both(binh, &an).await;
+    assert_eq!(
+        item(&an, &shop).await["doc"]["name"],
+        "Cửa hàng 📚",
+        "{state}"
+    );
+    assert_eq!(fs::read_to_string(here.join("extra.json")).unwrap(), "[1]");
+
+    // News about them waits, and everything else still arrives.
+    set(&an, &shop, json!({ "name": "Cửa hàng mới" })).await;
+    fs::write(here.join("extra.json"), "[1, 2]").unwrap();
+    add_proto(&an, "shop.proto", SHOP).await;
+    let state = both(&an, binh).await;
+    assert_eq!(state["phase"], "idle", "{state}");
+    assert_eq!(state["held"], 2, "{state}");
+    assert_eq!(proto(&root, "shop.proto").as_deref(), Some(SHOP));
+    let kept = fs::read_to_string(elsewhere.join("extra.json")).unwrap();
+    assert_eq!(kept, "[1]");
 }
