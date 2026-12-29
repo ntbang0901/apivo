@@ -110,7 +110,7 @@ export const test = base.extend<{ data: Data }>({
     await bridge.call('state.set', { key: 'lastWorkspace', value: shop.path, app: true });
     // The probe finds by text, while the app speaks the language of the machine running the test.
     const settings = await bridge.call('settings.get');
-    await bridge.call('settings.set', { settings: { ...settings, language: 'vi' } });
+    await bridge.call('settings.set', { settings: { ...settings, language: 'en' } });
     await fillSample(
       {
         ...shop,
@@ -132,7 +132,7 @@ export const test = base.extend<{ data: Data }>({
       await writeFile(probe, parts.join('\n'));
       const env = {
         S1POST_DATA: join(folder, 'data'),
-        S1POST_TRASH: join(folder, 'thung-rac'),
+        S1POST_TRASH: join(folder, 'trash'),
         S1POST_SELFTEST: probe,
         S1POST_SELFTEST_REPORT: report,
       };

@@ -1,35 +1,35 @@
-// Chỉ thử những gì bản chạy trong trình duyệt không có.
+// Only checks what the browser build does not have.
 const { call, found, invoke, probe, until, withText } = window.bench;
 
 probe(async () => {
   const engineCall = (method, params) => call(method, params, window.given.shop.id);
 
-  // Phần ruột trả lời và báo tin được qua IPC.
-  (await until('cây collections', () => withText('[role=treeitem]', 'API cửa hàng'))).click();
+  // The engine answers and reports changes over IPC.
+  (await until('collection tree', () => withText('[role=treeitem]', 'API cửa hàng'))).click();
   (await until('folder', () => withText('[role=treeitem]', 'Sách'))).click();
   (await until('request', () => withText('[role=treeitem]', 'Danh sách sách'))).click();
-  await until('khung soạn', () => document.querySelector('[role=combobox][aria-label="Địa chỉ"]'));
-  (await until('nút gửi', () => withText('button', 'Send'))).click();
+  await until('request editor', () => document.querySelector('[role=combobox][aria-label="URL"]'));
+  (await until('Send button', () => withText('button', 'Send'))).click();
   await until('response', () => withText('main', '200 OK') ?? withText('body', '200 OK'));
   await engineCall('item.create', {
-    doc: { kind: 'collection', name: 'Tạo từ bên ngoài' },
+    doc: { kind: 'collection', name: 'Made outside' },
     place: {},
   });
-  await until('tin báo cây đổi', () => withText('[role=treeitem]', 'Tạo từ bên ngoài'));
+  await until('the tree change arrives', () => withText('[role=treeitem]', 'Made outside'));
 
-  // Kiểu dáng do CodeMirror tự chèn không bị luật bảo mật chặn.
+  // Styles that CodeMirror inserts are not blocked by the content security policy.
   const editor = document.querySelector('.cm-editor');
   found.editorDisplay = getComputedStyle(editor).display;
 
-  // Nội dung response tới được thẻ ảnh và khung xem trước, còn script của trang đó thì không chạy.
+  // Response content reaches an image element and the preview frame, and scripts of that page do not run.
   const responseUrl = async (path) => {
-    const doc = { name: 'Thử', method: 'GET', url: window.given.server + path };
+    const doc = { name: 'Try', method: 'GET', url: window.given.server + path };
     const { id } = await engineCall('request.send', { send: path, request: { doc } });
     return `s1blob://localhost/${encodeURIComponent(`response/${id}`)}`;
   };
   const image = new Image();
   image.src = await responseUrl('/image');
-  await until('ảnh qua s1blob', () => image.naturalWidth === 160);
+  await until('image through s1blob', () => image.naturalWidth === 160);
   const page = document.createElement('iframe');
   page.sandbox = '';
   page.src = await responseUrl('/page');
@@ -38,10 +38,10 @@ probe(async () => {
     isLoaded = true;
   };
   document.body.append(page);
-  await until('trang HTML qua s1blob', () => isLoaded);
+  await until('HTML page through s1blob', () => isLoaded);
   found.hacked = 'hacked' in window;
 
-  // Quyền: gọi với tham số sai thì phải bị chê tham số, chứ không phải bị cấm.
+  // Permissions: a call with wrong parameters is refused for the parameters, not as forbidden.
   found.forbidden = [];
   for (const [command, wrong] of [
     ['plugin:dialog|open', { options: 1 }],
@@ -51,9 +51,9 @@ probe(async () => {
     ['plugin:clipboard-manager|write_text', { text: 1 }],
     ['plugin:notification|is_permission_granted', {}],
     ['plugin:notification|notify', { options: 1 }],
-    ['plugin:window|start_dragging', { label: 'không có' }],
-    ['plugin:window|internal_toggle_maximize', { label: 'không có' }],
-    ['plugin:window|is_fullscreen', { label: 'không có' }],
+    ['plugin:window|start_dragging', { label: 'none' }],
+    ['plugin:window|internal_toggle_maximize', { label: 'none' }],
+    ['plugin:window|is_fullscreen', { label: 'none' }],
   ]) {
     const problem = await invoke(command, wrong).then(
       () => '',
@@ -64,28 +64,28 @@ probe(async () => {
     }
   }
 
-  // Trang của app không bị trang khác thay thế, dù là do thả nhầm một đường link vào cửa sổ.
+  // No other page replaces the app, not even a link dropped on the window by mistake.
   location.assign(`${window.given.server}/page`);
   await new Promise((done) => setTimeout(done, 500));
-  found.steps.push('trang vẫn còn');
+  found.steps.push('the page is still there');
 
-  // Menu chuột phải của WebKit, viết cho trang web, không hiện ở chỗ trống.
+  // The WebKit context menu, made for web pages, does not show on empty space.
   const press = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
   document.querySelector('header').dispatchEvent(press);
-  found.webMenu = press.defaultPrevented ? 'bị chặn' : 'vẫn hiện';
+  found.webMenu = press.defaultPrevented ? 'blocked' : 'shown';
 
-  // Mục trên thanh menu chạy đúng lệnh.
+  // A menu bar item runs its command.
   await invoke('press_menu', { id: 'app.settings' });
-  await until('trang cài đặt', () => withText('h1, h2, h3', 'Giao diện'));
+  await until('settings page', () => withText('h1, h2, h3', 'Appearance'));
 
-  // Gõ xong tắt ngay: chữ phải được ghi trước khi app tắt.
+  // Quit right after typing: the text is saved before the app closes.
   await invoke('press_menu', { id: 'request.new' });
-  const field = await until('request mới', () =>
-    [...document.querySelectorAll('[role=combobox][aria-label="Địa chỉ"]')].find(
+  const field = await until('new request', () =>
+    [...document.querySelectorAll('[role=combobox][aria-label="URL"]')].find(
       (element) => element === document.activeElement,
     ),
   );
   field.focus();
-  document.execCommand('insertText', false, 'https://a.test/vua-go-xong');
+  document.execCommand('insertText', false, 'https://a.test/just-typed');
   found.typed = field.textContent;
 });

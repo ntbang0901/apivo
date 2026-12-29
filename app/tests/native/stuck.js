@@ -1,8 +1,8 @@
-// Trang không trả lời nữa: script của nó chạy mãi, nên lời xin đóng tới mà không ai nghe.
+// The page stops answering: its script runs forever, so the request to close reaches nobody.
 const { found, invoke, until, withText } = window.bench;
 
 (async () => {
-  await until('khung chính', () => withText('[role=treeitem]', 'API cửa hàng'));
+  await until('main window', () => withText('[role=treeitem]', 'API cửa hàng'));
   await invoke('report', { found });
   void invoke('plugin:window|close', { label: 'main' });
   for (;;);

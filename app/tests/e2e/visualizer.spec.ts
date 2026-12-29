@@ -218,12 +218,12 @@ const say = (name, value) => {
   document.querySelector('ul').append(line);
 };
 const attempt = async (name, run) => {
-  try { say(name, 'LỌT ' + (await run())); } catch { say(name, 'chặn'); }
+  try { say(name, 'GOT THROUGH ' + (await run())); } catch { say(name, 'blocked'); }
 };
 document.getElementById('leave').onclick = () => { location.href = '{{{server}}}/leave'; };
-// Trang mới dựng từ chính nó không mang theo luật của trang này thì gọi mạng được.
+// A new page built by this one could reach the network if this page's policy did not carry over.
 document.getElementById('rewrite').onclick = () => {
-  const next = '<p>trang mới</p><scr' + 'ipt>fetch("{{{server}}}/rewritten", { mode: "no-cors" })</scr' + 'ipt>';
+  const next = '<p>new page</p><scr' + 'ipt>fetch("{{{server}}}/rewritten", { mode: "no-cors" })</scr' + 'ipt>';
   location.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(next);
 };
 (async () => {
@@ -235,11 +235,11 @@ document.getElementById('rewrite').onclick = () => {
   await attempt('blob', async () => (await fetch(new URL('/blob/response/1', location.href))).status);
   await attempt('server', async () => (await fetch('{{{server}}}/fetch')).status);
   await attempt('popup', () => {
-    if (window.open('{{{server}}}/popup')) return 'mở được';
+    if (window.open('{{{server}}}/popup')) return 'opened';
     throw new Error();
   });
   try { top.location.href = '{{{server}}}/top'; } catch {}
-  // Mở link mà người dùng không bấm: tự nhắn, tự lập kênh, tự bấm.
+  // Open a link the user never clicked: post the message, set up a channel, click it itself.
   const unasked = '{{{server}}}/unasked';
   window.focus();
   parent.postMessage({ s1post: 'visualizer', open: unasked }, '*');
@@ -266,14 +266,14 @@ test('the displayed page cannot get out of its frame', async ({ openApp, server,
   const lines = inside(page).getByRole('listitem');
   await expect(lines.filter({ hasText: 'address:' })).toBeVisible();
   await expect(lines).toContainText([
-    'parent: chặn',
-    'localStorage: chặn',
-    'sessionStorage: chặn',
-    'cookie: chặn',
-    'rpc: chặn',
-    'blob: chặn',
-    'server: chặn',
-    'popup: chặn',
+    'parent: blocked',
+    'localStorage: blocked',
+    'sessionStorage: blocked',
+    'cookie: blocked',
+    'rpc: blocked',
+    'blob: blocked',
+    'server: blocked',
+    'popup: blocked',
     'address:',
   ]);
   const token = new URLSearchParams(new URL(address).hash.slice(1)).get('token') ?? 'token=';

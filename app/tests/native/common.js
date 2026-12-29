@@ -1,4 +1,4 @@
-// Phần chung của các đoạn thử. Chạy trong trang của cửa sổ Tauri thật.
+// What the probes share. Runs inside the page of the real Tauri window.
 {
   const { invoke } = window.__TAURI_INTERNALS__;
   const found = { steps: [], problems: window.problems, failure: null };
@@ -11,7 +11,7 @@
         found.steps.push(name);
         return value;
       }
-      if (Date.now() > end) throw new Error(`đợi mãi không thấy: ${name}`);
+      if (Date.now() > end) throw new Error(`never appeared: ${name}`);
       await new Promise((done) => setTimeout(done, 40));
     }
   }
@@ -27,7 +27,7 @@
     return windows.map(({ title, front }) => (front ? `[${title}]` : title)).join(' ');
   };
 
-  /** Hỏng ở đâu cũng ghi báo cáo, rồi tắt app như khi người dùng chọn Thoát. */
+  /** Writes a report wherever it fails, then quits the app as the user would with Quit. */
   async function probe(work) {
     try {
       await work();

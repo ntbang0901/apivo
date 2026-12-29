@@ -1,23 +1,23 @@
-// Đoạn này chạy lại từ đầu mỗi khi trang tải xong.
+// This probe starts over every time the page finishes loading.
 const { invoke, probe, until } = window.bench;
-const TYPED = 'https://a.test/truoc-khi-tai-lai';
+const TYPED = 'https://a.test/before-reload';
 
 const address = () =>
-  [...document.querySelectorAll('[role=combobox][aria-label="Địa chỉ"]')].find(
+  [...document.querySelectorAll('[role=combobox][aria-label="URL"]')].find(
     (element) => element.offsetParent !== null,
   );
 
 probe(async () => {
-  if (!sessionStorage.getItem('đã gõ')) {
-    await until('app mở xong', () => document.querySelector('footer'));
+  if (!sessionStorage.getItem('typed')) {
+    await until('the app is open', () => document.querySelector('footer'));
     await invoke('press_menu', { id: 'request.new' });
-    const field = await until('request mới', address);
+    const field = await until('new request', address);
     field.focus();
     document.execCommand('insertText', false, TYPED);
-    sessionStorage.setItem('đã gõ', 'rồi');
+    sessionStorage.setItem('typed', 'yes');
     await invoke('press_menu', { id: 'window.reload' });
-    // Trang này sắp bị thay bằng trang mới.
+    // This page is about to be replaced by a new one.
     await new Promise(() => {});
   }
-  await until('chữ vẫn còn sau khi tải lại', () => address()?.textContent === TYPED);
+  await until('the text is still there after reloading', () => address()?.textContent === TYPED);
 });

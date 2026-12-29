@@ -13,7 +13,7 @@ test('the real window connects to the engine, and quits without losing text', as
   expect(report.forbidden).toEqual([]);
   expect(report.hacked).toBe(false);
   expect(report.editorDisplay).toBe('flex');
-  expect(report.webMenu).toBe('bị chặn');
+  expect(report.webMenu).toBe('blocked');
   expect(report.menu.map(({ title }) => title)).toEqual([
     'apivo',
     'File',
@@ -29,7 +29,7 @@ test('the real window connects to the engine, and quits without losing text', as
   const bridge = await data.openBridge();
   await bridge.call('workspace.open', { path: data.shop.path });
   const drafts = await bridge.call('draft.list', {}, data.shop.id);
-  expect(JSON.stringify(drafts)).toContain('https://a.test/vua-go-xong');
+  expect(JSON.stringify(drafts)).toContain('https://a.test/just-typed');
   await bridge.stop();
 });
 
@@ -38,7 +38,7 @@ test('reloading the window keeps typed text, and the log knows the app quit prop
 }) => {
   test.setTimeout(120_000);
   const { steps } = await data.run('reload.js');
-  expect(steps).toEqual(['chữ vẫn còn sau khi tải lại']);
+  expect(steps).toEqual(['the text is still there after reloading']);
   const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
   expect(log.trimEnd().split('\n').at(-1)).toMatch(/ {2}app closed$/);
 });

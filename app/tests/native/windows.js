@@ -1,31 +1,31 @@
-// Nhiều cửa sổ, và link hay thư mục đưa từ ngoài vào.
+// Several windows, and links or folders handed in from outside.
 const { call, found, invoke, probe, titles, until, withText } = window.bench;
 
 probe(async () => {
   const { shop, depot, link } = window.given;
-  await until('cây collection', () => withText('[role=treeitem]', 'API cửa hàng'));
+  await until('collection tree', () => withText('[role=treeitem]', 'API cửa hàng'));
 
-  // Mục trên thanh menu tới cửa sổ vừa được dùng.
+  // A menu bar item goes to the window used last.
   await invoke('press_menu', { id: 'window.new' });
-  await until('cửa sổ thứ hai', async () => (await titles()) === 'Cửa hàng sách [Cửa hàng sách]');
+  await until('second window', async () => (await titles()) === 'Cửa hàng sách [Cửa hàng sách]');
   await invoke('press_menu', { id: 'window.close' });
-  await until('còn một cửa sổ', async () => (await titles()) === '[Cửa hàng sách]');
+  await until('one window left', async () => (await titles()) === '[Cửa hàng sách]');
 
-  // Thư mục đưa từ ngoài vào không lấy chỗ của cửa sổ đang có việc.
+  // A folder handed in from outside does not take over a window that is in use.
   await invoke('arrive', { given: [depot.path] });
-  await until('cửa sổ của kho', async () => (await titles()) === 'Cửa hàng sách [Kho hàng]');
+  await until('window of the second workspace', async () => (await titles()) === 'Cửa hàng sách [Kho hàng]');
 
-  // Link và thư mục của workspace đang mở thì tới đúng cửa sổ của nó, không mở thêm.
+  // Links and folders of an open workspace reach its own window, without opening another.
   await invoke('arrive', { given: [`${shop.path}/collections`, link] });
-  await until('request của link', () => withText('[role=tab][aria-selected=true]', 'Thêm sách'));
+  await until('request of the link', () => withText('[role=tab][aria-selected=true]', 'Thêm sách'));
   found.afterLink = await titles();
   await invoke('arrive', { given: [depot.path] });
-  await until('kho ra trước', async () => (await titles()) === 'Cửa hàng sách [Kho hàng]');
+  await until('second workspace comes to the front', async () => (await titles()) === 'Cửa hàng sách [Kho hàng]');
 
-  // Cửa sổ đóng thì workspace của nó cũng đóng, cái còn mở ở cửa sổ khác thì không.
+  // Closing a window closes its workspace; one still open in another window stays.
   await call('workspace.info', {}, depot.id);
   await invoke('press_menu', { id: 'window.close' });
-  await until('kho được đóng', () =>
+  await until('second workspace is closed', () =>
     call('workspace.info', {}, depot.id).then(
       () => false,
       () => true,
