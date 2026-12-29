@@ -95,6 +95,8 @@ struct Peek {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct Peeked {
+    /// The ID the server gave. Pass it back to `remote.signIn`.
+    server: String,
     address: String,
     /// Fingerprint to pin, as hex. `null` when the operating system trusts the certificate.
     pin: Option<String>,
@@ -176,6 +178,7 @@ async fn peek(ctx: Ctx, params: Peek) -> Result<Peeked, ApiError> {
         _ => None,
     };
     Ok(Peeked {
+        server: hello.server,
         address,
         pin: server.pin.map(|pin| hex(&pin)),
         unconfirmed,
@@ -196,6 +199,8 @@ fn is_same_place(old: &RemoteRow, address: &str, pin: Option<[u8; 32]>) -> bool 
 
 #[derive(Deserialize, TS)]
 struct SignIn {
+    /// The server ID the user was shown, from `remote.peek` or `remote.list`.
+    server: String,
     address: String,
     pin: Option<String>,
     login: String,
@@ -215,6 +220,13 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
     let client = ctx.app.sync().client(&ctx.app)?;
     let remote = Remote::new(client, server.clone(), None);
     let hello = remote.hello().await.map_err(failure)?;
+    // The ID decides which workspaces move to this address. One that turned into another ID since
+    // the user looked would take them over without the warning.
+    if hello.server != params.server {
+        return Err(ApiError::refused(
+            "this address now answers as another server. Connect to it again as a new server",
+        ));
+    }
     let login = Login {
         login: params.login.trim().to_owned(),
         password: params.password,

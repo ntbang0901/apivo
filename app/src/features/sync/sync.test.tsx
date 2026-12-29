@@ -78,6 +78,7 @@ const fingerprint = 'ab'.repeat(32);
 it('an unknown certificate requires comparing the fingerprint before asking the password, and a wrong password keeps what was typed', async () => {
   const engine = fakeEngine({
     'remote.peek': () => ({
+      server: 's',
       address: 'https://may-nhom:8443/',
       pin: fingerprint,
       unconfirmed: true,
@@ -106,6 +107,7 @@ it('an unknown certificate requires comparing the fingerprint before asking the 
   expect([secret.selectionStart, secret.selectionEnd]).toEqual([0, 3]);
   expect(engine.paramsOf('remote.signIn')).toEqual([
     {
+      server: 's',
       address: 'https://may-nhom:8443/',
       pin: fingerprint,
       login: 'an',
@@ -230,6 +232,7 @@ it.each([
 it("in the scratch area you can only download the team's workspace, not upload the scratch area", async () => {
   fakeEngine({
     'remote.peek': () => ({
+      server: 's',
       address: 'https://may-nhom/',
       pin: null,
       unconfirmed: false,
@@ -420,6 +423,7 @@ it('hand merging sends along the text it started from, and a question just answe
 it('an unknown address claiming to be a known server is said clearly before typing the password', async () => {
   fakeEngine({
     'remote.peek': () => ({
+      server: 's',
       address: 'https://noi-khac/',
       pin: null,
       unconfirmed: false,

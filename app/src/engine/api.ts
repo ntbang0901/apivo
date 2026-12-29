@@ -3686,7 +3686,11 @@ text: string, };
 /**
  * Which server this address is, before typing a password into it.
  */
-export type Peeked = { address: string, 
+export type Peeked = { 
+/**
+ * The ID the server gave. Pass it back to `remote.signIn`.
+ */
+server: string, address: string, 
 /**
  * Fingerprint to pin, as hex. `null` when the operating system trusts the certificate.
  */
@@ -5679,7 +5683,11 @@ before: string | null, after: string | null, current: string | null,
  */
 since: Array<PartChange>, hidden: boolean, };
 
-export type SignIn = { address: string, pin: string | null, login: string, password: string, 
+export type SignIn = { 
+/**
+ * The server ID the user was shown, from `remote.peek` or `remote.list`.
+ */
+server: string, address: string, pin: string | null, login: string, password: string, 
 /**
  * Keeps the sign-in on this machine.
  */

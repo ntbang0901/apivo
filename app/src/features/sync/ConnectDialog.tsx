@@ -15,6 +15,7 @@ import { WorkspaceStep } from './WorkspaceStep';
 
 /** Signs in again to a known server, without an invite link. */
 export interface Known {
+  server: string;
   address: string;
   pin: string | null;
   login: string;
@@ -36,7 +37,7 @@ type Step =
   | { at: 'server' }
   | {
       at: 'login';
-      server: Pick<Peeked, 'address' | 'pin'>;
+      server: Pick<Peeked, 'server' | 'address' | 'pin'>;
       known: string | null;
       moved: MovedServer | null;
     }
@@ -92,8 +93,15 @@ function Connect({ invite, known, close }: Props) {
   const signIn = () =>
     attempt(async () => {
       if (step.at !== 'login') return;
-      const { address, pin } = step.server;
-      const server = await call('remote.signIn', { address, pin, login, password, stay });
+      const { server: id, address, pin } = step.server;
+      const server = await call('remote.signIn', {
+        server: id,
+        address,
+        pin,
+        login,
+        password,
+        stay,
+      });
       setPassword('');
       if (known) close();
       else setStep({ at: 'workspace', server });

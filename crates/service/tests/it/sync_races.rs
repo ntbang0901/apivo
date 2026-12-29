@@ -148,7 +148,7 @@ async fn behind(proxy: &CuttingProxy, server: &TestServer) -> (Bench, String) {
     let signed = bench
         .call(
             "remote.signIn",
-            json!({ "address": format!("https://{}", proxy.address), "pin": peeked["pin"],
+            json!({ "server": peeked["server"], "address": format!("https://{}", proxy.address), "pin": peeked["pin"],
                     "login": server.owner.login, "password": server.owner.password, "stay": true }),
         )
         .await;

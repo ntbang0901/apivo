@@ -134,7 +134,10 @@ function Trouble({ state }: { state: LinkState }) {
   const { phase, why, message, server, account, branch } = state;
   const signIn = async () => {
     const found = (await call('remote.list')).find(({ id }) => id === server?.id);
-    if (found) await openSignIn({ address: found.address, pin: found.pin, login: account ?? '' });
+    if (found) {
+      const { id, address, pin } = found;
+      await openSignIn({ server: id, address, pin, login: account ?? '' });
+    }
   };
   return (
     <>

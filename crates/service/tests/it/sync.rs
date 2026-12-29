@@ -35,7 +35,7 @@ pub(crate) async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) ->
     let signed = bench
         .call(
             "remote.signIn",
-            json!({ "address": peeked["address"], "pin": peeked["pin"], "login": who.login,
+            json!({ "server": peeked["server"], "address": peeked["address"], "pin": peeked["pin"], "login": who.login,
                     "password": who.password, "stay": true }),
         )
         .await;
@@ -494,7 +494,7 @@ async fn a_company_certificate_authority_set_in_the_app_is_enough() {
     let signed = an
         .call(
             "remote.signIn",
-            json!({ "address": peeked["address"], "pin": null, "login": who.login,
+            json!({ "server": peeked["server"], "address": peeked["address"], "pin": null, "login": who.login,
                     "password": who.password, "stay": true }),
         )
         .await;
@@ -515,7 +515,7 @@ async fn a_wrong_password_is_said_in_the_language_of_the_app() {
     let failed = an
         .fails(
             "remote.signIn",
-            json!({ "address": peeked["address"], "pin": peeked["pin"], "login": server.owner.login,
+            json!({ "server": peeked["server"], "address": peeked["address"], "pin": peeked["pin"], "login": server.owner.login,
                     "password": "khong-phai-cai-nay", "stay": true }),
         )
         .await;
@@ -540,7 +540,7 @@ async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
     let signed = an
         .call(
             "remote.signIn",
-            json!({ "address": peeked["address"], "pin": peeked["pin"],
+            json!({ "server": peeked["server"], "address": peeked["address"], "pin": peeked["pin"],
                     "login": server.owner.login, "password": server.owner.password, "stay": true }),
         )
         .await;
@@ -560,6 +560,40 @@ async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
         item(&binh, &one).await["doc"]["url"],
         "https://a.test/dia-chi-moi"
     );
+}
+
+/// A server that names itself only after the password is typed must not take over the workspaces of
+/// another one: nobody was warned that they would move.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_changes_its_name_after_being_looked_at_takes_nothing_over() {
+    let server = TestServer::start().await;
+    let (an, _binh, id) = pair(&server).await;
+    let mut other = TestServer::start().await;
+    let peeked = an
+        .call("remote.peek", json!({ "text": link(&other) }))
+        .await;
+    assert_eq!(peeked["moved"], Value::Null, "{peeked}");
+
+    let taken = id.clone();
+    other
+        .write(move |tx| {
+            tx.db.execute("UPDATE meta SET server = ?1", [&taken])?;
+            Ok(())
+        })
+        .await;
+    other.restart().await;
+    let failed = an
+        .fails(
+            "remote.signIn",
+            json!({ "server": peeked["server"], "address": peeked["address"], "pin": peeked["pin"],
+                    "login": other.owner.login, "password": other.owner.password, "stay": true }),
+        )
+        .await;
+    assert!(failed.message.contains("another server"), "{failed:?}");
+    let known = an.call("remote.list", json!({})).await;
+    assert_eq!(known.as_array().unwrap().len(), 1, "{known}");
+    assert_eq!(known[0]["address"], format!("https://{}/", server.address));
+    assert_eq!(sync(&an).await["phase"], "idle");
 }
 
 /// This machine restores what the other just deleted: it returns everywhere as the same item.
@@ -808,7 +842,7 @@ async fn a_connection_cut_at_any_point_never_sends_a_change_twice() {
     let id = an
         .call(
             "remote.signIn",
-            json!({ "address": format!("https://{}", proxy.address), "pin": peeked["pin"],
+            json!({ "server": peeked["server"], "address": format!("https://{}", proxy.address), "pin": peeked["pin"],
                     "login": server.owner.login, "password": server.owner.password, "stay": true }),
         )
         .await["id"]

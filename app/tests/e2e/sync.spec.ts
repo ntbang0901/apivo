@@ -45,9 +45,10 @@ const test = base.extend<{ sync: SyncServer }>({
 
 async function signIn(who: Machine, sync: SyncServer): Promise<string> {
   const peeked = await who.call('remote.peek', { text: sync.invite });
-  const { address, pin } = peeked;
+  const { server, address, pin } = peeked;
   const { login, password } = sync;
-  return (await who.call('remote.signIn', { address, pin, login, password, stay: true })).id;
+  return (await who.call('remote.signIn', { server, address, pin, login, password, stay: true }))
+    .id;
 }
 
 const status = (page: Page) => page.getByRole('contentinfo');
@@ -108,6 +109,7 @@ async function pair(
   const draft = await second.bridge.call('workspace.open', { path: spare });
   const other = await second.bridge.call('remote.peek', { text: sync.invite });
   const signed = await second.bridge.call('remote.signIn', {
+    server: other.server,
     address: other.address,
     pin: other.pin,
     login: sync.login,
@@ -495,6 +497,7 @@ test('an app killed while receiving 200 files reopens without asking about thing
   let binh = await startBridge(home);
   const peeked = await binh.call('remote.peek', { text: sync.invite });
   const signed = await binh.call('remote.signIn', {
+    server: peeked.server,
     address: peeked.address,
     pin: peeked.pin,
     login: sync.login,

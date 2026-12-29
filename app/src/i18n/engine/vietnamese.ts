@@ -3883,6 +3883,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'this server is older than the app. Ask its owner to update it',
     'server này cũ hơn app. Hãy nhờ chủ server cập nhật',
   ],
+  [
+    'this address now answers as another server. Connect to it again as a new server',
+    'địa chỉ này giờ trả lời như một server khác. Hãy kết nối lại nó như một server mới',
+  ],
   ['this server was removed from this computer', 'server này đã bị gỡ khỏi máy'],
   [
     'this sign-in has ended. Get the token again',

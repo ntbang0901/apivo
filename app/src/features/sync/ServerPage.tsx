@@ -69,7 +69,10 @@ function Server({ server }: { server: ServerView }) {
             {t('Sign out')}
           </Button>
         ) : (
-          <Button size="sm" onClick={() => void openSignIn({ address, pin, login: '' })}>
+          <Button
+            size="sm"
+            onClick={() => void openSignIn({ server: server.id, address, pin, login: '' })}
+          >
             {t('Sign in')}
           </Button>
         )}
