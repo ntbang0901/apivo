@@ -103,6 +103,21 @@ impl Ignores {
             .retain(|one| (&one.hash, &one.place) != (&key.hash, &key.place));
     }
 
+    /// Takes in another list of the same workspace. `false` when it has a different salt, because
+    /// hashes made with it mean nothing here.
+    pub fn take_in(&mut self, other: Self) -> bool {
+        if other.salt != self.salt {
+            return false;
+        }
+        for one in other.ignored {
+            let is_same = |kept: &Ignored| (&kept.hash, &kept.place) == (&one.hash, &one.place);
+            if !self.ignored.iter().any(is_same) {
+                self.ignored.push(one);
+            }
+        }
+        true
+    }
+
     fn key(&self, value: &str, place: &str) -> Ignored {
         let is_short = value.chars().count() < SHORT;
         Ignored {

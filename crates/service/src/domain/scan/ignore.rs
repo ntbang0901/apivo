@@ -8,6 +8,7 @@ use std::{
 
 use apivo_git::{Git, Limit};
 use apivo_scan::Ignores;
+use apivo_shared::scan::drop_other_list;
 pub(super) use apivo_shared::scan::read_ignores as read;
 use apivo_store::{
     EARLIER_SHARED_FILE, SHARED_FILE, kind_of, parse_file, shared_file_in, write_atomically,
@@ -38,6 +39,8 @@ pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), Api
         return Ok(());
     }
     write_atomically(&root.join(name), &ignores.to_text())?;
+    drop_other_list(root, ignores)
+        .map_err(|error| ApiError::refused(format!("could not write the {name} file: {error}")))?;
     let git = Git::new(root).with_config(ctx.app.git_config());
     // `check-ignore` fails when git is forced to read paths literally, so ask through the list of
     // ignored files.

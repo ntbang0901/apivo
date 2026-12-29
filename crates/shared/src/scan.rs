@@ -103,32 +103,52 @@ impl ScanStatus {
 }
 
 /// The workspace's dismiss list. Without the file it is an empty list with a new salt.
+///
+/// The list under the other name counts too: a teammate may have renamed the workspace file, or not
+/// yet, before the two folders were synced or merged.
 pub fn read_ignores(root: &Path) -> Result<Ignores, Error> {
-    let own = shared_file_in(root);
-    let other = if own == SHARED_FILE {
+    let own = read_list(root, shared_file_in(root))?;
+    let other = read_list(root, other_shared_file_in(root));
+    match own {
+        Some(mut own) => {
+            if let Ok(Some(other)) = other {
+                own.take_in(other);
+            }
+            Ok(own)
+        }
+        None => Ok(other?.unwrap_or_default()),
+    }
+}
+
+/// Drops the list under the other name once `kept`, which holds all of it, has been written.
+pub fn drop_other_list(root: &Path, kept: &Ignores) -> io::Result<()> {
+    let name = other_shared_file_in(root);
+    match read_list(root, name) {
+        Ok(Some(other)) if other.salt == kept.salt => fs::remove_file(root.join(name)),
+        _ => Ok(()),
+    }
+}
+
+fn other_shared_file_in(root: &Path) -> &'static str {
+    if shared_file_in(root) == SHARED_FILE {
         EARLIER_SHARED_FILE
     } else {
         SHARED_FILE
-    };
-    // The other name is read when it is the only one there, for example after a merge.
-    for name in [own, other] {
-        match fs::read_to_string(root.join(name)) {
-            Ok(text) => {
-                return Ignores::parse(&text).map_err(|why| {
-                    // The message names the current file name, which may not be this one.
-                    let why = why.replacen(IGNORE_FILE, name, 1);
-                    Error::refused(format!("{why}. Fix or delete the file, then retry"))
-                });
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => {
-                return Err(Error::refused(format!(
-                    "could not read the file {name}: {error}"
-                )));
-            }
-        }
     }
-    Ok(Ignores::new())
+}
+
+fn read_list(root: &Path, name: &str) -> Result<Option<Ignores>, Error> {
+    match fs::read_to_string(root.join(name)) {
+        Ok(text) => Ignores::parse(&text).map(Some).map_err(|why| {
+            // The message names the current file name, which may not be this one.
+            let why = why.replacen(IGNORE_FILE, name, 1);
+            Error::refused(format!("{why}. Fix or delete the file, then retry"))
+        }),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(Error::refused(format!(
+            "could not read the file {name}: {error}"
+        ))),
+    }
 }
 
 pub fn salt(db: &Db) -> Result<String, DbError> {

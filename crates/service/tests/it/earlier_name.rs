@@ -15,7 +15,7 @@ use apivo_service::{App, Options, Shell};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use crate::support::Bench;
+use crate::support::{Bench, request};
 
 fn fixture(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -173,4 +173,49 @@ async fn the_scan_list_of_an_earlier_workspace_is_called_by_its_name() {
 
     let problem = found["problem"].as_str().unwrap();
     assert!(problem.contains(".s1post-scan is corrupted"), "{problem}");
+}
+
+/// Someone who renamed the workspace file and someone who has not each add to a list of their own;
+/// syncing or merging then leaves both lists in the folder.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_lists_left_side_by_side_count_as_one() {
+    let bench = Bench::new().await;
+    let root = bench.root();
+    let kind = json!({ "kind": "collection", "name": "Kho sách" });
+    let group = bench.add(None, kind).await;
+    let mut requests = vec![];
+    for number in 0..3 {
+        let mut doc = request("Sách", "https://api.example.com");
+        // Put together here, because the machine's scanner stops whole keys in source.
+        let key = format!("ghp_{number}{}", "q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2");
+        doc["headers"] = json!([{ "name": "Authorization", "value": format!("token {key}") }]);
+        requests.push(bench.add(Some(&group), doc).await);
+    }
+    let ignore = async |id: &str, undo: bool| {
+        let place = json!({ "item": id, "pointer": "/headers/0/value", "from": 6 });
+        let params = json!({ "items": [{ "id": id }], "places": [place], "undo": undo });
+        bench.call("scan.ignore", params).await;
+    };
+    let left = async || {
+        let items: Vec<_> = requests.iter().map(|id| json!({ "id": id })).collect();
+        let found = bench.call("scan.check", json!({ "items": items })).await;
+        let found = found["findings"].as_array().unwrap().clone();
+        let items = found
+            .iter()
+            .map(|one| one["item"].as_str().unwrap().to_owned());
+        items.collect::<Vec<_>>()
+    };
+    let (own, other) = (root.join(".apivo-scan"), root.join(".s1post-scan"));
+    ignore(&requests[0], false).await;
+    let first = fs::read_to_string(&own).unwrap();
+    ignore(&requests[1], false).await;
+    ignore(&requests[0], true).await;
+    fs::write(&other, first).unwrap();
+
+    assert_eq!(left().await, [requests[2].clone()]);
+
+    // Taking a value off either list takes it off for good.
+    ignore(&requests[0], true).await;
+    assert!(own.exists() && !other.exists());
+    assert_eq!(left().await, [requests[0].clone(), requests[2].clone()]);
 }
