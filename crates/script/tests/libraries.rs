@@ -105,3 +105,39 @@ async fn names_from_a_response_reach_neither_files_nor_prototypes() {
         console.log(({}).v);";
     assert_eq!(printed_by(source).await, "en en\na undefined\nundefined");
 }
+
+#[tokio::test]
+async fn merging_a_response_with_the_old_lodash_changes_no_other_object() {
+    for call in [
+        "_.merge({}, JSON.parse('{\"__proto__\":{\"header\":1}}'))",
+        "_.merge({ a: {} }, JSON.parse('{\"a\":{\"__proto__\":{\"header\":1}}}'))",
+        "_.defaultsDeep({}, JSON.parse('{\"__proto__\":{\"header\":1}}'))",
+        "_.defaultsDeep({}, JSON.parse('{\"constructor\":{\"prototype\":{\"header\":1}}}'))",
+        "_.set({}, '__proto__.header', 1)",
+        "_.set({}, 'constructor.prototype.header', 1)",
+        "_.set({}, ['a', '__proto__', 'header'], 1)",
+    ] {
+        let source = format!("{call}; console.log(typeof ({{}}).header);");
+        assert_eq!(printed_by(&source).await, "undefined", "{call}");
+    }
+}
+
+#[tokio::test]
+async fn the_old_lodash_still_merges_everything_else() {
+    let source = "const show = (value) => console.log(JSON.stringify(value));
+        show(_.VERSION);
+        show(_.merge({ a: { b: [1, 2] }, c: 1 }, { a: { b: [3], d: 'chữ' } }, { c: null, constructor: { x: 1 } }));
+        show(_.merge({ prototype: { a: 1 } }, { prototype: { b: 2 } }));
+        show(_.defaultsDeep({ a: { b: 1 } }, { a: { b: 2, c: 3 }, constructor: { x: 1 } }));
+        show(_.set({}, 'a[0].constructor', 1));
+        show(_.set({ prototype: {} }, 'prototype.x', 1));";
+    assert_eq!(
+        printed_by(source).await,
+        r#""3.10.1"
+{"a":{"b":[3,2],"d":"chữ"},"c":null,"constructor":{"x":1}}
+{"prototype":{"a":1,"b":2}}
+{"a":{"b":1,"c":3}}
+{"a":[{"constructor":1}]}
+{"prototype":{"x":1}}"#
+    );
+}

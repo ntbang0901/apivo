@@ -55,6 +55,14 @@ const sugarPatches = [
 // The release that fixes it also changes what scripts get back.
 const csvPatches = [['/^(\\-|\\+)?([1-9]+[0-9]*)$/', '/^(\\-|\\+)?([1-9][0-9]*)$/']];
 
+// Old scripts merge response bodies with the global `_`. Without these lines a key such as `__proto__` in the body changes
+// every object of the run, and with it the requests later scripts send.
+const lodash3Patches = [
+  ['          srcValue = source[key];\n        }\n        if (isObjectLike', "          srcValue = source[key];\n        }\n        if (key === '__proto__') return;\n        if (isObjectLike"],
+  ['function mergeDefaults(objectValue, sourceValue) {', "function mergeDefaults(objectValue, sourceValue, key) {\n      if (key === 'constructor' && typeof objectValue == 'function') return objectValue;"],
+  ['        var key = path[index];\n        if (isObject(nested))', "        var key = path[index];\n        if (key === '__proto__' || (key === 'constructor' && path[index + 1] === 'prototype')) return object;\n        if (isObject(nested))"],
+];
+
 const patch = (library, filter, replacements) => ({
   name: `patch-${library}`,
   setup: ({ onLoad }) =>
@@ -70,6 +78,7 @@ const patch = (library, filter, replacements) => ({
 const patches = [
   patch('SugarJS', /sugar-full\.development\.js$/, sugarPatches),
   patch('csv-parse', /csv-parse[\\/]lib[\\/]index\.js$/, csvPatches),
+  patch('lodash 3', /lodash3[\\/]index\.js$/, lodash3Patches),
 ];
 
 rmSync(out, { recursive: true, force: true });
