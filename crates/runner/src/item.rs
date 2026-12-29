@@ -733,7 +733,11 @@ impl<'a> Work<'a> {
         let (items, names) = filled.missing.into_iter().partition(is_item);
         type Say = fn(&str) -> String;
         let texts: [(Say, Vec<String>, _); 3] = [
-            (|names| format!("undeclared variables: {names}"), names, strict),
+            (
+                |names| format!("undeclared variables: {names}"),
+                names,
+                strict,
+            ),
             (
                 |names| format!("no usable vault item for: {names}"),
                 items,

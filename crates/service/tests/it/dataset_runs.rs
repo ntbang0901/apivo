@@ -213,5 +213,8 @@ async fn requests_and_scripts_saved_with_the_former_column_names_still_read_the_
         "{sent}"
     );
     let shown = item(&bench, &opened, 0).await["data"].to_string();
-    assert!(shown.contains("column_2") && !shown.contains("cột_"), "{shown}");
+    assert!(
+        shown.contains("column_2") && !shown.contains("cột_"),
+        "{shown}"
+    );
 }
