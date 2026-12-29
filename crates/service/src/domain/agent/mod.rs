@@ -29,7 +29,7 @@ use std::{
 };
 
 use apivo_agent::{
-    policy::{Access, Ceiling},
+    policy::{Access, Ceiling, is_safe},
     wire,
 };
 
@@ -41,7 +41,7 @@ pub(crate) use reach::{
     note_saved_scripts, record_reached, record_user_send, seal_for, seal_for_run,
 };
 
-use crate::route::Route;
+use crate::{route::Route, space::lock};
 
 /// Who a call is made for, and how far they may go.
 pub(crate) struct Seat {
@@ -57,6 +57,8 @@ pub(crate) struct Seat {
     pub waiting: Arc<AtomicBool>,
     /// Lines telling a patient client how far the work is.
     pub progress: Option<tokio::sync::mpsc::UnboundedSender<String>>,
+    /// Methods that change data and the addresses they may go to in this call, as the user agreed.
+    approved: Arc<Mutex<HashSet<(String, String)>>>,
 }
 
 impl Seat {
@@ -74,7 +76,18 @@ impl Seat {
             client: None,
             waiting: Arc::default(),
             progress: None,
+            approved: Arc::default(),
         }
+    }
+
+    pub fn approve(&self, method: &str, origin: &str) {
+        let one = (method.to_ascii_uppercase(), origin.to_owned());
+        lock(&self.approved).insert(one);
+    }
+
+    pub fn approves(&self, method: &str, origin: &str) -> bool {
+        let one = (method.to_ascii_uppercase(), origin.to_owned());
+        is_safe(method) || lock(&self.approved).contains(&one)
     }
 
     /// The same agent, with nothing left to ask through.
@@ -91,6 +104,7 @@ impl Seat {
             client: self.client.clone(),
             waiting: self.waiting.clone(),
             progress: None,
+            approved: self.approved.clone(),
         }
     }
 }

@@ -379,6 +379,7 @@ async fn seated(
         client,
         waiting,
         progress,
+        approved: Arc::default(),
     };
     let connected = !matches!(call.tool.as_str(), "workspace" | "guide");
     ctx.agent = Some(Arc::new(Seat {

@@ -13,13 +13,13 @@ use serde_json::{Value, json};
 use crate::support::{Bench, request};
 
 /// Values that must never reach an agent.
-const TOKEN: &str = "Zq7-marker-token-88213";
+pub(super) const TOKEN: &str = "Zq7-marker-token-88213";
 const PASSWORD: &str = "Zq7-marker-pass-55102";
 const COOKIE: &str = "Zq7-marker-cookie-41277";
 const LOGIN: &str = "zq7.marker.login@shop.vn";
 const VAULTED: &str = "Zq7-marker-vault-90017";
 
-fn call(bench: &Bench, session: &str, tool: &str, args: Value) -> Call {
+pub(super) fn call(bench: &Bench, session: &str, tool: &str, args: Value) -> Call {
     Call {
         apivo: 1,
         version: env!("CARGO_PKG_VERSION").into(),
@@ -35,7 +35,7 @@ fn call(bench: &Bench, session: &str, tool: &str, args: Value) -> Call {
 }
 
 /// The answer as JSON, or the text when it is not.
-async fn agent(bench: &Bench, tool: &str, args: Value) -> Value {
+pub(super) async fn agent(bench: &Bench, tool: &str, args: Value) -> Value {
     let outcome = bench
         .app
         .call_tool(call(bench, "s1", tool, args), None, None)
@@ -44,12 +44,12 @@ async fn agent(bench: &Bench, tool: &str, args: Value) -> Value {
     parsed(&outcome.text)
 }
 
-fn parsed(text: &str) -> Value {
+pub(super) fn parsed(text: &str) -> Value {
     let first = text.lines().next().unwrap_or_default();
     serde_json::from_str(first).unwrap_or_else(|_| Value::String(text.to_owned()))
 }
 
-async fn said(bench: &Bench, tool: &str, args: Value) -> String {
+pub(super) async fn said(bench: &Bench, tool: &str, args: Value) -> String {
     let outcome = bench
         .app
         .call_tool(call(bench, "s1", tool, args), None, None)
@@ -57,7 +57,7 @@ async fn said(bench: &Bench, tool: &str, args: Value) -> String {
     outcome.text
 }
 
-async fn refused(bench: &Bench, tool: &str, args: Value) -> String {
+pub(super) async fn refused(bench: &Bench, tool: &str, args: Value) -> String {
     let outcome = bench
         .app
         .call_tool(call(bench, "s1", tool, args), None, None)
@@ -67,12 +67,12 @@ async fn refused(bench: &Bench, tool: &str, args: Value) -> String {
 }
 
 /// Someone at the app, answering each question with what `decide` says. `null` leaves it open.
-struct User {
+pub(super) struct User {
     asked: Arc<Mutex<Vec<Value>>>,
 }
 
 impl User {
-    fn new(bench: &Bench, decide: impl Fn(&Value) -> Value + Send + 'static) -> Self {
+    pub fn new(bench: &Bench, decide: impl Fn(&Value) -> Value + Send + 'static) -> Self {
         let asked = Arc::new(Mutex::new(vec![]));
         let (app, workspace, seen) = (bench.app.clone(), bench.workspace.clone(), asked.clone());
         let mut events = app.events();
@@ -95,7 +95,7 @@ impl User {
     }
 
     /// Lets the agent connect and agrees to everything, for the rest of the turn where offered.
-    fn agreeing(bench: &Bench) -> Self {
+    pub fn agreeing(bench: &Bench) -> Self {
         Self::new(bench, |about| match about["forTurn"] == true {
             true => json!("turn"),
             false => json!("once"),
@@ -103,7 +103,7 @@ impl User {
     }
 
     /// The kind of each question so far.
-    fn kinds(&self) -> Vec<String> {
+    pub fn kinds(&self) -> Vec<String> {
         let asked = self.asked.lock().unwrap();
         asked
             .iter()
@@ -116,7 +116,7 @@ impl User {
             .collect()
     }
 
-    fn last(&self) -> Value {
+    pub fn last(&self) -> Value {
         self.asked
             .lock()
             .unwrap()
@@ -127,15 +127,15 @@ impl User {
 }
 
 /// A shop with a secret token used by its requests.
-struct Shop {
-    bench: Bench,
-    server: Server,
-    collection: String,
-    get: String,
-    post: String,
+pub(super) struct Shop {
+    pub bench: Bench,
+    pub server: Server,
+    pub collection: String,
+    pub get: String,
+    pub post: String,
 }
 
-async fn shop() -> Shop {
+pub(super) async fn shop() -> Shop {
     let server = Server::start();
     let bench = Bench::new().await;
     let doc = json!({
@@ -163,21 +163,21 @@ async fn shop() -> Shop {
 }
 
 /// The user sends once, so the token's address is known.
-async fn user_sends(shop: &Shop, id: &str) {
+pub(super) async fn user_sends(shop: &Shop, id: &str) {
     let doc = shop.bench.call("item.read", json!({ "id": id })).await["doc"].clone();
     shop.bench.send(json!({ "doc": doc, "item": id })).await;
 }
 
-async fn item(bench: &Bench, id: &str) -> Value {
+pub(super) async fn item(bench: &Bench, id: &str) -> Value {
     bench.call("item.read", json!({ "id": id })).await["doc"].clone()
 }
 
-async fn revision(bench: &Bench, id: &str) -> String {
+pub(super) async fn revision(bench: &Bench, id: &str) -> String {
     let found = agent(bench, "read", json!({ "ids": [id] })).await;
     found["items"][0]["revision"].as_str().unwrap().to_owned()
 }
 
-fn change(id: &str, revision: &str, path: &str, value: Value) -> Value {
+pub(super) fn change(id: &str, revision: &str, path: &str, value: Value) -> Value {
     json!({ "changes": [{ "id": id, "revision": revision,
         "patch": [{ "op": "add", "path": path, "value": value }] }] })
 }

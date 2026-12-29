@@ -233,6 +233,9 @@ pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, Str
     })
     .await?;
     record_consent(ctx, &origin, &pairs)?;
+    if let Some(seat) = &ctx.agent {
+        seat.approve(&request.method, &origin);
+    }
 
     let detail = json!({ "method": request.method, "url": url });
     let step = Step::begin(ctx, "send", &given.id, &name, &detail).map_err(said)?;

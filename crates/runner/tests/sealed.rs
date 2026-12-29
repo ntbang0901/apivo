@@ -21,8 +21,8 @@ impl Seal for Every {
         true
     }
 
-    fn reaches(&self, url: &WireUrl) -> bool {
-        url.host == "127.0.0.1"
+    fn lets(&self, method: &str, url: &WireUrl) -> bool {
+        method == "GET" && url.host == "127.0.0.1"
     }
 }
 
@@ -113,6 +113,54 @@ console.log(pm.environment.get('note'));";
     let environment = &ran.outcome.scopes.environment;
     assert_eq!(environment.get("base"), Some(&json!(server.url(""))));
     assert_eq!(environment.get("note"), Some(&json!("kept")));
+}
+
+#[tokio::test]
+async fn a_sealed_script_cannot_change_data_through_its_request_or_another() {
+    let server = Server::start();
+    let elsewhere = server.url("/elsewhere").replace("127.0.0.1", "localhost");
+    let change =
+        "pm.request.method = 'DELETE'; pm.request.headers.add({ key: 'X-Kept', value: 'yes' });";
+    let nested = "await pm.execution.runRequest('Tạo đơn').catch(() => {});";
+    let direct = format!(
+        "pm.sendRequest({{ url: '{}', method: 'DELETE' }}, () => {{}});",
+        server.url("/don")
+    );
+    let jar = "pm.cookies.jar().set('http://other.test', 'a', 'b', (e) => console.log(e.message));";
+    let mut post = scripted("Tạo đơn", "/tao", &[]);
+    post["request"]["method"] = json!("POST");
+    let moved = format!("pm.request.url = '{elsewhere}';");
+    let items = [
+        scripted("Đổi method", "/don", &[before(change)]),
+        scripted("Đổi địa chỉ", "/don", &[before(&moved)]),
+        scripted("Gọi", "/goi", &[after(nested)]),
+        scripted("Gửi", "/gui", &[after(&direct)]),
+        scripted("Cookie", "/cookie", &[after(jar)]),
+        post,
+    ];
+    let ran = run_with(config(), collection(&items), sealed(&server)).await;
+    let sent = server.requests();
+    let count = |method: &str| sent.iter().filter(|one| one.method() == method).count();
+    // The one POST is the run's own, not the one a script asked for.
+    assert_eq!(
+        (count("DELETE"), count("POST")),
+        (0, 1),
+        "{}",
+        server.trail()
+    );
+    assert_eq!(sent[0].header("x-kept"), Some("yes"));
+    assert!(!server.trail().contains("elsewhere"), "{}", server.trail());
+    let warnings = ran.warnings().join("\n");
+    assert_eq!(
+        warnings.matches("change of method or address").count(),
+        2,
+        "{warnings}"
+    );
+    let said = ran.console().join("\n");
+    assert!(
+        said.contains("may only change cookies of the address"),
+        "{said}"
+    );
 }
 
 #[tokio::test]

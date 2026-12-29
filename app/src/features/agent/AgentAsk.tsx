@@ -122,7 +122,8 @@ function Body({ about }: { about: About }) {
           <Pairs pairs={action.newPairs} />
         </>
       );
-    case 'run':
+    case 'run': {
+      const unlisted = action.total / action.iterations - action.requests.length;
       return (
         <>
           <p>
@@ -130,6 +131,8 @@ function Body({ about }: { about: About }) {
               '{total} {total:request|requests}, {changing} of them {changing:changes|change} data.',
               { total: action.total, changing: action.changing },
             )}
+            {action.iterations > 1 &&
+              ` ${t('Everything runs {count} times.', { count: action.iterations })}`}
           </p>
           <details>
             <summary>{t('Show requests')}</summary>
@@ -142,11 +145,13 @@ function Body({ about }: { about: About }) {
                   </span>
                 </li>
               ))}
+              {unlisted > 0 && <li>{t('{count} more', { count: unlisted })}</li>}
             </ul>
           </details>
           <Pairs pairs={action.newPairs} />
         </>
       );
+    }
     case 'settings':
       return (
         <dl className={styles.facts}>

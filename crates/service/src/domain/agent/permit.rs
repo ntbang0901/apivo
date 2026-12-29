@@ -105,9 +105,11 @@ pub enum AgentAction {
         new_pairs: Vec<AgentPair>,
     },
     Run {
+        /// Requests to be sent, every iteration counted.
         total: u32,
         /// How many use a method that changes data.
         changing: u32,
+        iterations: u32,
         requests: Vec<AgentRunLine>,
         new_pairs: Vec<AgentPair>,
     },
@@ -150,6 +152,7 @@ impl AgentAction {
             Self::Run {
                 total,
                 changing,
+                iterations,
                 requests,
                 ..
             } => {
@@ -158,7 +161,7 @@ impl AgentAction {
                     .map(|one| format!("{} {}", one.method, one.url))
                     .collect();
                 format!(
-                    "Run {total} requests, {changing} of them change data?\n{}",
+                    "Send {total} requests in {iterations} iterations, {changing} of them change data?\n{}",
                     lines.join("\n")
                 )
             }
@@ -220,6 +223,16 @@ pub(super) async fn permit(
     key: &str,
     action: impl FnOnce() -> AgentAction,
 ) -> Result<(), String> {
+    permit_all(ctx, deed, vec![key.to_owned()], action).await
+}
+
+/// As [`permit`], for something covered only when every one of `keys` was allowed.
+pub(super) async fn permit_all(
+    ctx: &Ctx,
+    deed: Deed,
+    keys: Vec<String>,
+    action: impl FnOnce() -> AgentAction,
+) -> Result<(), String> {
     let seat = ctx.agent.as_ref().ok_or_else(|| NEEDS_APP.to_owned())?;
     let (for_turn, app_only) = match decide(seat.access, deed) {
         Verdict::Go => return Ok(()),
@@ -228,15 +241,18 @@ pub(super) async fn permit(
         Verdict::AskEveryTime => (false, false),
         Verdict::AskInApp => (false, true),
     };
-    let grant = (seat.turn, key.to_owned());
-    if for_turn && lock(&ctx.app.agents().granted).contains(&grant) {
-        return Ok(());
+    let grants: Vec<(i64, String)> = keys.into_iter().map(|key| (seat.turn, key)).collect();
+    if for_turn {
+        let granted = lock(&ctx.app.agents().granted);
+        if grants.iter().all(|one| granted.contains(one)) {
+            return Ok(());
+        }
     }
     match question(ctx, action(), for_turn, app_only).await? {
         Answer::Once | Answer::Always => Ok(()),
         Answer::Turn => {
             if for_turn {
-                lock(&ctx.app.agents().granted).insert(grant);
+                lock(&ctx.app.agents().granted).extend(grants);
             }
             Ok(())
         }

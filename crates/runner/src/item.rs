@@ -26,7 +26,7 @@ use crate::{
     host::ScriptHost,
     plan::{ItemInfo, Step, StepScript},
     saved::Errand,
-    seal::{Cover, uncover},
+    seal::{Cover, SealGuard, keep_target, uncover},
     session::{Sealed, Session},
     settings::RequestSettings,
     tokens::{Authorized, Caller, Lease, without_paste},
@@ -49,6 +49,8 @@ pub(crate) struct Turn {
     pub depth: u32,
     /// Why it must be sent. This request is last in `waiting`.
     pub errand: Errand,
+    /// A script nobody has reviewed asked for this request.
+    pub sealed: bool,
 }
 
 impl Turn {
@@ -61,6 +63,7 @@ impl Turn {
             attempt: 1,
             depth: 0,
             errand: errand.with(&step.info.id),
+            sealed: false,
         }
     }
 
@@ -415,6 +418,9 @@ impl<'a> Work<'a> {
         if self.turn.depth == 0 && !self.turn.errand.for_token {
             options.upgrade.clone_from(&session.upgrade);
         }
+        if let Some(seal) = session.seal.as_ref().filter(|_| self.turn.sealed) {
+            options.guard = Some(Arc::new(SealGuard(seal.clone())));
+        }
         let mut sent = session
             .deliver(&draft, signer, options.clone(), info, source, &carried)
             .await;
@@ -547,6 +553,13 @@ impl<'a> Work<'a> {
                 .await;
             if let Some((real, shown)) = real {
                 outcome.request = uncover(&real, &shown, mem::take(&mut outcome.request));
+                if keep_target(&real, &mut outcome.request) {
+                    self.warn(format!(
+                        "the script of \"{}\" has not been reviewed, so its change of method or \
+                         address was left out",
+                        script.owner
+                    ));
+                }
             }
             let done = host.take_done();
             self.tests.extend(done.tests);
@@ -581,7 +594,7 @@ impl<'a> Work<'a> {
             self.session
                 .steps
                 .iter()
-                .map(|step| step.request.url.text()),
+                .map(|step| format!("{} {}", step.request.method, step.request.url.text())),
         )
     }
 

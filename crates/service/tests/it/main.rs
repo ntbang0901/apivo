@@ -2,6 +2,7 @@
 //! time, about 100 MB, so a few dozen would fill the disk and link very slowly.
 
 mod agents;
+mod agents_abuse;
 mod aws;
 mod bindings;
 mod changes;

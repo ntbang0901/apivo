@@ -7,9 +7,10 @@ use apivo_core::{Auth, Request, Scope, Scopes, WireUrl};
 use apivo_http::{Barred, Guard};
 use apivo_model::RequestDef;
 use apivo_script::{COVERED, CookieView, ResponseView, Veil};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::{
+    event::Source,
     redact::{MASK, Redactor, is_secret_name},
     vault::Released,
 };
@@ -17,10 +18,10 @@ use crate::{
 /// Which scripts run sealed, and where their own requests may go.
 pub trait Seal: fmt::Debug + Send + Sync {
     fn covers(&self, source: &str) -> bool;
-    /// Whether a sealed script may send to this address.
-    fn reaches(&self, url: &WireUrl) -> bool;
+    /// Whether a sealed script may itself send this.
+    fn lets(&self, method: &str, url: &WireUrl) -> bool;
     /// Asked before every request of the run goes out, redirects included.
-    fn guard(&self) -> Option<Arc<dyn Guard>> {
+    fn guard(&self, _source: Source) -> Option<Arc<dyn Guard>> {
         None
     }
 }
@@ -29,8 +30,8 @@ pub trait Seal: fmt::Debug + Send + Sync {
 #[derive(Debug)]
 pub(crate) struct Cover {
     redactor: Redactor,
-    /// Variables addresses are written with. A sealed script changing one would send the user's own
-    /// next request elsewhere.
+    /// Variables addresses and methods are written with. A sealed script changing one would send the
+    /// user's own next request elsewhere, or turn a read into a change.
     addresses: HashSet<String>,
     released: Arc<Released>,
 }
@@ -41,7 +42,7 @@ impl Cover {
         request: &RequestDef,
         inherited: Option<&Auth>,
         released: Arc<Released>,
-        urls: impl Iterator<Item = String>,
+        targets: impl Iterator<Item = String>,
     ) -> Self {
         let mut redactor = Redactor::new();
         if let Some(auth) = inherited {
@@ -51,7 +52,7 @@ impl Cover {
         redactor.learn(scopes);
         Self {
             redactor,
-            addresses: address_names(urls, scopes),
+            addresses: address_names(targets, scopes),
             released,
         }
     }
@@ -225,16 +226,36 @@ pub(crate) fn uncover(real: &Value, shown: &Value, given: Value) -> Value {
     }
 }
 
-/// Keeps a sealed script's own requests, and their redirects, on known addresses.
+/// Puts back the method and the server of a request a sealed script tried to change. `true` when it
+/// did.
+pub(crate) fn keep_target(real: &Value, given: &mut Value) -> bool {
+    let server = |request: &Value| {
+        let url = RequestDef::from_value(&json!({ "url": request["url"] }));
+        url.ok()
+            .map(|def| (def.url.protocol, def.url.auth, def.url.host, def.url.port))
+    };
+    let mut changed = false;
+    if given["method"] != real["method"] {
+        given["method"] = real["method"].clone();
+        changed = true;
+    }
+    if given["url"] != real["url"] && server(given) != server(real) {
+        given["url"] = real["url"].clone();
+        changed = true;
+    }
+    changed
+}
+
+/// Holds what a sealed script sends itself, and the redirects, to what its seal lets through.
 pub(crate) struct SealGuard(pub Arc<dyn Seal>);
 
 impl Guard for SealGuard {
     fn check(&self, request: &mut Request, _: bool) -> Result<Option<String>, Barred> {
-        match self.0.reaches(&request.url) {
+        match self.0.lets(&request.method, &request.url) {
             true => Ok(None),
             false => Err(Barred {
                 secret: String::new(),
-                host: request.url.host_header(),
+                host: format!("{} {}", request.method, request.url.host_header()),
                 redirected: true,
             }),
         }

@@ -1,7 +1,7 @@
 //! Running a folder or collection: one question for the whole run, then the app's own runner.
 
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     time::Duration,
 };
 
@@ -12,7 +12,7 @@ use serde_json::json;
 
 use super::{
     outward::Outward,
-    permit::{AgentAction, AgentPair, AgentRunLine, permit},
+    permit::{AgentAction, AgentPair, AgentRunLine, permit_all},
     reach::known_origins,
     results::read_result,
     run::{Reply, args, route},
@@ -74,7 +74,7 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
     let known = known_origins(ctx).map_err(said)?;
     let mut lines = vec![];
     let mut pairs: Vec<AgentPair> = vec![];
-    let mut origins = BTreeMap::new();
+    let mut calls = BTreeSet::new();
     let (mut changing, mut strange) = (0, false);
     let mut environment = given.environment.clone();
     for id in &ids {
@@ -90,14 +90,16 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
                 pairs.push(pair);
             }
         }
-        origins.insert(origin, ());
+        calls.insert((request.method.to_ascii_uppercase(), origin));
         lines.push(AgentRunLine {
             name,
             method: request.method.clone(),
             url: outward.server(&request.url.to_string()),
         });
     }
-    let total = ids.len() as u32;
+    let iterations = given.iterations.unwrap_or(1).clamp(1, 1000);
+    let total = ids.len() as u32 * iterations;
+    let changing = changing * iterations;
     let deed = match pairs.is_empty() {
         false => Deed::NewPair,
         true => Deed::Send {
@@ -106,29 +108,36 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
         },
     };
     let asked = pairs.clone();
-    let key = format!("run {}", targets.join(" "));
-    permit(ctx, deed, &key, || AgentAction::Run {
+    // A yes covers the same methods on the same servers, not a run that changes more.
+    let mut keys: Vec<String> = calls
+        .iter()
+        .map(|(method, origin)| format!("run {method} {origin}"))
+        .collect();
+    keys.push(format!("run changing {changing}"));
+    permit_all(ctx, deed, keys, || AgentAction::Run {
         total,
         changing,
+        iterations,
         requests: lines.into_iter().take(SHOWN).collect(),
         new_pairs: asked,
     })
     .await?;
-    for origin in origins.keys() {
+    for (method, origin) in &calls {
         let here: Vec<AgentPair> = pairs
             .iter()
             .filter(|pair| pair.origin == *origin)
             .cloned()
             .collect();
         record_consent(ctx, origin, &here)?;
+        if let Some(seat) = &ctx.agent {
+            seat.approve(method, origin);
+        }
     }
 
-    let mut config = json!({
+    let config = json!({
         "stop": if given.stop_on_failure { "onFailure" } else { "never" },
+        "iterations": iterations,
     });
-    if let Some(iterations) = given.iterations {
-        config["iterations"] = json!(iterations.clamp(1, 1000));
-    }
     // Only the HTTP requests asked about: other kinds do not pass the doorkeeper.
     let params = json!({ "targets": ids, "config": config, "environment": environment });
     let name = format!("{total} requests");

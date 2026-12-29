@@ -65,11 +65,15 @@ export type AgentAction = { "kind": "connect" } | { "kind": "change", changes: A
 /**
  * Variables and vault items going with it.
  */
-secrets: Array<string>, newPairs: Array<AgentPair>, } | { "kind": "run", total: number, 
+secrets: Array<string>, newPairs: Array<AgentPair>, } | { "kind": "run", 
+/**
+ * Requests to be sent, every iteration counted.
+ */
+total: number, 
 /**
  * How many use a method that changes data.
  */
-changing: number, requests: Array<AgentRunLine>, newPairs: Array<AgentPair>, } | { "kind": "settings", changes: Array<AgentSettingChange>, } | { "kind": "secret", name: string, scope: string, reason: string, };
+changing: number, iterations: number, requests: Array<AgentRunLine>, newPairs: Array<AgentPair>, } | { "kind": "settings", changes: Array<AgentSettingChange>, } | { "kind": "secret", name: string, scope: string, reason: string, };
 
 export type AgentActivity = { turns: Array<AgentTurnView>, working: Array<AgentWorking>, };
 

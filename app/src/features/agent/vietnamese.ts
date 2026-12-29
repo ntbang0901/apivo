@@ -40,6 +40,7 @@ export const vietnamese: Dictionary = {
   "Couldn't stop the agent": 'Không dừng được agent',
   "Couldn't undo the turn": 'Không hoàn tác được lượt',
   'Created {name}': 'Đã tạo {name}',
+  'Everything runs {count} times.': 'Tất cả chạy {count} lần.',
   'Edited {name}': 'Đã sửa {name}',
   'Forget {address}': 'Quên {address}',
   'Go back': 'Lấy bản cũ',
@@ -104,6 +105,7 @@ export const vietnamese: Dictionary = {
   '{agent} wants to run requests': '{agent} muốn Run các Request',
   '{agent} wants to send a request': '{agent} muốn gửi một Request',
   '{count} {count:needs|need} your choice.': '{count} chỗ cần bạn chọn.',
+  '{count} more': 'và {count} cái nữa',
   '{total} {total:request|requests}, {changing} of them {changing:changes|change} data.':
     '{total} Request, trong đó {changing} cái làm đổi dữ liệu.',
 };

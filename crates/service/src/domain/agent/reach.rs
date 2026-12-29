@@ -6,13 +6,14 @@ use std::{
     sync::Arc,
 };
 
-use apivo_agent::policy::Ceiling;
+use apivo_agent::policy::{Ceiling, is_safe};
 use apivo_core::{Part, Request, Scope, Scopes, WireUrl};
 use apivo_local::{HistoryFilter, script_hash};
 use apivo_model::{Collection, Encoding, Node, RequestDef, UrlDef};
-use apivo_runner::{Barred, Guard, Redactor, Seal};
+use apivo_runner::{Barred, Guard, Redactor, Seal, Source};
 use apivo_store::{Doc, StoreError, Tree, Workspace, collection_to_model, new_id};
 
+use super::Seat;
 use crate::{ApiError, ctx::Ctx};
 
 /// The pair recorded once history has been read into the table.
@@ -206,6 +207,8 @@ struct Sealing {
     origins: HashSet<String>,
     ceiling: Ceiling,
     guard: Doorkeeping,
+    /// Who sends, when it is an agent.
+    seat: Asking,
 }
 
 struct Doorkeeping(Arc<Doorkeeper>);
@@ -216,17 +219,61 @@ impl std::fmt::Debug for Doorkeeping {
     }
 }
 
+#[derive(Clone)]
+struct Asking(Option<Arc<Seat>>);
+
+impl std::fmt::Debug for Asking {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Asking")
+    }
+}
+
+/// Keeps an agent's own request to what the user was asked about, whatever a script made of it or
+/// whoever edited it since.
+struct AsAsked {
+    keeper: Arc<Doorkeeper>,
+    seat: Arc<Seat>,
+}
+
+impl Guard for AsAsked {
+    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
+        if !self.seat.approves(&request.method, &request.url.origin()) {
+            return Err(Barred {
+                secret: String::new(),
+                host: format!("{} {}", request.method, request.url.host_header()),
+                redirected,
+            });
+        }
+        self.keeper.check(request, redirected)
+    }
+}
+
 impl Seal for Sealing {
     fn covers(&self, source: &str) -> bool {
         self.listed.contains(&script_hash(source)) != self.for_agent
     }
 
-    fn reaches(&self, url: &WireUrl) -> bool {
-        self.origins.contains(&url.origin()) && self.ceiling.lets_host(&url.host)
+    fn lets(&self, method: &str, url: &WireUrl) -> bool {
+        let origin = url.origin();
+        let agreed = self
+            .seat
+            .0
+            .as_ref()
+            .is_some_and(|seat| seat.approves(method, &origin));
+        self.origins.contains(&origin)
+            && self.ceiling.lets_host(&url.host)
+            && (agreed || is_safe(method))
     }
 
-    fn guard(&self) -> Option<Arc<dyn Guard>> {
-        Some(self.guard.0.clone())
+    fn guard(&self, source: Source) -> Option<Arc<dyn Guard>> {
+        let keeper = self.guard.0.clone();
+        Some(match (&self.seat.0, source) {
+            (Some(seat), Source::Request) => Arc::new(AsAsked {
+                keeper,
+                seat: seat.clone(),
+            }),
+            _ => keeper,
+        })
     }
 }
 
@@ -548,6 +595,7 @@ pub(crate) fn seal_for(
                 origins: HashSet::new(),
                 strict: Some(Ceiling::default()),
             })),
+            seat: Asking(ctx.agent.clone()),
         })),
     }
 }
@@ -615,5 +663,6 @@ fn sealing(
         origins,
         ceiling,
         guard: Doorkeeping(Arc::new(guard)),
+        seat: Asking(ctx.agent.clone()),
     }))
 }

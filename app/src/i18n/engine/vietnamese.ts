@@ -4230,8 +4230,20 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'script này chưa được duyệt nên không dùng được Vault',
   ],
   [
-    'this script has not been reviewed, so it may only send to addresses you already use, not to {}',
-    'script này chưa được duyệt nên chỉ gửi tới địa chỉ bạn đã dùng, không gửi tới {}',
+    'this script has not been reviewed, so it may only read from addresses you already use, not send {} to {}',
+    'script này chưa được duyệt nên chỉ đọc từ địa chỉ bạn đã dùng, không gửi {} tới {}',
+  ],
+  [
+    'this script has not been reviewed, so it may only change cookies of the address its request goes to',
+    'script này chưa được duyệt nên chỉ đổi được cookie của địa chỉ mà request của nó gửi tới',
+  ],
+  [
+    'this script has not been reviewed, so it cannot query datasets',
+    'script này chưa được duyệt nên không query được dataset',
+  ],
+  [
+    'the script of "{}" has not been reviewed, so its change of method or address was left out',
+    'script của "{}" chưa được duyệt, nên phần đổi method hoặc địa chỉ của nó bị bỏ qua',
   ],
   [
     'a script cannot call this kind of request while a script here is unreviewed',

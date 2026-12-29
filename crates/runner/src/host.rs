@@ -184,7 +184,8 @@ impl ScriptHost {
         }
         self.session.listener.reveal(Reveal::Scopes(&scopes));
         let step = &steps[at];
-        let turn = self.turn.inside(&step.info);
+        let mut turn = self.turn.inside(&step.info);
+        turn.sealed |= self.cover.is_some();
         Ok(Box::pin(self.session.perform(step, turn, scopes)).await)
     }
 
@@ -273,12 +274,13 @@ impl Host for ScriptHost {
         };
         let sealed = match (&self.cover, &self.session.seal) {
             (Some(_), Some(seal)) => {
-                let url = draft.unsigned().url;
-                if !seal.reaches(&url) {
+                let request = draft.unsigned();
+                if !seal.lets(&request.method, &request.url) {
                     let reason = format!(
-                        "this script has not been reviewed, so it may only send to addresses you \
-                         already use, not to {}",
-                        url.host_header()
+                        "this script has not been reviewed, so it may only read from addresses you \
+                         already use, not send {} to {}",
+                        request.method,
+                        request.url.host_header()
                     );
                     self.send_failed(&def, None, reason.clone());
                     return Err(plain(reason));
@@ -365,6 +367,16 @@ impl Host for ScriptHost {
                 self.may_read(&url.host, &found).await?;
                 found
             }
+            CookieCall::Set { url, .. }
+            | CookieCall::Unset { url, .. }
+            | CookieCall::Clear { url }
+                if self.cover.is_some() && !self.hosts.contains(&wire(&url)?.host) =>
+            {
+                return Err(plain(
+                    "this script has not been reviewed, so it may only change cookies of the \
+                     address its request goes to",
+                ));
+            }
             CookieCall::Set { cookie: view, .. }
                 if self.cover.is_some() && view.value.contains(COVERED) =>
             {
@@ -386,6 +398,11 @@ impl Host for ScriptHost {
     }
 
     async fn dataset(&self, call: DatasetCall) -> Result<Value, HostError> {
+        if self.cover.is_some() {
+            return Err(plain(
+                "this script has not been reviewed, so it cannot query datasets",
+            ));
+        }
         let Some(datasets) = &self.session.datasets else {
             return Err(plain("no dataset is available to pm.datasets here"));
         };

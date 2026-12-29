@@ -341,7 +341,7 @@ impl Session {
                     signed,
                 }) as Arc<dyn Guard>
             });
-            let kept = self.seal.as_ref().and_then(|seal| seal.guard());
+            let kept = self.seal.as_ref().and_then(|seal| seal.guard(source));
             let guards = [vaulted, kept, own.clone()];
             let mut guards: Vec<Arc<dyn Guard>> = guards.into_iter().flatten().collect();
             options.guard = match guards.len() {

@@ -488,6 +488,7 @@ pub(crate) async fn attempt_until_good(
             attempt,
             depth: 0,
             errand: course.errand.clone().with(&step.info.id),
+            sealed: false,
         };
         session.emit(Event::ItemStarted {
             item: step.info.clone(),

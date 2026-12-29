@@ -100,6 +100,24 @@ it('allows edits for the whole turn only where offered', async () => {
   expect(answered).toEqual(['turn']);
 });
 
+it('counts every iteration of a run and what is not listed', async () => {
+  start();
+  await ask({
+    kind: 'run',
+    total: 180,
+    changing: 60,
+    iterations: 3,
+    requests: [{ name: 'Orders', method: 'GET', url: 'https://api.shop.vn/orders' }],
+    newPairs: [],
+  });
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveTextContent('180 requests, 60 of them change data.');
+  expect(dialog).toHaveTextContent('Everything runs 3 times.');
+  expect(dialog).toHaveTextContent('59 more');
+  await press('Deny');
+  await closed();
+});
+
 it('takes a secret only from the user', async () => {
   start();
   await ask({ kind: 'secret', name: 'apiKey', scope: 'Staging', reason: 'to sign requests' });

@@ -15,7 +15,7 @@ use super::{
     params::usable_paste,
 };
 use crate::{
-    event::ItemOutcome,
+    event::{ItemOutcome, Source},
     item::{Finished, Turn},
     plan::{ItemInfo, Step},
     saved::Errand,
@@ -55,7 +55,10 @@ impl Session {
             &self.tools,
             SendOptions {
                 // Token requests carry secrets too, so the run's doorkeeper sees them.
-                guard: self.seal.as_ref().and_then(|seal| seal.guard()),
+                guard: self
+                    .seal
+                    .as_ref()
+                    .and_then(|seal| seal.guard(Source::Token)),
                 ..caller.options.clone()
             },
             self.listener.clone(),
