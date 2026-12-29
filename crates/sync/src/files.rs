@@ -18,13 +18,12 @@ use serde_json::Value;
 use crate::{
     GLOBALS, MANIFEST, Node, Snapshot,
     beside::{self, Beside, FILE},
+    state::WORKSPACE,
 };
 
 /// Two writes close together can share a modification time, so a file changed within this window is
 /// always read again.
 const FRESH: Duration = Duration::from_secs(2);
-/// Kind of the item holding the workspace name and description.
-const WORKSPACE: &str = "workspace";
 
 /// Modification time, length and content of a file at the previous read.
 type Cached = (SystemTime, u64, Arc<Content>);

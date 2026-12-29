@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 /// Two items with fixed IDs on every machine: the globals, and the workspace name and description.
 pub const GLOBALS: &str = s1post_store::GLOBALS;
 pub const MANIFEST: &str = "manifest";
+/// Kind of the item holding the workspace name and description.
+pub(crate) const WORKSPACE: &str = "workspace";
 
 /// An item as it is on disk.
 #[derive(Clone, Debug, PartialEq)]

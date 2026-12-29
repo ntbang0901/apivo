@@ -10,7 +10,7 @@ use crate::{
     Node, Notes, Snapshot,
     beside::{FILE, misfit_file},
     rules::broken,
-    state::{Base, Held, MANIFEST, Reason, Refusal, State},
+    state::{Base, GLOBALS, Held, MANIFEST, Reason, Refusal, State, WORKSPACE},
 };
 
 pub struct Plan {
@@ -355,8 +355,19 @@ fn break_one_loop(plan: &mut Plan) -> bool {
     false
 }
 
+/// The fixed IDs hold one kind each, and an item on disk only turns into another kind of request.
+fn is_kind_allowed(id: &str, kind: &str, here: Option<&Node>) -> bool {
+    let is_item = |kind: &str| serde_json::from_value::<Kind>(kind.into()).is_ok_and(Kind::is_item);
+    let is_named = match id {
+        MANIFEST => kind == WORKSPACE,
+        GLOBALS => kind == "environment",
+        _ => kind != WORKSPACE,
+    };
+    is_named && here.is_none_or(|here| here.kind == kind || (is_item(&here.kind) && is_item(kind)))
+}
+
 /// An unknown kind, or a place the workspace cannot hold it: keep waiting, do not write.
-fn misfit(id: &str, node: &Node, target: &Snapshot) -> Option<Reason> {
+fn misfit(id: &str, node: &Node, here: Option<&Node>, target: &Snapshot) -> Option<Reason> {
     let parent = node.place.parent.as_ref();
     let parent = parent
         .and_then(|id| target.get(id))
@@ -364,7 +375,7 @@ fn misfit(id: &str, node: &Node, target: &Snapshot) -> Option<Reason> {
     let top = node.place.parent.is_none();
     let inside_group = matches!(parent, Some("collection" | "folder"));
     let fits = match node.kind.as_str() {
-        "workspace" | MONITOR_KIND => top,
+        WORKSPACE | MONITOR_KIND => top,
         FILE if top => return misfit_file(id, node),
         FILE => false,
         other => match serde_json::from_value::<Kind>(other.into()) {
@@ -374,7 +385,7 @@ fn misfit(id: &str, node: &Node, target: &Snapshot) -> Option<Reason> {
             Ok(Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc) => inside_group,
         },
     };
-    (!fits).then_some(Reason::NotTaken)
+    (!fits || !is_kind_allowed(id, &node.kind, here)).then_some(Reason::NotTaken)
 }
 
 fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTreeMap<String, News>) {
@@ -388,7 +399,7 @@ fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTree
                     return None;
                 }
                 let node = plan.target.get(&news.id)?;
-                let reason = misfit(&news.id, node, &plan.target)?;
+                let reason = misfit(&news.id, node, local.get(&news.id), &plan.target)?;
                 Some((news.id.clone(), reason, remote.clone()))
             })
             .collect();

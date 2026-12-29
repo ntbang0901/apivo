@@ -685,6 +685,58 @@ async fn losing_the_whole_workspace_stops_and_keeps_every_file() {
     assert_eq!(binh.call("trash.list", json!({})).await, json!([]));
 }
 
+/// One member of the team sends items no app can write. The others keep syncing, with those waiting.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_item_that_fits_nowhere_waits_and_the_rest_still_arrives() {
+    let server = TestServer::start().await;
+    let (an, binh, id) = pair(&server).await;
+    let binh = binh.bench;
+    let shop = find(&an, "Cửa hàng 📚").await;
+    let folder = an
+        .add(Some(&shop), json!({ "kind": "folder", "name": "Thư mục" }))
+        .await;
+    sync(&an).await;
+    sync(&binh).await;
+
+    let shared = kho(&an, &id).await;
+    let base = format!("/workspaces/{}", shared.as_str().unwrap());
+    let (_, chain) = server.owner.get(&format!("{base}/chain")).await;
+    let epoch = &chain.as_array().unwrap().last().unwrap()["id"];
+    let (_, versions) = server
+        .owner
+        .get(&format!("{base}/items/{folder}/versions"))
+        .await;
+    let seen = &versions[0]["seq"];
+    let top = json!({ "parent": null, "order": 9 });
+    let pack = json!({ "id": "la", "epoch": epoch, "atomic": false, "questions": [], "ops": [
+        { "id": "other-workspace", "kind": "workspace", "place": top,
+          "content": { "kind": "workspace", "name": "Hai" } },
+        { "id": "globals", "kind": "collection", "place": top,
+          "content": { "kind": "collection", "name": "Ba" } },
+        { "id": folder, "kind": "request", "baseContent": seen,
+          "content": { "kind": "request", "name": "Bốn" } },
+        { "id": "good", "kind": "collection", "place": top,
+          "content": { "kind": "collection", "name": "Năm" } },
+    ] });
+    let (status, answer) = server
+        .owner
+        .call("POST", &format!("{base}/push"), pack)
+        .await;
+    assert_eq!(status, 200, "{answer}");
+    for op in answer["ops"].as_array().unwrap() {
+        assert!(op["done"].is_object(), "{answer}");
+    }
+
+    let state = sync(&binh).await;
+    assert_eq!(
+        (&state["phase"], &state["held"]),
+        (&json!("idle"), &json!(3)),
+        "{state}"
+    );
+    find(&binh, "Năm").await;
+    assert_eq!(item(&binh, &folder).await["doc"]["name"], "Thư mục");
+}
+
 /// An item the server rejects is named while the rest still goes.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_item_the_server_refuses_is_named_and_the_rest_still_goes() {
