@@ -148,7 +148,7 @@ function Broken({ id, problem }: { id: string; problem: string }) {
     await openDoc(id);
     // The same message stays on screen, which looks as if the button did nothing.
     if (useDocs.getState().problems[id]) {
-      hide.current = toast(t('This file still cannot be read'), { kind: 'warn' });
+      hide.current = toast(t("This file still can't be read"), { kind: 'warn' });
     }
   };
   return (

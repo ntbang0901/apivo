@@ -49,7 +49,7 @@ export async function addDropped(data: DataTransfer): Promise<Extra | null> {
     );
     return files.length ? await copyIn({ files }) : null;
   } catch (error) {
-    toastError(t('Could not add the definition'), error);
+    toastError(t("Couldn't add the definition"), error);
     return null;
   }
 }
@@ -92,7 +92,7 @@ export async function pickFiles(): Promise<Extra | null> {
     });
     return paths.length ? await place(paths, false) : null;
   } catch (error) {
-    toastError(t('Could not add the definition'), error);
+    toastError(t("Couldn't add the definition"), error);
     return null;
   }
 }
@@ -102,7 +102,7 @@ export async function pickFolder(): Promise<Extra | null> {
     const path = await platform.pickFolder({ title: t('Choose the folder with .proto files') });
     return path ? await place([path], true) : null;
   } catch (error) {
-    toastError(t('Could not add the definition'), error);
+    toastError(t("Couldn't add the definition"), error);
     return null;
   }
 }
@@ -124,7 +124,7 @@ export async function pickMissing(missing: string[]): Promise<Extra | null> {
     if (own !== null) return { files: [], importPaths: [own] };
     return await copyIn({ paths: [path], missing });
   } catch (error) {
-    toastError(t('Could not add the definition'), error);
+    toastError(t("Couldn't add the definition"), error);
     return null;
   }
 }

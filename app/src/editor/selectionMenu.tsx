@@ -59,7 +59,7 @@ export function selectionMenu(field: FocusedText): MenuEntry[] {
       label: t('Paste'),
       icon: ClipboardPaste,
       onSelect: () => {
-        platform.paste().then(replace, (error) => toastError(t('Could not paste'), error));
+        platform.paste().then(replace, (error) => toastError(t("Couldn't paste"), error));
       },
     },
     '-',

@@ -66,7 +66,7 @@ function Terminals() {
       screen?.paste(await platform.paste());
       screen?.focus();
     } catch (error) {
-      toastError(t('Could not read the clipboard'), error);
+      toastError(t("Couldn't read the clipboard"), error);
     }
   };
   const copy = () => {
@@ -155,7 +155,7 @@ function Terminals() {
       {problem && !session && (
         <EmptyState
           icon={SquareTerminal}
-          title={t('Could not open a terminal')}
+          title={t("Couldn't open a terminal")}
           actions={<Button onClick={() => void newTerminal()}>{t('Try again')}</Button>}
         >
           {problem}

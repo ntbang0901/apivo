@@ -50,7 +50,7 @@ export const vietnamese = {
   'Invalid regular expression': 'Regular expression không hợp lệ',
   'Test name: {name}': 'Tên test: {name}',
   'Last send: {message}': 'Lần gửi cuối: {message}',
-  'Deleted a check': 'Đã xóa một dòng kiểm tra',
+  'Deleted a check': 'Đã xóa một check',
   'Name the test…': 'Đặt tên cho test…',
   'Test name': 'Tên của test',
   'Name shown in results': 'Tên hiện trong kết quả',
@@ -60,7 +60,7 @@ export const vietnamese = {
   'Status code {status}': 'Status code {status}',
   'Under 500 ms': 'Dưới 500 ms',
   'Has a field…': 'Có trường…',
-  'No checks yet': 'Chưa có kiểm tra nào',
+  'No checks yet': 'Chưa có check nào',
   'Each row is something that must be true once the response arrives. It runs in the app and the CLI, with no JavaScript to write.':
     'Mỗi dòng là một điều phải đúng sau khi nhận response. App và dòng lệnh đều chạy được, không phải viết JavaScript.',
   'Turn into a script…': 'Đổi thành script…',
@@ -68,10 +68,10 @@ export const vietnamese = {
   "Couldn't turn them into a script": 'Chưa đổi được thành script',
   'Turned {count} {count:row|rows} into a script': 'Đã đổi {count} dòng thành script',
   'The selected rows become pm.test calls in the Post-response script for you to edit, and leave the table.':
-    'Các dòng đã chọn thành pm.test trong script Sau khi nhận để bạn sửa tiếp, và rời khỏi bảng.',
+    'Các dòng đã chọn thành pm.test trong Post-response script để bạn sửa tiếp, và rời khỏi bảng.',
   'These rows apply to every request inside.': 'Các dòng ở đây áp cho mọi request bên trong.',
-  '{count} more {count:check|checks} from “{name}”': 'Còn {count} dòng kiểm tra từ “{name}”',
+  '{count} more {count:check|checks} from “{name}”': 'Còn {count} check từ “{name}”',
   'Open that table': 'Mở bảng đó',
   'The last send never reached this row because the Post-response script failed':
-    'Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi',
+    'Lần gửi cuối chưa chạy tới dòng này vì Post-response script bị lỗi',
 };

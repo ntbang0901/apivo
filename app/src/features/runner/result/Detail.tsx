@@ -251,7 +251,7 @@ function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
             <p key={`${one.name} ${one.host}`}>{barredWords(one)}</p>
           ))}
           {lockedScript && (
-            <p>{t('The vault is locked, so the script could not get the value it needs.')}</p>
+            <p>{t("The vault is locked, so the script couldn't get the value it needs.")}</p>
           )}
         </>
       )}

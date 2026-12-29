@@ -100,11 +100,11 @@ export const vietnamese: Dictionary = {
   'Choose a file…': 'Chọn file…',
   'The file is sent as is. Relative paths start at the workspace folder.':
     'Nội dung file được gửi nguyên vẹn. Đường dẫn tương đối tính từ folder workspace.',
-  Query: 'Truy vấn',
+  Query: 'Query',
   'Operation to run': 'Thao tác được chạy',
   'Let the server decide': 'Để server tự chọn',
-  'GraphQL query': 'Truy vấn GraphQL',
-  'Query variables': 'Variable của truy vấn',
+  'GraphQL query': 'GraphQL query',
+  'Query variables': 'Query variables',
   Allow: 'Cho phép',
   "{files} is outside the workspace folder. The app isn't allowed to read outside files yet, so that someone else's collection can't send your private files.":
     '{files} nằm ngoài folder workspace. App chưa được phép đọc file ở ngoài, để collection của người khác không gửi file riêng của bạn đi.',
@@ -160,7 +160,7 @@ export const vietnamese: Dictionary = {
     'Lưu bản gốc trước rồi chọn lại. Chữ vừa gõ vẫn còn ở request kia.',
   "Couldn't read the original": 'Chưa đọc được bản gốc',
   'Now using “{part}” from the original': 'Đã dùng lại “{part}” của bản gốc',
-  'Scripts and Checks': 'Scripts và Kiểm tra',
+  'Scripts and Checks': 'Scripts và Checks',
   'Use “{part}” from the original': 'Dùng lại “{part}” của bản gốc',
   'Written here, not following “{name}”': 'Viết riêng ở đây, không theo “{name}”',
   'Use the original': 'Dùng lại bản gốc',

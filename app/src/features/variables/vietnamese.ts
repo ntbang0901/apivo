@@ -97,7 +97,7 @@ export const vietnamese: Dictionary = {
   'Send it, and resend after 15 minutes': 'Tự gửi, và gửi lại khi đã quá 15 phút',
   'Send it, and resend after 1 hour': 'Tự gửi, và gửi lại khi đã quá 1 giờ',
   'Resend every time': 'Lần nào cũng gửi lại',
-  'The path contains braces, so it cannot be written inside {{ }}.':
+  "The path contains braces, so it can't be written inside {{ }}.":
     'Đường dẫn có dấu ngoặc nhọn nên không viết được trong {{ }}.',
   'This request has no response yet.': 'Request này chưa có response nào.',
   'The body is too large to show here. Type the path instead.':
@@ -119,18 +119,18 @@ export const vietnamese: Dictionary = {
   'The script was left as it is': 'Script được giữ nguyên',
   'Select a whole string or number to have it replaced with the variable.':
     'Chọn trọn một chuỗi hoặc một số thì app mới thay được bằng variable.',
-  'Could not paste': 'Không dán được',
+  "Couldn't paste": 'Chưa dán được',
   'Issued at': 'Cấp lúc',
   'Valid from': 'Dùng được từ',
   'JWT contents': 'Nội dung JWT',
   'The app only reads it. The signature is not checked.': 'App chỉ đọc nội dung, chưa kiểm chữ ký.',
-  'Copy payload': 'Sao chép nội dung',
+  'Copy payload': 'Sao chép payload',
   Header: 'Header',
   'Also replace {count} other identical {count:place|places} in this request':
     'Thay cả {count} chỗ giống hệt khác trong request này',
   'Replaced {count} {count:place|places} with {{{name}}}': 'Đã thay {count} chỗ bằng {{{name}}}',
-  'The request has been edited since, so this cannot be undone':
+  "The request has been edited since, so this can't be undone":
     'Request đã được sửa tiếp nên không hoàn tác được',
-  'The name cannot contain braces or a pipe': 'Tên không được có dấu ngoặc nhọn hay dấu gạch đứng',
-  'The name cannot start with $ or ?': 'Tên không được bắt đầu bằng $ hay ?',
+  "The name can't contain braces or a pipe": 'Tên không được có dấu ngoặc nhọn hay dấu gạch đứng',
+  "The name can't start with $ or ?": 'Tên không được bắt đầu bằng $ hay ?',
 };

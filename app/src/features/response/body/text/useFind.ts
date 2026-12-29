@@ -187,7 +187,7 @@ export function useFind(
                   short: t('Took too long'),
                   why: t('This expression took too long and was stopped'),
                 }
-              : { short: t('Bad expression'), why: t('Invalid regular expression') },
+              : { short: t('Invalid expression'), why: t('Invalid regular expression') },
           );
         },
       );

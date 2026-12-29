@@ -103,7 +103,7 @@ export function showCall(mock: string, run: number, seq: number): void {
 }
 
 export async function startMock(mock: string, lan = false): Promise<void> {
-  const running = await attempt(t('Could not run the mock'), () =>
+  const running = await attempt(t("Couldn't run the mock"), () =>
     call('mock.start', { mock, lan }),
   );
   if (!running) return;
@@ -127,7 +127,7 @@ export async function startMock(mock: string, lan = false): Promise<void> {
 }
 
 export async function stopMock(mock: string): Promise<void> {
-  await attempt(t('Could not stop the mock'), () => call('mock.stop', { mock }));
+  await attempt(t("Couldn't stop the mock"), () => call('mock.stop', { mock }));
   await refresh();
 }
 
@@ -137,14 +137,14 @@ export const toggleMock = (mock: string): Promise<void> =>
 export async function useScenario(mock: string, scenario: string): Promise<void> {
   // A mock runs the saved version, so an added or edited scenario must be saved before use.
   if (docOf(mock)?.dirty && (await save(mock)) === null) return;
-  await attempt(t('Could not switch the scenario'), () => call('mock.use', { mock, scenario }));
+  await attempt(t("Couldn't switch the scenario"), () => call('mock.use', { mock, scenario }));
   await refresh();
 }
 
 /** Renaming writes the file, so pending edits have to reach it first. `true` once renamed. */
 export async function renameScenario(mock: string, from: string, to: string): Promise<boolean> {
   if (docOf(mock)?.dirty && (await save(mock)) === null) return false;
-  const done = await attempt(t('Could not rename the scenario'), async () => {
+  const done = await attempt(t("Couldn't rename the scenario"), async () => {
     await call('mock.renameScenario', { mock, from, to });
     return true;
   });

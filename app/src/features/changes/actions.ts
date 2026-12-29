@@ -19,7 +19,7 @@ export async function restoreItem(
   );
   if (!(await saveFirst([], why, [item]))) return false;
   // This call returns nothing, so completion has to be marked here.
-  const done = await attempt(t('Could not restore'), async () => {
+  const done = await attempt(t("Couldn't restore"), async () => {
     await call('change.restore', { item, reference, ...(parts ? { parts } : {}) });
     return true;
   });

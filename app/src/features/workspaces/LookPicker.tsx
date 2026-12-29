@@ -138,7 +138,7 @@ function Notes({ accent, themes }: { accent: string; themes: Theme[] }) {
       {looksLikeDanger(accent) && (
         <p className={styles.danger}>
           {t(
-            'This color is close to the red used for errors and live environments, so it is easy to misread.',
+            'This color is close to the red used for errors and production environments, so it is easy to misread.',
           )}
         </p>
       )}

@@ -39,7 +39,7 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
   return (
     <EmptyState
       icon={ICONS[state]}
-      title={state === 'notSent' ? t('The call could not be made') : t('The call has no result')}
+      title={state === 'notSent' ? t("The call couldn't be made") : t('The call has no result')}
       actions={
         <>
           {steps.map(({ label, run }, index) => (
@@ -48,7 +48,9 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
             </Button>
           ))}
           {needsLogin && (
-            <Button onClick={() => showSection('grpc', id, 'auth')}>{t('Open Auth')}</Button>
+            <Button onClick={() => showSection('grpc', id, 'auth')}>
+              {t('Open Authorization')}
+            </Button>
           )}
           <Button icon={RotateCw} onClick={() => void startCall(id)}>
             {t('Invoke again')}

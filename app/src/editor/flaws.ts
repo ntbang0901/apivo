@@ -95,7 +95,7 @@ function unreadable(value: string): Flaw | null {
   return flawAt(
     found,
     (values) =>
-      t('The header value has {what} at position {at}, which many servers cannot read.', values),
+      t("The header value has {what} at position {at}, which many servers can't read.", values),
     null,
   );
 }

@@ -16,7 +16,7 @@ export async function update(): Promise<void> {
       action: { label: t('Restart now'), run: () => void restartToUpdate() },
     });
   } else if (problem) {
-    toast(t('Could not update'), {
+    toast(t("Couldn't update"), {
       kind: 'error',
       description: reasonOf(problem),
       action: { label: t('Try again'), run: () => void update() },

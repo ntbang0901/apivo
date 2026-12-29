@@ -151,7 +151,7 @@ function linksOf(host: HTMLElement) {
   return {
     activate(event: MouseEvent, url: string) {
       if (!(onMac ? event.metaKey : event.ctrlKey)) return;
-      platform.openExternal(url).catch((error) => toastError(t('Could not open the link'), error));
+      platform.openExternal(url).catch((error) => toastError(t("Couldn't open the link"), error));
     },
     hover(_: MouseEvent, url: string) {
       host.title = onMac

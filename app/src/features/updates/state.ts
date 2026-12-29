@@ -89,7 +89,7 @@ export async function restartToUpdate(): Promise<void> {
 export function reasonOf({ kind, detail }: UpdateProblem): string {
   switch (kind) {
     case 'offline':
-      return t('Could not reach the release server. Check your connection and try again.');
+      return t("Couldn't reach the release server. Check your connection and try again.");
     case 'untrusted':
       return t('The download is not signed by {app}, so it was discarded. Nothing was installed.');
     case 'unsupported':
@@ -103,6 +103,6 @@ export function reasonOf({ kind, detail }: UpdateProblem): string {
     case 'busy':
       return t('Another window is already downloading this update.');
     case 'other':
-      return detail ? t('Could not update: {detail}', { detail }) : t('Could not update.');
+      return detail ? t("Couldn't update: {detail}", { detail }) : t("Couldn't update.");
   }
 }

@@ -36,7 +36,7 @@ export function ScanNotices({ id }: { id: string }) {
     <div className={styles.notices}>
       {problem && (
         <Banner kind="error">
-          {t('Secrets could not be checked fully: {problem}', { problem })}
+          {t("Secrets couldn't be checked fully: {problem}", { problem })}
         </Banner>
       )}
       {group && (

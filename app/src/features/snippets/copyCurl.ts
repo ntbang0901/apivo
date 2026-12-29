@@ -17,7 +17,7 @@ export async function copyAsCurl(id: string): Promise<void> {
   });
   if (!view) return;
   if (view.blank) {
-    toast(t('The request has no address yet, so there is no cURL command to copy'), {
+    toast(t('The request has no URL yet, so there is no cURL command to copy'), {
       kind: 'warn',
     });
     return;

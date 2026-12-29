@@ -142,7 +142,7 @@ function Point({ id, doc }: { id: string; doc: MockDoc }) {
   const target = doc.address;
   const point = async () => {
     const base = activeEnvironment() ?? undefined;
-    const made = await attempt(t('Could not create the environment'), () =>
+    const made = await attempt(t("Couldn't create the environment"), () =>
       call('mock.point', { mock: id, variable, ...(base ? { base } : {}) }),
     );
     if (!made) return;

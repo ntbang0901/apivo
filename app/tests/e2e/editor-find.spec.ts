@@ -49,7 +49,7 @@ test('find and replace in the body by keyboard, filtering field names, undone in
   await page.keyboard.press('Meta+f');
   await input.fill('na(');
   await page.keyboard.press('Meta+Alt+r');
-  await expect(find.getByRole('status')).toHaveText('Bad expression');
+  await expect(find.getByRole('status')).toHaveText('Invalid expression');
 });
 
 test("the response uses the same find box: the body's search text, field names only, select all, no replace box", async ({
@@ -108,7 +108,7 @@ test("the response uses the same find box: the body's search text, field names o
 
   await find.getByRole('textbox', { name: 'Text to find' }).fill('sa(');
   await find.getByRole('button', { name: 'Regular expression' }).click();
-  await expect(status).toHaveText('Bad expression');
+  await expect(status).toHaveText('Invalid expression');
   await page.keyboard.press('Escape');
   await expect(find).toHaveCount(0);
 });

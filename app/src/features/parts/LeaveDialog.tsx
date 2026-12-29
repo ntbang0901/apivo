@@ -26,7 +26,7 @@ function LeaveDialog({ title, left, target, close }: Props) {
   return (
     <Dialog
       title={title}
-      description={t('Variables in use that “{target}” doesn’t have: {names}.', {
+      description={t("Variables in use that “{target}” doesn't have: {names}.", {
         target,
         names: variableNames(left),
       })}

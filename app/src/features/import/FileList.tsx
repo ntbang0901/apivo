@@ -124,7 +124,7 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
   const noted = file.notes.length + file.unlisted;
   const start = name.lastIndexOf('/') + 1;
   const about = error
-    ? t('Cannot be read')
+    ? t("Can't be read")
     : [file.formatName, describeCounts(file.counts)].filter(Boolean).join(' · ');
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: keys are listened for on the whole list

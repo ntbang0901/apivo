@@ -23,7 +23,7 @@ export async function addRemote(): Promise<void> {
     useGit.setState({ problem: null });
     toast(t('Remote origin is set'), { kind: 'ok' });
   } catch (error) {
-    toastError(t('Could not set the remote'), error);
+    toastError(t("Couldn't set the remote"), error);
   }
   void refresh();
 }
@@ -45,7 +45,7 @@ function IdentityDialog({ now, close }: { now: GitIdentity; close: () => void })
       useGit.setState({ problem: null });
       close();
     } catch (error) {
-      toastError(t('Could not save name and email'), error);
+      toastError(t("Couldn't save name and email"), error);
     }
   };
   return (

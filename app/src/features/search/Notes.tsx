@@ -63,7 +63,7 @@ export function Nothing() {
     return (
       <p className={styles.hint}>
         {t(
-          'Searches names, addresses, headers, bodies, scripts, docs, variables and examples. Secret variables are never searched, and text in secret fields is never shown.',
+          'Searches names, URLs, headers, bodies, scripts, docs, variables and examples. Secret variables are never searched, and text in secret fields is never shown.',
         )}
       </p>
     );

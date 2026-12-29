@@ -70,7 +70,7 @@ export function ExportDialog({
     try {
       if (await saveExport(selection, value, asZip)) close();
     } catch (error) {
-      toastError(t('Could not export'), error);
+      toastError(t("Couldn't export"), error);
     } finally {
       setWriting(false);
     }

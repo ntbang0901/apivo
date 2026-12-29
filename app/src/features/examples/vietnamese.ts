@@ -14,7 +14,7 @@ export const vietnamese: Dictionary = {
     'Bạn đã sang workspace khác trước khi lưu xong. Quay lại đó rồi lưu lần nữa.',
   'The body is {size}. How much should be kept?': 'Body nặng {size}, giữ bao nhiêu?',
   'Examples live in the request file. Keeping the whole body makes that file large, and Git keeps it in history forever. Without the whole body, only the status and headers can be compared with this example later.':
-    'Example nằm trong file của request. Giữ cả body thì file nặng theo, và Git giữ nó mãi trong history. Không giữ cả thì sau này chỉ so được mã và header với example này.',
+    'Example nằm trong file của request. Giữ cả body thì file nặng theo, và Git giữ nó mãi trong history. Không giữ cả body thì sau này chỉ so được status và header với example này.',
   'Leave the body out': 'Không giữ body',
   'Keep the first {size}': 'Chỉ giữ {size} đầu',
   'Keep the whole body': 'Giữ cả body',
@@ -30,7 +30,7 @@ export const vietnamese: Dictionary = {
   "Couldn't open this example": 'Chưa mở được example này',
   'View example “{name}”': 'Xem example “{name}”',
   'View an example': 'Xem một example',
-  'This is an example. The request has not been sent': 'Đây là một ví dụ, request chưa được gửi',
+  'This is an example. The request has not been sent': 'Đây là một example, request chưa được gửi',
   'This is the example “{name}”. The request has not been sent':
     'Đây là example “{name}”, request chưa được gửi',
   'Stop viewing the example': 'Thôi xem example',
@@ -112,7 +112,7 @@ export const vietnamese: Dictionary = {
   none: 'không có',
   'One side no longer has its body': 'Một bên không còn giữ body',
   'The body was too large or history is set not to keep bodies, so only the status and headers were compared.':
-    'Body quá lớn hoặc cài đặt history không giữ body, nên chỉ so được mã và header.',
+    'Body quá lớn hoặc cài đặt history không giữ body, nên chỉ so được status và header.',
   'The example only keeps the start of the body': 'Example chỉ giữ phần đầu của body',
   'So only the status and headers were compared.': 'Vì vậy chỉ so được status code và header.',
   'The binary bodies differ': 'Hai body nhị phân khác nhau',
@@ -149,7 +149,7 @@ export const vietnamese: Dictionary = {
   'One column': 'Một cột',
   '{count} {count:difference|differences}': '{count} chỗ khác nhau',
   'Both sides match': 'Hai bên giống nhau',
-  'The status and headers match': 'Mã và header giống nhau',
+  'The status and headers match': 'Status và header giống nhau',
   'The baseline is the example “{name}”. Select to see each difference.':
     'Mốc là example “{name}”. Bấm để xem từng chỗ.',
   'Matches baseline': 'Giống mốc',

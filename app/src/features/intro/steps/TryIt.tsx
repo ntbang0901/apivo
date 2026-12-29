@@ -16,7 +16,7 @@ export function TryIt() {
       <p className={styles.lead}>
         {value
           ? t('The app opened this address on your machine, so it works without a network.')
-          : t('Paste an address or a curl command, then send it.')}
+          : t('Paste a URL or a cURL command, then send it.')}
       </p>
       <div className={styles.try}>
         {contributions('welcome').map(({ id, component: Try }) => (

@@ -32,7 +32,7 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
     run: () => showSection('response', id, section),
   });
   const readBody = inResponse('body', t('View body'));
-  const openAuth = inRequest('auth', t('Open Auth'));
+  const openAuth = inRequest('auth', t('Open Authorization'));
   const again: Step = { label: t('Send again'), run: () => void send(id) };
 
   switch (status) {

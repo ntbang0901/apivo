@@ -74,7 +74,7 @@ export function Log({ mock }: { mock: string }) {
     if (run === null) return;
     const sure = await confirm({
       title: t('Delete the whole log of this run?'),
-      message: t('Deleted lines cannot be brought back.'),
+      message: t("Deleted lines can't be brought back."),
       confirmLabel: t('Delete log'),
       danger: true,
     });

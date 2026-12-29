@@ -44,6 +44,6 @@ function replaceOthers(before: OpenDoc, value: string, name: string, replaced: n
   undoable(t('Replaced {count} {count:place|places} with {{{name}}}', { count, name }), () => {
     const now = docOf(id);
     if (now && now.doc === after) rewrite({ ...now, doc: before.doc });
-    else toast(t('The request has been edited since, so this cannot be undone'), { kind: 'warn' });
+    else toast(t("The request has been edited since, so this can't be undone"), { kind: 'warn' });
   });
 }

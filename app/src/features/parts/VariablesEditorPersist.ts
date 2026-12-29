@@ -91,7 +91,7 @@ export async function persist(
     });
     if (!ok) return;
   }
-  await attempt(t('Could not write to the file'), async () => {
+  await attempt(t("Couldn't write to the file"), async () => {
     const kept = (await latest(scope, values)).filter(({ removed }) => !removed);
     if (!kept.length) return;
     // The file version, then the edited one if any: Initial can differ between the two.

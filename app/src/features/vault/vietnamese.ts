@@ -79,7 +79,7 @@ export const vietnamese: Dictionary = {
   'The old code stops working right away.': 'Mã cũ hết dùng được ngay sau đó.',
   'Create code': 'Tạo mã',
   'Save the recovery code': 'Lưu mã khôi phục',
-  'vault-recovery-code.txt': 'ma-khoi-phuc-ket.txt',
+  'vault-recovery-code.txt': 'vault-recovery-code.txt',
   'Recovery code saved': 'Đã lưu mã khôi phục',
   'Vault recovery code': 'Mã khôi phục của Vault',
   "If you forget the password, only this code can open the vault. Keep it somewhere other than this machine. The app doesn't store it and won't show it again.":
@@ -126,7 +126,7 @@ export const vietnamese: Dictionary = {
   'Edit “{name}”': 'Sửa “{name}”',
   '{count} {count:place|places} in this workspace still {count:uses|use} the old name and will need updating.':
     '{count} chỗ trong workspace này còn viết tên cũ, phải sửa lại theo.',
-  'e.g. Stripe key': 'example Khóa Stripe',
+  'e.g. Stripe key': 'ví dụ Khóa Stripe',
   'Has a value. Type here to replace it.': 'Đang có giá trị. Gõ vào đây để thay.',
   'You can leave this empty and fill it in later': 'Để trống rồi điền sau cũng được',
   'One host per line, like api.example.com or *.example.com, with a port if needed. Leave empty to allow any host.':
@@ -163,8 +163,8 @@ export const vietnamese: Dictionary = {
   'Export {count} vault {count:item|items}': 'Xuất {count} mục trong Vault',
   "Couldn't export the vault": 'Chưa xuất được Vault',
   'Export the vault to a file': 'Xuất Vault thành file',
-  'vault.json': 'ket-bi-mat.json',
-  'vault-not-encrypted.json': 'ket-bi-mat-khong-ma-hoa.json',
+  'vault.json': 'vault.json',
+  'vault-not-encrypted.json': 'vault-not-encrypted.json',
   'Exported {count} {count:item|items}': 'Đã xuất {count} mục',
   "Remember the file's password. Without it, the file can't be opened.":
     'Nhớ mật khẩu của file. Mất mật khẩu thì không mở lại được file này.',
@@ -236,7 +236,7 @@ export const vietnamese: Dictionary = {
   'Next: review the names': 'Tiếp: xem tên sẽ tạo',
   'Choose again': 'Chọn lại',
   'Name prefix': 'Tiền tố của tên',
-  'e.g. prod-': 'example prod-',
+  'e.g. prod-': 'ví dụ prod-',
   'Items to add': 'Các mục sẽ thêm',
   'Name for {place}': 'Tên cho {place}',
   'Already added: {name}': 'Đã có: {name}',
@@ -273,7 +273,7 @@ export const vietnamese: Dictionary = {
   'MFA device': 'Thiết bị MFA',
   'With an MFA device the app asks for a 6-digit code, once every 8 hours.':
     'Có thiết bị MFA thì app hỏi mã 6 số, mỗi 8 giờ một lần.',
-  'Custom endpoint': 'URL riêng',
+  'Custom endpoint': 'Endpoint riêng',
   'LocalStack, VPC endpoint.': 'LocalStack, VPC endpoint.',
   'Check again': 'Kiểm tra lại',
   "The op command wasn't found. Install the 1Password CLI, on macOS: brew install 1password-cli.":

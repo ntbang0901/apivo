@@ -79,7 +79,7 @@ const isFolder = (entry: FileSystemEntry): entry is FileSystemDirectoryEntry => 
 
 const fileOf = (entry: FileSystemFileEntry): Promise<File> =>
   new Promise((done, fail) =>
-    entry.file(done, () => fail(new Error(t('Could not open {name}', { name: entry.name })))),
+    entry.file(done, () => fail(new Error(t("Couldn't open {name}", { name: entry.name })))),
   );
 
 async function childrenOf(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {

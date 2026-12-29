@@ -31,7 +31,7 @@ function labels(kind: FailureKind) {
 
 it('each error kind has a next step right on the row', () => {
   expect(labels('unanswered')).toEqual(['Answer and rerun this row']);
-  expect(labels('loginNeeded')).toEqual(['Sign in and rerun this row', 'Open Auth']);
-  expect(labels('token')).toEqual(['Open Auth']);
+  expect(labels('loginNeeded')).toEqual(['Sign in and rerun this row', 'Open Authorization']);
+  expect(labels('token')).toEqual(['Open Authorization']);
   expect(labels('connect')).toEqual([]);
 });

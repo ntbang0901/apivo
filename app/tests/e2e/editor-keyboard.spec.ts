@@ -96,7 +96,7 @@ test('opening the code pane with no address then typing one keeps focus in the f
   await openApp();
   await page.keyboard.press('Meta+t');
   await page.keyboard.press('Meta+Alt+c');
-  await expect(page.getByText('The request has no address yet')).toBeVisible();
+  await expect(page.getByText('The request has no URL yet')).toBeVisible();
   const address = page.getByRole('combobox', { name: 'URL' });
   await address.fill('https://a.test');
   await expect(page.getByRole('region', { name: 'Code for the request' })).toContainText('a.test');

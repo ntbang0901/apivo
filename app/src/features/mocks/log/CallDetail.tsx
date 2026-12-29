@@ -29,7 +29,7 @@ export function CallDetail({ run, seq, onClose }: Props) {
     call('mock.call', { run, seq, open }),
   );
   const save = async () => {
-    const made = await attempt(t('Could not save as an example'), () =>
+    const made = await attempt(t("Couldn't save as an example"), () =>
       call('mock.exampleFrom', { run, seq }),
     );
     if (!made) return;

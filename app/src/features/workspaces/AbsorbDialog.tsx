@@ -61,7 +61,7 @@ export function AbsorbDialog({ close }: { close: () => void }) {
   const [off, setOff] = useState<Part[]>([]);
   const contents = useScratch((state) => state.contents);
   useEffect(
-    () => void loadScratch().catch((error) => toastError(t('Could not read it'), error)),
+    () => void loadScratch().catch((error) => toastError(t("Couldn't read it"), error)),
     [],
   );
   const options = known.map(({ name, path }) => ({ value: path, label: name, description: path }));

@@ -24,7 +24,7 @@ export async function makeMock(
   { open = true, code }: { open?: boolean; code?: { mode: MockMode; sync: boolean } } = {},
 ): Promise<MadeMock | null> {
   const environment = activeEnvironment() ?? undefined;
-  const made = await attempt(t('Could not build the mock'), () =>
+  const made = await attempt(t("Couldn't build the mock"), () =>
     call('mock.make', {
       from,
       ...(environment ? { environment } : {}),

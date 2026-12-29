@@ -54,7 +54,7 @@ async function abort(): Promise<void> {
     danger: true,
   });
   if (!isAgreed) return;
-  await during('merge', t('Could not abort the merge'), () => call('git.abort'));
+  await during('merge', t("Couldn't abort the merge"), () => call('git.abort'));
 }
 
 function Ready({ status }: { status: GitStatus }) {

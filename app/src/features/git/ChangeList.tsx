@@ -26,7 +26,7 @@ const flip = (keys: string[]) =>
 /** The name under the item name: the folder holding it, then what changed. */
 function detail(change: FileChange): string {
   if (change.action === 'conflict') return t('Changed on both sides, needs your choice');
-  if (change.broken) return t('The file is broken, so it cannot be compared by item');
+  if (change.broken) return t("The file is broken, so it can't be compared by item");
   const parts = change.parts.map(describePart).join(', ');
   return [pathIn(change), parts].filter(Boolean).join(' · ');
 }

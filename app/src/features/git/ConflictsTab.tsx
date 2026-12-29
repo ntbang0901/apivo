@@ -14,11 +14,11 @@ import { during } from './actions';
 import styles from './git.module.css';
 import { refresh, useGit } from './state';
 
-const resolving = (work: () => Promise<unknown>) => during('merge', t('Could not merge'), work);
+const resolving = (work: () => Promise<unknown>) => during('merge', t("Couldn't merge"), work);
 
 /** Once done, creates the merge commit, or continues the rest of the rebase. */
 async function finish(): Promise<void> {
-  const done = await during('merge', t('Could not finish'), () => call('git.finish'));
+  const done = await during('merge', t("Couldn't finish"), () => call('git.finish'));
   if (!done) return;
   toast(done.value.left ? t('The next commit has conflicts too') : t('Merge finished'), {
     kind: done.value.left ? 'warn' : 'ok',
@@ -46,7 +46,7 @@ function Conflict({ conflict }: { conflict: GitConflict }) {
         </p>
       )}
       {whole && !deleted && (
-        <p>{t('It cannot be split by field: take a whole version, or edit it by hand.')}</p>
+        <p>{t("It can't be split by field: take a whole version, or edit it by hand.")}</p>
       )}
       {hidden && <p className={styles.hint}>{t('Secret values are hidden.')}</p>}
       {byField &&

@@ -19,7 +19,7 @@ interface Loss {
 /** Commits that only this undo brings back get longer than the usual few seconds. */
 const LOST_FOR = 30_000;
 
-const failed = () => t('Could not delete the branch');
+const failed = () => t("Couldn't delete the branch");
 
 /** `true` once the branch is deleted. */
 export async function deleteBranch(name: string): Promise<boolean> {
@@ -42,7 +42,7 @@ export async function deleteBranch(name: string): Promise<boolean> {
   undoable(
     t('Deleted branch {name}', { name }),
     () =>
-      during('branch', t('Could not restore the branch'), (job) =>
+      during('branch', t("Couldn't restore the branch"), (job) =>
         call('git.restoreBranch', { name, job, ...gone.value }),
       ),
     { timeout: isLost ? LOST_FOR : undefined },

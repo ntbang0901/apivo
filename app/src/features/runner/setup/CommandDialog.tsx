@@ -128,7 +128,7 @@ function gapText(gap: RunCommandGap): string {
       });
     case 'logins':
       return t(
-        'These requests need someone to sign in with a browser, so the machine cannot get a token by itself: {names}. Switch to Client Credentials or From a login request.',
+        "These requests need someone to sign in with a browser, so the machine can't get a token by itself: {names}. Switch to Client Credentials or From a login request.",
         { names: gap.requests.join(', ') },
       );
     case 'together':

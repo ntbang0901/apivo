@@ -51,6 +51,6 @@ export async function finishSending(id: string): Promise<void> {
   try {
     await call('grpc.finish', { send: current.send });
   } catch (error) {
-    toastError(t('Could not finish sending'), error);
+    toastError(t("Couldn't finish sending"), error);
   }
 }

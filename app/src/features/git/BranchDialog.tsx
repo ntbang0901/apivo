@@ -35,7 +35,7 @@ export async function chooseBranch(): Promise<void> {
 let isOpening = false;
 
 async function switchTo(name: string, create: boolean): Promise<boolean> {
-  const done = await during('switch', t('Could not switch branches'), () =>
+  const done = await during('switch', t("Couldn't switch branches"), () =>
     call('git.switch', { name, create }),
   );
   if (done) {

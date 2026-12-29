@@ -129,7 +129,7 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
         </div>
         {node && !text && (
           <p className={styles.problem}>
-            {t('The path contains braces, so it cannot be written inside {{ }}.')}
+            {t("The path contains braces, so it can't be written inside {{ }}.")}
           </p>
         )}
       </div>

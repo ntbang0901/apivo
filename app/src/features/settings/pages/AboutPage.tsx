@@ -14,11 +14,7 @@ export function AboutPage() {
   if (!app) return null;
   return (
     <>
-      <p>
-        {t(
-          'An API client that runs entirely on your machine. No account, and no data sent anywhere.',
-        )}
-      </p>
+      <p>{t('An API client that runs entirely on your machine. No account and no telemetry.')}</p>
       <Block title={t('Version')}>
         <dl className={`${styles.facts} selectable`}>
           <dt>{t('Version')}</dt>

@@ -29,7 +29,7 @@ export const vietnamese: Dictionary = {
   'Search the whole workspace for “{text}”': 'Tìm “{text}” trong cả workspace',
   'Searching…': 'Đang tìm…',
   'Search again': 'Tìm lại từ đầu',
-  'Searches names, addresses, headers, bodies, scripts, docs, variables and examples. Secret variables are never searched, and text in secret fields is never shown.':
+  'Searches names, URLs, headers, bodies, scripts, docs, variables and examples. Secret variables are never searched, and text in secret fields is never shown.':
     'Tìm trong tên, URL, header, body, script, tài liệu, variable và example. Giá trị của variable bí mật không được tìm, chữ trong ô bí mật không hiện ra.',
   'Filters are on. Clear them to search the whole workspace.':
     'Đang lọc bớt chỗ tìm. Bỏ lọc để tìm trong cả workspace.',
@@ -47,7 +47,7 @@ export const vietnamese: Dictionary = {
   description: 'mô tả',
   'file name': 'tên file',
   Examples: 'Example',
-  'Request body': 'Body gửi đi',
+  'Request body': 'Request body',
   'Pre-request script': 'Pre-request script',
   'Post-response script': 'Post-response script',
   'In {name}. This is view only.': 'Trong {name}. Chỗ này chỉ để xem.',
@@ -68,12 +68,12 @@ export const vietnamese: Dictionary = {
     'File của {names} bị hỏng nên chưa được tìm. Mở ra từ cây để xem lỗi.',
   'the JSON body will no longer be valid': 'JSON trong body sẽ sai cú pháp',
   'the name will be empty': 'tên sẽ trống',
-  'the address will be empty': 'URL sẽ trống',
+  'the URL will be empty': 'URL sẽ trống',
   'a variable will have no name': 'có variable sẽ trống tên',
   'two variables will share a name': 'có hai variable sẽ trùng tên',
   'and {count} more {count:warning|warnings}': 'và {count} cảnh báo khác',
   '{count} {count:variable gets|variables get} a new name. Places that use the old name in curly braces will not follow, unless they are also in these results.':
-    'Có {count} biến đổi tên. Những nơi đang dùng tên cũ trong cặp ngoặc nhọn không đổi theo, trừ khi chúng cũng nằm trong kết quả này.',
+    'Có {count} variable đổi tên. Những nơi đang dùng tên cũ trong cặp ngoặc nhọn không đổi theo, trừ khi chúng cũng nằm trong kết quả này.',
   '{count} of them {count:is|are} not shown in the list.':
     'Trong đó có {count} chỗ chưa hiện trong danh sách.',
   'Replaced {hits} {hits:match|matches}': 'Đã thay {hits} chỗ',

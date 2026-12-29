@@ -115,7 +115,7 @@ export async function exportResult(
     name: `${name}.${chosen}`,
   });
   if (!path) return;
-  const saved = await attempt(t('Could not export'), () =>
+  const saved = await attempt(t("Couldn't export"), () =>
     call('dataset.save', { result, path, format: formatOf(path, chosen) }),
   );
   if (saved) tellWritten(saved.rows, path);

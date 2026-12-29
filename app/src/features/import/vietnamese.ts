@@ -34,7 +34,7 @@ export const vietnamese: Dictionary = {
   'See differences': 'Xem khác gì',
   '{file} has changed. This environment still has the old values.':
     'File {file} đã đổi, environment này vẫn đang giữ giá trị cũ.',
-  'Cannot find {path} any more. The variables keep their imported values.':
+  "Can't find {path} anymore. The variables keep their imported values.":
     'Không còn thấy file {path}. Các variable vẫn giữ giá trị đã nhập.',
   'See how the file differs from the environment': 'Xem file khác gì với environment',
   '{count} .env files have changed': '{count} file .env đã đổi',
@@ -51,19 +51,19 @@ export const vietnamese: Dictionary = {
   'How to import globals': 'Cách nhập Globals',
   'Add missing ones only': 'Chỉ thêm variable chưa có',
   'Overwrite same names': 'Ghi đè variable cùng tên',
-  'Do not import': 'Không nhập',
+  "Don't import": 'Không nhập',
   '{count} already {count:exists|exist}': '{count} variable đã có',
   'Import {chosen} of {count} {count:file|files}': 'Nhập {chosen} trong {count} file',
   'Files to import': 'Các file sẽ nhập',
   'Skipped {count} unrecognized {count:file|files}': 'Bỏ qua {count} file không nhận ra',
   'and {count} more {count:file|files}': 'và {count} file nữa',
-  'Cannot be read': 'Không đọc được',
+  "Can't be read": 'Không đọc được',
   'Migrate from another app': 'Chuyển từ app khác',
   Back: 'Quay lại',
   'This is a path on this machine. The app will read what is there so you can preview it.':
     'Đây là một đường dẫn trên máy này. App sẽ đọc những gì ở đó để xem trước.',
   Read: 'Đọc',
-  'Imported, but the tree could not be reloaded': 'Đã nhập nhưng chưa tải lại được cây',
+  "Imported, but the tree couldn't be reloaded": 'Đã nhập nhưng chưa tải lại được cây',
   Import: 'Nhập',
   'Migrate from another app…': 'Chuyển từ app khác…',
   'Preview import': 'Xem trước khi nhập',
@@ -124,7 +124,7 @@ export const vietnamese: Dictionary = {
     'Bruno đã lưu mỗi collection thành một folder. Chọn thẳng folder đó, không cần xuất.',
   'Values of secret variables are not in the folder, so enter them again later.':
     'Giá trị của variable bí mật không nằm trong folder, nên phải nhập lại sau.',
-  'Could not load the list of apps': 'Chưa tải được danh sách app',
+  "Couldn't load the list of apps": 'Chưa tải được danh sách app',
   'Export your data to a file in the old app, then choose that file. You get a preview first, nothing is written yet.':
     'Xuất dữ liệu ra file ở app cũ, rồi chọn file đó. Bạn được xem trước, chưa có gì bị ghi.',
   'Choose the {name} folder': 'Chọn folder của {name}',
@@ -157,24 +157,24 @@ export const vietnamese: Dictionary = {
   'The new environment needs a name': 'Environment mới phải có tên',
   'The environment “{name}” still has the old values.':
     'Environment “{name}” vẫn đang giữ giá trị cũ.',
-  'Could not update': 'Chưa cập nhật được',
+  "Couldn't update": 'Chưa cập nhật được',
   'Updated {count} {count:variable|variables} of “{name}”':
     'Đã cập nhật {count} variable của “{name}”',
-  'Could not stop watching': 'Chưa thôi theo dõi được',
+  "Couldn't stop watching": 'Chưa thôi theo dõi được',
   'Import…': 'Nhập…',
   'Review notes of the last import': 'Xem lại những chỗ cần để ý của lần nhập vừa rồi',
   'Import from a file': 'Nhập từ file',
   'Import here…': 'Nhập vào đây…',
   'Too much data to drop. Use Choose a folder or Choose files instead.':
     'Nhiều dữ liệu quá để kéo thả. Hãy bấm Chọn folder hoặc Chọn file.',
-  'Could not open {name}': 'Không mở được {name}',
-  'Could not load the list of formats': 'Chưa tải được danh sách định dạng',
-  'Could not read it': 'Chưa đọc được',
+  "Couldn't open {name}": 'Không mở được {name}',
+  "Couldn't load the list of formats": 'Chưa tải được danh sách định dạng',
+  "Couldn't read it": 'Chưa đọc được',
   'None of the {count} {count:file|files} here can be imported':
     'Trong {count} file ở đây không có file nào nhập được',
   'There are no files here': 'Ở đây không có file nào',
-  'Could not read the file again': 'Chưa đọc lại được file',
-  'Could not import. The workspace is unchanged.': 'Chưa nhập được, workspace vẫn như cũ',
+  "Couldn't read the file again": 'Chưa đọc lại được file',
+  "Couldn't import. The workspace is unchanged.": 'Chưa nhập được, workspace vẫn như cũ',
   "Couldn't undo": 'Chưa hoàn tác được',
   'Undone. Everything is as it was before the import.':
     'Đã hoàn tác, mọi thứ về như trước khi nhập',

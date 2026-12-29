@@ -77,7 +77,7 @@ function firstSteps(): Step[] {
           icon: importer.icon,
           title: t('Bring in what you have'),
           about: t(
-            'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and curl commands.',
+            'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and cURL commands.',
           ),
           run: importer.run,
         }

@@ -54,7 +54,7 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
     case 'scripts':
       return t('Scripts');
     case 'checks':
-      return t('Test table');
+      return t('Checks table');
     case 'examples':
       return t('Saved example');
     case 'message':

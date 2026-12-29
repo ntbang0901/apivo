@@ -58,7 +58,7 @@ export const vietnamese: Dictionary = {
   'Collection order': 'Thứ tự các collection',
   Manual: 'Tự sắp',
   'Recently used first': 'Mới dùng trước',
-  'Paste as link': 'Dán thành liên kết',
+  'Paste as link': 'Dán thành link',
   'Pasted {count} linked {count:copy|copies}': 'Đã dán {count} bản theo bản gốc',
   'Link copied': 'Đã sao chép link',
   'Move to…': 'Chuyển tới…',

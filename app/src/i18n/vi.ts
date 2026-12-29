@@ -54,7 +54,7 @@ export const vietnamese: Dictionary = {
   'Select all': 'Chọn tất cả',
   'Close find': 'Đóng ô tìm',
   'No results': 'Không có kết quả',
-  'Bad expression': 'Biểu thức sai',
+  'Invalid expression': 'Biểu thức sai',
   'Replaced {count}': 'Đã thay {count} chỗ',
   'Look in': 'Tìm trong',
   Everything: 'Mọi chỗ',
@@ -111,7 +111,7 @@ export const vietnamese: Dictionary = {
   'Copy diagnostics': 'Sao chép thông tin chẩn đoán',
   'Diagnostics copied': 'Đã sao chép thông tin chẩn đoán',
   'Includes the app version, operating system and app log. Requests, addresses and folders are left out.':
-    'Gồm phiên bản, hệ điều hành và nhật ký của app. Không có request, URL hay folder nào.',
+    'Gồm phiên bản, hệ điều hành và log của app. Không có request, URL hay folder nào.',
   'Go to request section {number}': 'Mở mục thứ {number} của phần soạn',
   'Go to response section {number}': 'Mở mục thứ {number} của response',
   'Split tab down': 'Tách tab xuống dưới',
@@ -193,7 +193,7 @@ export const vietnamese: Dictionary = {
     'Tên header không được có {what}, ở vị trí {at}.',
   "The header value has {what} at position {at}, so it can't be sent.":
     'Giá trị header có {what} ở vị trí {at} nên không gửi được.',
-  'The header value has {what} at position {at}, which many servers cannot read.':
+  "The header value has {what} at position {at}, which many servers can't read.":
     'Giá trị header có {what} ở vị trí {at}, nhiều server không đọc được chữ này.',
   'The URL is missing a host at position {at}.': 'URL còn thiếu tên server ở vị trí {at}.',
   'Show {count} more': 'Hiện thêm {count}',
@@ -238,7 +238,7 @@ export const vietnamese: Dictionary = {
   'This file was deleted outside the app while you have unsaved changes here.':
     'File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.',
   "This file can't be read": 'Không đọc được file này',
-  'This file still cannot be read': 'Vẫn chưa đọc được file này',
+  "This file still can't be read": 'Vẫn chưa đọc được file này',
   'Show file': 'Hiện file',
   Reload: 'Tải lại',
   Variables: 'Variable',
@@ -296,9 +296,9 @@ export const vietnamese: Dictionary = {
   'API project': 'Dự án API',
   'Dev, Staging and Production environments with a set of sample requests. Change the addresses to your own servers.':
     'Ba environment Dev, Staging, Production và một bộ request mẫu. Sửa URL thành server của bạn.',
-  Testing: 'Kiểm thử',
+  Testing: 'Testing',
   'Requests with ready-made tests and a CSV data file. Sends to jsonplaceholder.typicode.com.':
-    'Request có sẵn kiểm tra và một file dữ liệu CSV. Gửi tới jsonplaceholder.typicode.com.',
+    'Request có sẵn test và một file dữ liệu CSV. Gửi tới jsonplaceholder.typicode.com.',
   Playground: 'Học thử',
   'Seven short lessons you can send right away, no key needed. Sends to jsonplaceholder.typicode.com, dummyjson.com and api.open-meteo.com.':
     'Bảy bài ngắn, gửi được ngay, không cần khóa. Gửi tới jsonplaceholder.typicode.com, dummyjson.com và api.open-meteo.com.',
@@ -323,7 +323,7 @@ export const vietnamese: Dictionary = {
   'A collection holds the requests of one API, sharing an address and authorization.':
     'Collection giữ các request của một API, dùng chung URL và cách authorization.',
   'Bring in what you have': 'Đưa dữ liệu cũ vào',
-  'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and curl commands.':
+  'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and cURL commands.':
     'Đọc file từ Postman, Insomnia, SoapUI, OpenAPI, WSDL và lệnh curl.',
   'Learn from examples': 'Học qua example',
   'Creates a workspace with seven short lessons, ready to send.':

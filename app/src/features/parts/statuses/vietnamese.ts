@@ -40,7 +40,7 @@ export const vietnamese: Dictionary = {
     'Tạm thời chuyển sang URL khác, giữ nguyên method và body.',
   'Moved permanently. Keep the same method and body.':
     'Đã chuyển hẳn sang URL khác, giữ nguyên method và body.',
-  'The server could not understand this request.': 'Server không hiểu request này.',
+  "The server couldn't understand this request.": 'Server không hiểu request này.',
   'The server does not know who you are: credentials are missing, wrong or expired.':
     'Server chưa biết bạn là ai: thiếu thông tin đăng nhập, hoặc thông tin đó sai hay đã hết hạn.',
   'Payment is required, or a quota has run out.': 'Phải trả phí hoặc đã dùng hết hạn mức.',
@@ -65,8 +65,8 @@ export const vietnamese: Dictionary = {
     'Server không nhận loại nội dung này trong body.',
   'The requested Range is outside the content.':
     'Phần được hỏi trong header Range nằm ngoài nội dung.',
-  'The server could not meet the Expect header.': 'Server không đáp ứng được header Expect.',
-  'A teapot cannot brew coffee. This code began as a joke and is sometimes used to block bots.':
+  "The server couldn't meet the Expect header.": 'Server không đáp ứng được header Expect.',
+  "A teapot can't brew coffee. This code began as a joke and is sometimes used to block bots.":
     'Ấm trà không pha được cà phê. Mã này vốn là trò đùa, đôi khi dùng để chặn bot.',
   'The request reached the wrong server, usually because a connection was shared between domains.':
     'Request tới nhầm server, thường vì dùng chung kết nối cho nhiều tên miền.',
@@ -109,8 +109,7 @@ export const vietnamese: Dictionary = {
     'Server gốc từ chối kết nối từ Cloudflare.',
   'Cloudflare timed out connecting to the origin server.':
     'Cloudflare nối tới server gốc quá lâu mà không được.',
-  'Cloudflare could not reach the origin server.':
-    'Cloudflare không tìm được đường tới server gốc.',
+  "Cloudflare couldn't reach the origin server.": 'Cloudflare không tìm được đường tới server gốc.',
   'Cloudflare connected, but the origin server answered too slowly.':
     'Cloudflare đã nối được nhưng server gốc trả lời quá chậm.',
   'The TLS handshake between Cloudflare and the origin server failed.':

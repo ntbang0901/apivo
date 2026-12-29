@@ -45,7 +45,7 @@ function TreeRestore({ id, name, reference, at, close }: Props & { close: () => 
       'Saving first puts the current version in the history too, so you can always come back to it.',
     );
     if (!(await saveFirst([id], why))) return;
-    const done = await attempt(t('Could not restore'), () =>
+    const done = await attempt(t("Couldn't restore"), () =>
       call('change.restoreTree', { id, reference }),
     );
     if (!done) return;

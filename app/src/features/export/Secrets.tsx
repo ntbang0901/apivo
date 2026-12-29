@@ -79,7 +79,7 @@ export function Secrets(props: Props) {
       {plan.localValues > 0 && (
         <section className={styles.part}>
           <Checkbox
-            label={t('Write this machine’s own values ({count} {count:variable|variables})', {
+            label={t("Write this machine's own values ({count} {count:variable|variables})", {
               count: plan.localValues,
             })}
             checked={localValues}

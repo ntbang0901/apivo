@@ -39,7 +39,7 @@ function ownFixes(
       openRequest(items, row);
       showSection('request', id, 'auth');
     };
-    return [{ label: t('Open Auth'), run: show }];
+    return [{ label: t('Open Authorization'), run: show }];
   }
   return [];
 }

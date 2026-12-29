@@ -64,7 +64,7 @@ export function announce(done: Done[]): void {
   undoable(title, () => takeBack(done), {
     description: first
       ? t(
-          '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
+          "{count} {count:place|places} couldn't be replaced, for example in “{name}”. Edit by hand.",
           {
             count: left.length,
             name: first.name,

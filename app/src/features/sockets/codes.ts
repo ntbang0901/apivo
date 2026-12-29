@@ -8,7 +8,7 @@ export function meaningOf(code: number): string | null {
     1000: () => t('Normal close'),
     1001: () => t('One side is going away, such as a server shutting down'),
     1002: () => t('One side received a frame that breaks the protocol'),
-    1003: () => t('Received a kind of data it cannot handle'),
+    1003: () => t("Received a kind of data it can't handle"),
     1005: () => t('The closing side sent no code'),
     1006: () => t('The connection dropped without a closing message'),
     1007: () => t('The message content does not match its type, such as text that is not UTF-8'),

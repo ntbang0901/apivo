@@ -100,7 +100,7 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
         onSelect: withPath((path) => {
           const text = responseRef(saved, jsonPath(path));
           if (!text)
-            return toast(t('The path contains braces, so it cannot be written inside {{ }}.'));
+            return toast(t("The path contains braces, so it can't be written inside {{ }}."));
           return copyText(
             text,
             t('Copied'),

@@ -59,7 +59,7 @@ export function DefinitionSection({ id }: { id: string }) {
         { description: old ? t('The definition the collection had was replaced.') : undefined },
       );
     } catch (error) {
-      toastError(t('Could not set it on the collection'), error);
+      toastError(t("Couldn't set it on the collection"), error);
     }
   };
   return (

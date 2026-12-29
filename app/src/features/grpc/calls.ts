@@ -97,7 +97,7 @@ export async function startCall(id: string): Promise<void> {
     const passed = await passGates({ send: outgoing });
     request = passed && isHere() ? composeGrpc({ ...outgoing, ...passed }) : null;
   } catch (error) {
-    toastError(t('The call could not be made'), error);
+    toastError(t("The call couldn't be made"), error);
   } finally {
     asking.delete(id);
   }
@@ -132,7 +132,7 @@ export async function startCall(id: string): Promise<void> {
       return { ...calls, logs: { ...calls.logs, [report.id]: log } };
     });
   } catch (error) {
-    toastError(t('The call could not be made'), error);
+    toastError(t("The call couldn't be made"), error);
   } finally {
     stop?.();
     change(workspace, (calls) => {

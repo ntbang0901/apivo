@@ -37,7 +37,7 @@ function ways(): Way[] {
       id: 'other',
       icon: FileStack,
       title: t('Another app or an API description'),
-      about: t('Insomnia, Bruno, Hoppscotch, OpenAPI files, curl commands.'),
+      about: t('Insomnia, Bruno, Hoppscotch, OpenAPI files, cURL commands.'),
       run: () => bring('import.open'),
     },
     {

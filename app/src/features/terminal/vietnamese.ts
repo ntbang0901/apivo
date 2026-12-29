@@ -9,10 +9,10 @@ export const vietnamese: Dictionary = {
   'Search the terminal': 'Tìm trong terminal',
   'No results': 'Không có kết quả',
   'Clear the screen': 'Xóa màn hình',
-  'Could not open a terminal': 'Không mở được terminal',
-  'Could not read the clipboard': 'Không đọc được bộ nhớ tạm',
+  "Couldn't open a terminal": 'Không mở được terminal',
+  "Couldn't read the clipboard": 'Không đọc được bộ nhớ tạm',
   'Type a command in the terminal': 'Gõ lệnh vào terminal',
-  'Could not open the link': 'Không mở được liên kết',
+  "Couldn't open the link": 'Chưa mở được link',
   'Hold ⌘ and click to open {url}': 'Giữ ⌘ rồi bấm để mở {url}',
   'Hold Ctrl and click to open {url}': 'Giữ Ctrl rồi bấm để mở {url}',
   'The shell exited right away with code {code}. Check your shell configuration file.':

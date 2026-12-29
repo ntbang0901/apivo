@@ -10,7 +10,7 @@ export const vietnamese: Dictionary = {
   'On this machine': 'Trên máy này',
   'Saving first puts the current version in the history too, so you can always come back to it.':
     'Lưu trước thì bản đang có cũng nằm trong history, muốn quay lại lúc nào cũng được.',
-  'Could not restore': 'Chưa đưa về được',
+  "Couldn't restore": 'Chưa đưa về được',
   'Restored the old version': 'Đã đưa về bản cũ',
   'The version before that is still in the history.': 'Bản trước đó vẫn nằm trong history.',
   '{name}, {when}': '{name}, {when}',

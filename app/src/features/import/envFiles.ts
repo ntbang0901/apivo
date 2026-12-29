@@ -38,7 +38,7 @@ function announce({ environment, path }: WatchedEnvFile): void {
 
 /** Takes the new values from the file. Returns `true` when done. */
 export async function updateFromFile(environment: string): Promise<boolean> {
-  const done = await attempt(t('Could not update'), () => call('envFile.update', { environment }));
+  const done = await attempt(t("Couldn't update"), () => call('envFile.update', { environment }));
   if (!done) return false;
   await load();
   toast(
@@ -52,7 +52,7 @@ export async function updateFromFile(environment: string): Promise<boolean> {
 }
 
 export async function stopWatching(environment: string): Promise<void> {
-  await attempt(t('Could not stop watching'), async () => {
+  await attempt(t("Couldn't stop watching"), async () => {
     await call('envFile.forget', { environment });
     await load();
   });

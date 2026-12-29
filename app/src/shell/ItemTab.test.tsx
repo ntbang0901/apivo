@@ -49,7 +49,7 @@ it('reading a broken file again says it is still broken, then hands the keyboard
   );
   const again = await screen.findByRole('button', { name: 'Reload' });
   await userEvent.click(again);
-  expect((await screen.findAllByText('This file still cannot be read')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText("This file still can't be read")).length).toBeGreaterThan(0);
   expect(again).toHaveFocus();
   isBroken = false;
   await userEvent.click(again);

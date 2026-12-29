@@ -23,7 +23,7 @@ export const vietnamese = {
   "Couldn't build the sample table": 'Chưa dựng được bảng mẫu',
   Name: 'Tên',
   Value: 'Giá trị',
-  'Added a table template to the post-response script': 'Đã thêm mẫu bảng vào script sau khi nhận',
+  'Added a table template to the post-response script': 'Đã thêm mẫu bảng vào post-response script',
   "Couldn't run the script": 'Chưa chạy được script',
   "The table wasn't drawn, see the script error under Test results":
     'Chưa vẽ được bảng, xem lỗi script ở mục Kết quả test',

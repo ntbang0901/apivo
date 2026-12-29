@@ -2,7 +2,7 @@ import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
   'Fix it in {name}': 'Sửa ở {name}',
-  '{type} auth does not work with gRPC, choose another type in the Auth section.':
+  '{type} auth does not work with gRPC, choose another type in the Authorization section.':
     'Kiểu {type} không dùng được với gRPC, chọn kiểu khác ở mục Authorization.',
   'Server host and port, for example localhost:50051':
     'Máy và cổng của server, ví dụ localhost:50051',
@@ -35,7 +35,7 @@ export const vietnamese: Dictionary = {
   'From the server, {when}': 'Từ server, {when}',
   'From the server': 'Từ server',
   'The server returned no message': 'Server không trả tin nào',
-  'The call could not be made': 'Chưa gọi được',
+  "The call couldn't be made": 'Chưa gọi được',
   'The call has no result': 'Lời gọi không có kết quả',
   'Invoke again': 'Gọi lại',
   'Verify as {name}': 'Kiểm theo tên {name}',
@@ -52,7 +52,7 @@ export const vietnamese: Dictionary = {
   'No result': 'Không có kết quả',
   'messages: {sent} sent, {received} received': 'gửi {sent}, nhận {received} tin',
   'Received size': 'Dung lượng nhận',
-  'Could not finish sending': 'Chưa kết thúc gửi được',
+  "Couldn't finish sending": 'Chưa kết thúc gửi được',
   'Overwrite {count} {count:file|files} in the workspace?': 'Ghi đè {count} file trong workspace?',
   'These files already exist in the workspace and differ from the ones you chose.':
     'Những file này đã có trong workspace và nội dung khác với file vừa chọn.',
@@ -82,7 +82,7 @@ export const vietnamese: Dictionary = {
   'No level sets files, so the app asks the server': 'Chưa cấp nào đặt file, nên app hỏi server',
   'The whole collection now uses these files': 'Cả collection đã dùng những file này',
   'The definition the collection had was replaced.': 'Định nghĩa collection đang đặt đã được thay.',
-  'Could not set it on the collection': 'Chưa đặt được cho collection',
+  "Couldn't set it on the collection": 'Chưa đặt được cho collection',
   'Use for the whole collection': 'Dùng cho cả collection',
   'Reload definition': 'Tải lại định nghĩa',
   '{count} {count:method|methods}': '{count} method',
@@ -95,7 +95,7 @@ export const vietnamese: Dictionary = {
   '“{field}” and “{other}” both belong to {oneof}, only one can be set':
     '“{field}” và “{other}” cùng thuộc {oneof}, chỉ được đặt một',
   'The chosen place does not contain {names}': 'Nơi vừa chọn không có {names}',
-  'Could not add the definition': 'Chưa thêm được định nghĩa',
+  "Couldn't add the definition": 'Chưa thêm được định nghĩa',
   'Files are outside the workspace': 'File nằm ngoài workspace',
   'Copied into the workspace, teammates get them too. Used in place, the full path is saved and other machines do not have the files.':
     'Chép vào workspace thì người cùng làm cũng có. Dùng tại chỗ thì ghi đường dẫn đầy đủ, máy khác không có file đó.',
@@ -112,8 +112,8 @@ export const vietnamese: Dictionary = {
   Response: 'Response',
   Trailers: 'Trailers',
   unary: 'một-một',
-  'server streaming': 'server gửi nhiều',
-  'client streaming': 'client gửi nhiều',
+  'server streaming': 'server streaming',
+  'client streaming': 'client streaming',
   bidirectional: 'hai chiều',
   'Message deleted': 'Đã xóa tin',
   'Composed messages': 'Các tin đã soạn',
@@ -125,9 +125,9 @@ export const vietnamese: Dictionary = {
   'Sample message': 'Message mẫu',
   'Add message': 'Thêm tin',
   '{count} more {count:message|messages}, used only by streams':
-    'Còn {count} tin, chỉ dùng cho luồng',
+    'Còn {count} tin, chỉ dùng cho stream',
   'Replaced with a sample message': 'Đã thay bằng message mẫu',
-  'Could not build a sample message': 'Chưa dựng được message mẫu',
+  "Couldn't build a sample message": 'Chưa dựng được message mẫu',
   'Only one field of oneof {name} is sent': 'Chỉ gửi một trong các trường của oneof {name}',
   Deprecated: 'Deprecated',
   'This field is a list, it needs [ ]': 'Trường này là danh sách, cần [ ]',

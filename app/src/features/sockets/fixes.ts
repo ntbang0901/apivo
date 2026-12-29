@@ -32,7 +32,7 @@ export function fixesFor(id: string, report: SendReport): Fix[] {
   const certificates = page(t('Open Certificates'), 'certificates');
   const proxy: Fix = { label: t('Open proxy settings'), run: () => void openProxy(id) };
   const settings = show(t('Open Settings'), 'settings');
-  const auth = show(t('Open Auth'), 'auth');
+  const auth = show(t('Open Authorization'), 'auth');
 
   if (response) {
     const status = response.status;

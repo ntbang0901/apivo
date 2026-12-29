@@ -131,7 +131,7 @@ const API: Record<string, Entry[]> = {
     { name: 'variables', about: () => t('All variables, in priority order') },
     { name: 'iterationData', about: () => t('The data row of this iteration') },
     { name: 'cookies', about: () => t('Cookies of this address') },
-    { name: 'vault', about: () => t('Secret vault') },
+    { name: 'vault', about: () => t('Vault') },
     { name: 'datasets', args: "'name'", about: () => t('Query a dataset with SQL') },
     { name: 'info', about: () => t('Request name and iteration count') },
     {

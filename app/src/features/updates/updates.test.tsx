@@ -143,9 +143,7 @@ describe('updating the app', () => {
     updates.check.mockRejectedValueOnce({ kind: 'offline', detail: '' });
     show();
     await press('Check now');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not reach the release server',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach the release server");
     await press('Try again');
     expect(await screen.findByRole('button', { name: 'Download and install' })).toBeInTheDocument();
   });

@@ -194,7 +194,7 @@ test('a refusing, silent or redirecting server each says what happened', async (
     said('The server refused the connection (403). Check the Authorization tab'),
   ).toBeVisible();
   await expect(said('thiếu quyền xem giá')).toBeVisible();
-  await shown(page, 'Open Auth').click();
+  await shown(page, 'Open Authorization').click();
   await expect(
     page.getByRole('tab', { name: 'Authorization' }).filter({ visible: true }),
   ).toHaveAttribute('aria-selected', 'true');

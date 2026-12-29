@@ -26,7 +26,7 @@ const TEXTS: Record<number, () => string> = {
   305: () => t('A proxy is required. This code is no longer used.'),
   307: () => t('Temporarily moved. Keep the same method and body.'),
   308: () => t('Moved permanently. Keep the same method and body.'),
-  400: () => t('The server could not understand this request.'),
+  400: () => t("The server couldn't understand this request."),
   401: () => t('The server does not know who you are: credentials are missing, wrong or expired.'),
   402: () => t('Payment is required, or a quota has run out.'),
   403: () => t('The server knows who you are but does not allow this.'),
@@ -46,11 +46,9 @@ const TEXTS: Record<number, () => string> = {
   414: () => t('The URL is longer than the server accepts.'),
   415: () => t('The server does not accept this content type in the body.'),
   416: () => t('The requested Range is outside the content.'),
-  417: () => t('The server could not meet the Expect header.'),
+  417: () => t("The server couldn't meet the Expect header."),
   418: () =>
-    t(
-      'A teapot cannot brew coffee. This code began as a joke and is sometimes used to block bots.',
-    ),
+    t("A teapot can't brew coffee. This code began as a joke and is sometimes used to block bots."),
   421: () =>
     t(
       'The request reached the wrong server, usually because a connection was shared between domains.',
@@ -81,7 +79,7 @@ const TEXTS: Record<number, () => string> = {
   520: () => t('Cloudflare got an unexpected answer from the origin server.'),
   521: () => t('The origin server refused the connection from Cloudflare.'),
   522: () => t('Cloudflare timed out connecting to the origin server.'),
-  523: () => t('Cloudflare could not reach the origin server.'),
+  523: () => t("Cloudflare couldn't reach the origin server."),
   524: () => t('Cloudflare connected, but the origin server answered too slowly.'),
   525: () => t('The TLS handshake between Cloudflare and the origin server failed.'),
   526: () => t('Cloudflare does not trust the origin server certificate.'),

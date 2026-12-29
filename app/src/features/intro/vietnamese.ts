@@ -12,13 +12,13 @@ export const vietnamese = {
   'Bring your collections and environments over, step by step.':
     'Đưa collection và environment sang, có hướng dẫn từng bước.',
   'Another app or an API description': 'App khác hoặc file đặc tả',
-  'Insomnia, Bruno, Hoppscotch, OpenAPI files, curl commands.':
+  'Insomnia, Bruno, Hoppscotch, OpenAPI files, cURL commands.':
     'Insomnia, Bruno, Hoppscotch, file OpenAPI, lệnh curl.',
   'Start fresh': 'Bắt đầu mới',
   'Nothing to bring over. Send a request now.': 'Chưa có gì cần mang sang. Gửi một request ngay.',
   'The app opened this address on your machine, so it works without a network.':
     'URL dưới đây do chính app mở trên máy bạn, nên không cần mạng.',
-  'Paste an address or a curl command, then send it.': 'Dán một URL hay lệnh curl rồi gửi.',
+  'Paste a URL or a cURL command, then send it.': 'Dán một URL hay lệnh curl rồi gửi.',
   'Take a tour of the app': 'Dạo một vòng quanh app',
   'You have your first response': 'Đã có response đầu tiên',
   Sidebar: 'Sidebar',
@@ -31,7 +31,7 @@ export const vietnamese = {
   'Switch between dev, staging and production. {{host}} takes its value from the one you pick.':
     'Đổi giữa dev, staging, production. Variable {{host}} lấy giá trị theo nơi đang chọn.',
   'Status, time, body and test results show up here.':
-    'Trạng thái, thời gian, body và kết quả test hiện ở đây.',
+    'Status, thời gian, body và kết quả test hiện ở đây.',
   "Can't find something? Search requests, commands and settings here.":
     'Chưa biết thứ gì nằm đâu thì tìm request, lệnh và cài đặt ở đây.',
   Theme: 'Theme',

@@ -111,7 +111,7 @@ describe('the vault page', () => {
     await screen.findByLabelText('Vault password');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByText(/Could not read it/)).toBeNull();
+    expect(screen.queryByText(/Couldn't read it/)).toBeNull();
   });
 
   it('deletes only selected items still visible on screen, with undo', async () => {

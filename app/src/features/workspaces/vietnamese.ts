@@ -55,7 +55,7 @@ export const vietnamese: Dictionary = {
   'Accent color': 'Màu nhấn',
   'Pick from the color panel': 'Chọn trong bảng màu',
   'Color code': 'Mã màu',
-  'This color is close to the red used for errors and live environments, so it is easy to misread.':
+  'This color is close to the red used for errors and production environments, so it is easy to misread.':
     'Màu này gần với đỏ của lỗi và của environment chạy thật, nên dễ nhìn nhầm.',
   'The app adjusts how bright this color is in each theme so text stays readable, as shown below.':
     'App chỉnh độ sáng của màu này cho từng theme để chữ luôn đọc được, như hai mẫu dưới.',

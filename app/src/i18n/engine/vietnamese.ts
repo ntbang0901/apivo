@@ -38,7 +38,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     '"{text}" is not a host name. Write it like api.example.com or *.example.com',
-    '"{text}" không phải tên máy. Viết như api.vi-du.vn hoặc *.vi-du.vn',
+    '"{text}" không phải tên máy. Viết như api.example.com hoặc *.example.com',
   ],
   ['{} "{}" could not be converted', '{} "{}" chưa chuyển được'],
   [
@@ -275,7 +275,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'condition `{other}` could not be converted, so the pre-run request is sent every time; adjust the pre-request script',
-    'điều kiện `{other}` chưa chuyển được nên request chạy trước sẽ được gửi mỗi lần, hãy sửa trong script trước khi gửi',
+    'điều kiện `{other}` chưa chuyển được nên request chạy trước sẽ được gửi mỗi lần, hãy sửa trong pre-request script',
   ],
   ['Connected, not signed in', 'Liên lạc được, chưa đăng nhập'],
   ['could not connect to {address}: {}', 'không kết nối được tới {address}: {}'],
@@ -304,7 +304,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['could not open file {path}: {}', 'không mở được file {path}: {}'],
   [
     'could not open port {wanted} to receive the sign-in response: {last}',
-    'không mở được cổng {wanted} để nhận câu trả lời đăng nhập: {last}',
+    'không mở được cổng {wanted} để nhận response đăng nhập: {last}',
   ],
   [
     'could not reach {origin}: {reason}. Check the address, the network and the VPN',
@@ -383,7 +383,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'datasets are read-only; this statement would change data',
     'dataset chỉ đọc được, câu này sẽ sửa dữ liệu',
   ],
-  ['device authorization URL', 'URL xin mã thiết bị'],
+  ['device authorization URL', 'device authorization URL'],
   ['does not speak HTTP/2', 'không nói HTTP/2'],
   ['does not speak TLS', 'không nói TLS'],
   [
@@ -415,7 +415,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'file {shown} not found. It was deleted, renamed or not pulled from Git yet',
-    'không thấy file {shown}. File đã bị xóa, đổi tên hoặc chưa kéo về từ Git',
+    'không thấy file {shown}. File đã bị xóa, đổi tên hoặc chưa pull từ Git',
   ],
   [
     'file not found. It may have been moved, renamed or deleted',
@@ -568,7 +568,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'không có request nào tên "{name}" trong workspace này',
   ],
   ['no request is named "{}"', 'không có request nào tên "{}"'],
-  ['no response', 'không thấy trả lời'],
+  ['no response', 'không có response'],
   [
     'no sheet named {wanted}. Available sheets: {}',
     'không có sheet {wanted}. Các sheet đang có: {}',
@@ -630,7 +630,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'port {wanted} is in use by {holder}, so the app cannot receive the sign-in response. Quit that program, or change the port in the callback address',
-    'cổng {wanted} đang bị {holder} dùng nên app không nhận được câu trả lời đăng nhập. Tắt chương trình đó, hoặc đổi cổng trong URL callback',
+    'cổng {wanted} đang bị {holder} dùng nên app không nhận được response đăng nhập. Tắt chương trình đó, hoặc đổi cổng trong URL callback',
   ],
   ['post-processor {kind} could not be converted', 'post-processor {kind} chưa chuyển được'],
   ['pre-processor {kind} could not be converted', 'pre-processor {kind} chưa chuyển được'],
@@ -676,7 +676,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'scripts cannot use the vault during a preview',
     'đang xem trước nên script không dùng được Vault',
   ],
-  ['scripts do not query datasets during a preview', 'đang xem trước nên script không hỏi dataset'],
+  [
+    'scripts do not query datasets during a preview',
+    'đang xem trước nên script không query dataset',
+  ],
   ['scripts do not send requests during a preview', 'đang xem trước nên script không gửi request'],
   ['search stopped', 'đã dừng tìm'],
   [
@@ -697,7 +700,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'có nhiều request tên "{name}". Chọn lại bằng bộ chọn response để chỉ đúng một request',
   ],
   ['Sign in with the browser again', 'Cần đăng nhập lại trên trình duyệt'],
-  ['sign-in failed (status {}){why}', 'đăng nhập không được (mã {}){why}'],
+  ['sign-in failed (status {}){why}', 'đăng nhập không được (status {}){why}'],
   ['sign-in required', 'cần đăng nhập'],
   [
     'sign-in required: the key is missing, wrong, expired or revoked',
@@ -758,7 +761,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the address of {WHOSE}: {reason}', 'URL {WHOSE} {reason}'],
   [
     'the app can no longer receive the sign-in response. Get the token again',
-    'app không nghe được câu trả lời nữa. Hãy lấy token lại',
+    'app không nghe được response đăng nhập nữa. Hãy lấy token lại',
   ],
   ['the app database failed: {0}', 'cơ sở dữ liệu của app báo lỗi: {0}'],
   [
@@ -769,7 +772,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the app has no Kerberos auth type', 'app chưa có kiểu auth Kerberos'],
   [
     'the app hit an internal error; the details are in the app log',
-    'app gặp lỗi bên trong, chi tiết nằm trong nhật ký của app',
+    'app gặp lỗi bên trong, chi tiết nằm trong log của app',
   ],
   ['the app is not allowed to read this file', 'app chưa được phép đọc file này'],
   [
@@ -819,7 +822,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the certificate signature is wrong', 'chữ ký trên certificate không đúng'],
   [
     'The Client ID or client secret is wrong, or the provider expects them elsewhere: switch "Client authentication" between header and body',
-    'Client ID hoặc client secret sai, hoặc nhà cung cấp muốn nhận chúng ở chỗ khác: thử đổi ô "Gửi client secret" giữa header và body',
+    'Client ID hoặc client secret sai, hoặc nhà cung cấp muốn nhận chúng ở chỗ khác: thử đổi ô "Client authentication" giữa header và body',
   ],
   [
     'the code expired before the sign-in finished. Get a new code',
@@ -989,7 +992,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'the pre-request script failed, so the request was not sent',
-    'script chạy trước đã hỏng nên request không được gửi',
+    'pre-request script đã hỏng nên request không được gửi',
   ],
   ['the private key does not match any certificate', 'khóa riêng không khớp với certificate nào'],
   [
@@ -1000,11 +1003,11 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the protocol "{}" is not supported', 'không hỗ trợ giao thức "{}"'],
   [
     'The provider does not support the selected grant type',
-    'Nhà cung cấp không hỗ trợ cách lấy token đang chọn',
+    'Nhà cung cấp không hỗ trợ grant type đang chọn',
   ],
   [
     'The provider does not support this response type. With Implicit, switch to Authorization Code + PKCE',
-    'Nhà cung cấp không hỗ trợ kiểu trả lời này. Với Implicit, hãy đổi sang Authorization Code + PKCE',
+    'Nhà cung cấp không hỗ trợ response type này. Với Implicit, hãy đổi sang Authorization Code + PKCE',
   ],
   ['The provider had an internal error', 'Lỗi bên nhà cung cấp'],
   [
@@ -1022,7 +1025,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the provider returned the error {}', 'nhà cung cấp trả lỗi {}'],
   [
     'the proxy address in the environment variable {name} {reason}',
-    'URL proxy trong variable environment {name} {reason}',
+    'URL proxy trong environment variable {name} {reason}',
   ],
   ['the proxy of this collection or folder', 'proxy riêng của collection hoặc folder'],
   [
@@ -1068,11 +1071,11 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'the response headers are larger than the limit of {}',
     'header của response lớn hơn giới hạn {}',
   ],
-  ['the response is empty', 'câu trả lời trống'],
+  ['the response is empty', 'response trống'],
   ['the response is larger than the limit of {}', 'response lớn hơn giới hạn {}'],
   [
     'the response is not from a WebSocket server (Sec-WebSocket-Accept does not match), usually because of a proxy in between',
-    'câu trả lời không phải của một server WebSocket (Sec-WebSocket-Accept không khớp), thường là do proxy ở giữa',
+    'response không phải của một server WebSocket (Sec-WebSocket-Accept không khớp), thường là do proxy ở giữa',
   ],
   [
     'the response is not JSON, so JSONPath cannot search it',
@@ -1080,17 +1083,17 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'the response of {name} (status {}) has nothing at {path}',
-    'response của {name} (mã {}) không có gì ở {path}',
+    'response của {name} (status {}) không có gì ở {path}',
   ],
   ['the response of {name} has no {} header', 'response của {name} không có header {}'],
   ['the response sets no {} cookie', 'response không đặt cookie {}'],
   [
     'the response was rejected because state does not match: it belongs to another sign-in, or was sent by an unknown page. Sign in again',
-    'từ chối câu trả lời vì state không khớp: nó thuộc về một lần đăng nhập khác, hoặc do một trang lạ gửi tới. Hãy đăng nhập lại',
+    'từ chối response vì state không khớp: nó thuộc về một lần đăng nhập khác, hoặc do một trang lạ gửi tới. Hãy đăng nhập lại',
   ],
   [
     'the response was rejected because state is missing, so it cannot be tied to this sign-in. Sign in again and paste the whole address',
-    'từ chối câu trả lời vì thiếu state, nên không biết nó có thuộc về lần đăng nhập này không. Hãy đăng nhập lại và dán đủ cả URL',
+    'từ chối response vì thiếu state, nên không biết nó có thuộc về lần đăng nhập này không. Hãy đăng nhập lại và dán đủ cả URL',
   ],
   [
     'The scope is wrong or this client has not been granted it',
@@ -1147,7 +1150,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'the server closed the connection before the response was complete',
-    'server đóng kết nối trước khi trả lời xong',
+    'server đóng kết nối trước khi gửi xong response',
   ],
   [
     'the server closed the connection during the handshake; it may not accept any enabled TLS version or cipher suite',
@@ -1177,7 +1180,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'the server redirected elsewhere (status {status}). Check the access token URL',
-    'server chuyển sang trang khác (mã {status}). Kiểm tra lại URL lấy token',
+    'server redirect sang trang khác (status {status}). Kiểm tra lại URL lấy token',
   ],
   [
     'the server redirected to {host}, which "{secret}" from the vault may not be sent to, so the request stopped here',
@@ -1216,20 +1219,20 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'the server returned HTTP {status}, not a gRPC response',
-    'server trả HTTP {status}, không phải một trả lời gRPC',
+    'server trả HTTP {status}, không phải một response gRPC',
   ],
-  ['the server returned status {}', 'server trả mã {}'],
+  ['the server returned status {}', 'server trả status {}'],
   [
     'the server returned status {} without access_token ({names}). Check the access token URL',
-    'server trả mã {} nhưng không có access_token ({names}). Kiểm tra lại URL lấy token',
+    'server trả status {} nhưng không có access_token ({names}). Kiểm tra lại URL lấy token',
   ],
-  ['the server returned status {status}, {what}', 'server trả mã {status}, {what}'],
+  ['the server returned status {status}, {what}', 'server trả status {status}, {what}'],
   [
     'the server returned status {status}, {what}. This address does not look like a token endpoint',
-    'server trả mã {status}, {what}. URL này có vẻ không phải nơi lấy token',
+    'server trả status {status}, {what}. URL này có vẻ không phải token endpoint',
   ],
   ['the server sent a text message that is not UTF-8', 'server gửi một tin chữ không phải UTF-8'],
-  ['the server sent an invalid HTTP response: {0}', 'server trả lời sai chuẩn HTTP: {0}'],
+  ['the server sent an invalid HTTP response: {0}', 'server gửi HTTP response sai chuẩn: {0}'],
   [
     'the server sent an invalid WebSocket frame: {reason}',
     'server gửi khung sai chuẩn WebSocket: {reason}',
@@ -1263,8 +1266,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'The service requires WS-Security with a certificate or SAML. The app cannot sign the envelope, write the wsse:Security element into the <soapenv:Header> of the request',
     'Dịch vụ đòi WS-Security bằng certificate hoặc SAML. App chưa ký được phong bì, hãy viết tab wsse:Security vào <soapenv:Header> của request',
   ],
-  ['the SQL query failed: {message}', 'câu SQL không chạy được: {message}'],
-  ['the SQL query is incomplete', 'câu SQL còn dang dở'],
+  ['the SQL query failed: {message}', 'SQL query không chạy được: {message}'],
+  ['the SQL query is incomplete', 'SQL query còn dang dở'],
   ['the stored encryption key is corrupted', 'khóa mã hóa đã lưu bị hỏng'],
   [
     'The system is not in a state that allows this.',
@@ -1347,7 +1350,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'there is no secret at "{path}", or this version was deleted',
     'không có secret ở "{path}", hoặc bản này đã bị xóa',
   ],
-  ['there is no SQL query to run', 'chưa có câu SQL nào để chạy'],
+  ['there is no SQL query to run', 'chưa có SQL query nào để chạy'],
   ['there is no such format', 'không có định dạng này'],
   ['there is no value at {} in the response', 'không thấy giá trị nào ở {} trong response'],
   ['there is nothing in it', 'không có nội dung nào ở đây'],
@@ -1370,19 +1373,19 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'this address responds like a web page, not gRPC',
     'URL này trả lời như một trang web, không phải gRPC',
   ],
-  ['this address returned status {status}', 'URL này trả về mã {status}'],
+  ['this address returned status {status}', 'URL này trả về status {status}'],
   [
     'this address returned status {status}, so it does not look like Vault',
-    'URL này trả mã {status}, có vẻ không phải Vault',
+    'URL này trả status {status}, có vẻ không phải Vault',
   ],
   [
     'this address returned status {status}. If it needs a sign-in to view, download the file and then pick it',
-    'URL này trả về mã {status}. Nếu phải đăng nhập mới xem được thì hãy tải file về máy rồi chọn file',
+    'URL này trả về status {status}. Nếu phải đăng nhập mới xem được thì hãy tải file về máy rồi chọn file',
   ],
   ['this app version cannot open the kind "{name}"', 'bản app này chưa mở được loại "{name}"'],
   [
     "This client may not use the selected grant type. Turn it on in the provider's admin page",
-    'Client này chưa được phép dùng cách lấy token đang chọn. Bật nó ở trang quản lý của nhà cung cấp',
+    'Client này chưa được phép dùng grant type đang chọn. Bật nó ở trang quản lý của nhà cung cấp',
   ],
   ['this closing bracket does not match', 'dấu ngoặc đóng không khớp'],
   ['This code is not in the gRPC specification.', 'Mã này không có trong đặc tả gRPC.'],
@@ -1491,7 +1494,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     'this request does not use OAuth 2.0, or has no grant type selected',
-    'request này không dùng OAuth 2.0, hoặc chưa chọn cách lấy token',
+    'request này không dùng OAuth 2.0, hoặc chưa chọn grant type',
   ],
   ['this request is no longer in the workspace', 'request này không còn trong workspace'],
   [
@@ -1566,7 +1569,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   ['unknown flag --{name}, ignored', 'không biết cờ --{name}, đã bỏ qua'],
   ['unknown flag -{letter}, ignored', 'không biết cờ -{letter}, đã bỏ qua'],
-  ['unknown grant type "{grant}"', 'chưa có cách lấy token "{grant}"'],
+  ['unknown grant type "{grant}"', 'không có grant type "{grant}"'],
   ['unknown OpenSSL error', 'lỗi không rõ của OpenSSL'],
   [
     'unrecognized format. {APP_NAME} can read: {}',

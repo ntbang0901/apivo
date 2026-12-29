@@ -55,7 +55,7 @@ export const canUndo = (): boolean => {
 const PROBLEMS: Record<ReplaceProblem, () => string> = {
   brokenJson: () => t('the JSON body will no longer be valid'),
   emptyName: () => t('the name will be empty'),
-  emptyAddress: () => t('the address will be empty'),
+  emptyAddress: () => t('the URL will be empty'),
   emptyVariable: () => t('a variable will have no name'),
   sameVariable: () => t('two variables will share a name'),
 };

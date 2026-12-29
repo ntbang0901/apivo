@@ -198,7 +198,7 @@ describe('the Code panel', () => {
   it('a request with no address says what to do', async () => {
     start(() => ({ blank: true }));
     render(<SnippetView request={compose('')} />);
-    expect(await screen.findByText('The request has no address yet')).toBeVisible();
+    expect(await screen.findByText('The request has no URL yet')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy code' })).toBeDisabled();
   });
 });

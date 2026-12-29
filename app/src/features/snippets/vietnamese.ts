@@ -3,18 +3,17 @@ import type { Dictionary } from '@/i18n';
 export const vietnamese: Dictionary = {
   'Run in': 'Chạy ở',
   'Uses the quotes and line breaks that terminal expects':
-    'Đổi dấu nháy và dấu nối dòng cho đúng cửa sổ lệnh',
+    'Đổi dấu nháy và dấu nối dòng cho đúng terminal',
   'Keep the method on redirect': 'Giữ method khi redirect',
   'Otherwise POST may turn into GET at the new address':
     'Không thì POST có thể thành GET ở URL mới',
   'Hide the progress meter': 'Ẩn thanh tiến độ',
-  'Prints only the response, no progress or errors':
-    'Chỉ in nội dung trả về, không in tiến độ hay lỗi',
+  'Prints only the response, no progress or errors': 'Chỉ in response, không in tiến độ hay lỗi',
   Code: 'Code',
   'Show code for the request': 'Hiện mã của request',
   'Copy as cURL': 'Sao chép thành cURL',
   "Couldn't create the cURL command": 'Chưa tạo được lệnh cURL',
-  'The request has no address yet, so there is no cURL command to copy':
+  'The request has no URL yet, so there is no cURL command to copy':
     'Request chưa có URL nên chưa thành lệnh cURL được',
   'cURL command copied': 'Đã sao chép lệnh cURL',
   'Only requests can be written as cURL': 'Chỉ request mới viết được thành cURL',
@@ -24,7 +23,7 @@ export const vietnamese: Dictionary = {
   'Command shown': 'Lệnh đang xem',
   'The code will show up here': 'Mã sẽ hiện ở đây',
   'Paste a cURL command copied from a browser, some docs or a terminal.':
-    'Dán lệnh cURL chép từ trình duyệt, tài liệu hay cửa sổ dòng lệnh.',
+    'Dán lệnh cURL chép từ trình duyệt, tài liệu hay terminal.',
   'Code language': 'Ngôn ngữ của mã',
   'Find a language or library': 'Tìm ngôn ngữ hoặc thư viện',
   'No such language': 'Không có ngôn ngữ này',
@@ -33,12 +32,12 @@ export const vietnamese: Dictionary = {
   'Code for the request': 'Mã của request',
   "Couldn't write the code": 'Chưa viết được mã',
   'Writing the code…': 'Đang viết mã…',
-  'The request has no address yet': 'Request chưa có URL',
-  'Enter an address and the code shows up here.': 'Nhập URL là mã hiện ở đây.',
+  'The request has no URL yet': 'Request chưa có URL',
+  'Enter a URL and the code shows up here.': 'Nhập URL là mã hiện ở đây.',
   'Code style': 'Cách viết mã',
   'Reset to defaults': 'Về cách viết mặc định',
   'Replace variables with values': 'Thay variable bằng giá trị',
-  'When off, every {{variable}} stays as it is': 'Tắt thì giữ nguyên mọi {{biến}}',
+  'When off, every {{variable}} stays as it is': 'Tắt thì giữ nguyên mọi {{variable}}',
   'Include secret values': 'Kèm giá trị bí mật',
   'Turns off when you switch to another request': 'Tự tắt khi chuyển sang request khác',
   'This code contains secret values. Anyone who has it can use your keys.':
@@ -92,16 +91,16 @@ export const vietnamese: Dictionary = {
   'This library does not follow redirects on its own.': 'Thư viện này không tự đi theo redirect.',
   'This library always follows redirects.': 'Thư viện này luôn tự đi theo redirect.',
   'This library has no time limit.': 'Thư viện này không đặt được giới hạn thời gian.',
-  'This library cannot skip checking the TLS certificate.':
+  "This library can't skip checking the TLS certificate.":
     'Thư viện này không bỏ qua được bước kiểm certificate TLS.',
-  'This library cannot be told to use HTTP/2.': 'Thư viện này không chọn được HTTP/2.',
+  "This library can't be told to use HTTP/2.": 'Thư viện này không chọn được HTTP/2.',
   'Browsers only read files the user picks, so the page needs a file input.':
     'Trình duyệt chỉ đọc được file người dùng chọn, nên trang phải có ô chọn file.',
-  'This command cannot send files in a form, so the code leaves them out.':
+  "This command can't send files in a form, so the code leaves them out.":
     'Lệnh này không gửi được file trong form, nên mã thiếu các file đó.',
-  'File names and content types cannot be set for each part of the form.':
+  "File names and content types can't be set for each part of the form.":
     'Không đặt được tên file hoặc kiểu nội dung riêng cho từng phần của form.',
-  'The content type of text parts in the form cannot be set.':
+  "The content type of text parts in the form can't be set.":
     'Không đặt được kiểu nội dung cho phần chữ của form.',
   'This library does not accept custom methods.': 'Thư viện này không nhận method tự đặt.',
   'This library fails when a header contains accented letters.':

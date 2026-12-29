@@ -25,8 +25,8 @@ export const vietnamese: Dictionary = {
   Inherited: 'Nhận từ cấp trên',
   'Inherits nothing from the collection or folders around it.':
     'Không nhận gì từ collection hay folder chứa nó.',
-  'pre-request': 'trước khi gửi',
-  'post-response': 'sau khi nhận',
+  'pre-request': 'pre-request',
+  'post-response': 'post-response',
   'from {name}': 'từ {name}',
   pinned: 'có ghim',
   'takes variables from here': 'lấy thêm variable từ đây',

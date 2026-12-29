@@ -44,6 +44,6 @@ export async function fillSample(id: string, method: GrpcMethod, replace = false
       undoable(t('Replaced with a sample message'), () => setMessage(id, index, { text: before }));
     }
   } catch (error) {
-    toastError(t('Could not build a sample message'), error);
+    toastError(t("Couldn't build a sample message"), error);
   }
 }

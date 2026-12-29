@@ -66,7 +66,7 @@ async function commitPicked(quiet = false): Promise<number | null> {
   const message = useGit.getState().message.trim() || suggestion(picked);
   const done = await during(
     'commit',
-    t('Could not commit'),
+    t("Couldn't commit"),
     () => call('git.commit', { keys, message }),
     quiet,
   );
@@ -83,7 +83,7 @@ export async function commit(): Promise<boolean> {
 
 /** `null` while the pull is not finished, including with conflicts waiting for the user. */
 async function pullNow(quiet = false): Promise<Pulled | null> {
-  const done = await during('pull', t('Could not pull'), (job) => call('git.pull', { job }), quiet);
+  const done = await during('pull', t("Couldn't pull"), (job) => call('git.pull', { job }), quiet);
   if (!done) return null;
   const { conflicts } = done.value;
   if (!conflicts) return done.value;
@@ -118,7 +118,7 @@ export async function pull(): Promise<boolean> {
 }
 
 const pushNow = (quiet = false) =>
-  during('push', t('Could not push'), (job) => call('git.push', { job }), quiet);
+  during('push', t("Couldn't push"), (job) => call('git.push', { job }), quiet);
 
 export async function push(): Promise<boolean> {
   const done = await pushNow();
@@ -130,7 +130,7 @@ export async function push(): Promise<boolean> {
 export async function fetchRemote(quiet = false): Promise<boolean> {
   const done = await during(
     'fetch',
-    t('Could not fetch'),
+    t("Couldn't fetch"),
     (job) => call('git.fetch', { job }),
     quiet,
   );
@@ -186,14 +186,14 @@ export async function discard(changes: FileChange[]): Promise<void> {
     danger: true,
   });
   if (!isAgreed) return;
-  const done = await during('discard', t('Could not discard'), () =>
+  const done = await during('discard', t("Couldn't discard"), () =>
     call('git.discard', { keys: changes.map(({ key }) => key) }),
   );
   if (done) toast(t('Changes discarded'), { kind: 'ok' });
 }
 
 export async function init(): Promise<void> {
-  const done = await during('init', t('Could not initialize'), () => call('git.init'));
+  const done = await during('init', t("Couldn't initialize"), () => call('git.init'));
   if (done) toast(t('Git is initialized. Nothing is committed yet'), { kind: 'ok' });
 }
 

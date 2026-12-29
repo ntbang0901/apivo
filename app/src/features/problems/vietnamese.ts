@@ -1,7 +1,7 @@
 import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
-  'Could not fix it': 'Chưa sửa được',
+  "Couldn't fix it": 'Chưa sửa được',
   'Broken file': 'File bị hỏng',
   'Conflict markers left': 'Còn dấu xung đột',
   'Unknown key': 'Khóa lạ',

@@ -2,16 +2,16 @@ import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
   '{count} running': '{count} đang chạy',
-  Endpoints: 'URL',
+  Endpoints: 'Endpoints',
   Scenarios: 'Kịch bản',
   'Build a mock from all sends of that day': 'Dựng mock từ mọi lần gửi cùng ngày',
-  'No endpoints yet': 'Chưa có URL nào',
+  'No endpoints yet': 'Chưa có endpoint nào',
   'Open the collection': 'Mở collection',
   'Add requests to the collection, send them, then press “Save as example”. The mock answers with those examples.':
     'Thêm request vào collection, gửi nó rồi bấm "Lưu thành example". Mock trả lời bằng example đó.',
   'The example you pin here is written into the “{name}” scenario. Save so the mock uses it.':
     'Ghim example ở đây được ghi vào kịch bản "{name}". Nhớ lưu để mock dùng.',
-  'Endpoints the mock answers': 'URL mock trả lời',
+  'Endpoints the mock answers': 'Endpoint mock trả lời',
   '{count} {count:call|calls}': '{count} lời gọi',
   'Example returned by {name}': 'Example trả về của {name}',
   'Choose automatically ({count} {count:example|examples})': 'Tự chọn ({count} example)',
@@ -70,10 +70,10 @@ export const vietnamese: Dictionary = {
   'Close immediately without a response': 'Đóng ngay, không trả gì',
   'Never respond, until the client times out': 'Im lặng, để bên gọi hết giờ',
   'Send half the response, then drop the connection': 'Trả nửa chừng rồi đứt',
-  'Only apply to these endpoints, one per line': 'Chỉ áp cho các URL này, mỗi dòng một cái',
+  'Only apply to these endpoints, one per line': 'Chỉ áp cho các endpoint này, mỗi dòng một cái',
   'Pinned examples': 'Example được ghim',
   'Nothing pinned yet. Choose an example for each endpoint in Endpoints.':
-    'Chưa ghim gì. Chọn example cho từng URL ở mục URL.',
+    'Chưa ghim gì. Chọn example cho từng endpoint ở mục Endpoints.',
   'Request was deleted': 'Request đã bị xóa',
   'Example was deleted': 'Example đã bị xóa',
   'Was deleted': 'Đã bị xóa',
@@ -98,7 +98,7 @@ export const vietnamese: Dictionary = {
     'Tắt thì đường dẫn phải đúng từng đoạn, dễ biết mình gọi sai.',
   'Also compare these headers': 'So cả các header này',
   'Header names, separated by commas.': 'Tên header, cách nhau bằng dấu phẩy.',
-  'Could not create the environment': 'Chưa tạo được environment',
+  "Couldn't create the environment": 'Chưa tạo được environment',
   'Now using environment “{name}”': 'Đang dùng environment "{name}"',
   'Requests using {variable} now call the mock.': 'Request dùng {variable} giờ gọi vào mock.',
   'Environment pointing at the mock': 'Environment trỏ vào mock',
@@ -125,7 +125,7 @@ export const vietnamese: Dictionary = {
   'Run or stop mock': 'Chạy hoặc dừng mock',
   'Stop all mocks': 'Dừng mọi mock',
   'Delete the whole log of this run?': 'Xóa hết log của run này?',
-  'Deleted lines cannot be brought back.': 'Các dòng đã xóa không lấy lại được.',
+  "Deleted lines can't be brought back.": 'Các dòng đã xóa không lấy lại được.',
   'Delete log': 'Xóa log',
   'No log yet': 'Chưa có log',
   'Run the mock, then call its URL. Each call appears as a line.':
@@ -150,7 +150,7 @@ export const vietnamese: Dictionary = {
   'Last hour': '1 giờ qua',
   'Last 24 hours': '24 giờ qua',
   'Header value contains': 'Giá trị header chứa',
-  'Could not save as an example': 'Chưa lưu được thành example',
+  "Couldn't save as an example": 'Chưa lưu được thành example',
   'Call details': 'Chi tiết lời gọi',
   'Save as example': 'Lưu thành example',
   'Open as request': 'Mở thành request',
@@ -163,10 +163,10 @@ export const vietnamese: Dictionary = {
   'Why this example was chosen': 'Vì sao chọn example này',
   Score: 'Điểm',
   'How it differs from the call': 'Khác lời gọi ở đâu',
-  'Could not build the mock': 'Chưa dựng được mock',
-  'Could not run the mock': 'Chưa chạy được mock',
-  'Could not stop the mock': 'Chưa dừng được mock',
-  'Could not switch the scenario': 'Chưa đổi được kịch bản',
+  "Couldn't build the mock": 'Chưa dựng được mock',
+  "Couldn't run the mock": 'Chưa chạy được mock',
+  "Couldn't stop the mock": 'Chưa dừng được mock',
+  "Couldn't switch the scenario": 'Chưa đổi được kịch bản',
   'URL copied': 'Đã sao chép URL',
   Products: 'Sản phẩm',
   Orders: 'Đơn hàng',
@@ -185,11 +185,11 @@ export const vietnamese: Dictionary = {
   'JSON to return': 'JSON trả về',
   'Template set': 'Bộ mẫu',
   'Five endpoints to list, view, create, update and delete, with fake data that changes on every call.':
-    'Năm URL liệt kê, xem, tạo, sửa và xóa, với dữ liệu giả đổi mỗi lần gọi.',
+    'Năm endpoint liệt kê, xem, tạo, sửa và xóa, với dữ liệu giả đổi mỗi lần gọi.',
   'A new collection is created to hold the examples; edit it and the mock follows.':
-    'Một collection mới được tạo để giữ các ví dụ, sửa ở đó là mock đổi theo.',
+    'Một collection mới được tạo để giữ các example, sửa ở đó là mock đổi theo.',
   'This response came from a mock running on the command line, its log is in that terminal window.':
-    'Response này do mock chạy ở dòng lệnh trả về, nhật ký của nó nằm ở cửa sổ dòng lệnh đó.',
+    'Response này do mock chạy ở dòng lệnh trả về, log của nó nằm ở cửa sổ terminal đó.',
   'Mock was deleted': 'Mock đã bị xóa',
   'Show hidden values': 'Hiện giá trị đã che',
   'Hide them': 'Che lại',
@@ -203,7 +203,7 @@ export const vietnamese: Dictionary = {
   'Open mock {name}': 'Mở mock {name}',
   'Build another mock': 'Dựng thêm mock',
   'Endpoints with a mock chosen are answered by the mock in this run; the real server is not called.':
-    'URL nào chọn mock thì mock trả lời trong run này, server thật không được gọi.',
+    'Endpoint nào chọn mock thì mock trả lời trong run này, server thật không được gọi.',
   'Build a mock from this collection': 'Dựng mock từ collection này',
   'Send to the real server': 'Gửi thật',
   'Mock {name}': 'Mock {name}',
@@ -214,10 +214,10 @@ export const vietnamese: Dictionary = {
   JavaScript: 'JavaScript',
   'Add to the cart, view it and check out. The code remembers the cart between calls.':
     'Thêm vào giỏ, xem giỏ và thanh toán. Code nhớ giỏ giữa các lần gọi.',
-  'The code declares no endpoint': 'Code chưa khai URL nào',
-  'Insert an endpoint line': 'Chèn dòng khai URL',
+  'The code declares no endpoint': 'Code chưa khai endpoint nào',
+  'Insert an endpoint line': 'Chèn dòng khai endpoint',
   'The mock still answers as the code says. Add a {example} line above each endpoint to see them here and try them.':
-    'Mock vẫn trả lời theo code. Thêm một dòng {example} phía trên mỗi URL để thấy chúng ở đây và gọi thử.',
+    'Mock vẫn trả lời theo code. Thêm một dòng {example} phía trên mỗi endpoint để thấy chúng ở đây và gọi thử.',
   'Open {file} at line {line}': 'Mở {file} ở dòng {line}',
   'Try {address}': 'Gọi thử {address}',
   "Couldn't compare with the source": 'Chưa so được với nguồn',
@@ -278,7 +278,7 @@ export const vietnamese: Dictionary = {
     'Sinh từ {source}. Code đã sửa tay thì không bị ghi đè.',
   'Turn into code': 'Viết thành code',
   'Each endpoint becomes a piece of JavaScript that returns its example, ready for you to edit.':
-    'Mỗi URL thành một đoạn JavaScript trả đúng ví dụ, rồi bạn sửa tiếp.',
+    'Mỗi endpoint thành một đoạn JavaScript trả đúng example, rồi bạn sửa tiếp.',
   'Convert to code': 'Chuyển thành code',
   'Code output': 'Code in ra',
   'State changes': 'Đổi state',
@@ -286,7 +286,7 @@ export const vietnamese: Dictionary = {
   'Returns the saved examples, adjusted on screen, nothing to write.':
     'Trả đúng example đã lưu, chỉnh trên màn hình, không cần viết gì.',
   'Each endpoint gets JavaScript returning a fixed answer, for you to edit.':
-    'Mỗi URL một đoạn JavaScript trả một câu cố định, để bạn sửa tiếp.',
+    'Mỗi endpoint một đoạn JavaScript trả một response cố định, để bạn sửa tiếp.',
   'Create, update and delete, remembered between calls, with input checks.':
     'Tạo, sửa, xóa được và nhớ dữ liệu giữa các lần gọi, có kiểm dữ liệu gửi lên.',
   'Saved examples': 'Example đã lưu',
@@ -302,7 +302,7 @@ export const vietnamese: Dictionary = {
   'Blank code': 'Khung code trống',
   'Postman mock folder': 'Folder mock của Postman',
   'One JavaScript file like a Node server, with one endpoint to start from. It sits next to your collections, so you can commit it.':
-    'Một file JavaScript như server Node, có sẵn một URL để sửa. File nằm cạnh collection nên commit được.',
+    'Một file JavaScript như server Node, có sẵn một endpoint để sửa. File nằm cạnh collection nên commit được.',
   'The code and data files are copied into a new mock; the original folder is left as is.':
     'Code và file dữ liệu được chép thành mock của app, folder gốc giữ nguyên.',
   'Edit {key}': 'Sửa {key}',
@@ -361,7 +361,7 @@ export const vietnamese: Dictionary = {
     'Chỗ hiện {mask} là bí mật đang được che. Muốn sửa thì gõ giá trị thật vào chỗ đó.',
   'Rename scenario': 'Đổi tên kịch bản',
   'A scenario already has this name': 'Đã có kịch bản tên này',
-  'Could not rename the scenario': 'Chưa đổi được tên kịch bản',
+  "Couldn't rename the scenario": 'Chưa đổi được tên kịch bản',
   "The first rows are copied into the mock's .js file, which goes into Git and is synced with the workspace. Don't use other people's real data.":
     'Các dòng đầu được chép vào file .js của mock, file đó đi vào Git và được đồng bộ cùng workspace. Đừng dùng dữ liệu thật của người khác.',
   'Build a mock from {name}?': 'Dựng mock từ {name}?',

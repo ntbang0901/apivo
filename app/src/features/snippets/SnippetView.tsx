@@ -112,8 +112,8 @@ export function SnippetView({ request, literal = false, variables }: Props) {
       ) : !shown ? (
         request && <Waiting />
       ) : shown.blank ? (
-        <EmptyState icon={CodeXml} title={t('The request has no address yet')}>
-          {t('Enter an address and the code shows up here.')}
+        <EmptyState icon={CodeXml} title={t('The request has no URL yet')}>
+          {t('Enter a URL and the code shows up here.')}
         </EmptyState>
       ) : (
         <>

@@ -105,7 +105,7 @@ export const vietnamese: Dictionary = {
     'Chỉ nằm trên máy này. Variable bí mật và mật khẩu trong request được che trước khi ghi. Tắt đi thì kết quả chạy collection vẫn được giữ, theo mục “Số run collection được giữ” ở dưới.',
   'Keep response bodies too': 'Giữ cả body của response',
   'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status, headers and test results.':
-    'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong history. Tắt đi thì chỉ giữ status code, header và kết quả kiểm tra.',
+    'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong history. Tắt đi thì chỉ giữ status, header và kết quả test.',
   'Largest body to keep': 'Body lớn nhất được giữ',
   'Anything larger is kept without its body. 0 means no limit.':
     'Lớn hơn thì không giữ body. Để 0 là không giới hạn.',
@@ -136,7 +136,7 @@ export const vietnamese: Dictionary = {
   Show: 'Hiện',
   'History, cookies, local values and settings': 'History, cookie, giá trị riêng và cài đặt',
   General: 'Chung',
-  'Log of app errors': 'Nhật ký những lần app gặp lỗi',
+  'Log of app errors': 'Log những lần app gặp lỗi',
   'Command line': 'Dòng lệnh',
   'Use the {cli} command in the terminal': 'Dùng lệnh {cli} trong terminal',
   'Send requests, run collections and open workspaces right from the terminal.':
@@ -182,7 +182,7 @@ export const vietnamese: Dictionary = {
   Data: 'Dữ liệu',
   'Largest size of the dataset cache': 'Bản đệm của dataset được chiếm nhiều nhất',
   'Data files are loaded here so queries are fast. When it is full, the least used copies are dropped.':
-    'File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.',
+    'File dữ liệu được nạp vào đây để query nhanh. Đầy thì bản lâu không dùng bị bỏ.',
   About: 'Giới thiệu',
   'Search by command name': 'Tìm theo tên lệnh',
   'No matching commands': 'Không có lệnh nào khớp',
@@ -227,14 +227,14 @@ export const vietnamese: Dictionary = {
   'Indent size': 'Mỗi cấp thụt vào',
   '{count} spaces': '{count} dấu cách',
   Preview: 'Xem trước',
-  'An API client that runs entirely on your machine. No account, and no data sent anywhere.':
+  'An API client that runs entirely on your machine. No account and no telemetry.':
     'App gọi API chạy hoàn toàn trên máy của bạn. Không tài khoản, không gửi số liệu đi đâu.',
   'Operating system': 'Hệ điều hành',
   License: 'Giấy phép',
   'Report a problem': 'Báo lỗi',
   Diagnostics: 'Thông tin chẩn đoán',
   'App version, operating system and app log, ready to paste into a bug report. Requests, addresses and folders are left out.':
-    'Phiên bản, hệ điều hành và nhật ký của app, để dán vào nơi báo lỗi. Không có request, URL hay folder nào.',
+    'Phiên bản, hệ điều hành và log của app, để dán vào nơi báo lỗi. Không có request, URL hay folder nào.',
   'Settings pages': 'Các trang cài đặt',
   'SOCKS5, the proxy looks up addresses': 'SOCKS5, proxy tìm URL',
   'SOCKS4a, the proxy looks up addresses': 'SOCKS4a, proxy tìm URL',

@@ -83,7 +83,7 @@ export function UpdatePanel({ bare = false }: { bare?: boolean }) {
           {news?.notes && (
             <div className={styles.notes}>
               <div className={styles.head}>
-                <h4>{t('What’s new')}</h4>
+                <h4>{t("What's new")}</h4>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -111,7 +111,7 @@ function faceOf({ stage, news, percent, problem }: State, now: string): Face {
     return {
       icon: CircleAlert,
       tone: 'error',
-      title: news ? t('Could not update') : t('Could not check for updates'),
+      title: news ? t("Couldn't update") : t("Couldn't check for updates"),
       hint: reasonOf(problem),
       label: t('Try again'),
       run: () => void again(),

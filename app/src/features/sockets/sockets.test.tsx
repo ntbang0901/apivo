@@ -175,7 +175,7 @@ it("a refused server opens the Handshake part with the server's words", async ()
   await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
   expect(screen.getByText(/Server trả 403 thay vì mở WebSocket/)).toBeInTheDocument();
   // The fix button has to open the right section of the editor.
-  await click('Open Auth');
+  await click('Open Authorization');
   expect(screen.getByRole('tab', { name: 'Authorization' })).toHaveAttribute(
     'aria-selected',
     'true',

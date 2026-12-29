@@ -104,7 +104,7 @@ export function MigratePage() {
   const apps = APPS.filter((app) =>
     formats.some((format) => format.name.includes(app.format ?? app.name)),
   );
-  if (!apps.length) return <EmptyState title={t('Could not load the list of apps')} />;
+  if (!apps.length) return <EmptyState title={t("Couldn't load the list of apps")} />;
   return (
     <>
       <p className={styles.about}>

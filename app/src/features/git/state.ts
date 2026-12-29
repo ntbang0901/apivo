@@ -115,7 +115,7 @@ async function read(): Promise<void> {
       problem: problem?.step === null ? null : problem,
     }));
   } catch (error) {
-    if (here()) useGit.setState({ problem: problemOf(t('Could not read Git'), error) });
+    if (here()) useGit.setState({ problem: problemOf(t("Couldn't read Git"), error) });
   }
 }
 

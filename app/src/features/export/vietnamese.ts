@@ -2,7 +2,7 @@ import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
   'Back up the whole workspace…': 'Sao lưu cả workspace…',
-  'this is a {kind} item, which this format cannot hold, so it is left out':
+  "this is a {kind} item, which this format can't hold, so it is left out":
     'đây là {kind}, định dạng này không chứa được nên bị bỏ ra',
   'message “{field}”': 'tin “{field}”',
   'the message being written': 'tin đang soạn',
@@ -28,7 +28,7 @@ export const vietnamese: Dictionary = {
   'Replace {count} existing {count:file|files}?': 'Thay {count} file đang có?',
   Replace: 'Thay',
   Exported: 'Đã xuất',
-  'Could not export': 'Chưa xuất được',
+  "Couldn't export": 'Chưa xuất được',
   'Export “{name}”': 'Xuất “{name}”',
   'Export {count} {count:item|items}': 'Xuất {count} mục',
   'Export with secrets': 'Xuất kèm bí mật',
@@ -52,14 +52,14 @@ export const vietnamese: Dictionary = {
   '{names} and {count} more': '{names} và {count} variable nữa',
   'Copy with secrets': 'Sao chép kèm bí mật',
   'saved body “{field}”': 'body đã lưu “{field}”',
-  'The file “{name}” kept inside the request cannot be written into a .http file. Put it next to the .http file':
+  "The file “{name}” kept inside the request can't be written into a .http file. Put it next to the .http file":
     'file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http',
   'The login request used by the auth here is not in the file. Choose one again after importing into another workspace':
     'request đăng nhập mà authorization ở đây dùng không nằm trong file, nhập vào workspace khác thì phải chọn lại',
   'An environment this collection refers to is not in the file. Choose one again after importing into another workspace':
     'environment mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại',
   'Include secret values': 'Kèm giá trị bí mật',
-  'Write this machine’s own values ({count} {count:variable|variables})':
+  "Write this machine's own values ({count} {count:variable|variables})":
     'Ghi giá trị riêng của máy này ({count} variable)',
   'When unchecked, the file holds the shared values that everyone sees.':
     'Không chọn thì file ghi giá trị chung mà mọi người cùng thấy.',
@@ -81,7 +81,7 @@ export const vietnamese: Dictionary = {
     'màu và đánh dấu production environment không đi theo',
   'The environment description is not exported': 'mô tả của environment không đi theo',
   'The status “{status}” is not exported': 'trạng thái “{status}” không đi theo',
-  'Run configurations are not exported: {names}': 'cách chạy đã lưu không đi theo: {names}',
+  'Run configurations are not exported: {names}': 'run configuration không đi theo: {names}',
   'The list of linked environments is not exported, so pick the environment yourself in the other app':
     'danh sách environment đi kèm không đi theo, sang app kia phải tự chọn environment',
   'Headers set here are written into each request inside, because Postman has no shared place for them':
@@ -94,33 +94,33 @@ export const vietnamese: Dictionary = {
     'khóa tự ghi trong file không đi theo: {names}',
   'Only {app} understands {names}. Other apps send it as written':
     'chỉ {app} hiểu {names}, app khác gửi đi nguyên chữ',
-  'Postman cannot read the {app} vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}':
+  "Postman can't read the {app} vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}":
     'Postman không đọc được Vault của {app}: {names} thành variable bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
   'Variables that point into the {app} vault are left empty. Fill in their values: {names}':
     'variable trỏ vào Vault của {app} được để trống, hãy điền giá trị: {names}',
   'The link to the original request is not exported. The file holds the full request':
-    'liên kết với request gốc không đi theo, file chứa bản đầy đủ',
+    'link với request gốc không đi theo, file chứa bản đầy đủ',
   'The link is not exported because the original request is not in the file. The file holds the full request':
-    'liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ',
+    'link không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ',
   'Only the selected body is exported; {count} other saved {count:body is|bodies are} left out':
     'chỉ body đang chọn được xuất, {count} body đã lưu khác không đi theo',
   'Postman has no comparison baseline, so the baseline example becomes an ordinary one':
     'Postman không có mốc so sánh, example làm mốc thành example thường',
-  'Postman files cannot record the old URL encoding, so Postman sends the request the new way':
+  "Postman files can't record the old URL encoding, so Postman sends the request the new way":
     'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới',
   'Only the path “{path}” of the attached file is written. Its content is not in the export':
     'file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất',
-  'The “{kind}” auth type cannot be written to a .http file, so the request is written without it':
+  "The “{kind}” auth type can't be written to a .http file, so the request is written without it":
     'kiểu auth “{kind}” không viết được vào file .http, request được ghi không kèm nó',
   'Only the VS Code REST Client can sign AWS auth':
     'chỉ REST Client của VS Code ký được authorization AWS',
   'VS Code REST Client does not read http-client.env.json. To send with it, copy the variables from here into the rest-client.environmentVariables setting':
     'REST Client của VS Code không đọc http-client.env.json: muốn gửi bằng nó, chép variable ở đây vào cài đặt rest-client.environmentVariables',
-  'Scripts cannot run in a .http file, they are only written as comments':
+  "Scripts can't run in a .http file, they are only written as comments":
     'script không chạy được trong file .http, chỉ được ghi thành chú thích',
   'Shared scripts here are not written to the .http file':
     'script chung ở đây không đi theo vào file .http',
-  'Checks cannot run in a .http file, they are only written as comments':
+  "Checks can't run in a .http file, they are only written as comments":
     'bảng Checks không chạy được trong file .http, chỉ được ghi thành chú thích',
   'Shared checks here are not written to the .http file':
     'bảng Checks chung ở đây không đi theo vào file .http',
@@ -129,11 +129,11 @@ export const vietnamese: Dictionary = {
   'Saved examples are not written to the .http file': 'example đã lưu không đi theo vào file .http',
   'The body has lines starting with ###, “< ” or “> ”, which a .http file reader takes to mean something else':
     'body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác',
-  'Postman cannot take a token from a login request. Use a pre-request script or an OAuth 2.0 type instead. The file says there is no auth':
-    'Postman không có kiểu lấy token từ request đăng nhập. Hãy thay bằng script chạy trước request, hoặc một kiểu OAuth 2.0. File ghi là không authorization',
-  'Postman cannot read keys from an AWS profile on this machine. Put the keys in variables':
+  "Postman can't take a token from a login request. Use a pre-request script or an OAuth 2.0 type instead. The file says there is no auth":
+    'Postman không có kiểu lấy token từ request đăng nhập. Hãy thay bằng pre-request script, hoặc một kiểu OAuth 2.0. File ghi là không có auth',
+  "Postman can't read keys from an AWS profile on this machine. Put the keys in variables":
     'Postman không đọc được khóa từ profile AWS trên máy. Hãy điền khóa vào variable',
-  'Postman cannot get a token with a device code. Pick another way':
+  "Postman can't get a token with a device code. Pick another way":
     'Postman không có cách lấy token bằng mã thiết bị. Hãy chọn cách lấy khác',
   'header {field}': 'header {field}',
   'param {field}': 'param {field}',
@@ -143,10 +143,10 @@ export const vietnamese: Dictionary = {
   body: 'body',
   'form field {field}': 'ô của form {field}',
   'form field': 'ô của form',
-  'pre-request script': 'script chạy trước',
-  'post-response script': 'script chạy sau',
-  'check on {field}': 'dòng kiểm tra {field}',
-  check: 'dòng kiểm tra',
+  'pre-request script': 'pre-request script',
+  'post-response script': 'post-response script',
+  'check on {field}': 'check {field}',
+  check: 'check',
   'example “{field}”': 'example “{field}”',
   'variable {field}': 'variable {field}',
   'gRPC definition files are not in the exported file, copy them yourself: {names}':

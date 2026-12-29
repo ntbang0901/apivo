@@ -45,7 +45,7 @@ test('find text across the whole body, including parts not scrolled to', async (
   await expect(find.getByRole('status')).toHaveText('No results');
   await find.getByRole('button', { name: 'Regular expression' }).click();
   await find.getByRole('textbox').fill('"id": 10(0');
-  await expect(find.getByRole('status')).toHaveText('Bad expression');
+  await expect(find.getByRole('status')).toHaveText('Invalid expression');
   await expect(find.getByRole('alert')).toHaveText('Invalid regular expression');
   await find.getByRole('textbox').fill('"id": 10[01]\\d');
   await expect(find.getByRole('status')).toHaveText('1/20');

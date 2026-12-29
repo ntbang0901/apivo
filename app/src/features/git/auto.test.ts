@@ -111,7 +111,7 @@ describe('automatic sync', () => {
     await run(later());
     expect(recall<Auto>(AUTO_KEY, NO_AUTO).sync).toBe(true);
     expect(useGit.getState().problem?.trouble).toBe('Network');
-    expect(screen.queryByText('Could not pull')).toBeNull();
+    expect(screen.queryByText("Couldn't pull")).toBeNull();
   });
 
   it('not signed in, it turns itself off and says why', async () => {

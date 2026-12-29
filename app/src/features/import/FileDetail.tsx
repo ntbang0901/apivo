@@ -237,7 +237,7 @@ function GlobalsChoice({ exists, value, onChange }: GlobalsProps) {
         options={[
           { value: 'missing', label: exists ? t('Add missing ones only') : t('Add') },
           ...(exists ? [{ value: 'overwrite' as const, label: t('Overwrite same names') }] : []),
-          { value: 'skip', label: t('Do not import') },
+          { value: 'skip', label: t("Don't import") },
         ]}
         onChange={onChange}
       />

@@ -37,7 +37,7 @@ export function secretNames(plan: ExportPlan): string {
 export function noteText(note: OmissionNote): string {
   switch (note.code) {
     case 'itemNotWritten':
-      return t('this is a {kind} item, which this format cannot hold, so it is left out', {
+      return t("this is a {kind} item, which this format can't hold, so it is left out", {
         kind: note.kind,
       });
     case 'broken':
@@ -82,7 +82,7 @@ export function noteText(note: OmissionNote): string {
       });
     case 'vaultInText':
       return t(
-        'Postman cannot read the {app} vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}',
+        "Postman can't read the {app} vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}",
         { names: note.names },
       );
     case 'vaultPointers':
@@ -111,7 +111,7 @@ export function noteText(note: OmissionNote): string {
       );
     case 'oldUrlRules':
       return t(
-        'Postman files cannot record the old URL encoding, so Postman sends the request the new way',
+        "Postman files can't record the old URL encoding, so Postman sends the request the new way",
       );
     case 'attachment':
       return t(
@@ -122,7 +122,7 @@ export function noteText(note: OmissionNote): string {
       );
     case 'authNotWritten':
       return t(
-        'The “{kind}” auth type cannot be written to a .http file, so the request is written without it',
+        "The “{kind}” auth type can't be written to a .http file, so the request is written without it",
         { kind: note.kind },
       );
     case 'awsNeedsVsCode':
@@ -132,11 +132,11 @@ export function noteText(note: OmissionNote): string {
         'VS Code REST Client does not read http-client.env.json. To send with it, copy the variables from here into the rest-client.environmentVariables setting',
       );
     case 'requestScripts':
-      return t('Scripts cannot run in a .http file, they are only written as comments');
+      return t("Scripts can't run in a .http file, they are only written as comments");
     case 'sharedScripts':
       return t('Shared scripts here are not written to the .http file');
     case 'requestChecks':
-      return t('Checks cannot run in a .http file, they are only written as comments');
+      return t("Checks can't run in a .http file, they are only written as comments");
     case 'sharedChecks':
       return t('Shared checks here are not written to the .http file');
     case 'readerMayNotKnow':
@@ -149,7 +149,7 @@ export function noteText(note: OmissionNote): string {
       );
     case 'binaryPart':
       return t(
-        'The file “{name}” kept inside the request cannot be written into a .http file. Put it next to the .http file',
+        "The file “{name}” kept inside the request can't be written into a .http file. Put it next to the .http file",
         { name: note.name },
       );
     case 'loginOutside':
@@ -172,15 +172,15 @@ export function noteText(note: OmissionNote): string {
 function authText(kind: string): string {
   if (kind === 'loginRequest') {
     return t(
-      'Postman cannot take a token from a login request. Use a pre-request script or an OAuth 2.0 type instead. The file says there is no auth',
+      "Postman can't take a token from a login request. Use a pre-request script or an OAuth 2.0 type instead. The file says there is no auth",
     );
   }
   if (kind === 'awsv4') {
     return t(
-      'Postman cannot read keys from an AWS profile on this machine. Put the keys in variables',
+      "Postman can't read keys from an AWS profile on this machine. Put the keys in variables",
     );
   }
-  return t('Postman cannot get a token with a device code. Pick another way');
+  return t("Postman can't get a token with a device code. Pick another way");
 }
 
 /** The kind of field holding a literal secret, for example `header Authorization`. */

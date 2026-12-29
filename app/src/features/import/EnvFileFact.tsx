@@ -49,7 +49,7 @@ export function EnvFileFact({ id }: { id: string }) {
     >
       {state === 'changed'
         ? t('{file} has changed. This environment still has the old values.', { file })
-        : t('Cannot find {path} any more. The variables keep their imported values.', { path })}
+        : t("Can't find {path} anymore. The variables keep their imported values.", { path })}
     </Banner>
   );
 }
