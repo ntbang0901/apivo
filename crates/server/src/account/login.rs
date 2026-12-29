@@ -131,6 +131,17 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     app.store
         .writer
         .run(move |tx| {
+            // Checking the password takes long enough for someone to turn the account off or give it
+            // another password meanwhile, and a session made after that would outlive it.
+            let is_still_so: bool = tx.db.query_row(
+                "SELECT EXISTS (SELECT 1 FROM account a JOIN password p ON p.account = a.id
+                                WHERE a.id = ?1 AND a.state = 'active' AND p.phc = ?2)",
+                params![found.id, found.phc],
+                |r| r.get(0),
+            )?;
+            if !is_still_so {
+                return Err(wrong());
+            }
             if let Some(phc) = rehashed {
                 tx.db.execute(
                     "UPDATE password SET phc = ?2 WHERE account = ?1",

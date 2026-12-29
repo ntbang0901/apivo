@@ -348,3 +348,49 @@ fn a_folder_without_an_owner_takes_no_members() {
     }
     assert!(!dir.path().join("server.db").exists());
 }
+
+/// Checking a password takes a while. Someone turned off, or given another password, in the middle
+/// of it must not end up with a session that comes alive once the account is back on.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_under_way_does_not_outlive_being_turned_off_or_a_new_password() {
+    let server = TestServer::start().await;
+    added(&server, "linh", "developer").await;
+    for change in [
+        &["member", "off", "linh"][..],
+        &["reset-password", "linh", "--password-stdin"],
+    ] {
+        // Only two passwords are checked at a time, so these keep the next one waiting.
+        let mut strangers = tokio::task::JoinSet::new();
+        for n in 0..12 {
+            let nobody = server.anonymous();
+            strangers.spawn(async move {
+                let body = json!({ "login": format!("nobody {n}"), "password": PASSWORD });
+                nobody.call("POST", "/login", body).await.0
+            });
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        let nobody = server.anonymous();
+        let signing_in = tokio::spawn(async move {
+            let body = json!({ "login": "linh", "password": PASSWORD, "stay": true });
+            nobody.call("POST", "/login", body).await
+        });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(
+            !signing_in.is_finished(),
+            "the sign-in was over too soon to tell"
+        );
+        let done = run(server.data(), change, "another long password");
+        assert!(done.status.success(), "{}", said(&done));
+        let (status, body) = signing_in.await.unwrap();
+        assert_eq!(status, 401, "{change:?}: {body}");
+        strangers.join_all().await;
+        assert!(member(server.data(), &["on", "linh"]).status.success());
+        // The next round starts from the known password again, without the count of failures.
+        run(
+            server.data(),
+            &["reset-password", "linh", "--password-stdin"],
+            PASSWORD,
+        );
+        server.clock.advance(Duration::from_secs(60 * 60));
+    }
+}
