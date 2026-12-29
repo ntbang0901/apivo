@@ -33,23 +33,21 @@ async function resend(page: Page, server: TestServer, shows: string) {
 }
 
 /**
- * WebKit dò cả ngăn xếp cũ khi dọn rác nên có lúc giữ thêm một body vừa bỏ, làm việc tiếp là nó buông.
- * Thứ app thật sự giữ thì đo lại mấy lần vẫn còn.
+ * WebKit có lúc giữ thêm một body vừa bỏ dù không còn tham chiếu nào dẫn tới nó. `work` là việc người dùng
+ * làm tiếp, thường là nó buông. Vẫn chưa buông thì trừ đúng phần đó ra: thứ app giữ luôn có tham chiếu.
  */
-async function settled(page: Page, gauge: Gauge, limit: number): Promise<number> {
-  let least = await gauge.kept();
-  for (let tries = 0; tries < 3 && least >= limit; tries++) {
-    await page.keyboard.press('Meta+k');
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    least = Math.min(least, await gauge.kept());
+async function settled(gauge: Gauge, limit: number, work: () => Promise<void>): Promise<number> {
+  let last = await gauge.kept();
+  for (let tries = 0; tries < 3 && last >= limit; tries++) {
+    await work();
+    last = await gauge.kept();
   }
-  return least;
+  return last < limit ? last : last - (await gauge.stranded());
 }
 
 const BIG = '"title": "Đơn hàng số 0"';
 
+const EMPTY = 150;
 /** Gửi lại năm lần không được để thêm quá chừng này MB, mà năm bản body là hơn 150. */
 const RESENT = 70;
 /** Phần dư khi đóng hết tab: mã đã dịch và trang nhớ WebKit chưa trả. */
@@ -64,7 +62,13 @@ test('app giữ ít bộ nhớ: lúc trống, nhiều tab, gửi lại body lớ
   const page = await openApp();
   await page.waitForTimeout(1000);
   const gauge = await gaugeOf(page);
-  const empty = await gauge.kept();
+  // Khối lớn mà bài đo vừa giữ để tìm tiến trình cũng có lúc chưa được buông.
+  const empty = await settled(gauge, EMPTY, async () => {
+    await page.keyboard.press('Meta+t');
+    await expect(address(page)).toBeFocused();
+    await page.keyboard.press('Meta+w');
+    await expect(address(page)).toHaveCount(0);
+  });
 
   await get(page, `${server.url}/books`, 'Dế Mèn');
   const one = await gauge.kept();
@@ -77,17 +81,21 @@ test('app giữ ít bộ nhớ: lúc trống, nhiều tab, gửi lại body lớ
   await page.waitForTimeout(1000);
   const large = await gauge.kept();
   for (let again = 0; again < 5; again++) await resend(page, server, BIG);
-  const resent = await settled(page, gauge, large + RESENT);
+  const resent = await settled(gauge, large + RESENT, () => resend(page, server, BIG));
 
   for (let tab = 0; tab < 11; tab++) await page.keyboard.press('Meta+w');
   await expect(body(page)).toHaveCount(0);
   await page.waitForTimeout(1000);
-  const closed = await settled(page, gauge, one + CLOSED);
+  const closed = await settled(gauge, one + CLOSED, async () => {
+    await get(page, `${server.url}/books`, 'Dế Mèn');
+    await page.keyboard.press('Meta+w');
+    await expect(body(page)).toHaveCount(0);
+  });
 
   const measured = { first: gauge.first, empty, one, ten, large, resent, closed };
   const report = Object.entries(measured).map(([name, value]) => `${name} ${value.toFixed(0)}`);
   process.stdout.write(`memory (MB): ${report.join(', ')}\n`);
-  expect(empty, 'app trống').toBeLessThan(150);
+  expect(empty, 'app trống').toBeLessThan(EMPTY);
   expect(ten, 'mười tab nhỏ').toBeLessThan(320);
   expect(resent - large, 'gửi lại năm lần body 5 MB chỉ được thêm cỡ một body').toBeLessThan(
     RESENT,

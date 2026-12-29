@@ -49,6 +49,8 @@ export interface Gauge {
   /** Số sau khi dọn rác, tức là thứ app thật sự đang giữ. */
   kept(): Promise<number>;
   peak(): Promise<number>;
+  /** Phần heap không còn tham chiếu nào dẫn tới. Đo xong thì chính việc chụp heap làm tiến trình nặng thêm. */
+  stranded(): Promise<number>;
 }
 
 /**
@@ -97,6 +99,7 @@ export async function gaugeOf(page: Page): Promise<Gauge & { first: number }> {
       return (await measure(pid)).all;
     },
     peak: async () => (await measure(pid)).peak,
+    stranded: () => stranded(page),
   };
 }
 
@@ -108,13 +111,47 @@ async function collect(page: Page): Promise<void> {
   await page.waitForTimeout(1500);
 }
 
+type Session = { send(method: string): Promise<unknown> };
+
+const sessionOf = (page: Page): Session => {
+  type Inner = { delegate: { _session: Session } };
+  const { _connection } = page as unknown as { _connection: { toImpl(page: Page): Inner } };
+  return _connection.toImpl(page).delegate._session;
+};
+
+/** Ảnh chụp heap của WebKit: hai danh sách phẳng, mỗi nút và mỗi cạnh bốn số. */
+interface Heap {
+  /** Tên, cỡ bằng byte, loại, cờ. */
+  nodes: number[];
+  /** Nút trỏ đi, nút được trỏ tới, loại, dữ liệu. */
+  edges: number[];
+}
+
+async function stranded(page: Page): Promise<number> {
+  const session = sessionOf(page);
+  // Bật lần thứ hai thì bộ gỡ lỗi báo lỗi.
+  await session.send('Heap.enable').catch(() => {});
+  const { snapshotData } = (await session.send('Heap.snapshot')) as { snapshotData: string };
+  const { nodes, edges } = JSON.parse(snapshotData) as Heap;
+  const leads = new Map<number, number[]>();
+  for (let at = 0; at < edges.length; at += 4) {
+    const [from = 0, to = 0] = [edges[at], edges[at + 1]];
+    const known = leads.get(from);
+    if (known) known.push(to);
+    else leads.set(from, [to]);
+  }
+  // Nút 0 là gốc.
+  const held = new Set([0]);
+  for (const node of held) for (const next of leads.get(node) ?? []) held.add(next);
+  let bytes = 0;
+  for (let at = 0; at < nodes.length; at += 4) {
+    if (!held.has(nodes[at] ?? 0)) bytes += nodes[at + 1] ?? 0;
+  }
+  return bytes / 1048576;
+}
+
 /**
  * Playwright bật phần theo dõi mạng của bộ gỡ lỗi, và WebKit khi đó giữ nội dung của mọi lời gọi. App
  * thật không có thứ đó, nên đo mà để nguyên thì thấy rò rỉ không có thật.
  */
-async function silenceInspector(page: Page): Promise<void> {
-  type Inner = { delegate: { _session: { send(method: string): Promise<unknown> } } };
-  const connection = (page as unknown as { _connection: { toImpl(page: Page): Inner } })
-    ._connection;
-  await connection.toImpl(page).delegate._session.send('Network.disable');
-}
+const silenceInspector = (page: Page): Promise<unknown> => sessionOf(page).send('Network.disable');
