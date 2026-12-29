@@ -66,7 +66,6 @@ export const vietnamese: Dictionary = {
   'Restore request': 'Khôi phục request',
   'Older send': 'Lần gửi cũ hơn',
   'Newer send': 'Lần gửi mới hơn',
-  View: 'Xem',
   "This request hasn't been sent yet": 'Request này chưa gửi lần nào',
   "This request's sends": 'Các lần gửi của request này',
   'Load older sends': 'Tải thêm lần gửi cũ hơn',
@@ -78,8 +77,5 @@ export const vietnamese: Dictionary = {
   'View the newer send': 'Xem lần gửi mới hơn',
   'Last send, {moment}': 'Lần gửi gần nhất, {moment}',
   'Send it again': 'Gửi lại lần này',
-  'Body of the last send': 'Body của lần gửi gần nhất',
-  'There is more. Click to open the whole response.': 'Còn nữa. Bấm để mở cả response.',
-  "The body isn't text. Choose View to see it.": 'Body không phải là chữ. Bấm Xem lại để xem.',
   'Sent {moment}': 'Gửi lúc {moment}',
 };

@@ -1,29 +1,22 @@
 import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
-import type { HistoryEntry, PeekedSend } from '@/engine/api';
-import { useSends } from '@/state/send';
+import type { HistoryEntry } from '@/engine/api';
+import { blankRequest } from '@/state/blank';
+import { showReport, useSends } from '@/state/send';
 import { fakeEngine } from '../../../tests/engine';
-import { entryOf } from '../../../tests/history';
+import { entryOf, reportOf, sentOf } from '../../../tests/history';
 import { fillWorld } from '../../../tests/world';
 import { useFeeds } from './feeds';
 import { LastSend, useHasLast } from './LastSend';
-
-const peekOf = (text: string): PeekedSend => ({
-  status: 415,
-  reason: 'Unsupported Media Type',
-  error: null,
-  elapsed: 42,
-  received: 214,
-  saved: true,
-  text,
-  more: false,
-});
+import { useViewings, viewingOf } from './viewing';
 
 beforeEach(() => {
   useFeeds.setState({}, true);
-  useSends.setState({ reports: {} });
-  fillWorld([]);
+  useViewings.setState({}, true);
+  useSends.setState({ sending: {}, reports: {} });
+  fillWorld([
+    { id: 'a', open: true, doc: { kind: 'request', ...blankRequest({ name: 'Orders' }) } },
+  ]);
 });
 
 const feed = (id: number) =>
@@ -40,58 +33,51 @@ const feed = (id: number) =>
     }),
   );
 
-test('shows the start of the previous body without counting it as the response being viewed', async () => {
-  const engine = fakeEngine({ 'history.peek': () => peekOf('{\n  "lỗi": "sai kiểu"\n}') });
+const answered = (id: number) => ({
+  request: sentOf(entryOf(id, { item: 'a' })),
+  bodySaved: true,
+  report: reportOf(`report ${id}`, id),
+});
+const shown = () => useSends.getState().reports.a;
+
+test('puts the last send back in the pane by itself', async () => {
+  const engine = fakeEngine({ 'history.open': ({ id }) => answered(id) });
   feed(7);
   render(<LastSend id="a" />);
-  expect(await screen.findByText('"lỗi": "sai kiểu"', { exact: false })).toBeVisible();
-  expect(screen.getByText('415')).toHaveTextContent('415 Unsupported Media Type');
-  expect(screen.getByText('214 B')).toBeVisible();
-  expect(useSends.getState().reports).toEqual({});
-  expect(engine.paramsOf('history.open')).toEqual([]);
+  await expect.poll(() => shown()?.id).toBe('report 7');
+  expect(viewingOf('a')?.isNewest).toBe(true);
+  expect(engine.paramsOf('history.open')).toEqual([{ id: 7 }]);
 });
 
-test('a late answer for an older send is not shown', async () => {
-  let release: (peek: PeekedSend) => void = () => {};
+test.each([
+  ['a newer result', () => showReport('a', reportOf('just sent', 8)), 'just sent'],
+  [
+    'a send still going',
+    () => useSends.setState({ sending: { a: { send: 's', startedAt: 0 } } }),
+    undefined,
+  ],
+])('%s is not covered by the old send read late', async (_, happen, left) => {
+  let release = () => {};
   fakeEngine({
-    'history.peek': ({ id }) =>
-      id === 1 ? new Promise<PeekedSend>((done) => (release = done)) : peekOf('lần mới'),
+    'history.open': ({ id }) => new Promise((done) => (release = () => done(answered(id)))),
   });
   feed(1);
   render(<LastSend id="a" />);
-  feed(2);
-  expect(await screen.findByText('lần mới')).toBeVisible();
-  await act(async () => release(peekOf('lần cũ')));
-  expect(screen.queryByText('lần cũ')).toBeNull();
+  act(happen);
+  await act(async () => release());
+  expect(shown()?.id).toBe(left);
 });
 
-test('pressing Enter on the preview reopens that send', async () => {
-  const engine = fakeEngine({ 'history.peek': () => peekOf('abc') });
-  feed(3);
-  render(<LastSend id="a" />);
-  const preview = await screen.findByRole('region', { name: 'Body of the last send' });
-  preview.focus();
-  await userEvent.keyboard('{Enter}');
-  await expect.poll(() => engine.paramsOf('history.open')).toEqual([{ id: 3 }]);
-});
-
-test('a failed read says why instead of waiting forever', async () => {
+test('a failed read says why and offers to send again', async () => {
   fakeEngine({
-    'history.peek': () => {
-      throw new Error('cơ sở dữ liệu đang khóa');
+    'history.open': () => {
+      throw new Error('the database is locked');
     },
   });
   feed(4);
   render(<LastSend id="a" />);
-  expect(await screen.findByText(/đang khóa/i)).toBeVisible();
-});
-
-test('a failed send states the reason in one sentence', async () => {
-  const failed = { ...peekOf(''), status: null, error: 'server không nhận kết nối', text: null };
-  fakeEngine({ 'history.peek': () => failed });
-  feed(5);
-  render(<LastSend id="a" />);
-  expect(await screen.findByText('Server không nhận kết nối')).toBeVisible();
+  expect(await screen.findByText(/database is locked/i)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Send it again' })).toBeEnabled();
 });
 
 test('until history is read it does not conclude whether there was a previous send', async () => {

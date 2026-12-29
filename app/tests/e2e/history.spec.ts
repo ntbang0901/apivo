@@ -187,14 +187,12 @@ test('reopening the app still shows last results; delete a send and undo', async
   // Open tabs and panels are recorded a little late.
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByText(/Last send,/)).toBeVisible();
-  // For skimming only: the body text is seen, with no response being viewed.
-  const last = page.getByRole('region', { name: 'Body of the last send' });
-  await expect(last).toContainText('"token": "abc123"');
-  await expect(page.getByRole('tablist', { name: 'Response sections' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'View' }).click();
+  // The pane is as it was: colored text and every section, with nothing to press first.
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(page.getByText('abc123')).toBeVisible();
+  const sections = page.getByRole('tablist', { name: 'Response sections' });
+  await expect(sections.getByRole('tab', { name: /^Headers/ })).toBeVisible();
+  await expect(page.getByText(/^Sent /)).toBeVisible();
 
   await page.keyboard.press('Meta+Shift+y');
   await sent(page, /Đăng nhập/).click();
