@@ -5,6 +5,7 @@ export const vietnamese: Dictionary = {
   'Broken file': 'File bị hỏng',
   'Conflict markers left': 'Còn dấu xung đột',
   'Unknown key': 'Khóa lạ',
+  'Leftover file': 'File còn sót',
   'Duplicate ID': 'ID trùng',
   'Missing reference': 'Tham chiếu mất',
   'File name': 'Tên file',

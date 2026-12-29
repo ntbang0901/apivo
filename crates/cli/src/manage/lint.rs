@@ -157,7 +157,8 @@ fn severity(code: FindingCode) -> Severity {
         FindingCode::UnknownKey
         | FindingCode::BadFileName
         | FindingCode::DuplicateVariable
-        | FindingCode::SyncCopy => Severity::Warning,
+        | FindingCode::SyncCopy
+        | FindingCode::LeftoverFile => Severity::Warning,
     }
 }
 

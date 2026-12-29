@@ -1835,7 +1835,7 @@ path: string, line: number | null, column: number | null, code: FindingCode,
  */
 message: string, fix: Fix | null, };
 
-export type FindingCode = "broken" | "conflictMarkers" | "unknownKey" | "duplicateId" | "missingReference" | "badFileName" | "duplicateVariable" | "syncCopy" | "secretInFile";
+export type FindingCode = "broken" | "conflictMarkers" | "unknownKey" | "duplicateId" | "missingReference" | "badFileName" | "duplicateVariable" | "syncCopy" | "secretInFile" | "leftoverFile";
 
 /**
  * A fix the app can make itself.

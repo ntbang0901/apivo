@@ -38,6 +38,8 @@ pub enum FindingCode {
     SyncCopy,
     /// A secret variable has a value in the file.
     SecretInFile,
+    /// A manifest under the earlier name, beside the one in use.
+    LeftoverFile,
 }
 
 /// A fix the app can make itself.
@@ -121,7 +123,11 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
     if manifest_name == MANIFEST && root.join(EARLIER_MANIFEST).is_file() {
         let message =
             format!("this file is left over and not used: {MANIFEST} is the workspace file");
-        findings.push(finding(EARLIER_MANIFEST, FindingCode::UnknownKey, message));
+        findings.push(finding(
+            EARLIER_MANIFEST,
+            FindingCode::LeftoverFile,
+            message,
+        ));
     }
     names(&files, &mut findings);
     for item in &items {

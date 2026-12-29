@@ -1,8 +1,7 @@
 /**
- * The app name everywhere users see it in the interface. Crate, command, link, data folder and file extension
- * names are another matter: the engine still uses the old name, and changing it here makes copied commands
- * fail. `tauri.conf.json` and `APP_NAME` of `apivo-core` must match, and a test holds them to it. In
- * on-screen sentences write `{app}`, `{cli}`, `{manifest}`, `{scanList}`; `t()` fills them in.
+ * The app name everywhere users see it in the interface. `tauri.conf.json` and `APP_NAME` of
+ * `apivo-core` must match, and a test holds them to it. In on-screen sentences write `{app}`, `{cli}`,
+ * `{manifest}`, `{scanList}`; `t()` fills them in.
  */
 export const APP_NAME = 'apivo';
 

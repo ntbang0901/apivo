@@ -3,7 +3,7 @@
 use std::{fs, path::Path};
 
 use apivo_store::{
-    Manifest, StoreError, Workspace, is_shared_path, lint, manifest_in, shared_file_in,
+    FindingCode, Manifest, StoreError, Workspace, is_shared_path, lint, manifest_in, shared_file_in,
 };
 
 const EARLIER: &str = "# Shared by the whole team\ns1post: 1\nid: w1\nname: Cửa hàng 🚀\n";
@@ -103,8 +103,6 @@ fn renaming_never_replaces_a_file_already_under_the_new_name() {
     assert_eq!(read(dir.path(), "s1post.yaml"), EARLIER);
     // With both there, the current one is the workspace and the other is pointed out.
     let found = lint(dir.path(), None);
-    assert!(
-        found.iter().any(|one| one.path == "s1post.yaml"),
-        "{found:?}"
-    );
+    let left = found.iter().find(|one| one.path == "s1post.yaml");
+    assert_eq!(left.map(|one| one.code), Some(FindingCode::LeftoverFile));
 }

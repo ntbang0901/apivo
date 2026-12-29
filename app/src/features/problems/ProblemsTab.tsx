@@ -20,6 +20,7 @@ const KINDS: Record<FindingCode, () => string> = {
   duplicateVariable: () => t('Variable declared twice'),
   syncCopy: () => t('Copy made by syncing'),
   secretInFile: () => t('Secret in file'),
+  leftoverFile: () => t('Leftover file'),
 };
 
 function fixLabel(fix: Fix): string {
