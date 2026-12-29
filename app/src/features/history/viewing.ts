@@ -65,6 +65,17 @@ export async function showSend(id: string, entry: number): Promise<void> {
   if (isHere()) view(id, opened, newest === entry);
 }
 
+/**
+ * Puts the last send back in an empty response pane, as it was before the tab or the app was closed. A
+ * result that arrives while it is being read stays.
+ */
+export async function resumeSend(id: string, entry: number): Promise<void> {
+  const isHere = whileHere();
+  const opened = await call('history.open', { id: entry });
+  const { reports, sending } = useSends.getState();
+  if (isHere() && docOf(id) && !reports[id] && !(id in sending)) view(id, opened, true);
+}
+
 export const showSendOrSay = (id: string, entry: number): Promise<unknown> =>
   attempt(t("Couldn't open this send"), () => showSend(id, entry));
 

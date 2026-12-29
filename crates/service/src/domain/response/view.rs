@@ -100,27 +100,6 @@ pub(crate) struct View {
     pub order: Mutex<Option<(Order, Arc<[u32]>)>>,
 }
 
-/// Text of the head of a body, beautified if JSON. `None` when not text.
-pub(crate) fn head_text(
-    mime: &str,
-    content_type: &str,
-    head: &[u8],
-    is_cut: bool,
-    indent: &str,
-) -> Option<String> {
-    let kind = ContentKind::guess(mime, head);
-    if !kind.is_text() || kind == ContentKind::MsgPack {
-        return None;
-    }
-    let (charset, _) = charset::detect(content_type, head);
-    let text = charset::decode(head, charset)?.text;
-    Some(match kind {
-        ContentKind::Json if is_cut => json::pretty_head(&text, indent),
-        ContentKind::Json => json::pretty(&text, indent).unwrap_or_else(|_| text.to_string()),
-        _ => text.to_string(),
-    })
-}
-
 /// Wraps at 76 characters like MIME, so any length still scrolls.
 fn base64_lines(body: &[u8]) -> String {
     // 57 bytes make exactly 76 characters.

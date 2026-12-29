@@ -196,9 +196,7 @@ function Shown({ id, report, response }: Props) {
       {response.decodeError && <Banner kind="warn">{response.decodeError}</Banner>}
       {problem && !filterProblem && (
         <LoadFailed
-          message={
-            problem.isGone ? t('The app removed this content to save memory.') : problem.message
-          }
+          message={problem.isGone ? t('This content is no longer in the app.') : problem.message}
           isLoading={isLoading}
           onRetry={problem.isGone ? undefined : retry}
           // A result of a collection run cannot be sent again on its own.

@@ -17,26 +17,14 @@ use crate::{DEEPEST_INDENT, Problem, position};
 
 pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
     let mut writer = Writer::new(text.len(), indent);
-    lay_out(text, &mut writer)?.finish()?;
-    Ok(writer.out)
-}
-
-/// Like [`pretty`] but for the start of a truncated document: stops at the incomplete part and returns what was written.
-pub fn pretty_head(text: &str, indent: &str) -> String {
-    let mut writer = Writer::new(text.len(), indent);
-    // An incomplete end is expected for the start of a document.
-    let _ = lay_out(text, &mut writer);
-    writer.out
-}
-
-fn lay_out<'a>(text: &'a str, writer: &mut Writer<'_>) -> Result<Grammar<'a>, Problem> {
     let mut grammar = Grammar::new(text);
     let mut lexer = Lexer::new(text);
     while let Some(token) = lexer.next()? {
         grammar.accept(&token)?;
         writer.write(&token, grammar.is_root());
     }
-    Ok(grammar)
+    grammar.finish()?;
+    Ok(writer.out)
 }
 
 /// What is expected next inside a pair of brackets.

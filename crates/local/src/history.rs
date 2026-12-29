@@ -237,23 +237,6 @@ impl Db {
             .optional()?)
     }
 
-    /// The first `most` bytes of the body at most, with the full length. `None` as [`Db::history_body`].
-    pub fn history_body_head(
-        &self,
-        id: i64,
-        most: usize,
-    ) -> Result<Option<(Vec<u8>, usize)>, DbError> {
-        Ok(self
-            .lock()
-            .prepare_cached(
-                "SELECT substr(body, 1, ?2), length(body) FROM history_body WHERE history = ?1",
-            )?
-            .query_row(params![id, most as i64], |row| {
-                Ok((row.get(0)?, row.get::<_, i64>(1)? as usize))
-            })
-            .optional()?)
-    }
-
     /// Removed from the list but recoverable with [`Db::restore_history`] until
     /// [`Db::purge_history`] deletes them for good.
     pub fn remove_history(&self, workspace: &str, ids: &[i64]) -> Result<(), DbError> {

@@ -21,7 +21,7 @@ use super::{
         recorder::Recorder,
         report::{ResponseView, SendReport, SendState},
     },
-    response::{StoredResponse, head_text},
+    response::StoredResponse,
 };
 use crate::{
     ApiError, AppEvent,
@@ -37,7 +37,6 @@ pub(crate) fn routes() -> Vec<Route> {
     vec![
         Route::new("history.list", list),
         Route::new("history.open", open),
-        Route::new("history.peek", peek),
         Route::new("history.request", sent_request),
         Route::new("history.remove", remove),
         Route::new("history.restore", restore),
@@ -336,105 +335,6 @@ async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
         })
     })
     .await
-}
-
-/// Enough to fill a few screens, while a huge body does not slow opening the tab.
-const PEEKED_BYTES: usize = 64 * 1024;
-const PEEKED_LINES: usize = 200;
-/// A one-line body must be cut off somewhere too.
-const PEEKED_WIDTH: usize = 500;
-
-/// The head of an old send, enough to skim without loading it into the response pane.
-#[derive(Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-struct PeekedSend {
-    /// `null` when no response was received.
-    status: Option<u16>,
-    reason: String,
-    /// Why no response was received.
-    error: Option<String>,
-    elapsed: f64,
-    /// Headers plus body as they crossed the network.
-    received: u64,
-    /// `false` when the body was not stored, by setting or size.
-    saved: bool,
-    /// First lines of the body. `null` when not text or not stored.
-    text: Option<String>,
-    /// The body continues after `text`.
-    more: bool,
-}
-
-async fn peek(ctx: Ctx, params: HistoryId) -> Result<PeekedSend, ApiError> {
-    let id = params.id;
-    let editor = &ctx.app.settings().editor;
-    let indent = if editor.use_tabs {
-        "\t".to_owned()
-    } else {
-        " ".repeat(editor.indent.into())
-    };
-    ctx.history(move |_, db, space| {
-        let report: SendReport = serde_json::from_value(detail(db, space, id)?.report)?;
-        let mut peeked = PeekedSend {
-            status: None,
-            reason: String::new(),
-            error: report.error.map(|error| error.message),
-            elapsed: report.elapsed,
-            received: 0,
-            saved: true,
-            text: None,
-            more: false,
-        };
-        let Some(response) = report.response else {
-            return Ok(peeked);
-        };
-        peeked.status = Some(response.status);
-        peeked.reason = response.reason;
-        peeked.received = response.header_bytes + response.body_bytes;
-        if response.size == 0 {
-            peeked.text = Some(String::new());
-            return Ok(peeked);
-        }
-        let Some((head, length)) = db.history_body_head(id, PEEKED_BYTES)? else {
-            peeked.saved = false;
-            return Ok(peeked);
-        };
-        let is_cut = head.len() < length;
-        let kind = response.headers.iter();
-        let kind = kind
-            .filter(|pair| pair.name.eq_ignore_ascii_case("content-type"))
-            .map(|pair| pair.value.as_str())
-            .next()
-            .unwrap_or_default();
-        if let Some(text) = head_text(&response.mime, kind, &head, is_cut, &indent) {
-            let (text, is_shortened) = first_lines(&text, is_cut);
-            peeked.text = Some(text);
-            peeked.more = is_cut || is_shortened;
-        }
-        Ok(peeked)
-    })
-    .await
-}
-
-/// The first lines of `text`, and whether anything was dropped.
-fn first_lines(text: &str, is_cut: bool) -> (String, bool) {
-    let mut lines: Vec<&str> = text.lines().collect();
-    // The last line of a head is often partial, sometimes mid-word.
-    if is_cut && lines.len() > 1 {
-        lines.pop();
-    }
-    let mut shortened = lines.len() > PEEKED_LINES;
-    lines.truncate(PEEKED_LINES);
-    let narrow = lines
-        .into_iter()
-        .map(|line| match line.char_indices().nth(PEEKED_WIDTH) {
-            Some((end, _)) => {
-                shortened = true;
-                format!("{}…", &line[..end])
-            }
-            None => line.to_owned(),
-        });
-    let text = narrow.collect::<Vec<_>>().join("\n");
-    (text, shortened)
 }
 
 /// The response of an old send. No body means it was not stored.

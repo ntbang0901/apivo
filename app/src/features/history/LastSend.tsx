@@ -1,23 +1,21 @@
-import { History, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { HistoryEntry, PeekedSend } from '@/engine/api';
-import { call, errorMessage } from '@/engine/client';
-import { sentence, t } from '@/i18n';
-import { formatBytes, formatMs } from '@/i18n/units';
+import type { HistoryEntry } from '@/engine/api';
+import { errorMessage } from '@/engine/client';
+import { t } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { Button } from '@/ui/Button';
 import { Skeleton } from '@/ui/Skeleton';
 import { momentOf, useToday } from '../parts/days';
-import { httpTone, pillClass } from '../parts/responseHeader/StatusPill';
 import { openFeed, useFeeds } from './feeds';
 import styles from './LastSend.module.css';
 import { resend, useResending } from './resend';
-import { showSendOrSay } from './viewing';
+import { resumeSend } from './viewing';
 
 const useLast = (id: string): HistoryEntry | undefined =>
   useFeeds((feeds) => feeds[id]?.entries[0]);
 
-/** This request was sent and history is on, so there is a previous send to show. `null` until read. */
+/** This request was sent before and history is on, so there is a last send to show. `null` until read. */
 export function useHasLast(id: string): boolean | null {
   const isKept = useSettings((settings) => settings.history.enabled);
   const last = useLast(id);
@@ -28,114 +26,37 @@ export function useHasLast(id: string): boolean | null {
 }
 
 /**
- * The result of the latest send, for skimming only: gray, not the response being viewed, so scripts, tests
- * and baselines ignore it.
+ * Results live in memory only, so after reopening the app or the tab the last one is read back from
+ * history. This shows only until it takes over the whole pane, or says why it could not be read.
  */
 export function LastSend({ id }: { id: string }) {
   const last = useLast(id);
+  const entry = last?.id;
   const now = useToday();
   const isResending = useResending((state) => state.now !== null);
-  const read = usePeek(last?.id);
-  const peek = typeof read === 'string' ? null : read;
+  const [failed, setFailed] = useState<{ entry: number; why: string } | null>(null);
+  useEffect(() => {
+    if (entry === undefined) return;
+    resumeSend(id, entry).catch((error) => setFailed({ entry, why: errorMessage(error) }));
+  }, [id, entry]);
   if (!last) return null;
-  const open = () => void showSendOrSay(id, last.id);
+  if (failed?.entry !== last.id) return <Skeleton shape="lines" />;
   return (
     <div className={styles.last}>
       <div className={styles.line} data-response-row="last">
         <span>{t('Last send, {moment}', { moment: momentOf(last.at, now) })}</span>
-        {peek && <Facts peek={peek} />}
-        <span className={styles.actions}>
-          <Button size="sm" variant="ghost" icon={History} onClick={open}>
-            {t('View')}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={RotateCw}
-            disabled={isResending}
-            onClick={() => void resend([last.id])}
-          >
-            {t('Send it again')}
-          </Button>
-        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={styles.again}
+          icon={RotateCw}
+          disabled={isResending}
+          onClick={() => void resend([last.id])}
+        >
+          {t('Send it again')}
+        </Button>
       </div>
-      {typeof read === 'string' ? (
-        <p className={styles.why}>{read}</p>
-      ) : peek ? (
-        <Preview peek={peek} onOpen={open} />
-      ) : (
-        <Skeleton shape="lines" />
-      )}
+      <p className={styles.why}>{failed.why}</p>
     </div>
-  );
-}
-
-/** Reads the start of a send, or why it cannot be read. Answers for another send are not shown. */
-function usePeek(entry: number | undefined): PeekedSend | string | null {
-  const [read, setRead] = useState<{ entry: number; peek: PeekedSend | string } | null>(null);
-  useEffect(() => {
-    if (entry === undefined) return;
-    let stale = false;
-    call('history.peek', { id: entry }).then(
-      (peek) => !stale && setRead({ entry, peek }),
-      (error) => !stale && setRead({ entry, peek: errorMessage(error) }),
-    );
-    return () => {
-      stale = true;
-    };
-  }, [entry]);
-  return read && read.entry === entry ? read.peek : null;
-}
-
-function Facts({ peek: { status, reason, elapsed, received } }: { peek: PeekedSend }) {
-  if (status === null) return <span className={pillClass('error')}>{t('No response')}</span>;
-  return (
-    <>
-      <span className={pillClass(httpTone(status))}>
-        {status}
-        {reason && <span> {reason}</span>}
-      </span>
-      <span className={styles.number}>{formatMs(elapsed)}</span>
-      <span className={styles.number}>{formatBytes(received)}</span>
-    </>
-  );
-}
-
-function Preview({ peek, onOpen }: { peek: PeekedSend; onOpen: () => void }) {
-  const { status, error, saved, text, more } = peek;
-  const why =
-    status === null
-      ? error && sentence(error)
-      : !saved
-        ? t("This send's body wasn't kept, only the status and headers.")
-        : text === null
-          ? t("The body isn't text. Choose View to see it.")
-          : text === ''
-            ? t('The response has no body')
-            : null;
-  if (why !== null) return <p className={styles.why}>{why}</p>;
-  return (
-    <section
-      className={styles.preview}
-      aria-label={t('Body of the last send')}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: focus is needed here to scroll and to open with Enter
-      tabIndex={0}
-      onClick={() => {
-        // Selecting text to copy does not open it.
-        if (!window.getSelection()?.toString()) onOpen();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') onOpen();
-      }}
-    >
-      <pre>
-        {(text ?? '').split('\n').map((line, index) => (
-          <span key={index}>{line}</span>
-        ))}
-      </pre>
-      {more && (
-        <p className={styles.more}>{t('There is more. Click to open the whole response.')}</p>
-      )}
-    </section>
   );
 }

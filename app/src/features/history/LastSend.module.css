@@ -18,62 +18,12 @@
   font-size: var(--text-sm);
 }
 
-.number {
-  font-variant-numeric: tabular-nums;
-}
-
-.actions {
-  display: flex;
-  gap: 2px;
+.again {
   margin-left: auto;
 }
 
 .why {
   padding: 4px 12px;
   color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-/* Gray that is readable enough, not dimmed by opacity: dimming leaves some themes short of contrast. */
-.preview {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.preview:hover {
-  background: color-mix(in srgb, var(--hover) 33%, var(--surface));
-}
-
-.preview pre {
-  margin: 0;
-  padding: 4px 12px 4px 0;
-  counter-reset: line;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 19px;
-  white-space: pre;
-}
-
-.preview pre span {
-  display: block;
-  min-height: 19px;
-  counter-increment: line;
-}
-
-.preview pre span::before {
-  display: inline-block;
-  width: 40px;
-  margin-right: 12px;
-  color: var(--text-3);
-  text-align: right;
-  content: counter(line);
-  user-select: none;
-}
-
-.more {
-  padding: 4px 12px 8px;
   font-size: var(--text-sm);
 }

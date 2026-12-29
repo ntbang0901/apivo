@@ -3704,35 +3704,6 @@ known: string | null,
  */
 moved: MovedServer | null, };
 
-/**
- * The head of an old send, enough to skim without loading it into the response pane.
- */
-export type PeekedSend = { 
-/**
- * `null` when no response was received.
- */
-status: number | null, reason: string, 
-/**
- * Why no response was received.
- */
-error: string | null, elapsed: number, 
-/**
- * Headers plus body as they crossed the network.
- */
-received: number, 
-/**
- * `false` when the body was not stored, by setting or size.
- */
-saved: boolean, 
-/**
- * First lines of the body. `null` when not text or not stored.
- */
-text: string | null, 
-/**
- * The body continues after `text`.
- */
-more: boolean, };
-
 export type Phase = "off" | "idle" | "working" | "offline" | "signedOut" | "paused" | "stopped";
 
 /**
@@ -7131,7 +7102,6 @@ export interface Api {
   'history.keep': { params: KeepHistory; result: null };
   'history.list': { params: HistoryFilter; result: Array<HistoryEntry> };
   'history.open': { params: HistoryId; result: OpenedHistory };
-  'history.peek': { params: HistoryId; result: PeekedSend };
   'history.remove': { params: HistoryIds; result: null };
   'history.request': { params: HistoryId; result: SentRequest };
   'history.restore': { params: HistoryIds; result: null };
