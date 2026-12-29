@@ -10,8 +10,11 @@ const sources = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 );
 
-/** Vietnamese names kept as they are in both languages. */
-const SAME_EVERYWHERE = ['Tiếng Việt', 'Trần Thị Bưởi'];
+/**
+ * Vietnamese names kept as they are in both languages. The last two are column names that dataset
+ * files written earlier still use.
+ */
+const SAME_EVERYWHERE = ['Tiếng Việt', 'Trần Thị Bưởi', 'cột_', 'khóa_khác'];
 
 const ESCAPES: Record<string, string> = { n: '\n', t: '\t' };
 const unquote = (literal: string) =>

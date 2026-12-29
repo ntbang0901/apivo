@@ -37,7 +37,7 @@ const BESIDE_PARTS: Record<string, () => string> = {
   targets: () => t('Targets'),
   known: () => t('Selected requests'),
   schedule: () => t('Schedule'),
-  run: () => t('Saved runs'),
+  run: () => t('Run configurations'),
   send: () => t('Sending'),
   alert: () => t('Notifications'),
   headerPresets: () => t('Header presets'),

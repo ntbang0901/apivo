@@ -48,7 +48,7 @@ export const vietnamese: Dictionary = {
   'Current message': 'Tin đang soạn',
   'Saved messages': 'Tin đã lưu',
   Environments: 'Environment',
-  'Saved runs': 'Cách chạy',
+  'Run configurations': 'Cách chạy',
   'Production environment mark': 'Đánh dấu production environment',
   'Ask before sending': 'Hỏi lại trước khi gửi',
   Extends: 'Kế thừa',

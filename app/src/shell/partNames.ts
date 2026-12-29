@@ -34,7 +34,7 @@ const PARTS: Record<Part, () => string> = {
   grpc: () => t('gRPC definition'),
   variables: () => t('Variables'),
   environments: () => t('Environments'),
-  runs: () => t('Saved runs'),
+  runs: () => t('Run configurations'),
   status: () => t('Status'),
   color: () => t('Color'),
   careful: () => t('Production environment mark'),
