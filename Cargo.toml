@@ -12,6 +12,7 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
+apivo-agent = { path = "crates/agent" }
 apivo-auth = { path = "crates/auth" }
 apivo-bridge = { path = "crates/bridge" }
 apivo-cli = { path = "crates/cli" }
@@ -75,6 +76,7 @@ objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObject", "NSProcessInfo", "NSString"] }
 openssl = { version = "0.10.83", features = ["vendored"] }
 percent-encoding = "2"
+rmcp = { version = "=3.17.0", default-features = false, features = ["elicitation", "server", "transport-io"] }
 portable-pty = "0.9"
 prost = { version = "0.14", features = ["derive"] }
 prost-reflect = { version = "0.16.5", features = ["serde"] }

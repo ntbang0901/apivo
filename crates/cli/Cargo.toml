@@ -11,6 +11,7 @@ name = "apivo"
 path = "src/main.rs"
 
 [dependencies]
+apivo-agent = { workspace = true, optional = true }
 apivo-cookies.workspace = true
 apivo-core.workspace = true
 apivo-dataset.workspace = true
@@ -31,6 +32,7 @@ apivo-runner.workspace = true
 apivo-scan.workspace = true
 apivo-script.workspace = true
 apivo-service = { workspace = true, optional = true }
+rmcp = { workspace = true, optional = true }
 apivo-store.workspace = true
 anyhow = "1"
 async-trait.workspace = true
@@ -42,13 +44,13 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 time = { version = "0.3", features = ["formatting", "local-offset", "macros", "parsing"] }
-tokio = { workspace = true, features = ["signal"] }
+tokio = { workspace = true, features = ["io-std", "signal"] }
 url.workspace = true
 
 [features]
 default = ["monitor"]
 # The whole app core, for `apivo monitor`.
-monitor = ["dep:apivo-service"]
+monitor = ["dep:apivo-service", "dep:apivo-agent", "dep:rmcp"]
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
