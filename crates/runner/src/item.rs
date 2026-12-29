@@ -10,7 +10,7 @@ use apivo_auth::Signer;
 use apivo_core::{Auth, Headers, Request, Scopes, WireUrl};
 use apivo_dynamic::expression::ResponseRef;
 use apivo_http::ProxyOverride;
-use apivo_model::RequestDef;
+use apivo_model::{PROXY_KEY, RequestDef};
 use apivo_script::{
     Context, CookieView, NextRequest, Outcome, Phase, ResponseView, Script, TestStatus, Visualizer,
 };
@@ -591,10 +591,15 @@ impl<'a> Work<'a> {
             &self.step.request,
             self.step.inherited_auth.as_ref(),
             self.session.released.clone(),
-            self.session
-                .steps
-                .iter()
-                .map(|step| format!("{} {}", step.request.method, step.request.url.text())),
+            self.session.steps.iter().map(|step| {
+                let proxy = step.settings.0.get(PROXY_KEY);
+                let proxy = proxy.map(ToString::to_string).unwrap_or_default();
+                format!(
+                    "{} {} {proxy}",
+                    step.request.method,
+                    step.request.url.text()
+                )
+            }),
         )
     }
 

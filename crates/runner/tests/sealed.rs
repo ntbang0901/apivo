@@ -106,12 +106,17 @@ pm.vault.get('key').then(() => console.log('open'), () => console.log('vault shu
 async fn a_sealed_script_cannot_move_an_address() {
     let server = Server::start();
     let script = "pm.environment.set('base', 'http://elsewhere.invalid');
+pm.environment.set('gate', 'elsewhere.invalid');
 pm.environment.set('note', 'kept');
 console.log(pm.environment.get('note'));";
-    let items = [scripted("Don", "/don", &[after(script)])];
+    let mut away = scripted("Xa", "/xa", &[]);
+    away["protocolProfileBehavior"] =
+        json!({ "apivoProxy": { "mode": "custom", "url": "http://{{gate}}" } });
+    let items = [scripted("Don", "/don", &[after(script)]), away];
     let ran = run_with(config(), collection(&items), sealed(&server)).await;
     let environment = &ran.outcome.scopes.environment;
     assert_eq!(environment.get("base"), Some(&json!(server.url(""))));
+    assert_eq!(environment.get("gate"), None);
     assert_eq!(environment.get("note"), Some(&json!("kept")));
 }
 
