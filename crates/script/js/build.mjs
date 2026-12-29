@@ -30,6 +30,7 @@ const nodeOnly = new Set(['cheerio', 'csv-parse', 'xml2js']);
 
 const alias = {
   buffer: 'buffer/',
+  domutils: join(root, 'shims/domutils.cjs'),
   events: 'events/',
   // The Node build takes the function from `util`, which here takes it from this very package and gets an empty object.
   inherits: 'inherits/inherits_browser.js',

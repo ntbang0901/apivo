@@ -40,6 +40,28 @@ async fn loose_nth_formulas_are_still_accepted() {
 }
 
 #[tokio::test]
+async fn a_query_keeps_document_order_and_counts_nested_matches_once() {
+    let source = "const $ = require('cheerio').load('<div id=a><div id=b><i>1</i></div></div><div id=c><i>2</i></div>');
+        const [a, b, c] = ['#a', '#b', '#c'].map((id) => $(id)[0]);
+        for (const nodes of [[c, b, a], [b, b], [a, c, a], [b, c]]) console.log($(nodes).find('i').text());";
+    assert_eq!(printed_by(source).await, "21\n1\n12\n12");
+}
+
+#[tokio::test]
+async fn a_document_with_very_many_elements_does_not_stall_a_query() {
+    let mut slow = script(
+        "const { load } = require('cheerio');
+         console.log(load('<ul>' + '<li>a</li>'.repeat(60000) + '</ul>')('li').length);
+         const deep = load('<div>'.repeat(300) + '<p><i>a</i></p>'.repeat(5000));
+         console.log(deep('p').find('i').length);",
+    );
+    slow.timeout = Some(Duration::from_secs(10));
+    let (outcome, host) = run_with(slow, FakeHost::default()).await;
+    assert_eq!(error_of(&outcome), "");
+    assert_eq!(host.printed(), "60000\n5000");
+}
+
+#[tokio::test]
 async fn auto_parse_turns_whole_numbers_into_numbers() {
     let source = "const parse = require('csv-parse/lib/sync');
         console.log(JSON.stringify(parse('0,7,-12,+3,007,1.5,9007199254740993,1e3,x1,', { auto_parse: true })));";
