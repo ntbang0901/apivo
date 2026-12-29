@@ -98,10 +98,10 @@ interface Spot {
 }
 
 /**
- * Listens to every change of the pane, because both kinds of news arrive before painting: nobody sees the
- * wrong state.
+ * Brings a pane back to where it was, now or as soon as its content is long enough. Listens to every change
+ * of the pane, because both kinds of news arrive before painting: nobody sees the wrong state.
  */
-function goBack(box: HTMLElement, { top, left }: Spot) {
+export function goBack(box: HTMLElement, { top, left }: Spot) {
   let placed = box.scrollTop;
   let isDone = false;
   const isMoved = () => Math.abs(box.scrollTop - placed) > 1;

@@ -1,6 +1,6 @@
 import { CircleAlert } from 'lucide-react';
-import { Fragment, useEffect } from 'react';
-import { t } from '@/i18n';
+import { useEffect } from 'react';
+import { currentLanguage, t } from '@/i18n';
 import { platform } from '@/platform';
 import { start, useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
@@ -13,6 +13,7 @@ import styles from './App.module.css';
 import { DropOverlay } from './DropOverlay';
 import { keepDropsInside } from './drops';
 import { keepMenuBar } from './menuBar';
+import { Redrawn } from './Redrawn';
 import { reachButtonsByTab, watchRegions } from './regions';
 import { contributions } from './registry';
 import { Safe, tellBrokenDialog } from './Safe';
@@ -22,7 +23,8 @@ import { Welcome } from './Welcome';
 import { Window } from './Window';
 
 export function App() {
-  const language = useSettings((settings) => settings.language);
+  // `System` and the machine's own language read the same, so going between them draws nothing.
+  const language = useSettings(currentLanguage);
   const isStarting = useSession((state) => state.phase === 'starting');
   const workspace = useSession((state) => state.workspace?.id);
   // biome-ignore lint/correctness/useExhaustiveDependencies: this workspace's "Undo" pressed in another would edit the wrong place
@@ -39,8 +41,7 @@ export function App() {
   }, [isStarting]);
   return (
     <TooltipProvider delay={450} closeDelay={0}>
-      {/* Changing language redraws everything, because text is taken at render time. */}
-      <Fragment key={language}>
+      <Redrawn by={language}>
         <Screen />
         {contributions('hosts').map(({ id, component: Host }) => (
           <Safe key={id} place={`host:${id}`} small>
@@ -49,7 +50,7 @@ export function App() {
         ))}
         <DialogHost onBroken={tellBrokenDialog} />
         <DropOverlay />
-      </Fragment>
+      </Redrawn>
       <ToastHost />
     </TooltipProvider>
   );

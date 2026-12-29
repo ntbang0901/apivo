@@ -1,10 +1,11 @@
 import { SearchX, Settings } from 'lucide-react';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { flash } from '@/editor/place';
 import { SettingSearch } from '@/features/parts/settingSearch';
 import { t } from '@/i18n';
 import { contributions, type SettingsPage } from '@/shell/registry';
 import { Safe } from '@/shell/Safe';
+import { useHeld } from '@/state/held';
 import { isFresh, reached, useTarget } from '@/state/reveal';
 import { SETTINGS, useSettingsPage } from '@/state/settingsPage';
 import { Button } from '@/ui/Button';
@@ -15,7 +16,7 @@ import styles from './SettingsTab.module.css';
 export function SettingsTab() {
   const pages = contributions('settings');
   const [current, choose] = useSettingsPage();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useHeld('settings search', '');
   const box = useRef<HTMLDivElement>(null);
   useWantedRow(box, query, setQuery);
   const isSearching = query.trim() !== '';

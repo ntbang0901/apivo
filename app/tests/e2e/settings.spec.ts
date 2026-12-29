@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { blankCollection } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
@@ -145,4 +146,44 @@ test('narrow window, large text, bottom panel open: every setting is still reach
   await expect(last).toBeInViewport({ ratio: 1 });
   await last.click();
   await expect(last).toBeChecked();
+});
+
+test('changing the language keeps the focus, the scroll position and the search', async ({
+  openApp,
+  workspace,
+}) => {
+  for (let at = 0; at < 50; at += 1) {
+    await workspace.add({ kind: 'collection', ...blankCollection(`Store ${at}`) });
+  }
+  const page = await openApp();
+  // The tree scrolls to its chosen row when it opens, which must not happen again here.
+  await page.getByRole('treeitem', { name: 'Store 0' }).click();
+  await page.keyboard.press('Meta+Comma');
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('language');
+  const tree = page.getByRole('tree', { name: 'Collections' });
+  await tree.hover();
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => tree.evaluate((box) => box.scrollTop)).toBe(300);
+
+  await page.getByRole('radio', { name: 'English' }).focus();
+  await page.keyboard.press('ArrowLeft');
+
+  await expect(page.getByRole('radio', { name: 'Tiếng Việt' })).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: 'Tìm cài đặt' })).toHaveValue('language');
+  expect(
+    await page
+      .getByRole('tree')
+      .first()
+      .evaluate((box) => box.scrollTop),
+  ).toBe(300);
+  await page.waitForTimeout(500);
+  expect(
+    await page
+      .getByRole('tree')
+      .first()
+      .evaluate((box) => box.scrollTop),
+  ).toBe(300);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'English' })).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: 'Search settings' })).toHaveValue('language');
 });
