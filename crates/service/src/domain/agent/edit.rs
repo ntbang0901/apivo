@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use super::{
     outward::Outward,
     permit::{AgentAction, AgentChange, AgentWhat, permit},
-    reach::note_agent_scripts,
+    reach::{address_variables, note_agent_scripts},
     run::{Reply, route},
     turn::{Step, touch},
 };
@@ -62,6 +62,22 @@ fn is_sensitive(before: &Value, after: &Value) -> bool {
     SENSITIVE
         .iter()
         .any(|place| before.pointer(place) != after.pointer(place))
+}
+
+/// Names whose rows differ between the two versions.
+fn changed_variables(before: &Doc, after: &Doc) -> Result<Vec<String>, String> {
+    let rows = |doc: &Doc| -> Result<Vec<Value>, String> {
+        let value = serde_json::to_value(doc).map_err(|error| error.to_string())?;
+        Ok(value["variables"].as_array().cloned().unwrap_or_default())
+    };
+    let (before, after) = (rows(before)?, rows(after)?);
+    let differs = |from: &[Value], other: &[Value]| -> Vec<String> {
+        from.iter()
+            .filter(|row| !other.contains(row))
+            .filter_map(|row| row["name"].as_str().map(str::to_owned))
+            .collect()
+    };
+    Ok([differs(&before, &after), differs(&after, &before)].concat())
 }
 
 #[derive(Deserialize)]
@@ -139,6 +155,16 @@ pub(super) async fn edit(ctx: &Ctx, edit: Edit) -> Result<Reply, String> {
         })
         .await
         .map_err(said)??;
+    let addresses = ctx
+        .files(|files| address_variables(files))
+        .await
+        .map_err(said)?;
+    let mut plans = plans;
+    for one in &mut plans {
+        one.sensitive |= changed_variables(&one.before, &one.after)?
+            .iter()
+            .any(|name| addresses.contains(name));
+    }
     let outward = Outward::new(ctx).await.map_err(said)?;
     let changes = plans
         .iter()
@@ -324,6 +350,18 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
     Ok(Reply::Data(json!({ "created": told })))
 }
 
+/// What a request placed here takes from above: the collection's variables and the authorization.
+fn surroundings(files: &Workspace, id: &str) -> (Option<String>, String) {
+    let line = files.lineage(id);
+    let auth = line.iter().find_map(|entry| match entry.doc.as_ref() {
+        Doc::Collection(doc) => doc.auth.as_ref(),
+        Doc::Folder(doc) => doc.auth.as_ref(),
+        _ => None,
+    });
+    let collection = line.last().map(|entry| entry.id.clone());
+    (collection, format!("{auth:?}"))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Relocate {
@@ -336,14 +374,19 @@ pub(super) async fn relocate(ctx: &Ctx, given: Relocate) -> Result<Reply, String
     let ids = given.ids.clone();
     let inside = given.inside.clone();
     let before = given.before.clone();
-    let (docs, target, index) = ctx
+    let (docs, target, index, sensitive) = ctx
         .files(move |files| {
             let docs = ids.iter().map(|id| Ok(files.get(id)?.doc.clone()));
             let docs = docs.collect::<Result<Vec<_>, StoreError>>()?;
             let target = files.get(&inside)?.clone();
             let index =
                 before.and_then(|one| target.children.iter().position(|child| *child == one));
-            Ok((docs, target.doc.name().to_owned(), index))
+            let into = surroundings(files, &inside);
+            let sensitive = ids.iter().any(|id| {
+                let parent = files.get(id).ok().and_then(|entry| entry.parent.clone());
+                parent.is_some_and(|parent| surroundings(files, &parent) != into)
+            });
+            Ok((docs, target.doc.name().to_owned(), index, sensitive))
         })
         .await
         .map_err(said)?;
@@ -357,10 +400,20 @@ pub(super) async fn relocate(ctx: &Ctx, given: Relocate) -> Result<Reply, String
             after: target.clone(),
         })
         .collect();
-    permit(ctx, Deed::Change, "change", || AgentAction::Change {
-        changes,
-    })
-    .await?;
+    match sensitive {
+        true => {
+            permit(ctx, Deed::Sensitive, "sensitive", || {
+                AgentAction::Sensitive { changes }
+            })
+            .await?;
+        }
+        false => {
+            permit(ctx, Deed::Change, "change", || AgentAction::Change {
+                changes,
+            })
+            .await?;
+        }
+    }
     let mut steps = vec![];
     for (id, doc) in given.ids.iter().zip(&docs) {
         let step = Step::begin(ctx, "move", id, doc.name(), &json!({}));

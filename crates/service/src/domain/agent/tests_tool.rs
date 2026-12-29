@@ -129,7 +129,8 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
     if let Some(iterations) = given.iterations {
         config["iterations"] = json!(iterations.clamp(1, 1000));
     }
-    let params = json!({ "targets": targets, "config": config, "environment": environment });
+    // Only the HTTP requests asked about: other kinds do not pass the doorkeeper.
+    let params = json!({ "targets": ids, "config": config, "environment": environment });
     let name = format!("{total} requests");
     let step =
         Step::begin(ctx, "send", &targets[0], &name, &json!({ "run": true })).map_err(said)?;

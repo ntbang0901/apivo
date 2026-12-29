@@ -73,9 +73,11 @@ pub(super) async fn replace_text(ctx: &Ctx, given: ReplaceText) -> Result<Reply,
     }
     let sensitive = items.iter().any(|item| {
         let hits = item["hits"].as_array();
-        hits.into_iter()
-            .flatten()
-            .any(|hit| hit["place"] == "address" || hit["place"] == "auth")
+        hits.into_iter().flatten().any(|hit| {
+            ["address", "auth", "variables"]
+                .iter()
+                .any(|place| hit["place"] == *place)
+        })
     });
     let outward = Outward::new(ctx).await.map_err(said)?;
     let changes: Vec<AgentChange> = items

@@ -37,7 +37,9 @@ pub use apivo_agent::wire::{Call, Caller, Outcome};
 pub use gate::socket_path;
 pub(crate) use permit::{AgentAction, describe_unanswered};
 pub use permit::{AgentClient, Consent};
-pub(crate) use reach::{note_saved_scripts, record_user_send, seal_for, seal_for_run};
+pub(crate) use reach::{
+    note_saved_scripts, record_reached, record_user_send, seal_for, seal_for_run,
+};
 
 use crate::route::Route;
 

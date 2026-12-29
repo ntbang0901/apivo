@@ -939,3 +939,35 @@ fn no_tool_reaches_a_secret_or_a_permission() {
         assert!(!list.contains(&format!("\"{banned}")), "{banned}");
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_turn_grant_never_covers_an_address_or_a_sign_in() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    let r = revision(bench, &shop.get).await;
+    agent(bench, "edit", change(&shop.get, &r, "/name", json!("List"))).await;
+    // A variable an address is written with is an address, whether patched or set.
+    let r = revision(bench, &shop.collection).await;
+    let patch = change(
+        &shop.collection,
+        &r,
+        "/variables/0/value",
+        json!("http://a.test"),
+    );
+    agent(bench, "edit", patch).await;
+    let set = json!({ "scope": shop.collection, "values": [{ "name": "base", "value": "http://b.test" }] });
+    agent(bench, "set_variables", set).await;
+    let plain =
+        json!({ "scope": shop.collection, "values": [{ "name": "region", "value": "eu" }] });
+    agent(bench, "set_variables", plain).await;
+    // Another collection has other variables and another sign-in.
+    let other = bench
+        .add(None, json!({ "kind": "collection", "name": "Other" }))
+        .await;
+    agent(bench, "move", json!({ "ids": [shop.get], "inside": other })).await;
+    assert_eq!(
+        user.kinds(),
+        ["connect", "change", "sensitive", "sensitive", "sensitive"]
+    );
+}

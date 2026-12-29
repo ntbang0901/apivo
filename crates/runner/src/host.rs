@@ -172,6 +172,12 @@ impl ScriptHost {
         let all: Vec<usize> = (0..steps.len()).collect();
         let at = find_next(steps, &all, &call.name_or_id)
             .ok_or_else(|| plain(format!("no request is named \"{}\"", call.name_or_id)))?;
+        // Only HTTP requests pass the doorkeeper of a run that seals something.
+        if self.session.seal.is_some() && steps[at].call.is_some() {
+            return Err(plain(
+                "a script cannot call this kind of request while a script here is unreviewed",
+            ));
+        }
         let mut scopes = call.scopes.clone();
         for (key, value) in &call.variables {
             scopes.local.set(key, value.clone());

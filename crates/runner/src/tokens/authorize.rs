@@ -53,7 +53,11 @@ impl Session {
     fn desk(&self, caller: &Caller<'_>) -> Desk {
         Desk::new(
             &self.tools,
-            caller.options.clone(),
+            SendOptions {
+                // Token requests carry secrets too, so the run's doorkeeper sees them.
+                guard: self.seal.as_ref().and_then(|seal| seal.guard()),
+                ..caller.options.clone()
+            },
             self.listener.clone(),
             caller.item.clone(),
             self.released.clone(),

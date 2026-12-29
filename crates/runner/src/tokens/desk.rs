@@ -10,6 +10,7 @@ use crate::{
     event::{Delivery, Event, Listener, Reveal, Source},
     options::AwsSource,
     plan::ItemInfo,
+    seal::Guards,
     session::Tools,
     vault::{Carried, HostGuard, LoginSecrets, Released, VaultSecret},
 };
@@ -153,7 +154,12 @@ impl Desk {
             hidden_headers: vec![],
             chunked: false,
             connection: ConnectionUse::Shared,
-            guard: Some(Arc::new(self.guard(&self.held))),
+            guard: Some(match &self.options.guard {
+                Some(kept) => {
+                    Arc::new(Guards(vec![Arc::new(self.guard(&self.held)), kept.clone()]))
+                }
+                None => Arc::new(self.guard(&self.held)),
+            }),
             ..self.options.clone()
         };
         let result: Delivery = match self.client.send(request, &options).await {

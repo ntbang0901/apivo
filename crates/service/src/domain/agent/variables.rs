@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::{
     permit::{AgentAction, AgentChange, AgentWhat, permit, question},
+    reach::address_variables,
     run::{Reply, route},
     turn::Step,
 };
@@ -70,6 +71,10 @@ pub(super) async fn set_variables(ctx: &Ctx, given: SetVariables) -> Result<Repl
         .files(move |files| held(files, &wanted))
         .await
         .map_err(said)?;
+    let addresses = ctx
+        .files(|files| address_variables(files))
+        .await
+        .map_err(said)?;
     let mut told = vec![];
     for one in given.values {
         if one
@@ -88,14 +93,22 @@ pub(super) async fn set_variables(ctx: &Ctx, given: SetVariables) -> Result<Repl
         }
         let value = match &one.value {
             Some(value) => {
-                permit(ctx, Deed::Change, "change", || AgentAction::Change {
-                    changes: vec![AgentChange {
-                        name: format!("{} in {}", one.name, held.scope_name),
-                        kind: None,
-                        what: AgentWhat::Changed,
-                        before: String::new(),
-                        after: value.clone(),
-                    }],
+                let changes = vec![AgentChange {
+                    name: format!("{} in {}", one.name, held.scope_name),
+                    kind: None,
+                    what: AgentWhat::Changed,
+                    before: String::new(),
+                    after: value.clone(),
+                }];
+                // A variable an address is written with is asked about every time.
+                let is_address = addresses.contains(&one.name);
+                let (deed, key) = match is_address {
+                    true => (Deed::Sensitive, "sensitive"),
+                    false => (Deed::Change, "change"),
+                };
+                permit(ctx, deed, key, || match is_address {
+                    true => AgentAction::Sensitive { changes },
+                    false => AgentAction::Change { changes },
                 })
                 .await?;
                 value.clone()

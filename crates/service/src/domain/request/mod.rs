@@ -192,6 +192,7 @@ pub(crate) async fn send_composed(
     }
     drop(arriving);
     report.arrivals = arrivals;
+    agent::record_reached(&ctx, report.hops.iter().map(|hop| hop.url.as_str()))?;
     if recorder.answer().is_some() {
         space.save_cookies(&ctx.app)?;
     }

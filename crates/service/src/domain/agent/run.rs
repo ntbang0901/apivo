@@ -120,13 +120,14 @@ impl App {
             && let Some(id) = call.args.get("id").and_then(Value::as_str)
             && id.starts_with("job:")
         {
-            return self.wait_for(id, &workspace).await;
+            return self.wait_for(id, &workspace, &call.session).await;
         }
         let number = self.agents().last.fetch_add(1, Ordering::Relaxed) + 1;
         let id = format!("job:{number}");
         let waiting = Arc::new(AtomicBool::new(false));
         let (sender, done) = watch::channel(None);
         let session = call.session.clone();
+        let session_of_job = session.clone();
         let by = call.by.name.clone();
         let tool = call.tool.clone();
         let item = named_item(&ctx, &call.args).await;
@@ -150,15 +151,18 @@ impl App {
         };
         lock(&self.agents().jobs).insert(id.clone(), job);
         self.emit(Some(workspace.clone()), AppEvent::AgentChanged);
-        self.wait_for(&id, &workspace).await
+        self.wait_for(&id, &workspace, &session_of_job).await
     }
 
     /// Waits a while for a job. A caller that goes away before hearing anything cancels it.
-    async fn wait_for(&self, id: &str, workspace: &str) -> Result<Outcome, String> {
+    async fn wait_for(&self, id: &str, workspace: &str, session: &str) -> Result<Outcome, String> {
         let gone = || format!("there is no call {id} waiting; its answer was already given");
         let (mut done, waiting) = {
             let jobs = lock(&self.agents().jobs);
-            let job = jobs.get(id).filter(|job| job.workspace == workspace);
+            // Another agent's call is not this one's to read.
+            let job = jobs
+                .get(id)
+                .filter(|job| job.workspace == workspace && job.session == session);
             let job = job.ok_or_else(gone)?;
             (job.done.clone(), job.waiting.clone())
         };
