@@ -19,7 +19,13 @@ fn is_carried(name: &str) -> bool {
         .any(|end| name.ends_with(end))
         && name
             .split('/')
-            .all(|part| is_plain_part(part) && part != "node_modules")
+            .all(|part| is_plain_part(part) && part.len() <= 255 && part != "node_modules")
+}
+
+/// One of the folders `name` sits in is itself a file.
+fn is_inside_a_file(name: &str, files: &Map<String, Value>) -> bool {
+    name.match_indices('/')
+        .any(|(at, _)| files.contains_key(&name[..at]))
 }
 
 fn relative(home: &Path, path: &Path) -> Option<String> {
@@ -50,13 +56,14 @@ fn refused(name: &str) -> StoreError {
     StoreError::Refused(format!("could not write the file {name}"))
 }
 
-/// Every accompanying name lies inside the mock folder and is of a type that gets written.
+/// Every accompanying name lies inside the mock folder, is of a type that gets written, and can
+/// exist next to the others.
 pub fn carries_only_its_files(content: &Map<String, Value>) -> bool {
     content.get(KEY).is_none_or(|files| {
         files.as_object().is_some_and(|files| {
-            files
-                .iter()
-                .all(|(name, text)| is_carried(name) && text.is_string())
+            files.iter().all(|(name, text)| {
+                is_carried(name) && text.is_string() && !is_inside_a_file(name, files)
+            })
         })
     })
 }
