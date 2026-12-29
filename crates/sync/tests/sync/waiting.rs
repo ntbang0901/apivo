@@ -174,3 +174,14 @@ fn a_file_behind_something_of_the_users_own_waits_and_the_rest_arrives() {
     assert!(team.root.join("proto/link/a.proto").exists());
     assert_eq!(team.held(), 1);
 }
+
+#[test]
+fn a_workspace_name_that_cannot_be_read_waits_and_the_rest_arrives() {
+    let mut team = Team::new();
+    let content = raw(json!({ "kind": "workspace", "name": 5 }));
+    team.an.disk.edit(s1post_sync::MANIFEST, &content);
+    (team.an.disk).create("c-2", None, 1, &group("collection", "Other"));
+    team.both();
+    assert!(team.binh.disk.tree().contains_key("c-2"));
+    assert_eq!(team.held(), 1);
+}

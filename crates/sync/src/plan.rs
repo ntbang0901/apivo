@@ -9,6 +9,7 @@ use s1post_wire::{News, Question, Remote, digest};
 use crate::{
     Node, Notes, Snapshot,
     beside::{FILE, file_folders, is_file_and_folder, misfit_file},
+    files::is_manifest,
     rules::broken,
     state::{Base, GLOBALS, Held, MANIFEST, Reason, Refusal, State, WORKSPACE},
 };
@@ -381,7 +382,8 @@ fn misfit(id: &str, node: &Node, here: Option<&Node>, target: &Snapshot) -> Opti
     let top = node.place.parent.is_none();
     let inside_group = matches!(parent, Some("collection" | "folder"));
     let fits = match node.kind.as_str() {
-        WORKSPACE | MONITOR_KIND => top,
+        WORKSPACE => top && is_manifest(&node.content),
+        MONITOR_KIND => top,
         FILE if top => return misfit_file(id, node),
         FILE => false,
         other => match serde_json::from_value::<Kind>(other.into()) {

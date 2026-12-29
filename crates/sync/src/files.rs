@@ -58,6 +58,19 @@ fn manifest_node(manifest: &Manifest) -> Node {
     top_node(WORKSPACE, Some(content))
 }
 
+/// `None` when the content is not that of a manifest.
+fn manifest_of(content: &Content, s1post: u32, id: &str) -> Option<Manifest> {
+    let mut fields = content.clone();
+    fields.shift_remove("kind");
+    fields.insert("s1post".into(), s1post.into());
+    fields.insert("id".into(), id.into());
+    serde_json::from_value(fields.into()).ok()
+}
+
+pub(crate) fn is_manifest(content: &Content) -> bool {
+    manifest_of(content, 0, "").is_some()
+}
+
 fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError> {
     // A file was just edited from outside: take a new snapshot before writing.
     if ws.reload_manifest()? {
@@ -65,11 +78,8 @@ fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError>
             id: MANIFEST.into(),
         });
     }
-    let mut fields = content.clone();
-    fields.shift_remove("kind");
-    fields.insert("s1post".into(), ws.manifest().s1post.into());
-    fields.insert("id".into(), ws.manifest().id.clone().into());
-    let manifest = serde_json::from_value(fields.into()).map_err(|_| {
+    let (s1post, id) = (ws.manifest().s1post, ws.manifest().id.clone());
+    let manifest = manifest_of(content, s1post, &id).ok_or_else(|| {
         StoreError::Refused(
             "the workspace name and description from the server cannot be read".into(),
         )
