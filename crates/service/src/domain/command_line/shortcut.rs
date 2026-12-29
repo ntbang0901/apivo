@@ -5,12 +5,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_core::APP_NAME;
+use s1post_core::{APP_NAME, COMMAND};
 
 use crate::{ApiError, domain::workspace::real};
 
 /// What the user types. The app only acts as the command when called by exactly this name.
-pub(super) const NAME: &str = "s1post";
+pub(super) const NAME: &str = COMMAND;
 
 pub(super) struct Shortcuts {
     pub program: PathBuf,
@@ -108,7 +108,7 @@ impl Shortcuts {
 fn not_ours(path: &Path) -> ApiError {
     let shown = path.display();
     ApiError::refused(format!(
-        "the app did not install the s1post command at {shown}, so it is left alone"
+        "the app did not install the {COMMAND} command at {shown}, so it is left alone"
     ))
 }
 

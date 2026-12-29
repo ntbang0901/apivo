@@ -7,7 +7,7 @@ mod postman;
 
 use std::{collections::HashMap, path::PathBuf};
 
-use s1post_core::Scopes;
+use s1post_core::{COMMAND, Scopes};
 use s1post_local::{NewRun, NewRunItem, now};
 use s1post_model::{Collection, parse_scope};
 use s1post_runner::Redactor;
@@ -74,9 +74,9 @@ fn read(text: &[u8]) -> Result<(Whole, Hider), ApiError> {
     {
         return Ok((postman::read(&file), nothing()));
     }
-    Err(ApiError::refused(
-        "this is not a run results file. Accepted are JSON files exported from this app, from s1post run, from Newman and from Postman",
-    ))
+    Err(ApiError::refused(format!(
+        "this is not a run results file. Accepted are JSON files exported from this app, from {COMMAND} run, from Newman and from Postman"
+    )))
 }
 
 /// A Newman file includes the collection and variables, so which secrets are in it is known.

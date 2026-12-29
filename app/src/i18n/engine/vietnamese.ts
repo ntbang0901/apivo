@@ -2087,8 +2087,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['The app closed the stream: {}', 'App đã đóng stream: {}'],
   ['the app database failed: {0}', 'cơ sở dữ liệu của app báo lỗi: {0}'],
   [
-    'the app did not install the s1post command at {shown}, so it is left alone',
-    'lệnh s1post ở {shown} không phải do app cài nên app để nguyên',
+    'the app did not install the {COMMAND} command at {shown}, so it is left alone',
+    'lệnh {COMMAND} ở {shown} không phải do app cài nên app để nguyên',
   ],
   [
     'the app does not detect the auth type; choose the right one on the Authorization tab',
@@ -2645,8 +2645,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the op command did not return JSON', 'lệnh op không trả về JSON'],
   ['the op command failed: {why}', 'lệnh op bị lỗi: {why}'],
   [
-    'the operating system cannot start the app yet. See `systemctl --user status s1post-monitor`',
-    'hệ điều hành chưa khởi động được app. Xem `systemctl --user status s1post-monitor`',
+    'the operating system cannot start the app yet. See `systemctl --user status {UNIT}`',
+    'hệ điều hành chưa khởi động được app. Xem `systemctl --user status {UNIT}`',
   ],
   ['the original this request follows is gone', 'bản gốc mà request này theo không còn'],
   ['the other side dropped the connection', 'phía kia cắt ngang kết nối'],
@@ -3510,8 +3510,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'branch này đang mở ở một folder khác của repository',
   ],
   [
-    'this build does not include the s1post command, so it cannot run in the background',
-    'bản này không kèm lệnh s1post nên không chạy nền được',
+    'this build does not include the {COMMAND} command, so it cannot run in the background',
+    'bản này không kèm lệnh {COMMAND} nên không chạy nền được',
   ],
   [
     'this build is not allowed to run programs on this machine, so this kind of store cannot be used',
@@ -3706,8 +3706,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'file không phải collection của Postman: không có danh sách `item`',
   ],
   [
-    'this is not a run results file. Accepted are JSON files exported from this app, from s1post run, from Newman and from Postman',
-    'đây không phải file kết quả chạy. App nhận file JSON xuất từ app này, từ s1post run, từ Newman và từ Postman',
+    'this is not a run results file. Accepted are JSON files exported from this app, from {COMMAND} run, from Newman and from Postman',
+    'đây không phải file kết quả chạy. App nhận file JSON xuất từ app này, từ {COMMAND} run, từ Newman và từ Postman',
   ],
   [
     'this is not an {APP_NAME} settings file. Choose a file saved with the Export settings button',
