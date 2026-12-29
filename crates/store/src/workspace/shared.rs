@@ -85,6 +85,25 @@ fn other_case(dir: &Path, part: &str) -> Option<String> {
     same
 }
 
+/// When the sending machine changes the letter case of part of a path, change it here too. A
+/// case-insensitive disk would keep the old name, and the two machines would keep sending each other
+/// their own.
+pub(super) fn match_case(root: &Path, path: &str) -> Result<(), StoreError> {
+    let mut at = root.to_owned();
+    for part in path.split('/') {
+        if let Some(other) = other_case(&at, part) {
+            let old = at.join(other);
+            // The caller only looked for links under the new name.
+            if is_link(&old) {
+                return Err(refused(path));
+            }
+            disk::relocate(&old, &at.join(part))?;
+        }
+        at.push(part);
+    }
+    Ok(())
+}
+
 fn is_empty_dir(path: &Path) -> bool {
     fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
 }
@@ -159,7 +178,7 @@ impl Workspace {
 
     pub fn write_shared(&mut self, path: &str, bytes: &[u8]) -> Result<PathBuf, StoreError> {
         let target = self.shared_file(path)?;
-        self.match_case(path)?;
+        match_case(&self.root, path)?;
         if let Some(dir) = target.parent() {
             disk::make_dir(dir)?;
         }
@@ -171,23 +190,14 @@ impl Workspace {
         Ok(target)
     }
 
-    /// When the sending machine changes the letter case of part of a path, change it here too. A
-    /// case-insensitive disk would keep the old name, and the two machines would keep sending each
-    /// other their own.
-    fn match_case(&self, path: &str) -> Result<(), StoreError> {
+    /// Whether `path` (relative to the workspace root) goes through a symlink. The app does not
+    /// follow those, so what is there looks missing although nobody removed it.
+    pub fn is_behind_link(&self, path: &Path) -> bool {
         let mut at = self.root.clone();
-        for part in path.split('/') {
-            if let Some(other) = other_case(&at, part) {
-                let old = at.join(other);
-                // The caller only looked for links under the new name.
-                if is_link(&old) {
-                    return Err(refused(path));
-                }
-                disk::relocate(&old, &at.join(part))?;
-            }
+        path.components().any(|part| {
             at.push(part);
-        }
-        Ok(())
+            is_link(&at)
+        })
     }
 
     pub fn remove_shared(&mut self, path: &str) -> Result<(), StoreError> {

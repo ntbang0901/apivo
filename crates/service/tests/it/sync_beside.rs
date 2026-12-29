@@ -231,3 +231,55 @@ async fn proto_files_go_to_the_other_machine() {
         );
     }
 }
+
+/// Folder of the only mock in the workspace at `root`.
+fn mock_home(root: &Path) -> std::path::PathBuf {
+    let mut found = fs::read_dir(root.join("mocks")).unwrap();
+    let home = found.next().unwrap().unwrap().path();
+    assert!(found.next().is_none());
+    home
+}
+
+fn names(dir: &Path) -> Vec<String> {
+    let found = fs::read_dir(dir).unwrap();
+    let mut names: Vec<String> = found
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mock_file_changing_only_letter_case_is_kept_on_every_machine() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = &binh.bench;
+    for bench in [&an, binh] {
+        by_hand(bench).await;
+    }
+    an.add(None, json!({ "kind": "mock", "name": "Shop" }))
+        .await;
+    let here = mock_home(&an.root());
+    fs::create_dir(here.join("data")).unwrap();
+    fs::write(here.join("data/list.json"), "[1]").unwrap();
+    fs::write(here.join("extra.json"), "[2]").unwrap();
+    both(&an, binh).await;
+    let there = mock_home(&binh.dir().join("tai-ve"));
+    let before = names(&there);
+    assert!(before.contains(&"extra.json".to_owned()), "{before:?}");
+
+    fs::rename(here.join("extra.json"), here.join("Extra.json")).unwrap();
+    fs::rename(here.join("data"), here.join("Data")).unwrap();
+    both(&an, binh).await;
+    both(binh, &an).await;
+    for home in [&here, &there] {
+        let now = names(home);
+        assert!(now.contains(&"Extra.json".to_owned()), "{now:?}");
+        assert!(now.contains(&"Data".to_owned()), "{now:?}");
+        assert_eq!(fs::read_to_string(home.join("Extra.json")).unwrap(), "[2]");
+        assert_eq!(
+            fs::read_to_string(home.join("Data/list.json")).unwrap(),
+            "[1]"
+        );
+    }
+}

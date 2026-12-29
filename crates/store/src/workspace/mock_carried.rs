@@ -1,13 +1,13 @@
 //! Files next to `mock.yaml` without which a mock cannot run on another machine: code, and data the
 //! code reads with `require`. When syncing they travel inside the mock's content, under [`KEY`].
 
-use std::{collections::HashSet, fs, path::Path};
+use std::{collections::HashMap, fs, path::Path};
 
 use serde_json::{Map, Value};
 
 use super::{
     StoreError, disk, mock_files,
-    shared::{is_plain_part, without_links},
+    shared::{is_plain_part, match_case, without_links},
 };
 
 pub(super) const KEY: &str = "files";
@@ -22,12 +22,16 @@ fn is_carried(name: &str) -> bool {
             .all(|part| is_plain_part(part) && part.len() <= 255 && part != "node_modules")
 }
 
-/// One of the folders `name` sits in is itself a file. `lower` holds every name in lower case,
-/// because macOS and Windows disks treat two names differing only in letter case as one.
-fn is_inside_a_file(name: &str, lower: &HashSet<String>) -> bool {
-    let name = name.to_lowercase();
-    name.match_indices('/')
-        .any(|(at, _)| lower.contains(&name[..at]))
+/// Whether every name can exist next to the others: no file is also a folder, and no two names
+/// differ only in letter case, because macOS and Windows disks treat those as one.
+fn fit_together<'a>(names: impl Iterator<Item = &'a String>) -> bool {
+    let mut taken: HashMap<String, (&str, bool)> = HashMap::new();
+    names
+        .flat_map(|name| {
+            let folders = name.match_indices('/').map(|(at, _)| (&name[..at], true));
+            folders.chain([(name.as_str(), false)])
+        })
+        .all(|here| *taken.entry(here.0.to_lowercase()).or_insert(here) == here)
 }
 
 fn relative(home: &Path, path: &Path) -> Option<String> {
@@ -63,10 +67,8 @@ fn refused(name: &str) -> StoreError {
 pub fn carries_only_its_files(content: &Map<String, Value>) -> bool {
     content.get(KEY).is_none_or(|files| {
         files.as_object().is_some_and(|files| {
-            let lower = files.keys().map(|name| name.to_lowercase()).collect();
-            files.iter().all(|(name, text)| {
-                is_carried(name) && text.is_string() && !is_inside_a_file(name, &lower)
-            })
+            fit_together(files.keys())
+                && (files.iter()).all(|(name, text)| is_carried(name) && text.is_string())
         })
     })
 }
@@ -88,9 +90,14 @@ pub(super) fn check(home: &Path, files: Option<&Value>) -> Result<(), StoreError
 /// Makes the mock folder match `files`: writes what differs, removes what is no longer there.
 pub(super) fn write(home: &Path, files: Option<&Value>) -> Result<(), StoreError> {
     check(home, files)?;
-    let before = read(home);
     let empty = Map::new();
     let after = files.and_then(Value::as_object).unwrap_or(&empty);
+    // Before listing what is there: removing the old spelling of a name would remove the new file
+    // on a disk that treats them as one.
+    for name in after.keys() {
+        match_case(home, name)?;
+    }
+    let before = read(home);
     for (name, text) in after {
         if before.get(name) == Some(text) {
             continue;

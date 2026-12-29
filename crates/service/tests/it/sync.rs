@@ -719,6 +719,8 @@ async fn an_item_that_fits_nowhere_waits_and_the_rest_still_arrives() {
         outer, inner, long,
         { "id": "mock", "kind": "mock", "place": top,
           "content": { "kind": "mock", "name": "Sáu", "files": { "a.js": "", "A.js/b.js": "" } } },
+        { "id": "twins", "kind": "mock", "place": top,
+          "content": { "kind": "mock", "name": "Bảy", "files": { "a.js": "1", "A.js": "2" } } },
         { "id": "other-workspace", "kind": "workspace", "place": top,
           "content": { "kind": "workspace", "name": "Hai" } },
         { "id": "globals", "kind": "collection", "place": top,
@@ -740,7 +742,7 @@ async fn an_item_that_fits_nowhere_waits_and_the_rest_still_arrives() {
     let state = sync(&binh).await;
     assert_eq!(
         (&state["phase"], &state["held"]),
-        (&json!("idle"), &json!(7)),
+        (&json!("idle"), &json!(8)),
         "{state}"
     );
     find(&binh, "Năm").await;
