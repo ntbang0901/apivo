@@ -8,7 +8,7 @@ export const vietnamese: Dictionary = {
   'Run…': 'Chạy…',
   'Check each request': 'Kiểm tra từng request',
   'Run now': 'Chạy ngay',
-  Runs: 'Lần chạy',
+  Runs: 'Run',
   'Collection run': 'Run collection',
   'Run now with the last configuration': 'Chạy ngay theo cấu hình lần trước',
   'Rerun the run shown here': 'Chạy lại lần đang xem',
@@ -46,7 +46,7 @@ export const vietnamese: Dictionary = {
   '“{name}” is still running': '“{name}” chưa chạy xong',
   '{count} runs are still going': '{count} run chưa xong',
   'Keep it going and the status bar shows progress, with a notice at the end. Stop it and what already ran stays under Runs.':
-    'Để chạy tiếp ở nền thì status bar cho thấy tiến độ, xong app sẽ báo. Dừng thì phần đã chạy vẫn còn trong Lần chạy.',
+    'Để chạy tiếp ở nền thì status bar cho thấy tiến độ, xong app sẽ báo. Dừng thì phần đã chạy vẫn còn trong mục Run.',
   'Keep running': 'Chạy tiếp ở nền',
   '“{name}” finished': 'Chạy xong “{name}”',
   '{state}, {done}/{total} requests ran': '{state}, đã chạy {done}/{total} request',
