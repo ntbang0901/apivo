@@ -4,10 +4,11 @@ import { indentOf } from '@/editor/indent';
 import type { ResponseView, SendReport, ViewOf } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { useSends } from '@/state/send';
+import { composeOf, useSends } from '@/state/send';
 import { useSettings } from '@/state/settings';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Skeleton } from '@/ui/Skeleton';
+import { send } from '../../request/UrlBar';
 import { Failed } from '../Failed';
 import { BodyBar } from './BodyBar';
 import bar from './BodyBar.module.css';
@@ -111,6 +112,8 @@ function Shown({ id, report, response }: Props) {
   const table = body && withoutIndent(body.wanted.view);
   const isBytes = mode === 'hex' || (mode === 'raw' && (kind === 'msgpack' || !isText(kind)));
   const isUnread = body !== null && isText(kind) && !body.text.parts && body.info.problem !== null;
+  // The buttons hold their places while the body is read, so none of them slides away under the mouse.
+  const isReadingText = body === null && !problem && mode !== 'preview' && !isBytes;
   const showsText = body !== null && mode !== 'preview' && !isBytes && !isUnread;
   const canFilter = (isJson(kind) || isMarkup) && !isEncoded(mode);
   // Trước khi vẽ, để phím tắt bấm ngay lúc response vừa hiện không rơi vào khoảng trống.
@@ -136,7 +139,8 @@ function Shown({ id, report, response }: Props) {
     });
   };
   const clearFilter = () => changeTools(id, { filter: null });
-  const filterProblem = filter ? problem : null;
+  // A dropped response is not a fault of the filter expression.
+  const filterProblem = filter && !problem?.isGone ? problem : null;
   return (
     <div ref={pane} className={styles.body} data-response-body>
       <BodyBar
@@ -149,8 +153,13 @@ function Shown({ id, report, response }: Props) {
         modes={modes}
         look={look}
         onLook={setLook}
-        canFind={showsText}
-        canCopy={body !== null && (isText(kind) || mode === 'base64') && !isBytes && !isUnread}
+        canFind={showsText || isReadingText}
+        canCopy={
+          (body !== null || !problem) &&
+          (isText(kind) || mode === 'base64') &&
+          !isBytes &&
+          !isUnread
+        }
         canFilter={canFilter}
         isFiltering={filter !== null}
         view={view}
@@ -184,11 +193,19 @@ function Shown({ id, report, response }: Props) {
         />
       )}
       {response.decodeError && <Banner kind="warn">{response.decodeError}</Banner>}
-      {problem && !filter && (
-        <LoadFailed message={problem.message} isLoading={isLoading} onRetry={retry} />
+      {problem && !filterProblem && (
+        <LoadFailed
+          message={
+            problem.isGone ? t('The app removed this content to save memory.') : problem.message
+          }
+          isLoading={isLoading}
+          onRetry={problem.isGone ? undefined : retry}
+          // A result of a collection run cannot be sent again on its own.
+          onResend={problem.isGone && composeOf(id) ? () => void send(id) : undefined}
+        />
       )}
       {body && <Notices body={body} isText={showsText} goTo={goTo} />}
-      {!body && !problem && (
+      {!body && !problem && !isBytes && (
         <div className={styles.waiting}>{isLoading && <Skeleton shape="lines" />}</div>
       )}
       {body && showsText && <TextView key={body.text.key} id={id} body={body} view={view} />}

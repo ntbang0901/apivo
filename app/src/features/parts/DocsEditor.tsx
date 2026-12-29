@@ -1,9 +1,9 @@
 import { Eye, Pencil } from 'lucide-react';
-import { useState } from 'react';
 import { CodeEditor } from '@/editor/CodeEditor';
 import { useRevealBefore } from '@/editor/place';
 import type { VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
+import { useHeld, useHeldScroll } from '@/state/held';
 import { Button } from '@/ui/Button';
 import { Markdown } from '@/ui/Markdown';
 import { EmptyState } from '@/ui/Notice';
@@ -24,8 +24,9 @@ const PLACE = '/description';
 
 /** Tài liệu bằng Markdown. Đọc trước, bấm sửa mới hiện khung soạn. */
 export function DocsEditor({ id, description, onDescription, tags, onTags, variables }: Props) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useHeld(`docs editing ${id}`, false);
   useRevealBefore(PLACE, !editing, () => setEditing(true));
+  const scroll = useHeldScroll(`docs ${id}`);
   const hasText = editing || description !== '';
   return (
     <div className={styles.editor}>
@@ -59,7 +60,7 @@ export function DocsEditor({ id, description, onDescription, tags, onTags, varia
         />
       )}
       {!editing && description && (
-        <div className={styles.page}>
+        <div ref={scroll} className={styles.page}>
           <Markdown source={description} />
         </div>
       )}

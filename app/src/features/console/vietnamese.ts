@@ -15,6 +15,7 @@ export const vietnamese: Dictionary = {
   'The console is empty': 'Console đang trống',
   'Send a request to see every round trip. Scripts print here with console.log.':
     'Gửi một request để xem từng lượt đi về. Script in ra đây bằng console.log.',
+  'Older lines were removed to save memory': 'Các dòng cũ hơn đã được bỏ để đỡ tốn bộ nhớ',
   'Copy this line': 'Chép dòng này',
   Details: 'Chi tiết',
   '{owner} pre-request script': 'Script trước khi gửi của {owner}',

@@ -16,8 +16,9 @@ impl<K, T> Default for Cache<K, T> {
     }
 }
 
-/// Total text size kept. The thing just used is always kept, even over the limit alone.
-const BUDGET: usize = 256 * 1024 * 1024;
+/// Total text size kept. The thing just used is always kept, even over the limit alone. Everything
+/// here can be recomputed from the response, so it is not kept generously.
+const BUDGET: usize = 96 * 1024 * 1024;
 const MOST: usize = 64;
 
 impl<K: PartialEq, T> Cache<K, T> {
@@ -56,9 +57,16 @@ impl<K: PartialEq, T> Cache<K, T> {
             slot.try_lock()
                 .map_or(0, |value| value.as_deref().map_or(0, weigh))
         };
-        let mut total: usize = entries.iter().map(weight).sum();
-        while entries.len() > MOST || total > BUDGET && entries.len() > 1 {
-            total -= entries.pop_front().as_ref().map_or(0, weight);
+        // Weigh once: an entry still computing can finish meanwhile, and weighing again would
+        // subtract what was never added.
+        let weights: Vec<usize> = entries.iter().map(weight).collect();
+        let mut total: usize = weights.iter().sum();
+        for weight in weights {
+            if entries.len() <= MOST && (total <= BUDGET || entries.len() <= 1) {
+                break;
+            }
+            entries.pop_front();
+            total -= weight;
         }
     }
 }

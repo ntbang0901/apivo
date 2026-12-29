@@ -6,7 +6,7 @@ import { fillWorld } from '../../tests/world';
 import { carryReport } from '../shell/saving';
 import { blankRequest } from './blank';
 import { type OpenDoc, useDocs } from './docs';
-import { cancelSend, sendRequest, tabOfSend, useSends } from './send';
+import { cancelSend, sendRequest, sentRequest, tabOfSend, useSends } from './send';
 
 /** A draft being sent while the server has not answered. */
 function inFlight() {
@@ -48,4 +48,22 @@ it('does not move history when nothing was saved in between', async () => {
   await done;
   expect(useSends.getState().reports.draft?.id).toBe('new');
   expect(engine.paramsOf('history.adopt')).toEqual([]);
+});
+
+it('keeps the request as it was sent only while its tab is open', async () => {
+  const send = async (whileSending = () => {}) => {
+    const { engine, done, answer } = inFlight();
+    await expect.poll(() => engine.paramsOf('request.send')).toHaveLength(1);
+    whileSending();
+    const report = sendReport({ id: crypto.randomUUID() });
+    answer(report);
+    await done;
+    return report;
+  };
+  const close = () => useDocs.setState({ docs: {} });
+  const report = await send();
+  expect(sentRequest('draft', report)?.doc.url).toBe('https://a.example');
+  close();
+  expect(sentRequest('draft', report)).toBeNull();
+  expect(sentRequest('draft', await send(close))).toBeNull();
 });

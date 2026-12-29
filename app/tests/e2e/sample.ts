@@ -61,7 +61,7 @@ export async function fillSample({ add, call }: TestWorkspace, server: string) {
         body: {
           ...blankBody(),
           type: 'json',
-          text: '{\n  "title": "Nhật ký in tù",\n  "price": {{price}},\n  "tags": ["thơ"]\n}',
+          text: '{\n  "title": "Nhật ký trong tù",\n  "price": {{price}},\n  "tags": ["thơ"]\n}',
         },
       }),
     },

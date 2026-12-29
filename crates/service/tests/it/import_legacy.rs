@@ -11,9 +11,9 @@ const SOAPUI: &str =
     include_str!("../../../exchange/tests/fixtures/soapui/shop-soapui-project.xml");
 const JMETER: &str = include_str!("../../../exchange/tests/fixtures/jmeter/shop.jmx");
 const CUSTOMERS: &str = include_str!("../../../exchange/tests/fixtures/jmeter/customers.csv");
-const WSDL: &str = include_str!("../../../spec/tests/fixtures/wsdl/kho.wsdl");
+const WSDL: &str = include_str!("../../../spec/tests/fixtures/wsdl/warehouse.wsdl");
 const TYPES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/types.xsd");
-const CODES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/ma.xsd");
+const CODES: &str = include_str!("../../../spec/tests/fixtures/wsdl/xsd/codes.xsd");
 
 fn write_file(bench: &Bench, name: &str, text: &str) -> PathBuf {
     let dir = bench.data_dir().parent().unwrap().join("dự án cũ");
@@ -94,7 +94,7 @@ async fn a_wsdl_link_brings_its_schema_and_sends_a_soap_call() {
     let wsdl = WSDL.replace("http://kho.example:8080", &server.url(""));
     server.reply("/ws/kho.wsdl", Reply::new(200).body(wsdl));
     server.reply("/ws/xsd/types.xsd", Reply::new(200).body(TYPES));
-    server.reply("/ws/xsd/ma.xsd", Reply::new(200).body(CODES));
+    server.reply("/ws/xsd/codes.xsd", Reply::new(200).body(CODES));
     let answer = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\">\
         <soapenv:Body><ok/></soapenv:Body></soapenv:Envelope>";
     let xml = Reply::new(200)
@@ -126,7 +126,7 @@ async fn a_wsdl_policy_is_filled_in_at_send_time() {
         .replacen("<wsdl:service", policy, 1);
     server.reply("/ws/kho.wsdl", Reply::new(200).body(wsdl));
     server.reply("/ws/xsd/types.xsd", Reply::new(200).body(TYPES));
-    server.reply("/ws/xsd/ma.xsd", Reply::new(200).body(CODES));
+    server.reply("/ws/xsd/codes.xsd", Reply::new(200).body(CODES));
     server.reply("/ws/kho", Reply::new(200));
     let link = server.url("/ws/kho.wsdl");
     import(&bench, json!({ "type": "text", "text": link })).await;

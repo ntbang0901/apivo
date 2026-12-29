@@ -1,6 +1,7 @@
 import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import { useState } from 'react';
 import { formatNumber, t } from '@/i18n';
+import { useHeld, useHeldScroll } from '@/state/held';
 import { Button, IconButton } from '@/ui/Button';
 import styles from './Preview.module.css';
 import { Unreadable } from './Unreadable';
@@ -10,9 +11,14 @@ const LARGEST = 16;
 
 /** Ảnh trên nền ca rô để thấy phần trong suốt. Mặc định vừa khung, không phóng to ảnh nhỏ. */
 export function ImageView({ url }: { url: string }) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [zoom, setZoom] = useState<number | null>(null);
+  const [size, setSize] = useHeld<{ width: number; height: number } | null>(
+    'image size',
+    null,
+    url,
+  );
+  const [zoom, setZoom] = useHeld<number | null>('image zoom', null);
   const [failed, setFailed] = useState(false);
+  const scroll = useHeldScroll('image');
   if (failed) return <Unreadable title={t("This image can't be displayed")} />;
   const change = (factor: number) =>
     setZoom((old) => Math.min(LARGEST, Math.max(SMALLEST, (old ?? 1) * factor)));
@@ -50,7 +56,7 @@ export function ImageView({ url }: { url: string }) {
           onClick={() => setZoom(null)}
         />
       </div>
-      <div className={styles.media}>
+      <div ref={scroll} className={styles.media}>
         <img
           src={url}
           alt={t('Image returned by the server')}

@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { EngineError } from '@/engine/client';
 import { register } from '@/shell/registry';
 import { showReport, showReportOf } from '@/state/send';
 import { useSettings } from '@/state/settings';
+import { openNewRequest } from '@/state/tabs';
 import { fakeEngine } from '../../../../tests/engine';
 import { sendReport } from '../../../../tests/report';
 import { ResponsePane } from '../ResponsePane';
@@ -91,4 +93,26 @@ test('không biết được có bảng hay không thì nút sang trang vẽ v�
   showReport('d', sendReport({ id: 'lần khác' }));
   render(<ResponsePane id="d" />);
   expect(await screen.findByRole('button', { name: 'Trang vẽ' })).toBeVisible();
+});
+
+test('a response the engine has let go of offers to send again, not a pointless retry', async () => {
+  const gone = { code: 'notFound', message: 'response này không còn', detail: null } as const;
+  const { paramsOf } = fakeEngine({
+    'response.view': () => {
+      throw new EngineError(gone);
+    },
+  });
+  const id = openNewRequest({ url: 'http://a.test' });
+  showReport(id, sendReport({ id: 'đã bỏ' }));
+  const { unmount } = render(<ResponsePane id={id} />);
+  expect(await screen.findByText(/^The app removed this content/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
+  await waitFor(() => expect(paramsOf('request.send')).toHaveLength(1));
+  unmount();
+
+  showReportOf('run 2', id, sendReport({ id: 'đã bỏ của lần chạy' }));
+  render(<BodySection id="run 2" />);
+  expect(await screen.findByText(/^The app removed this content/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /again/i })).toBeNull();
 });

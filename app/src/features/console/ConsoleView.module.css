@@ -42,6 +42,18 @@
   position: relative;
 }
 
+.cut {
+  height: 26px;
+  margin: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .place {
   position: absolute;
   top: 0;

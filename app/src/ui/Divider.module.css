@@ -15,11 +15,21 @@
   height: 1px;
 }
 
-/* Vùng bấm rộng hơn nét kẻ. */
+/*
+ * The hit area is wider than the line. Not at the two ends: sticking out there lets the whole window scroll a
+ * few pixels.
+ */
 .divider::after {
   position: absolute;
-  inset: -3px;
   content: '';
+}
+
+.divider[aria-orientation='vertical']::after {
+  inset: 0 -3px;
+}
+
+.divider[aria-orientation='horizontal']::after {
+  inset: -3px 0;
 }
 
 .divider[data-separator='hover'],

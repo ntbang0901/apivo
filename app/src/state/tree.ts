@@ -66,13 +66,20 @@ async function readTree(): Promise<void> {
   if (fills === before) fillTree(tree);
 }
 
-onEngine('resync', () => void reloadTree());
-onEngine('itemsChanged', async ({ added, changed, removed, moved }) => {
-  if (added.length || removed.length || moved || reading) return reloadTree();
-  const list = await call('workspace.nodes', { ids: changed });
+async function readNodes(ids: string[]): Promise<void> {
+  const list = await call('workspace.nodes', { ids });
   useTree.setState(({ nodes }) => ({
     nodes: { ...nodes, ...Object.fromEntries(list.map((node) => [node.id, node])) },
   }));
+}
+
+// If a background read fails the old tree is still there. A moved folder has its own notice at the top of the
+// window.
+const unheard = () => {};
+onEngine('resync', () => void reloadTree().catch(unheard));
+onEngine('itemsChanged', ({ added, changed, removed, moved }) => {
+  const isWhole = added.length || removed.length || moved || reading;
+  void (isWhole ? reloadTree() : readNodes(changed)).catch(unheard);
 });
 
 /** Quá lâu mà cây chưa đổi thì tin báo đã lạc, không đợi nữa. */

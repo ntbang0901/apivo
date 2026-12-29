@@ -6,6 +6,7 @@ import type { EventPage, StreamEvent, ViewOf } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
+import { useHeld } from '@/state/held';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { EmptyState } from '@/ui/Notice';
@@ -49,7 +50,7 @@ interface Props {
 /** Các sự kiện của một `text/event-stream`, kể cả khi còn đang về. */
 export function EventsView({ view, live }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [info, setInfo] = useState<Omit<EventPage, 'page'> | null>(null);
+  const [info, setInfo] = useHeld<Omit<EventPage, 'page'> | null>('events info', null, view.id);
   const before = kept.get(view.id);
   const [kind, setKind] = useState<string | null>(before?.kind ?? null);
   const [typed, setTyped] = useState(before?.typed ?? '');
@@ -111,7 +112,7 @@ export function EventsView({ view, live }: Props) {
     if (!count) return;
     const place = takePlace('events', view.id);
     if (follows.current || place === 'end') rows.scrollToIndex(count - 1, { align: 'end' });
-    else if (place) rows.scrollToOffset(place);
+    else if (place && box.current) box.current.scrollTop = place;
   }, [count, rows, view.id]);
   const failure = problem !== null && (
     <LoadFailed message={problem} onRetry={() => setAttempt(attempt + 1)} />

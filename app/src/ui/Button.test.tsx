@@ -1,18 +1,34 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { X } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { TooltipProvider } from './Tooltip';
 
 describe('Button', () => {
   it('rê chuột vào thì thấy phím tắt viết theo hệ điều hành đang dùng', async () => {
     render(
       <TooltipProvider delay={0}>
-        <Button shortcut="Mod+S">Lưu</Button>
+        <Button shortcut="Mod+S">Save</Button>
       </TooltipProvider>,
     );
-    await userEvent.hover(screen.getByRole('button', { name: 'Lưu' }));
+    await userEvent.hover(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Ctrl+S')).toBeVisible();
+  });
+
+  it('moving to another button changes the tooltip with it and leaves no shortcut of the previous one', async () => {
+    render(
+      <TooltipProvider delay={0}>
+        <IconButton label="Save" icon={X} shortcut="Mod+S" />
+        <IconButton label="Xóa 🗑" icon={X} />
+      </TooltipProvider>,
+    );
+    await userEvent.hover(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Ctrl+S')).toBeVisible();
+    await userEvent.hover(screen.getByRole('button', { name: 'Xóa 🗑' }));
+    expect(await screen.findByText('Xóa 🗑')).toBeVisible();
+    expect(screen.queryByText('Ctrl+S')).toBeNull();
+    expect(screen.queryByText('Save')).toBeNull();
   });
 });
 
@@ -43,12 +59,12 @@ it('a busy button keeps the keyboard and does nothing when pressed again', async
   const form = (busy: boolean) => (
     <form onSubmit={submit}>
       <Button type="submit" busy={busy} onClick={press}>
-        Lưu
+        Save
       </Button>
     </form>
   );
   const { rerender } = render(form(false));
-  const button = screen.getByRole('button', { name: 'Lưu' });
+  const button = screen.getByRole('button', { name: 'Save' });
   button.focus();
   rerender(form(true));
   expect(button).toHaveFocus();

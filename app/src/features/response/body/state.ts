@@ -47,6 +47,8 @@ export interface Tools {
   called: Tool | null;
   /** JSON hay SVG này xem trước được không. Chưa đọc xong body thì là `null`. */
   hasPreview: boolean | null;
+  /** Names of long bodies the user still wants colored. */
+  colored: string | null;
 }
 
 const NOTHING: Tools = {
@@ -57,6 +59,7 @@ const NOTHING: Tools = {
   filter: null,
   called: null,
   hasPreview: null,
+  colored: null,
 };
 
 /** Ô tìm và ô lọc của từng request. Gửi lại thì cả hai còn nguyên. */

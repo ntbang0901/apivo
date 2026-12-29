@@ -264,7 +264,7 @@ second(
     await questionDialog(page).getByRole('button', { name: 'Keep current' }).click();
     await an.call('sync.now');
     await binh.call('sync.now');
-    await expect(status(binh.page)).not.toContainText('cần chọn');
+    await expect(status(binh.page)).not.toContainText(/conflict/i);
     expect(await url(binh, first)).toBe('https://binh.test/1');
 
     await clash(an, binh, first, 2);
@@ -325,7 +325,7 @@ second(
     await expect(keep).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
-    await expect(status(page)).not.toContainText('cần chọn');
+    await expect(status(page)).not.toContainText(/conflict/i);
   },
 );
 

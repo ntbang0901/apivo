@@ -56,6 +56,24 @@ test('không đọc được cây một lần thì lần sau vẫn đọc', asyn
   expect(useTree.getState().collections).toEqual(['a']);
 });
 
+test('news arriving just as the folder was moved away raises no second error', async () => {
+  const unheard = vi.fn();
+  process.on('unhandledRejection', unheard);
+  const { emit, paramsOf } = fakeEngine({
+    'workspace.tree': () => Promise.reject(new Error('không thấy thư mục')),
+    'workspace.nodes': () => Promise.reject(new Error('không thấy thư mục')),
+  });
+  emit({ type: 'itemsChanged', added: ['a'], changed: [], removed: [], moved: false });
+  await vi.waitFor(() => expect(paramsOf('workspace.tree')).toHaveLength(1));
+  emit({ type: 'resync' });
+  await vi.waitFor(() => expect(paramsOf('workspace.tree')).toHaveLength(2));
+  emit({ type: 'itemsChanged', added: [], changed: ['a'], removed: [], moved: false });
+  await vi.waitFor(() => expect(paramsOf('workspace.nodes')).toHaveLength(1));
+  await new Promise((done) => setTimeout(done, 20));
+  process.off('unhandledRejection', unheard);
+  expect(unheard).not.toHaveBeenCalled();
+});
+
 test('đợi cây tới khi thấy phần tử vừa tạo', async () => {
   fillTree(treeOf('a'));
   const seen = vi.fn();

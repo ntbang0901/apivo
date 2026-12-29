@@ -164,7 +164,7 @@ test('ngôn ngữ nào của phần ruột cũng viết được mã và có mà
     await expect(page.getByRole('combobox', { name: 'Code language' })).toHaveText(
       `${language} ${library}`,
     );
-    await expect(code(page)).toContainText('Nhật ký in tù');
+    await expect(code(page)).toContainText('Nhật ký trong tù');
     await expect(code(page).locator('span[class]').first(), id).toBeVisible();
   }
 });

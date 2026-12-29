@@ -66,7 +66,7 @@ describe('BodySection', () => {
     expect(document.activeElement).toHaveClass('cm-content');
     await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));
     expect(text()).toBe('{\n  "tên": "Bưởi"\n}');
-    await vi.waitFor(() => expect(screen.queryByText(/chỗ failed/)).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(/The JSON has/)).toBeNull());
   });
 
   it('chỉ có một chỗ hỏng thì nói đúng đó là gì', async () => {

@@ -5,6 +5,11 @@
  */
 export function keepScroll(area: HTMLElement): () => void {
   const places = new Map<Element, { top: number; left: number }>();
+  /**
+   * The pane is hidden, or just shown and not yet restored. On showing, WebKit reports a scroll to the top
+   * before the resize; recording it would forget where the user was.
+   */
+  const hidden = new WeakSet<Element>();
 
   const restore = (element: Element) => {
     const place = places.get(element);
@@ -18,7 +23,11 @@ export function keepScroll(area: HTMLElement): () => void {
     element.dispatchEvent(new Event('scroll'));
   };
   const shown = new ResizeObserver((entries) => {
-    for (const { target } of entries) restore(target);
+    for (const { target } of entries) {
+      if (target.clientHeight === 0) hidden.add(target);
+      else hidden.delete(target);
+      restore(target);
+    }
   });
   const moved = new MutationObserver((records) => {
     const added = records.flatMap((record) => [...record.addedNodes]);
@@ -30,7 +39,7 @@ export function keepScroll(area: HTMLElement): () => void {
     }
   });
   const note = ({ target }: Event) => {
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof Element) || hidden.has(target)) return;
     if (!places.has(target)) shown.observe(target);
     places.set(target, { top: target.scrollTop, left: target.scrollLeft });
   };

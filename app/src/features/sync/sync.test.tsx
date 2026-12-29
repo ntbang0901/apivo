@@ -358,7 +358,7 @@ it('monitor và file định nghĩa bị máy khác xóa thì lấy lại đúng
     expect(screen.queryByRole('button', { name: /^Bring back/ })).not.toBeInTheDocument(),
   );
   // Chúng không nằm trong thùng rác nên không mời mở thùng rác.
-  expect(screen.queryByRole('button', { name: /thùng rác/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /trash/i })).not.toBeInTheDocument();
 });
 
 it('hộp mục biến mất gọi đúng tên monitor và file định nghĩa', () => {

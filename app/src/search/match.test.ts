@@ -63,9 +63,9 @@ describe('score', () => {
   });
 
   it('chữ đầu của các từ đứng trên chữ nằm giữa từ', () => {
-    expect(best('ds sach', ['Tìm sách in kho đã sửa', 'Danh sách sách', 'Cads sách'])).toEqual([
+    expect(best('ds sach', ['Tìm sách trong kho đã sửa', 'Danh sách sách', 'Cads sách'])).toEqual([
       'Danh sách sách',
-      'Tìm sách in kho đã sửa',
+      'Tìm sách trong kho đã sửa',
       'Cads sách',
     ]);
   });

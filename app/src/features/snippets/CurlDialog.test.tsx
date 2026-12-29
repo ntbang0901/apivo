@@ -68,7 +68,7 @@ describe('đổi lệnh cURL sang mã', () => {
     expect(Object.keys(sent?.request ?? {})).toEqual(['doc']);
     expect(sent?.request.doc.settings.useCookies).toBe(false);
 
-    expect(screen.queryByText(/Secret values: Mã này kèm/)).toBeNull();
+    expect(screen.queryByText(/contains secret values/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Code style' }));
     await screen.findByRole('switch', { name: 'Split over several lines' });
     expect(screen.queryByRole('switch', { name: 'Include secret values' })).toBeNull();

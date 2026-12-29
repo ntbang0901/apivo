@@ -8,6 +8,7 @@ import { SettingsEditor } from '@/features/parts/SettingsEditor';
 import { splitQuery } from '@/features/parts/url';
 import { t } from '@/i18n';
 import { editDoc, useDoc } from '@/state/docs';
+import { useHeldScroll } from '@/state/held';
 import { inheritedAuth, useLevels, useParent } from '@/state/inherited';
 import { useVariables } from '@/state/variables';
 import { SendsTo } from './SendsTo';
@@ -20,10 +21,11 @@ interface Props {
 export function ParamsSection({ id }: Props) {
   const doc = useCommon(id);
   const variables = useVariables(useParent(id));
+  const scroll = useHeldScroll(`params ${id}`);
   if (!doc) return null;
   const { url, params } = splitQuery(doc);
   return (
-    <div className={styles.page}>
+    <div ref={scroll} className={styles.page}>
       <FieldTable
         label={t('Params')}
         title={t('Query params')}
@@ -60,9 +62,10 @@ export function AuthSection({ id }: Props) {
   const parent = useParent(id);
   const variables = useVariables(parent);
   const levels = useLevels(id);
+  const scroll = useHeldScroll(`auth ${id}`);
   if (!doc) return null;
   return (
-    <div className={styles.page}>
+    <div ref={scroll} className={styles.page}>
       <AuthEditor
         auth={doc.auth}
         onChange={(auth) => editCommon(id, { auth })}
@@ -89,9 +92,10 @@ export function ScriptsSection({ id }: Props) {
 export function SettingsSection({ id }: Props) {
   const doc = useDoc<'request'>(id);
   const levels = useLevels(id);
+  const scroll = useHeldScroll(`settings ${id}`);
   if (!doc) return null;
   return (
-    <div className={styles.page}>
+    <div ref={scroll} className={styles.page}>
       <SettingsEditor
         settings={doc.settings}
         onChange={(settings) => editDoc<'request'>(id, { settings })}

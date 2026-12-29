@@ -86,7 +86,7 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   await page.keyboard.press('ArrowRight');
   await tree(page, /Còn hàng/).dblclick();
   const body = page.getByRole('textbox', { name: 'Response body of the example' }).filter(shown);
-  await body.fill('{"trangThai":"giao in ngày"}');
+  await body.fill('{"trangThai":"giao trong ngày"}');
   // Sửa mà chưa lưu thì mock chưa đổi, trang mock phải nói ra.
   await tabOf(page, /Đơn hàng/)
     .last()
@@ -98,7 +98,7 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   await expect(unsaved).toBeHidden();
   await expect
     .poll(async () => (await request.get(`${url}/orders/1`)).json())
-    .toEqual({ trangThai: 'giao in ngày' });
+    .toEqual({ trangThai: 'giao trong ngày' });
 
   expect(await statusOf(request, `${url}/orders/1/items`)).toBe(404);
   await tabOf(page, /Đơn hàng/)

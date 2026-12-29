@@ -61,7 +61,7 @@ test('chọn request trong collection thì có luôn body, params và biến c�
   await expect(address(page)).toBeFocused();
   await expect(page.getByRole('navigation', { name: 'Located in' })).toContainText('Sách');
   await page.getByRole('tab', { name: 'Body' }).first().click();
-  await expect(page.getByText('Nhật ký in tù')).toBeVisible();
+  await expect(page.getByText('Nhật ký trong tù')).toBeVisible();
 
   await address(page).focus();
   await page.keyboard.press('Meta+z');

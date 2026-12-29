@@ -17,7 +17,7 @@ import { openLink } from '../openLink';
 import { changeTools, useCalled, useTools } from '../state';
 import type { Body } from '../useBody';
 import { ValueFoot } from '../value/ValueFoot';
-import { type Place, TextPane } from './TextPane';
+import { type Place, pouredOf, TextPane } from './TextPane';
 import { type Pointed, pointAt, pointedAt, textMenu } from './textMenu';
 import { useFind } from './useFind';
 import { linkAt } from './viewer';
@@ -40,9 +40,11 @@ export function TextView({ id, body, view }: Props) {
   const { text, info, isFromView } = body;
   const tools = useTools(id);
   const [wrap] = useWrap();
-  const [shown, setShown] = useState(MOST_PARTS);
+  const [shown, setShown] = useState(() => Math.max(MOST_PARTS, pouredOf(text.key)));
+  /** The pane was rebuilt for a tab just reopened; this is not a new body. */
+  const [isBack] = useState(() => pouredOf(text.key) > 0);
   const [ready, setReady] = useState(0);
-  const [colored, setColored] = useState(text.length <= MOST_COLORED);
+  const colored = text.length <= MOST_COLORED || tools.colored === text.key;
   const [caret, setCaret] = useState<{ place: Place; hasMenu: boolean } | null>(null);
   const findInput = useCalled(id, 'findOpen');
   const pointed = useRef<Pointed | null>(null);
@@ -56,6 +58,7 @@ export function TextView({ id, body, view }: Props) {
   const finding = useFind(view, text, shown, {
     isReady: ready >= Math.min(shown, text.parts),
     open: tools.findOpen,
+    isBack,
     json: hasRoles,
     onClose: closeFind,
   });
@@ -83,7 +86,7 @@ export function TextView({ id, body, view }: Props) {
       {!colored && languageOf(info.kind) !== 'text' && (
         <Banner
           actions={
-            <Button size="sm" onClick={() => setColored(true)}>
+            <Button size="sm" onClick={() => changeTools(id, { colored: text.key })}>
               {t('Color anyway')}
             </Button>
           }

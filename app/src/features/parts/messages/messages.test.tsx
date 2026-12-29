@@ -140,7 +140,7 @@ it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc 
   list().focus();
   await userEvent.keyboard('{ArrowDown}');
   await waitFor(() => expect(shown()).toContain('toàn bộ tin 1'));
-  expect(shown()).not.toContain('Sau tin trước');
+  expect(shown()).not.toContain('after the previous message');
   await userEvent.keyboard('{Home}');
   await waitFor(() => expect(shown()).toContain('toàn bộ tin 3'));
   await userEvent.keyboard('{Escape}');

@@ -119,7 +119,9 @@ it('hai chỗ đụng: mặc định bản đang dùng, chọn riêng từng ch�
       { question: 'q-Đăng nhập', take: 'picked', other: ['/url'] },
     ]),
   );
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: /Select bản/ })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: /Resolve conflict in/ })).toBeNull(),
+  );
 });
 
 it('mỗi chỗ gọi đúng tên, bản không có và dòng đang tắt đều nói ra', async () => {
@@ -138,7 +140,7 @@ it('hai giá trị bí mật che rồi trông như nhau thì nói là chúng kh�
   await show(question('Đăng nhập', [URL, secret], { hidden: true }));
   const row = screen.getByRole('region', { name: 'Headers › X-Auth' });
   expect(row).toHaveTextContent('These values differ, but both are hidden.');
-  expect(screen.getByRole('region', { name: 'URL' })).not.toHaveTextContent('đang bị che');
+  expect(screen.getByRole('region', { name: 'URL' })).not.toHaveTextContent('both are hidden');
   await userEvent.click(button('Close'));
 });
 
@@ -152,7 +154,9 @@ it.each([
   await waitFor(() =>
     expect(engine.paramsOf('sync.answer')).toEqual([{ question: 'q-Đăng nhập', take }]),
   );
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: /Select bản/ })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: /Resolve conflict in/ })).toBeNull(),
+  );
 });
 
 it('một chỗ đụng thì không có ô chọn hay khung kết quả, bấm là xong', async () => {

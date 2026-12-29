@@ -76,19 +76,19 @@ export function BodyBar(props: Props) {
   const isGone = (action: string) =>
     row.current?.querySelector(`[data-action=${action}][data-gone]`) != null;
   const hidden = (): MenuEntry[] => {
-    const entries: (MenuEntry | false)[] = [
+    const entries: (MenuEntry | false | null)[] = [
       isGone('filter') && {
         label: t('Filter the body'),
         onSelect: () => openTool(id, 'filterOpen'),
       },
       isGone('find') && { label: t('Search the body'), onSelect: () => openTool(id, 'findOpen') },
-      isGone('copy') && { label: t('Copy body'), onSelect: () => void copyBody() },
+      isGone('copy') && body && { label: t('Copy body'), onSelect: () => void copyBody() },
       isGone('save') && {
         label: t('Save body to a file…'),
         items: saveMenu(report, response, body),
       },
     ];
-    const shown = entries.filter((entry) => entry !== false);
+    const shown = entries.filter((entry) => entry !== false && entry !== null);
     return shown.length ? [...shown, '-'] : [];
   };
   const more = (): MenuEntry[] => [
@@ -159,6 +159,7 @@ export function BodyBar(props: Props) {
               label={t('Copy body')}
               icon={Copy}
               size="sm"
+              disabled={!body}
               onClick={() => void copyBody()}
             />
           </span>

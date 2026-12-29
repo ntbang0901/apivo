@@ -23,17 +23,8 @@ import {
 } from '@codemirror/language';
 import { lintKeymap } from '@codemirror/lint';
 import { highlightSelectionMatches, openSearchPanel, searchKeymap } from '@codemirror/search';
+import { Annotation, Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
 import {
-  Annotation,
-  Compartment,
-  type EditorSelection,
-  EditorState,
-  type Extension,
-  Prec,
-  type Text,
-} from '@codemirror/state';
-import {
-  type DecorationSet,
   drawSelection,
   dropCursor,
   EditorView,
@@ -60,7 +51,9 @@ import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
+import { discard } from './discard';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
+import { type Saved, savedState, saveState } from './editorStates';
 import { type FindHost, finding } from './find/extension';
 import { FindPanel } from './find/FindPanel';
 import { useKept } from './find/kept';
@@ -68,6 +61,7 @@ import { type FocusedText, fieldBefore, focusText } from './focused';
 import { indentGuides } from './guides';
 import { indentOf } from './indent';
 import { type CodeLanguage, loadLanguage, readyLanguage } from './languages';
+import { lastScroll } from './lastScroll';
 import { phrases } from './phrases';
 import { ItemContext, useReveal } from './place';
 import { readInstead } from './scriptValue';
@@ -116,18 +110,6 @@ const hint = new Compartment();
 
 /** Thay đổi đến từ `value` chứ không phải do người dùng gõ. */
 const fromOutside = Annotation.define<boolean>();
-
-interface Saved {
-  doc: Text;
-  selection: EditorSelection;
-  /** Giữ nguyên giá trị chứ không qua JSON: JSON bỏ mất những bước không đổi chữ. */
-  history: unknown;
-  folds: DecorationSet;
-  scroll: ReturnType<EditorView['scrollSnapshot']>;
-}
-
-const REMEMBERED = 60;
-const saved = new Map<string, Saved>();
 
 export function CodeEditor(props: Props) {
   const { label, value, language: name = 'text', fit, wrap, className, ref } = props;
@@ -191,10 +173,12 @@ export function CodeEditor(props: Props) {
     if (!box.current) return;
     const { stateKey: own } = latest.current;
     const stateKey = own && `${currentWorkspace()} ${own}`;
-    const old = stateKey ? saved.get(stateKey) : undefined;
+    const old = stateKey ? savedState(stateKey) : undefined;
+    const scrolled = lastScroll(old?.scroll);
     const next = new EditorView({
       parent: box.current,
       state: restore(old, value, [
+        scrolled.extension,
         modal.of([]),
         base(latest),
         // Mở và đóng ô tìm xảy ra trong lúc khung soạn đang cập nhật, nên để React vẽ ở lượt sau.
@@ -209,8 +193,8 @@ export function CodeEditor(props: Props) {
     });
     view.current = next;
     return () => {
-      if (stateKey) keep(stateKey, next);
-      next.destroy();
+      if (stateKey) keep(stateKey, next, scrolled.of(next));
+      discard(next);
       view.current = null;
     };
   }, []);
@@ -418,18 +402,15 @@ function restore(old: Saved | undefined, doc: string, extensions: Extension): Ed
   return EditorState.create({ doc, extensions });
 }
 
-function keep(key: string, view: EditorView): void {
-  saved.delete(key);
+function keep(key: string, view: EditorView, scroll: Saved['scroll']): void {
   const { doc, selection } = view.state;
-  saved.set(key, {
+  saveState(key, {
     doc,
     selection,
     history: view.state.field(historyField),
     folds: view.state.field(foldState),
-    scroll: view.scrollSnapshot(),
+    scroll,
   });
-  const [oldest] = saved.keys();
-  if (saved.size > REMEMBERED && oldest !== undefined) saved.delete(oldest);
 }
 
 /** Chỉ thay đoạn khác nhau, để con trỏ và chỗ đang đọc không nhảy. */

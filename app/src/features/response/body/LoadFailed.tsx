@@ -5,18 +5,23 @@ import { Banner } from '@/ui/Notice';
 interface Props {
   message: string;
   isLoading?: boolean;
-  onRetry: () => void;
+  onRetry?: (() => void) | undefined;
+  /** The engine has let go of this content, so reading it again is pointless and only sending again helps. */
+  onResend?: (() => void) | undefined;
 }
 
-/** Không đọc được nội dung từ phần ruột. Lỗi này thường qua đi, nên luôn có nút thử lại. */
-export function LoadFailed({ message, isLoading = false, onRetry }: Props) {
+/** The content could not be read from the engine. */
+export function LoadFailed({ message, isLoading = false, onRetry, onResend }: Props) {
+  const act = onResend ?? onRetry;
   return (
     <Banner
-      kind="error"
+      kind={onRetry ? 'error' : 'warn'}
       actions={
-        <Button size="sm" busy={isLoading} onClick={onRetry}>
-          {t('Try again')}
-        </Button>
+        act && (
+          <Button size="sm" busy={isLoading} onClick={act}>
+            {onResend ? t('Send again') : t('Try again')}
+          </Button>
+        )
       }
     >
       {message}

@@ -139,4 +139,30 @@ describe('đọc chữ ở luồng khác', () => {
     expect(await stuck).toBeInstanceOf(TooSlow);
     expect((await reader.find(query('một'))).starts).toHaveLength(1);
   });
+
+  it('small text is outlined in place without starting a worker', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader(['{\r\n  "a": 1\r', '\n}']);
+    expect(await reader.outline()).toEqual(outlineOf('{\n  "a": 1\n}'));
+    expect(started).toHaveLength(0);
+  });
+
+  it('after a while idle the worker and its copy of the text are dropped, and search still works', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader(['một hai']);
+    expect((await reader.find(query('hai'))).starts).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started[0]?.isStuck).toBe(true);
+    expect((await reader.find(query('một'))).starts).toHaveLength(1);
+    expect(started).toHaveLength(2);
+  });
+
+  it('large text is outlined in a worker, which is then dropped', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader([`a\n  ${'x'.repeat(2 * 1024 * 1024)}`]);
+    expect((await reader.outline()).ends[0]).toBe(3);
+    expect(started).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(started[0]?.isStuck).toBe(true);
+  });
 });

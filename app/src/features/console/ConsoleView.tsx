@@ -19,12 +19,13 @@ import { showSecrets, useUnmasked } from './masking';
 import { sourceOf } from './source';
 import { useConsole } from './state';
 
+const ROW = 26;
 /** Còn cách đáy chừng này điểm ảnh thì coi như đang đọc dòng mới nhất. */
 const NEAR_END = 24;
 
 /** Mọi thứ đã gửi, đã nhận và đã in ra từ script. */
 export function ConsoleView() {
-  const entries = useConsole((state) => state.entries);
+  const { entries, isCut } = useConsole();
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
@@ -42,8 +43,11 @@ export function ConsoleView() {
   const list = useVirtualizer({
     count: lines.length,
     getScrollElement: () => box.current,
-    estimateSize: () => 26,
+    estimateSize: () => ROW,
     overscan: 10,
+    // When old lines are dropped from the top, the line being read must not move.
+    anchorTo: atEnd.current ? 'start' : 'end',
+    paddingStart: isCut ? ROW : 0,
     getItemKey: (index) => lines[index]?.entry.id ?? index,
   });
   useEffect(() => {
@@ -124,6 +128,7 @@ export function ConsoleView() {
           }}
         >
           <div className={styles.space} style={{ height: list.getTotalSize() }}>
+            {isCut && <p className={styles.cut}>{t('Older lines were removed to save memory')}</p>}
             {list.getVirtualItems().map(({ index, key, start }) => {
               const line = lines[index];
               const source = line && sourceOf(line.entry);

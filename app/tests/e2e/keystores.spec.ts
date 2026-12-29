@@ -229,11 +229,17 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   const page = await openApp();
   await openRequest(page);
 
-  const popup = page.context().waitForEvent('page');
+  // Unheld, the sign-in finishes at once and the dialog can close before it is ever seen.
+  const finishLogin = vault.holdLogin();
+  const opened = page.context().waitForEvent('page');
   await send(page);
+  const popup = await opened;
+  await popup.waitForLoadState();
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });
   await expect(dialog).toContainText('waiting for “Khóa prod”');
-  await (await popup).close();
+  finishLogin();
+  await popup.reload();
+  await popup.close();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(dialog).toHaveCount(0);
   expect(server.received.at(-1)?.headers['x-khoa']).toBe(FIRST);

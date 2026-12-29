@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react';
 import {
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -12,6 +13,7 @@ import {
 import type { TableRow } from '@/engine/api';
 import { formatNumber, t } from '@/i18n';
 import { pressedKeys } from '@/shell/shortcuts';
+import { useHeld, useHeldScroll } from '@/state/held';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { ContextMenu } from '@/ui/Menu';
@@ -43,9 +45,17 @@ interface Props {
 /** Bảng rất lớn: chỉ vẽ những ô đang thấy, xếp và lọc ở phần ruột. */
 export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [typed, setTyped] = useState('');
-  const [filter, setFilter] = useState('');
-  const [chosen, setChosen] = useState({ row: 0, column: 0 });
+  const [typed, setTyped] = useHeld('table filter', '', source.key);
+  const [filter, setFilter] = useState(typed.trim());
+  const [chosen, setChosen] = useHeld('table cell', FIRST, source.key);
+  const scroll = useHeldScroll(`table ${source.key}`);
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => {
+      box.current = element;
+      return scroll(element);
+    },
+    [scroll],
+  );
   const { info, isTable, problem, retry, sort, turn, key, pages, readRow } = useTable(
     source,
     filter,
@@ -213,7 +223,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
       >
         {/* biome-ignore lint/a11y/useSemanticElements: bảng cuộn ảo hai chiều không dựng được bằng thẻ table */}
         <div
-          ref={box}
+          ref={attach}
           role="grid"
           tabIndex={0}
           aria-label={t('Table')}
@@ -262,6 +272,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
   );
 }
 
+const FIRST = { row: 0, column: 0 };
 const NO_COLUMNS: string[] = [];
 
 const LETTER = 7.2;

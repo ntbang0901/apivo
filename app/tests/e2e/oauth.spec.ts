@@ -122,7 +122,7 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
 
   provider.expiresIn = 3600;
   const { doc } = await workspace.call('item.read', { id: me });
-  if (doc.kind !== 'request') throw new Error('đọc nhầm items');
+  if (doc.kind !== 'request') throw new Error('đọc nhầm phần tử');
   const { kind: _, ...request } = doc;
   const sent = await Promise.all(
     Array.from({ length: 20 }, (_, at) =>

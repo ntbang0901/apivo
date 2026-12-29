@@ -236,7 +236,7 @@ test('mục sắp commit còn khóa thì khung Git nói trước, cất xong com
   await expect(warning).not.toContainText(KEY);
   await warning.getByRole('button', { name: 'Move to a secret variable' }).click();
   await expect(warning).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Commit message' }).fill('Add a đơn');
+  await page.getByRole('textbox', { name: 'Commit message' }).fill('Thêm đơn');
   await page.getByRole('button', { name: /^Commit \d+ items?$/ }).click();
   await expect(page.getByText('No changes')).toBeVisible();
   expect(git('log', '-p', '--all')).toContain('{{github_pat}}');
@@ -332,7 +332,9 @@ test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đ�
   await notice.getByRole('button', { name: 'Move to a secret variable' }).click();
 
   // Địa chỉ trong mock không điền biến, nên chỗ đó phải được nói ra chứ không lặng lẽ thay hỏng.
-  await expect(page.getByText(/Còn 1 chỗ chưa thay được, ví dụ in “Cổng giả”/)).toBeVisible();
+  await expect(
+    page.getByText(/1 place could not be replaced, for example in “Cổng giả”/),
+  ).toBeVisible();
   await expect(notice).toHaveCount(0);
   await expect(sql).toContainText("'{{github_pat}}'");
   await page.getByRole('button', { name: 'Run', exact: true }).filter({ visible: true }).click();

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { useHeld } from '@/state/held';
 import { usePages } from '../../../parts/table/pages';
 import styles from './BytesView.module.css';
 
@@ -17,7 +18,7 @@ export function BytesView({ id, size }: { id: string; size: number }) {
   const rows = Math.ceil(size / WIDTH);
   const [height, setHeight] = useState(400);
   /** Dòng trên cùng. Giữ riêng, vì với body lớn mỗi điểm ảnh của thanh cuộn là nhiều dòng. */
-  const [top, setTop] = useState(0);
+  const [top, setTop] = useHeld('bytes', 0, id);
   const moved = useRef(-1);
   const visible = Math.ceil(height / ROW);
   const last = Math.max(0, rows - Math.floor(height / ROW));
@@ -67,6 +68,12 @@ export function BytesView({ id, size }: { id: string; size: number }) {
     element?.addEventListener('wheel', wheel, { passive: false });
     return () => element?.removeEventListener('wheel', wheel);
   }, []);
+
+  // Puts the scroll bar back when the pane was just rebuilt, shown or resized.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `height` is when to restore
+  useEffect(() => {
+    if (current.current > 0) latest.current(current.current);
+  }, [height]);
 
   const keyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: visible - 1, PageUp: 1 - visible }[

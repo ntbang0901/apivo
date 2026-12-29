@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { Cookie, Copy, ListChecks } from 'lucide-react';
 import { addChecks, cookieCheck } from '@/features/parts/checks';
 import { formatDate, t } from '@/i18n';
+import { useHeldScroll } from '@/state/held';
 import { useSends } from '@/state/send';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
@@ -21,6 +22,7 @@ export const useCookieCount = (id: string) =>
 
 export function CookiesSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
+  const scroll = useHeldScroll(`cookies ${id}`);
   const cookies = report ? cookiesFrom(report.hops) : [];
   const jar = <JarButton url={report?.hops.at(-1)?.url} />;
   if (!cookies.length) {
@@ -35,7 +37,7 @@ export function CookiesSection({ id }: { id: string }) {
     return formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
   };
   return (
-    <div className={styles.page}>
+    <div ref={scroll} className={styles.page}>
       <div className={styles.frame}>
         <table className={styles.table}>
           <thead>

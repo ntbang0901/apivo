@@ -6,17 +6,29 @@ import { useSession } from '@/state/session';
 
 /** Nhiều hơn thế thì không ai đọc hết, mà bộ nhớ thì cứ phình ra. */
 const MOST = 5000;
+/** Characters of all lines together. A line carries the start of a body, so it can weigh hundreds of KB. */
+const MOST_LENGTH = 16 * 1024 * 1024;
 
 /** Script in cả nghìn dòng thì vẽ lại theo từng đợt, mỗi đợt cách nhau chừng này mili giây. */
 const GATHER = 40;
 let arrived: ConsoleEntry[] = [];
 
-export const useConsole = create<{ entries: ConsoleEntry[] }>(() => ({ entries: [] }));
+interface Shown {
+  entries: ConsoleEntry[];
+  /** Old lines have been dropped to make room. */
+  isCut: boolean;
+}
+
+const EMPTY: Shown = { entries: [], isCut: false };
+export const useConsole = create<Shown>(() => EMPTY);
 
 async function load(): Promise<void> {
   const isHere = whileHere();
   const entries = await call('console.list').catch(() => []);
-  if (isHere()) useConsole.setState({ entries });
+  if (!isHere()) return;
+  const kept = newest(entries);
+  // The engine keeps no more than this many lines either, so reaching the count means lines were dropped.
+  useConsole.setState({ entries: kept, isCut: entries.length === MOST || kept !== entries });
 }
 
 export async function clearConsole(): Promise<void> {
@@ -24,7 +36,7 @@ export async function clearConsole(): Promise<void> {
   await call('console.clear');
   if (!isHere()) return;
   arrived = [];
-  useConsole.setState({ entries: [] });
+  useConsole.setState(EMPTY);
 }
 
 onEngine('console', ({ entries }) => {
@@ -35,20 +47,44 @@ onEngine('console', ({ entries }) => {
 function show(): void {
   const fresh = arrived;
   arrived = [];
-  useConsole.setState(({ entries }) => {
+  useConsole.setState(({ entries, isCut }) => {
     // Dòng đã có mà tới lần nữa là vì app vừa biết thêm bí mật và che lại dòng đó.
     const latest = new Map(fresh.map((entry) => [entry.id, entry]));
     const last = entries.at(-1)?.id ?? -1;
     const known = entries.map((entry) => latest.get(entry.id) ?? entry);
     const added = [...latest.values()].filter(({ id }) => id > last);
-    return { entries: [...known, ...added].slice(-MOST) };
+    const all = [...known, ...added];
+    const kept = newest(all);
+    return { entries: kept, isCut: isCut || kept !== all };
   });
+}
+
+const weights = new WeakMap<ConsoleEntry, number>();
+
+function weigh(entry: ConsoleEntry): number {
+  let weight = weights.get(entry);
+  if (weight === undefined) {
+    weight = JSON.stringify(entry.body).length;
+    weights.set(entry, weight);
+  }
+  return weight;
+}
+
+/** The last lines that fit the limit. The newest one always stays, even when it alone is over it. */
+function newest(entries: ConsoleEntry[]): ConsoleEntry[] {
+  let from = entries.length;
+  for (let length = 0; from > 0 && entries.length - from < MOST; from--) {
+    const entry = entries[from - 1] as ConsoleEntry;
+    length += weigh(entry);
+    if (length > MOST_LENGTH && from < entries.length) break;
+  }
+  return from ? entries.slice(from) : entries;
 }
 
 onEngine('resync', () => void load());
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
   arrived = [];
-  useConsole.setState({ entries: [] });
+  useConsole.setState(EMPTY);
   if (workspace) void load();
 });
