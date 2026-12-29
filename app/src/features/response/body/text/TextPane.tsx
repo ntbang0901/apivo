@@ -2,6 +2,7 @@ import { foldEffect, foldState } from '@codemirror/language';
 import { EditorState, type StateEffect } from '@codemirror/state';
 import { type DecorationSet, EditorView } from '@codemirror/view';
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { discard } from '@/editor/discard';
 import { type CodeLanguage, loadLanguage, readyLanguage } from '@/editor/languages';
 import { lastScroll } from '@/editor/lastScroll';
 import { t } from '@/i18n';
@@ -123,7 +124,7 @@ export function TextPane(props: Props) {
           scroll: scrolled.of(next),
         });
       }
-      next.destroy();
+      discard(next);
       view.current = null;
     };
   }, []);

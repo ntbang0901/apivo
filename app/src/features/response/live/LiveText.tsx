@@ -1,6 +1,7 @@
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { useLayoutEffect, useRef } from 'react';
+import { discard } from '@/editor/discard';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import type { Receiving } from '@/state/send';
@@ -60,7 +61,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
     return () => {
       const place = follows.current ? 'end' : made.lineBlockAtHeight(top).from;
       leaveAt('text', receiving.id, place, since);
-      made.destroy();
+      discard(made);
       view.current = null;
     };
   }, []);

@@ -51,6 +51,7 @@ import type { EditorSettings, VisibleVariable } from '@/engine/api';
 import { currentWorkspace } from '@/engine/client';
 import { useSettings } from '@/state/settings';
 import styles from './CodeEditor.module.css';
+import { discard } from './discard';
 import { useDynamicVariables, useVariableFunctions } from './dynamic';
 import { type Saved, savedState, saveState } from './editorStates';
 import { type FindHost, finding } from './find/extension';
@@ -193,7 +194,7 @@ export function CodeEditor(props: Props) {
     view.current = next;
     return () => {
       if (stateKey) keep(stateKey, next, scrolled.of(next));
-      next.destroy();
+      discard(next);
       view.current = null;
     };
   }, []);
