@@ -5,6 +5,7 @@ use apivo_server::{account::member, testing::TestServer};
 use serde_json::{Value, json};
 
 use crate::{
+    agents::{User, agent, change, revision},
     support::Bench,
     sync::{by_hand, find, item, link, set, shop, sign_in, sync},
 };
@@ -238,4 +239,62 @@ async fn turning_one_of_three_off_stops_only_them() {
         "after being turned off"
     );
     assert_ne!(item(&linh, &two).await["doc"]["description"], "from minh");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_an_agent_changed_is_shared_and_undone_around_the_work_of_the_others() {
+    let server = TestServer::start().await;
+    let (owner, _) = shared(&server, "teamEdit").await;
+    let mut linh = Bench::new().await;
+    let id = join(&linh, &server, "linh").await;
+    let found = spaces(&linh, &id).await;
+    let kho = found.iter().find(|one| one["name"] == "Kho").unwrap();
+    download(&mut linh, &id, &kho["id"]).await;
+    let one = find(&owner, "Một").await;
+    let waiting = async || owner.call("agent.scripts", json!({})).await;
+
+    let _user = User::agreeing(&owner);
+    let r = revision(&owner, &one).await;
+    agent(&owner, "edit", change(&one, &r, "/name", json!("Agent"))).await;
+    let r = revision(&owner, &one).await;
+    let script = json!({ "afterResponse": "pm.test('agent', () => {});" });
+    agent(&owner, "edit", change(&one, &r, "/scripts", script)).await;
+    assert_eq!(waiting().await.as_array().unwrap().len(), 1);
+    sync(&owner).await;
+    sync(&linh).await;
+    assert_eq!(item(&linh, &one).await["doc"]["name"], "Agent");
+
+    set(&linh, &one, json!({ "description": "from linh" })).await;
+    let script = json!({ "afterResponse": "pm.test('agent and linh', () => {});" });
+    set(&linh, &one, json!({ "scripts": script })).await;
+    sync(&linh).await;
+    sync(&owner).await;
+    // Someone else editing the script is not the user reviewing it.
+    let scripts = waiting().await;
+    assert!(
+        scripts.as_array().unwrap().iter().any(|script| {
+            script["approved"] == false && script.to_string().contains("agent and linh")
+        }),
+        "{scripts}"
+    );
+
+    let activity = owner.call("agent.activity", json!({})).await;
+    let turn = activity["turns"][0]["id"].clone();
+    let report = owner.call("agent.undo", json!({ "turn": turn })).await;
+    assert_eq!(
+        report["needsChoice"][0]["parts"],
+        json!(["scripts"]),
+        "{report}"
+    );
+    sync(&owner).await;
+    sync(&linh).await;
+    for bench in [&owner, &linh] {
+        let doc = item(bench, &one).await["doc"].clone();
+        assert_eq!(doc["name"], "Một");
+        assert_eq!(doc["description"], "from linh");
+        assert_eq!(
+            doc["scripts"]["afterResponse"],
+            "pm.test('agent and linh', () => {});"
+        );
+    }
 }
