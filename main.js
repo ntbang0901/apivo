@@ -9,9 +9,10 @@
   const size=()=>document.querySelector(".sizes :checked").value;
   const narrow=matchMedia("(orientation:portrait) and (max-width:900px)");
   const crop=shot.previousElementSibling;
+  const dense=matchMedia("(min-resolution:1.25dppx)");
   const source=(theme,n,tall)=> {
     const id=theme+(tall?"-crop-"+n:n==="50"?"-50":"");
-    return window.SHOTS?.[id]??"shots/"+id+".webp";
+    return window.SHOTS?.[id]??"shots/"+id+(dense.matches?"@2x":"")+".webp";
   };
   let active="ember-dark", version=0, raf=0, layers=[];
   const check=button=>buttons.forEach(b=>{
@@ -29,6 +30,7 @@
     root.style.setProperty("--fg",text);
     root.dataset.kind=kind;
     crop.srcset=source(id,size(),true);
+    shot.removeAttribute("srcset");
     shot.src=source(id,size(),false);
     shot.alt="Bookshop sample in "+name+". Get cart with size "+size()+", query parameters, JSON response with status 200 and cURL command.";
     active=id;
@@ -124,11 +126,12 @@
     check(button);
     const next=new Image();
     const rect=button.getBoundingClientRect();
-    next.onload=()=>{
+    // Decode before the stroke, or its first frame waits for a nine megapixel image.
+    next.onload=()=>next.decode().catch(()=>{}).then(()=>{
       if(ticket!==version)return;
       if(instant || layers.length>=42 || (id===active&&!layers.length))apply(id);
       else sweep(id,next,rect.x+rect.width/2>innerWidth/2);
-    };
+    });
     next.onerror=()=>{if(ticket===version){check(buttons.find(b=>b.dataset.theme===active));stop();}};
     next.src=url;
     if(instant && next.complete && next.naturalWidth)apply(id);
