@@ -19,6 +19,7 @@ mod tests_tool;
 mod turn;
 mod undo;
 mod variables;
+mod write;
 
 use std::{
     collections::{HashMap, HashSet},

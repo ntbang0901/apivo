@@ -5,6 +5,7 @@ mod hit;
 mod presets;
 mod problems;
 mod replace;
+mod rewrite;
 mod scan;
 mod settle;
 mod source;
@@ -21,6 +22,7 @@ use serde_json::json;
 use ts_rs::TS;
 
 pub(crate) use apivo_shared::search::places;
+pub(crate) use rewrite::rewritten;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 use hit::SearchHit;

@@ -28,6 +28,7 @@ use crate::{
 use build::build;
 use marks::{Marks, Why};
 use redact::Cleaner;
+pub(crate) use redact::is_sensitive;
 use stage::Stage;
 
 pub(crate) fn routes() -> Vec<Route> {

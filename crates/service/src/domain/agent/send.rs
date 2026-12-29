@@ -17,10 +17,11 @@ use super::{
     look::active_environment,
     outward::Outward,
     permit::{AgentAction, AgentPair, permit},
-    reach::{Secrets, known_origins, known_pairs, record_pair},
+    reach::{Secrets, known_origins, known_pairs, record_pair, variables_in},
     results::{HEAD, Stored, body_of, summary},
     run::{Reply, route},
     turn::Step,
+    write::reroutes,
 };
 use crate::{
     ApiError,
@@ -77,6 +78,9 @@ pub(super) async fn composed(
             }
             let before = serde_json::to_value(request).map_err(|error| error.to_string())?;
             let after = patch::apply(&before, patch)?;
+            if reroutes(&before, &after) || before["link"] != after["link"] {
+                return Err("a patch for one send cannot change the link, the proxy or certificate checks; edit asks the user about those".into());
+            }
             serde_json::from_value(after)
                 .map_err(|error| format!("the patched request is not valid: {error}"))?
         }
@@ -185,6 +189,15 @@ fn body_text(request: &Request) -> String {
 
 pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, String> {
     let compose = composed(ctx, &given.id, given.environment, &given.patch).await?;
+    let routed = ctx
+        .files(|files| variables_in(files, &["/settings/proxy"]))
+        .await
+        .map_err(said)?;
+    if let Some(name) = given.variables.keys().find(|name| routed.contains(*name)) {
+        return Err(format!(
+            "{name} decides which proxy requests go through, so it cannot be given for one send"
+        ));
+    }
     let (request, carried, name) = built(ctx, &compose, &given.variables).await?;
     let outward = Outward::new(ctx).await.map_err(said)?;
     let url = outward.server(&request.url.to_string());

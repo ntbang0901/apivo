@@ -64,31 +64,66 @@ pub(super) fn changes(
             continue;
         }
         let skipped = skip.get(source.id.as_str()).and_then(Option::as_ref);
-        let mut work = Work {
+        let places = &params.scope.filter.places;
+        changes.extend(changed(
+            source,
             finder,
-            with: &params.with,
-            places: &params.scope.filter.places,
+            &params.with,
+            places,
             skipped,
-            hits: 0,
-            renamed: vec![],
-            too_hard: false,
-            texts: vec![],
-        };
-        source.visit(&mut |piece| work.piece(&piece));
-        if work.texts.is_empty() {
-            continue;
-        }
-        changes.push(Change {
-            id: source.id.clone(),
-            before: source.doc.as_ref().clone(),
-            after: work.apply(&source.doc)?,
-            unsaved: source.unsaved,
-            revision: source.revision.clone(),
-            hits: work.hits,
-            renamed: work.renamed,
-        });
+            None,
+        )?);
     }
     Ok(changes)
+}
+
+/// The document as someone who may not see everything sees it.
+pub(super) type Shown<'a> = &'a dyn Fn(&Doc) -> Result<Value, ApiError>;
+
+/// One item after replacing, `None` when nothing in it changes. Fields that `shown` hides part of
+/// are left alone.
+pub(super) fn changed(
+    source: &Source,
+    finder: &Finder,
+    with: &str,
+    places: &[Place],
+    skipped: Option<&HashSet<&HitPlace>>,
+    shown: Option<Shown<'_>>,
+) -> Result<Option<Change>, ApiError> {
+    let mut work = Work {
+        finder,
+        with,
+        places,
+        skipped,
+        renamed: vec![],
+        too_hard: false,
+        texts: vec![],
+    };
+    source.visit(&mut |piece| work.piece(&piece));
+    if let Some(shown) = shown.filter(|_| !work.texts.is_empty()) {
+        let real = serde_json::to_value(source.doc.as_ref())?;
+        let seen = shown(&source.doc)?;
+        let is_whole = |one: &NewText| seen.pointer(&one.pointer) == real.pointer(&one.pointer);
+        work.texts.retain(is_whole);
+    }
+    if work.texts.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(Change {
+        id: source.id.clone(),
+        before: source.doc.as_ref().clone(),
+        hits: work.texts.iter().map(|one| one.hits).sum(),
+        after: work.apply(&source.doc)?,
+        unsaved: source.unsaved,
+        revision: source.revision.clone(),
+        renamed: work.renamed,
+    }))
+}
+
+struct NewText {
+    pointer: String,
+    text: String,
+    hits: usize,
 }
 
 struct Work<'a> {
@@ -96,11 +131,10 @@ struct Work<'a> {
     with: &'a str,
     places: &'a [Place],
     skipped: Option<&'a HashSet<&'a HitPlace>>,
-    hits: usize,
     renamed: Vec<(String, String)>,
     too_hard: bool,
-    /// The new text of each field.
-    texts: Vec<(String, String)>,
+    /// Each field that changes.
+    texts: Vec<NewText>,
 }
 
 impl Work<'_> {
@@ -141,15 +175,25 @@ impl Work<'_> {
             return;
         }
         out.push_str(&text[copied..]);
-        self.hits += hits;
         if piece.place == Place::Variables && pointer.ends_with("/name") && out != text {
             self.renamed.push((text.to_owned(), out.clone()));
         }
-        self.texts.push((pointer, out));
+        self.texts.push(NewText {
+            pointer,
+            text: out,
+            hits,
+        });
     }
 
     fn apply(&mut self, doc: &Doc) -> Result<Doc, ApiError> {
-        rewrite(doc, std::mem::take(&mut self.texts))
+        let texts = std::mem::take(&mut self.texts);
+        rewrite(
+            doc,
+            texts
+                .into_iter()
+                .map(|one| (one.pointer, one.text))
+                .collect(),
+        )
     }
 }
 

@@ -44,7 +44,7 @@ pub(super) fn sensitive_variables(def: &RequestDef, names: &mut HashSet<String>)
 }
 
 /// Whether a value typed in a field of this name would be masked.
-fn is_sensitive(rules: &Redactor, name: &str) -> bool {
+pub(crate) fn is_sensitive(rules: &Redactor, name: &str) -> bool {
     rules.field(name, PROBE).contains(MASK)
 }
 

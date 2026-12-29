@@ -362,12 +362,20 @@ fn names_in(text: &str, into: &mut Vec<String>) {
 /// Variables that decide where some request goes or how it signs in, directly or through another
 /// variable. Changing one is changing an address.
 pub(super) fn address_variables(files: &Workspace) -> Result<HashSet<String>, StoreError> {
+    variables_in(files, &["/url", "/auth", "/settings/proxy"])
+}
+
+/// Variables written in one of these places of some item, directly or through another variable.
+pub(super) fn variables_in(
+    files: &Workspace,
+    places: &[&str],
+) -> Result<HashSet<String>, StoreError> {
     let mut wanted = vec![];
     let mut values: Vec<(String, String)> = vec![];
     for entry in files.entries() {
         let doc = serde_json::to_value(entry.doc.as_ref())
             .map_err(|error| StoreError::Refused(error.to_string()))?;
-        for place in ["/url", "/auth", "/settings/proxy"] {
+        for place in places {
             if let Some(part) = doc.pointer(place) {
                 names_in(&part.to_string(), &mut wanted);
             }

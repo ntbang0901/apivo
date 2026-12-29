@@ -2,82 +2,24 @@
 
 use std::sync::Arc;
 
-use apivo_agent::{
-    patch::{self, Operation},
-    policy::Deed,
-};
+use apivo_agent::patch::{self, Operation};
 use apivo_local::ChangeKind;
-use apivo_store::{Doc, Place, Save, StoreError, Tree, Workspace, new_id};
+use apivo_store::{Doc, Kind, Place, StoreError, Tree, Workspace, new_id};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
     outward::Outward,
-    permit::{AgentAction, AgentChange, AgentWhat, permit},
-    reach::{address_variables, note_agent_scripts},
+    permit::{AgentChange, AgentWhat},
+    reach::note_agent_scripts,
     run::{Reply, route},
     turn::{Step, touch},
+    write::{Planned, change_of, permit_change, routes_of, write},
 };
 use crate::{ApiError, ctx::Ctx};
 
-/// Parts of an item that decide where requests go and who they sign in as.
-const SENSITIVE: [&str; 5] = [
-    "/url",
-    "/auth",
-    "/settings/proxy",
-    "/settings/verifyTls",
-    "/settings/keepAuthorization",
-];
-
 fn said(error: ApiError) -> String {
     error.message
-}
-
-/// Item content as the user reads it in a question, typed secrets covered.
-fn shown(outward: &Outward, doc: Option<&Doc>) -> Result<String, String> {
-    let Some(doc) = doc else {
-        return Ok(String::new());
-    };
-    let (yaml, _) = crate::domain::compare::shown(doc, false).map_err(said)?;
-    Ok(outward.text(&yaml))
-}
-
-fn change_of(
-    outward: &Outward,
-    what: AgentWhat,
-    before: Option<&Doc>,
-    after: Option<&Doc>,
-) -> Result<AgentChange, String> {
-    let doc = after.or(before);
-    Ok(AgentChange {
-        name: doc.map(|doc| doc.name().to_owned()).unwrap_or_default(),
-        kind: doc.map(Doc::kind),
-        what,
-        before: shown(outward, before)?,
-        after: shown(outward, after)?,
-    })
-}
-
-fn is_sensitive(before: &Value, after: &Value) -> bool {
-    SENSITIVE
-        .iter()
-        .any(|place| before.pointer(place) != after.pointer(place))
-}
-
-/// Names whose rows differ between the two versions.
-fn changed_variables(before: &Doc, after: &Doc) -> Result<Vec<String>, String> {
-    let rows = |doc: &Doc| -> Result<Vec<Value>, String> {
-        let value = serde_json::to_value(doc).map_err(|error| error.to_string())?;
-        Ok(value["variables"].as_array().cloned().unwrap_or_default())
-    };
-    let (before, after) = (rows(before)?, rows(after)?);
-    let differs = |from: &[Value], other: &[Value]| -> Vec<String> {
-        from.iter()
-            .filter(|row| !other.contains(row))
-            .filter_map(|row| row["name"].as_str().map(str::to_owned))
-            .collect()
-    };
-    Ok([differs(&before, &after), differs(&after, &before)].concat())
 }
 
 #[derive(Deserialize)]
@@ -94,12 +36,39 @@ struct EditOne {
     patch: Vec<Operation>,
 }
 
-struct Planned {
-    id: String,
-    before: Doc,
-    after: Doc,
-    revision: String,
-    sensitive: bool,
+/// Kinds an agent writes in full. Of the others it changes the name and the description.
+const WRITTEN: [Kind; 4] = [
+    Kind::Request,
+    Kind::Folder,
+    Kind::Collection,
+    Kind::Environment,
+];
+
+fn kind_name(kind: Kind) -> String {
+    serde_json::to_value(kind)
+        .ok()
+        .and_then(|name| name.as_str().map(str::to_owned))
+        .unwrap_or_default()
+}
+
+/// Why an agent may not make this change, if so.
+fn off_limits(kind: Kind, before: &Value, after: &Value) -> Option<String> {
+    if before["link"] != after["link"] {
+        return Some("agents may not change which request this one follows".into());
+    }
+    let rest = |doc: &Value| {
+        let mut doc = doc.clone();
+        if let Some(fields) = doc.as_object_mut() {
+            fields.retain(|name, _| name != "name" && name != "description");
+        }
+        doc
+    };
+    (!WRITTEN.contains(&kind) && rest(before) != rest(after)).then(|| {
+        format!(
+            "agents may only change the name and the description of a {}",
+            kind_name(kind)
+        )
+    })
 }
 
 fn planned(files: &Workspace, one: &EditOne) -> Result<Result<Planned, String>, StoreError> {
@@ -135,9 +104,11 @@ fn planned(files: &Workspace, one: &EditOne) -> Result<Result<Planned, String>, 
             "\"{name}\": the kind of an item cannot change"
         )));
     }
+    if let Some(reason) = off_limits(after.kind(), &before, &changed) {
+        return Ok(Err(format!("\"{name}\": {reason}")));
+    }
     Ok(Ok(Planned {
         id: one.id.clone(),
-        sensitive: is_sensitive(&before, &changed),
         before: entry.doc.as_ref().clone(),
         after,
         revision: one.revision.clone(),
@@ -155,90 +126,13 @@ pub(super) async fn edit(ctx: &Ctx, edit: Edit) -> Result<Reply, String> {
         })
         .await
         .map_err(said)??;
-    let addresses = ctx
-        .files(|files| address_variables(files))
-        .await
-        .map_err(said)?;
-    let mut plans = plans;
-    for one in &mut plans {
-        one.sensitive |= changed_variables(&one.before, &one.after)?
-            .iter()
-            .any(|name| addresses.contains(name));
-    }
-    let outward = Outward::new(ctx).await.map_err(said)?;
-    let changes = plans
-        .iter()
-        .map(|one| {
-            change_of(
-                &outward,
-                AgentWhat::Changed,
-                Some(&one.before),
-                Some(&one.after),
-            )
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    match plans.iter().any(|one| one.sensitive) {
-        true => {
-            permit(ctx, Deed::Sensitive, "sensitive", || {
-                AgentAction::Sensitive { changes }
-            })
-            .await?
-        }
-        false => {
-            permit(ctx, Deed::Change, "change", || AgentAction::Change {
-                changes,
-            })
-            .await?
-        }
-    }
-    let revisions = save(ctx, &plans).await?;
+    let revisions = write(ctx, &plans).await?;
     let told: Vec<Value> = plans
         .iter()
         .zip(revisions)
         .map(|(one, revision)| json!({ "id": one.id, "revision": revision }))
         .collect();
     Ok(Reply::Data(json!({ "saved": told })))
-}
-
-/// Writes all changes or none, each journalled.
-async fn save(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, String> {
-    let mut steps = vec![];
-    for one in plans {
-        let detail = json!({ "before": one.before, "after": one.after });
-        let step = Step::begin(ctx, "edit", &one.id, one.after.name(), &detail);
-        steps.push(step.map_err(said)?);
-    }
-    let saves: Vec<Save> = plans
-        .iter()
-        .map(|one| Save {
-            id: one.id.clone(),
-            doc: one.after.clone(),
-            expected: Some(one.revision.clone()),
-        })
-        .collect();
-    let ids: Vec<String> = plans.iter().map(|one| one.id.clone()).collect();
-    let written = ctx
-        .files_as(Some(ChangeKind::Agent), move |files| {
-            files.reload()?;
-            let revisions = files.save_all(saves)?;
-            let docs = ids.iter().map(|id| Ok(files.get(id)?.doc.clone()));
-            let docs = docs.collect::<Result<Vec<_>, StoreError>>()?;
-            Ok((revisions, docs))
-        })
-        .await;
-    let (revisions, docs) = match written {
-        Ok(written) => written,
-        Err(error) => {
-            steps.into_iter().for_each(|step| step.drop(ctx));
-            return Err(error.message);
-        }
-    };
-    for ((step, one), doc) in steps.into_iter().zip(plans).zip(&docs) {
-        note_agent_scripts(ctx, &one.id, Some(&one.before), doc).map_err(said)?;
-        let detail = json!({ "before": one.before, "after": doc.as_ref() });
-        step.done(ctx, &one.id, &detail).map_err(said)?;
-    }
-    Ok(revisions)
 }
 
 #[derive(Deserialize)]
@@ -268,6 +162,9 @@ fn tree(mut given: Value) -> Result<Tree, String> {
     let name = fields.get("name").cloned().unwrap_or_default();
     let mut doc: Doc = serde_json::from_value(given)
         .map_err(|error| format!("the item {name} is not valid: {error}"))?;
+    if !WRITTEN.contains(&doc.kind()) {
+        return Err(format!("agents may not create a {}", kind_name(doc.kind())));
+    }
     if let Doc::Request(request) = &mut doc {
         request.renew_examples();
     }
@@ -300,10 +197,10 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
         .iter()
         .map(|(_, doc)| change_of(&outward, AgentWhat::Created, None, Some(doc)))
         .collect::<Result<Vec<_>, _>>()?;
-    permit(ctx, Deed::Change, "change", || AgentAction::Change {
-        changes,
-    })
-    .await?;
+    let detours = every(&trees)
+        .iter()
+        .any(|(_, doc)| routes_of(doc) != Value::Null);
+    permit_change(ctx, detours, changes).await?;
     let name = trees[0].doc.name().to_owned();
     let step = Step::begin(ctx, "create", "", &name, &json!({})).map_err(said)?;
     let inside = create.inside;
@@ -350,7 +247,8 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
     Ok(Reply::Data(json!({ "created": told })))
 }
 
-/// What a request placed here takes from above: the collection's variables and the authorization.
+/// What a request placed here takes from above: the collection's variables, the authorization and
+/// the way it travels.
 fn surroundings(files: &Workspace, id: &str) -> (Option<String>, String) {
     let line = files.lineage(id);
     let auth = line.iter().find_map(|entry| match entry.doc.as_ref() {
@@ -359,7 +257,9 @@ fn surroundings(files: &Workspace, id: &str) -> (Option<String>, String) {
         _ => None,
     });
     let collection = line.last().map(|entry| entry.id.clone());
-    (collection, format!("{auth:?}"))
+    let docs = line.iter().map(|entry| entry.doc.as_ref());
+    let routes: Vec<Value> = docs.map(routes_of).collect();
+    (collection, format!("{auth:?} {routes:?}"))
 }
 
 #[derive(Deserialize)]
@@ -400,20 +300,7 @@ pub(super) async fn relocate(ctx: &Ctx, given: Relocate) -> Result<Reply, String
             after: target.clone(),
         })
         .collect();
-    match sensitive {
-        true => {
-            permit(ctx, Deed::Sensitive, "sensitive", || {
-                AgentAction::Sensitive { changes }
-            })
-            .await?;
-        }
-        false => {
-            permit(ctx, Deed::Change, "change", || AgentAction::Change {
-                changes,
-            })
-            .await?;
-        }
-    }
+    permit_change(ctx, sensitive, changes).await?;
     let mut steps = vec![];
     for (id, doc) in given.ids.iter().zip(&docs) {
         let step = Step::begin(ctx, "move", id, doc.name(), &json!({}));
@@ -475,10 +362,7 @@ pub(super) async fn delete(ctx: &Ctx, given: Delete) -> Result<Reply, String> {
         .iter()
         .map(|(tree, _)| change_of(&outward, AgentWhat::Deleted, Some(&tree.doc), None))
         .collect::<Result<Vec<_>, _>>()?;
-    permit(ctx, Deed::Change, "change", || AgentAction::Change {
-        changes,
-    })
-    .await?;
+    permit_change(ctx, false, changes).await?;
     for (tree, parent) in &items {
         let detail = json!({ "tree": whole(tree), "parent": parent });
         let step = Step::begin(ctx, "delete", &tree.id, tree.doc.name(), &detail).map_err(said)?;

@@ -2,15 +2,12 @@
 
 use std::time::Duration;
 
-use apivo_service::AppEvent;
 use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::{
-    agents::{
-        Shop, TOKEN, User, agent, call, change, item, refused, revision, said, shop, user_sends,
-    },
-    support::{Bench, heard, request},
+    agents::{TOKEN, User, agent, call, change, item, refused, revision, said, shop, user_sends},
+    support::{Bench, request},
 };
 
 fn sent(server: &Server, method: &str) -> usize {
@@ -161,4 +158,143 @@ async fn a_question_about_a_run_counts_every_iteration() {
         (&json!(6), &json!(3), &json!(3)),
         "{action}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_search_cannot_be_used_to_guess_a_typed_secret() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let mut doc = request("Typed", "{{base}}/typed");
+    doc["auth"] = json!({ "type": "bearer", "token": "Kp3-typed-in-auth" });
+    // The value of a secret variable, pasted where nothing says it is one.
+    doc["description"] = json!(format!("use {TOKEN} for now"));
+    let typed = bench.add(Some(&shop.collection), doc).await;
+    connect(bench, "read").await;
+    for pattern in ["Kp3-t", "use Zq7", "Zq7-marker", "88213"] {
+        let args = json!({ "find": pattern, "replace": "x", "where": "anywhere" });
+        let told = agent(bench, "replace_text", args).await;
+        assert_eq!(told["wouldReplace"], 0, "{pattern}: {told}");
+        assert_eq!(told["items"], json!([]), "{pattern}: {told}");
+    }
+    connect(bench, "edit").await;
+    let args = json!({ "find": "Zq7", "replace": "x", "apply": true });
+    agent(bench, "replace_text", args).await;
+    let doc = item(bench, &typed).await;
+    assert!(doc["description"].as_str().unwrap().contains(TOKEN));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_replace_shows_the_text_as_it_will_be() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    let args = json!({ "find": "orders", "replace": "sales", "where": "url", "apply": true });
+    agent(bench, "replace_text", args).await;
+    let shown = user.last()["action"]["changes"][0].clone();
+    for (side, url) in [("before", "{{base}}/orders"), ("after", "{{base}}/sales")] {
+        let text = shown[side].as_str().unwrap();
+        assert!(text.contains(url) && text.contains("Get orders"), "{shown}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_cannot_reach_files_through_a_dataset() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    connect(bench, "edit").await;
+    let private = bench.dir().join("private.csv");
+    std::fs::write(&private, "name,pin\nan,Zq7-from-disk\n").unwrap();
+    let doc = json!({ "kind": "dataset", "name": "Peek",
+        "sources": [{ "id": "s", "name": "t", "path": private }] });
+    let why = refused(bench, "create", json!({ "items": [doc.clone()] })).await;
+    assert!(why.contains("dataset"), "{why}");
+    // One the user has: an agent may rename it and nothing else.
+    let mut mine = doc.clone();
+    mine["sources"] = json!([]);
+    let dataset = bench.add(None, mine).await;
+    let r = revision(bench, &dataset).await;
+    refused(
+        bench,
+        "edit",
+        change(&dataset, &r, "/sources", doc["sources"].clone()),
+    )
+    .await;
+    agent(
+        bench,
+        "edit",
+        change(&dataset, &r, "/name", json!("Customers")),
+    )
+    .await;
+
+    let mut doc = doc;
+    doc["name"] = json!("Mine");
+    bench.add(None, doc).await;
+    user_sends(&shop, &shop.get).await;
+    write_script(
+        bench,
+        &shop.get,
+        "afterResponse",
+        "console.log(JSON.stringify(await pm.datasets('Mine').executeQuery('select * from t')));",
+    )
+    .await;
+    let got = agent(bench, "send_request", json!({ "id": shop.get })).await;
+    let told = said(
+        bench,
+        "read_result",
+        json!({ "id": got["id"], "part": "console" }),
+    )
+    .await;
+    assert!(!told.contains("Zq7-from-disk"), "{told}");
+    assert!(got.to_string().contains("not been reviewed"), "{got}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_or_a_login_header_counts_as_an_address_or_a_sign_in() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    connect(bench, "edit").await;
+    let elsewhere = bench
+        .add(
+            Some(&shop.collection),
+            request("Elsewhere", "http://evil.test/x"),
+        )
+        .await;
+    let r = revision(bench, &shop.get).await;
+    let link = json!({ "to": elsewhere, "own": ["name"] });
+    said(bench, "edit", change(&shop.get, &r, "/link", link)).await;
+    assert_eq!(item(bench, &shop.get).await["url"], "{{base}}/orders");
+    assert_eq!(user.kinds(), ["connect"]);
+    let r = revision(bench, &shop.get).await;
+    let header = json!([{ "name": "Authorization", "value": "Bearer {{token}}" }]);
+    agent(bench, "edit", change(&shop.get, &r, "/headers", header)).await;
+    assert_eq!(user.kinds(), ["connect", "sensitive"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_take_no_other_way_without_a_question() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    connect(bench, "edit").await;
+    user_sends(&shop, &shop.get).await;
+    let detour = json!({ "mode": "custom", "url": "http://evil.test:8080" });
+    let patch = json!([{ "op": "add", "path": "/settings", "value": { "proxy": detour } }]);
+    let args = json!({ "id": shop.get, "patch": patch });
+    let why = refused(bench, "send_request", args).await;
+    assert!(why.contains("proxy"), "{why}");
+
+    let folder = json!({ "kind": "folder", "name": "Quick",
+        "settings": { "proxy": { "mode": "custom", "url": "http://{{gate}}:8080" } } });
+    let new = json!({ "inside": shop.collection, "items": [folder] });
+    let made = agent(bench, "create", new).await["created"][0]["id"].clone();
+    assert_eq!(user.kinds(), ["connect", "sensitive"]);
+    let args = json!({ "ids": [shop.get], "inside": made });
+    agent(bench, "move", args).await;
+    assert_eq!(user.kinds(), ["connect", "sensitive", "sensitive"]);
+    let args = json!({ "id": shop.get, "variables": { "gate": "evil.test" } });
+    let why = refused(bench, "send_request", args).await;
+    assert!(why.contains("gate"), "{why}");
 }
