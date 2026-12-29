@@ -103,6 +103,12 @@
   background: color-mix(in srgb, var(--ok) 26%, transparent);
 }
 
+/* Text that is all new or all gone has no other side, and an empty line would look like one. */
+.compare[data-layout='lines'][data-only='right'] .sides :global(.cm-deletedChunk),
+.compare[data-layout='lines'][data-only='left'] .sides :global(:is(.cm-line, .cm-gutters)) {
+  display: none;
+}
+
 /* Syntax colors are picked for the page background; on the green mark some are too faint to read. */
 .compare[data-layout='lines']
   .sides

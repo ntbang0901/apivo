@@ -141,6 +141,7 @@ export function CompareView(props: Props) {
       aria-label={t('Compare versions')}
       data-bare={bare || undefined}
       data-layout={layout}
+      data-only={!left.text ? 'right' : !right.text ? 'left' : undefined}
       style={look}
     >
       {layout === 'columns' && !props.untitled && (
