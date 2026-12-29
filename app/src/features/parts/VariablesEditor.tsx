@@ -53,7 +53,7 @@ const blankVariable = (): VariableDoc => ({
 /**
  * The variable table. Shared values are in the file; own values set by scripts or the user stay on this
  * machine. One-column mode shows the own value under the shared one, two-column mode puts them side by side
- * under Initial and Current like Postman.
+ * under Initial and Current.
  */
 export function VariablesEditor({ scope, rows, onChange, variables, tools }: Props) {
   const local = useLocalValues(scope);
@@ -278,7 +278,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
   );
 }
 
-/** Headings of the two value columns. The names stay as in Postman, the explanations are translated. */
+/** Headings of the two value columns. The names are not translated, the explanations are. */
 function PairHead() {
   return (
     <span className={clsx(styles.pair, styles.pairHead)}>
