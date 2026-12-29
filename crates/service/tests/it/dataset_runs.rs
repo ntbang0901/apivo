@@ -175,3 +175,43 @@ await khach.executeQuery('SELECT khong_co FROM khach').catch(() => {});";
     assert!(asked[2]["error"].as_str().unwrap().contains("khong_co"));
     assert_eq!(server.requests().len(), 1);
 }
+
+#[tokio::test]
+async fn requests_and_scripts_saved_with_the_former_column_names_still_read_the_row() {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let data = bench.root().join("datasets/files");
+    fs::create_dir_all(&data).unwrap();
+    fs::write(data.join("x.csv"), "ma,,\n1,Hue,a\n").unwrap();
+    let doc = json!({ "kind": "dataset", "name": "Cũ", "sources": [
+        { "id": "s1", "name": "x", "kind": "file", "path": "datasets/files/x.csv" }
+    ], "views": [{ "id": "v1", "name": "hết", "query": "SELECT * FROM x" }] });
+    let id = bench.add(None, doc).await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Cửa hàng" }))
+        .await;
+    let mut get = request(
+        "Xem",
+        server.url("/k/{{cột_2}}/{{column_3}}/{{script}}/{{cột_9}}"),
+    );
+    let script = [
+        "const row = pm.iterationData;",
+        "const read = [row.get('cột_3'), row.has('cột_3'), row.toObject()['cột_2'], data['cột_2'],",
+        "  pm.variables.get('cột_2'), pm.variables.replaceIn('{{cột_3}}'),",
+        "  Object.keys(data).length, JSON.stringify(row).includes('cột')];",
+        "pm.variables.set('script', read.join('-'));",
+    ];
+    get["scripts"] = json!({ "beforeRequest": script.join("\n"), "afterResponse": "" });
+    bench.add(Some(&shop), get).await;
+
+    let config = json!({ "rows": { "dataset": id, "view": "v1", "params": [] } });
+    let opened = run(&bench, json!({ "targets": [shop], "config": config })).await;
+
+    let sent = server.trail();
+    assert!(
+        sent.starts_with("/k/Hue/a/a-true-Hue-Hue-Hue-a-3-false/"),
+        "{sent}"
+    );
+    let shown = item(&bench, &opened, 0).await["data"].to_string();
+    assert!(shown.contains("column_2") && !shown.contains("cột_"), "{shown}");
+}

@@ -81,6 +81,7 @@ fn from_list(values: &Value, head: &Map<String, Value>) -> Scope {
         name: head.get("name").and_then(scalar),
         values: variables(values).unwrap_or_default(),
         extra,
+        ..Scope::default()
     };
     for variable in &mut scope.values {
         // Environments use `enabled`, while collections use `disabled`.

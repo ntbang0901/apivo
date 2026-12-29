@@ -1,10 +1,12 @@
 // Globals from before `pm`. Old collections still use them a lot.
 const sugar = require('#sugar');
 const { PostmanRequest } = require('#sdk/request');
+const { nameFormerly } = require('#sdk/scope');
 
 function toObject(scope) {
   const out = {};
   for (const { key, value } of scope?.values ?? []) out[key] = value;
+  nameFormerly(out, Object.entries(scope?.formerKeys ?? {}));
   return out;
 }
 

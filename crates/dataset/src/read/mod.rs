@@ -5,6 +5,7 @@ mod json;
 mod sheet;
 
 use std::{
+    collections::HashSet,
     fs::File,
     io::Read as _,
     path::Path,
@@ -133,6 +134,36 @@ pub(crate) fn former_name(name: &str, at: usize) -> Option<String> {
     }
 }
 
+/// The former name of each column that had one, by position in `names`. `at` tells where a column stood in
+/// its source.
+pub(crate) fn former_names(
+    names: &[&str],
+    at: impl Fn(usize, &str) -> usize,
+) -> Vec<(usize, String)> {
+    let mut taken: HashSet<String> = names.iter().map(|name| name.to_lowercase()).collect();
+    let former = |(place, name): (usize, &&str)| {
+        let base = former_name(name, at(place, name))?;
+        let mut name = base.clone();
+        let mut number = 2;
+        // A header of the file may already have the former name.
+        while !taken.insert(name.to_lowercase()) {
+            name = format!("{base}_{number}");
+            number += 1;
+        }
+        Some((place, name))
+    };
+    names.iter().enumerate().filter_map(former).collect()
+}
+
+/// Where a column of a query result stood in its source, going by the name it was given there.
+pub(crate) fn place_in_source(name: &str) -> usize {
+    let number = name.strip_prefix("column_").and_then(|rest| {
+        let digits = rest.split('_').next()?;
+        digits.parse::<usize>().ok()
+    });
+    number.unwrap_or(1).saturating_sub(1)
+}
+
 /// The kind the user forced on the column `name` at position `at`, under this name or its former one.
 pub(crate) fn forced_on(options: &ReadOptions, name: &str, at: usize) -> Option<ColumnKind> {
     kinds::chosen(options, name).or_else(|| kinds::chosen(options, &former_name(name, at)?))
@@ -140,7 +171,7 @@ pub(crate) fn forced_on(options: &ReadOptions, name: &str, at: usize) -> Option<
 
 /// Column names are never empty or repeated, even differing only in case, since SQL treats those as one.
 #[derive(Default)]
-pub(crate) struct Names(std::collections::HashSet<String>);
+pub(crate) struct Names(HashSet<String>);
 
 impl Names {
     pub fn take(&mut self, wanted: &str, at: usize) -> String {

@@ -1,13 +1,20 @@
 //! The result of a view as the data of each iteration of a run, read row by row on demand.
 
-use std::sync::{Arc, Mutex, PoisonError, atomic::AtomicBool};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool},
+};
 
 use s1post_core::{Scope, Variable};
 use s1post_runner::DataRows;
 use s1post_store::{DatasetDoc, new_id};
 use serde_json::Value;
 
-use crate::{Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask, view_sql};
+use crate::{
+    Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask,
+    read::{former_names, place_in_source},
+    view_sql,
+};
 
 /// Every row is kept, because the user wants to run the whole view.
 const EVERY: u64 = u32::MAX as u64;
@@ -28,6 +35,8 @@ pub struct ViewRows {
     len: u32,
     store: ResultStore,
     id: String,
+    /// Requests and scripts saved with the names unnamed columns had before still read them.
+    former: BTreeMap<String, String>,
 }
 
 impl Drop for ViewRows {
@@ -78,7 +87,15 @@ pub fn view_rows(
         }
     };
     let len = u32::try_from(reader.rows).unwrap_or(u32::MAX);
+    let names: Vec<&str> = (reader.columns.iter())
+        .map(|column| column.name.as_str())
+        .collect();
+    let former = former_names(&names, |_, name| place_in_source(name))
+        .into_iter()
+        .map(|(at, former)| (former, names[at].to_owned()))
+        .collect();
     Ok(ViewRows {
+        former,
         reader: Mutex::new(reader),
         len,
         store,
@@ -106,6 +123,7 @@ impl DataRows for ViewRows {
         });
         Ok(Scope {
             values: values.collect(),
+            former: self.former.clone(),
             ..Scope::default()
         })
     }

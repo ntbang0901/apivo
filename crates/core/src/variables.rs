@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -39,6 +41,14 @@ pub struct Scope {
     pub name: Option<String>,
     #[serde(default)]
     pub values: Vec<Variable>,
+    /// Former key to current key. Reading by a former key still works, but nothing lists it. Never read from a
+    /// file, where a key of this name is the user's own.
+    #[serde(
+        rename = "formerKeys",
+        skip_deserializing,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub former: BTreeMap<String, String>,
     /// Same as `Variable::extra`.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -52,7 +62,10 @@ impl Scope {
 
     /// Like `get`, and also tells whether the variable is secret.
     pub fn find(&self, key: &str) -> Option<&Variable> {
-        self.active(key).map(|at| &self.values[at])
+        let at = self
+            .active(key)
+            .or_else(|| self.active(self.former.get(key)?))?;
+        Some(&self.values[at])
     }
 
     /// Changes the variable `get` reads, or adds one when no enabled variable matches.
@@ -184,6 +197,16 @@ mod tests {
         scope.set("a", "2");
         assert_eq!(scope.values.len(), 2);
         assert_eq!(scope.get("a"), Some(&json!("2")));
+    }
+
+    #[test]
+    fn a_former_key_reads_the_variable_unless_another_took_that_key() {
+        let mut scope: Scope = [("new", "1"), ("b", "2")].into_iter().collect();
+        scope.former = [("old".to_owned(), "new".to_owned())].into();
+        assert_eq!(scope.get("old"), Some(&json!("1")));
+        assert_eq!(scope.values.len(), 2);
+        scope.values.push(Variable::new("old", "own"));
+        assert_eq!(scope.get("old"), Some(&json!("own")));
     }
 
     #[test]

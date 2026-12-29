@@ -218,6 +218,7 @@ pub fn scope_from_environment(id: Option<&str>, doc: &EnvironmentDoc) -> Scope {
         name: Some(doc.name.clone()),
         values: doc.variables.iter().map(variable_to_model).collect(),
         extra: extra(&doc.extra),
+        former: Default::default(),
     }
 }
 

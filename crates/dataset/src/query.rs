@@ -20,7 +20,7 @@ use s1post_store::{DatasetDoc, SourceDoc};
 
 use crate::{
     Cache, Cell, Column, Files, Loaded, Sink, Trouble, TroubleKind,
-    read::{Names, former_name},
+    read::{Names, former_names},
     sql::{self, Bound, quote_name},
 };
 
@@ -319,22 +319,8 @@ impl Opened {
 /// What the view of a source selects: everything, except that a column the statement asks for under
 /// its former name is given that name.
 fn selected(statement: &str, columns: &[Column]) -> String {
-    let mut taken: HashSet<String> = (columns.iter())
-        .map(|column| column.name.to_lowercase())
-        .collect();
-    let formers: Vec<(usize, String)> = (columns.iter().enumerate())
-        .filter_map(|(at, column)| {
-            let base = former_name(&column.name, at)?;
-            let mut name = base.clone();
-            let mut number = 2;
-            // A header of the file may already have the former name.
-            while !taken.insert(name.to_lowercase()) {
-                name = format!("{base}_{number}");
-                number += 1;
-            }
-            Some((at, name))
-        })
-        .collect();
+    let current: Vec<&str> = columns.iter().map(|column| column.name.as_str()).collect();
+    let formers = former_names(&current, |at, _| at);
     let names = formers
         .iter()
         .flat_map(|(at, former)| [former.as_str(), columns[*at].name.as_str()]);

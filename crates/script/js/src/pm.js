@@ -112,6 +112,8 @@ function createScopes(input, native) {
     if (!made.has(name)) {
       const layers = name === 'local' ? SCOPE_NAMES.map(get) : [];
       const scope = new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers);
+      const former = input.scopes[name].formerKeys;
+      if (former) Object.defineProperty(scope, 'former', { value: new Map(Object.entries(former)) });
       Object.defineProperty(scope, 'onSet', { value: (variable) => announce(native, variable) });
       Object.defineProperty(scope, 'valueInRequest', { value: (variable) => valueInRequest(native, name, scope, variable) });
       // Dataset, source and view names can be replaced too, after every variable.

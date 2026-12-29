@@ -4,6 +4,9 @@ const { PostmanPropertyList } = require('#sdk/list');
 const { replaceText, replaceDeep } = require('#substitute');
 const { uuid } = require('#random');
 
+const active = (scope, name) =>
+  name === undefined ? undefined : scope.values.members.findLast((item) => item.key === name && !item.disabled);
+
 // One variable scope. `layers` are the lower scopes, read only: writes always go into itself.
 class PostmanVariableScope extends PostmanProperty {
   static propertyName = 'variableScope';
@@ -36,7 +39,7 @@ class PostmanVariableScope extends PostmanProperty {
 
   locate(key) {
     for (const scope of [this, ...this.layers]) {
-      const variable = scope.values.members.findLast((item) => item.key === String(key) && !item.disabled);
+      const variable = active(scope, String(key)) ?? active(scope, scope.former?.get(String(key)));
       if (variable) return { scope, variable };
     }
     return undefined;
@@ -52,7 +55,7 @@ class PostmanVariableScope extends PostmanProperty {
 
   set(key, value, type) {
     const name = String(key);
-    let target = this.values.members.findLast((item) => item.key === name && !item.disabled);
+    let target = active(this, name);
     if (!target) {
       target = new PostmanVariable({ key: name });
       this.values.add(target);
@@ -103,7 +106,9 @@ class PostmanVariableScope extends PostmanProperty {
   toObject() {
     const out = {};
     for (const scope of [...this.layers].reverse()) scope.values.syncToObject(out);
-    return this.values.syncToObject(out);
+    this.values.syncToObject(out);
+    for (const { former } of [this, ...this.layers]) nameFormerly(out, former);
+    return out;
   }
 
   syncVariablesFrom(source, _track, prune) {
@@ -125,4 +130,11 @@ class PostmanVariableScope extends PostmanProperty {
   }
 }
 
-module.exports = { PostmanVariableScope, PostmanVariable };
+// A former key can still be read from the object, but listing or printing it shows only the current keys.
+function nameFormerly(target, former) {
+  for (const [old, name] of former ?? []) {
+    if (!Object.hasOwn(target, old)) Object.defineProperty(target, old, { get: () => target[name], configurable: true });
+  }
+}
+
+module.exports = { nameFormerly, PostmanVariableScope, PostmanVariable };
