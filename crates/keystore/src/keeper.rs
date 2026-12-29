@@ -98,6 +98,19 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn stamped(store: &Store, session: Session) -> Session {
+    Session {
+        opened_on: store.config.destination(),
+        ..session
+    }
+}
+
+/// A sign-in that was still on its way when the user changed the address ends up saved after the
+/// change. Its token must not go to the new server.
+fn opened_here(store: &Store, session: Option<Session>) -> Option<Session> {
+    session.filter(|session| session.opened_on == store.config.destination())
+}
+
 impl Keeper {
     pub fn new(environment: Environment) -> Self {
         Self {
@@ -280,10 +293,20 @@ impl Keeper {
     }
 
     pub(crate) fn session(&self, store: &Store, sessions: &dyn Sessions) -> Option<Session> {
-        match store.remember {
+        let session = match store.remember {
             true => sessions.load(&store.id),
             false => lock(&self.memory).get(&store.id).cloned(),
-        }
+        };
+        opened_here(store, session)
+    }
+
+    /// Keeps a key derived from the credentials.
+    pub(crate) fn keep_temporary(&self, store: &Store, session: Session) {
+        lock(&self.temporary).insert(store.id.clone(), stamped(store, session));
+    }
+
+    pub(crate) fn temporary_key(&self, store: &Store) -> Option<Session> {
+        opened_here(store, lock(&self.temporary).get(&store.id).cloned())
     }
 
     /// A sign-in session is being held, including one kept only in memory.
@@ -297,6 +320,7 @@ impl Keeper {
         session: Option<Session>,
         sessions: &dyn Sessions,
     ) {
+        let session = session.map(|session| stamped(store, session));
         if store.remember {
             sessions.save(&store.id, session.as_ref());
         } else {

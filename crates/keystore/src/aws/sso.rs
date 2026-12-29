@@ -118,6 +118,7 @@ impl Aws<'_> {
             expires_at: token.expires_at,
             renewable: false,
             more: json!({ "kind": "sso", "registration": registration }),
+            ..Session::default()
         };
         self.keeper
             .keep_session(self.store, Some(session), self.sessions);
@@ -154,7 +155,7 @@ impl Aws<'_> {
                 }),
                 ..Session::default()
             };
-            crate::keeper::lock(&self.keeper.temporary).insert(self.store.id.clone(), kept);
+            self.keeper.keep_temporary(self.store, kept);
         }
         Ok(keys_)
     }

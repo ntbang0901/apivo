@@ -88,6 +88,9 @@ pub struct Session {
     /// Store-specific part, for example the AWS temporary key.
     #[serde(default)]
     pub more: Value,
+    /// [`Config::destination`] of the connection when it signed in. Set by the keeper.
+    #[serde(default)]
+    pub opened_on: String,
 }
 
 impl fmt::Debug for Session {

@@ -41,6 +41,7 @@ fn kept(keys: &Keys, expires_at: Option<i64>) -> Session {
             "accessKeyId": keys.access_key, "secretAccessKey": keys.secret_key,
             "region": keys.region,
         }),
+        ..Session::default()
     }
 }
 
@@ -101,10 +102,7 @@ impl Aws<'_> {
     pub(super) async fn working(&self) -> Result<Keys, Trouble> {
         let gate = self.keeper.login_lock(&self.store.id);
         let _gate = gate.lock().await;
-        let temporary = crate::keeper::lock(&self.keeper.temporary)
-            .get(&self.store.id)
-            .filter(|session| alive(session))
-            .cloned();
+        let temporary = self.keeper.temporary_key(self.store).filter(alive);
         if let Some(session) = temporary {
             let region = session.more["region"].as_str().map(str::to_owned);
             if let Some(keys) = keys_of(&session, region) {
@@ -138,8 +136,8 @@ impl Aws<'_> {
         ];
         let answer = self.sts(&keys, &form).await?;
         let (assumed, until) = credentials(&answer, keys.region.clone())?;
-        crate::keeper::lock(&self.keeper.temporary)
-            .insert(self.store.id.clone(), kept(&assumed, until));
+        self.keeper
+            .keep_temporary(self.store, kept(&assumed, until));
         Ok(assumed)
     }
 

@@ -633,3 +633,54 @@ async fn an_error_that_repeats_a_credential_is_told_without_it() {
     assert!(message.contains("invalid secret id"), "{message}");
     assert!(!message.contains("secret-id-1"), "{message}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_never_reaches_a_server_it_was_not_opened_on() {
+    let (old, new) = (Server::start(), Server::start());
+    for (server, token) in [(&old, "token-of-old"), (&new, "token-of-new")] {
+        server.reply(
+            "/v1/auth/approle/login",
+            auth(token, 3600).delay(Duration::from_millis(200)),
+        );
+        server.reply(
+            "/v1/kv/app",
+            Reply::json(&json!({ "data": { "key": "value" } })),
+        );
+    }
+    let at = |server: &Server, remember| {
+        let config = vault(
+            server.url(""),
+            json!({ "method": "appRole", "roleId": "role-1" }),
+        );
+        s1post_keystore::Store {
+            remember,
+            ..store(config, json!({ "secretId": "secret-id-1" }))
+        }
+    };
+    let place = place("kv1:kv:app#key");
+    for remember in [true, false] {
+        let keeper = Arc::new(keeper());
+        let sessions = Arc::new(Memory::default());
+        let before = at(&old, remember);
+        // The user edits the address while this login is still on its way.
+        let slow = {
+            let (keeper, sessions) = (keeper.clone(), sessions.clone());
+            let (store, place) = (before.clone(), place.clone());
+            tokio::spawn(async move { keeper.read(&store, &place, HOUR, &*sessions).await })
+        };
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        keeper.sign_out(&before, &*sessions);
+        slow.await.unwrap().unwrap();
+
+        let after = at(&new, remember);
+        keeper.read(&after, &place, HOUR, &*sessions).await.unwrap();
+    }
+    for request in new.requests() {
+        assert_ne!(
+            request.header("x-vault-token"),
+            Some("token-of-old"),
+            "{}",
+            new.trail()
+        );
+    }
+}

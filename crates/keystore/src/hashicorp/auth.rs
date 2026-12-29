@@ -182,6 +182,7 @@ impl Vault<'_> {
             expires_at: life.map(|seconds| now().saturating_add(seconds.saturating_mul(1000))),
             renewable: auth["renewable"].as_bool().unwrap_or(false),
             more: json!({ "ttl": life }),
+            ..Session::default()
         };
         self.keeper
             .keep_session(self.store, Some(session), self.sessions);
