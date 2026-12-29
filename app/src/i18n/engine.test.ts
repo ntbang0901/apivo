@@ -41,6 +41,14 @@ describe('messages from the engine', () => {
     expect(inVietnamese('a sentence nobody wrote down')).toBe('a sentence nobody wrote down');
   });
 
+  it('stay as they are, at once, when a server filled them with a flood of text', () => {
+    const flood = `could not open file ${'"x": , '.repeat(100_000)}`;
+    const start = performance.now();
+    expect(inVietnamese(flood)).toBe(flood);
+    expect(inVietnamese('could not open file /a: '.repeat(40))).toContain('không mở được file');
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
   it('leave text the interface already translated alone', () => {
     setLanguage('vi');
     expect(sentence(t('Save'))).toBe(t('Save'));

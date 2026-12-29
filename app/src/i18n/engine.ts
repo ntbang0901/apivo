@@ -75,7 +75,14 @@ function filled(value: string, hole: Hole): string | null {
   return !CAUSE.test(hole.key) && isData(value) ? value : null;
 }
 
+/**
+ * A message can quote what a server sent, however long. Matching takes longer than linear time, and a
+ * sentence written by the engine never gets near this.
+ */
+const LONGEST = 1000;
+
 export function translateEngine(message: string): string | null {
+  if (message.length > LONGEST) return null;
   for (const { regex, holes, vietnamese } of compiled()) {
     const found = regex.exec(message);
     if (!found) continue;
