@@ -150,7 +150,7 @@ impl Converter<'_> {
         });
         self.note(
             "The sample requests of the interfaces are in the Interface folder. Running the whole collection sends \
-            them too; to run just the tests, choose \"Test suites only\" under \"Saved settings\""
+            them too; to run just the tests, choose \"Test suites only\" under \"Saved configurations\""
         );
         let mut children = suites;
         children.push(Tree {

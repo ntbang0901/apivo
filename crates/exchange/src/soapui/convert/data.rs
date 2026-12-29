@@ -1,4 +1,4 @@
-//! Data source steps of a test case into a data file and a "Saved settings" run.
+//! Data source steps of a test case into a data file and a saved run configuration.
 
 use std::{cell::Cell, collections::BTreeSet};
 
@@ -149,7 +149,7 @@ impl<'a> Converter<'a> {
         let project = self.project.root.value("name");
         let path = data_path(&format!("{project}-{case_name}"), &self.files);
         self.note_here(format!(
-            "the data source rows are in file {path}. To run the test case with them, choose \"{case_name} with data\" under \"Saved settings\""
+            "the data source rows are in file {path}. To run the test case with them, choose \"{case_name} with data\" under \"Saved configurations\""
         ));
         if generated {
             self.note_here(format!(

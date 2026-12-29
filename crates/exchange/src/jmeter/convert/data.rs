@@ -71,7 +71,7 @@ impl Converter<'_> {
         };
         let path = data_path(file.trim_end_matches(".csv"), &self.files);
         self.note_here(format!(
-            "the data of {file} was copied to {path}. To run with it, choose \"Data {file}\" under \"Saved settings\""
+            "the data of {file} was copied to {path}. To run with it, choose \"Data {file}\" under \"Saved configurations\""
         ));
         if !table.hidden.is_empty() {
             table.declare_hidden(&mut self.variables);

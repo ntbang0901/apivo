@@ -64,7 +64,7 @@ impl Converter<'_> {
             let text = format!("Load settings in JMeter: {}.", plan.describe());
             let how = match plan.suggested_run() {
                 Some(run) => format!(
-                    "choose \"{}\" under \"Saved settings\" to run all iterations; the ramp-up time cannot be converted",
+                    "choose \"{}\" under \"Saved configurations\" to run all iterations; the ramp-up time cannot be converted",
                     run.name
                 ),
                 None => "set the iteration count when running the collection".into(),
