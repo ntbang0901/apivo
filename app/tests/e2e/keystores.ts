@@ -55,8 +55,8 @@ export interface FakeVault extends Fake {
   reads(): number;
   /** Trả 503 cho mọi lượt đọc. */
   seal(): void;
-  /** Trang đăng nhập đứng lại, như người dùng chưa gõ gì. */
-  holdLogin(): void;
+  /** Trang đăng nhập đứng lại, như người dùng chưa gõ gì. Gọi hàm trả về rồi tải lại trang là đăng nhập xong. */
+  holdLogin(): () => void;
 }
 
 /** Vault giả: KV 2 ở `secret/`, token cố định, và đăng nhập OIDC tự đưa về địa chỉ callback. */
@@ -124,6 +124,9 @@ export async function startVault(): Promise<FakeVault> {
     },
     holdLogin: () => {
       isHeld = true;
+      return () => {
+        isHeld = false;
+      };
     },
   });
 }
