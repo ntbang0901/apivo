@@ -132,11 +132,13 @@ APIVO_DOMAIN=apivo.example.com
 Open ports 80 and 443, then:
 
 ```sh
-docker compose run --rm server setup --tls proxy --trusted-proxy 127.0.0.1
+docker compose run --rm server setup --tls proxy --trusted-proxy 10.231.84.2
 docker compose up -d
 ```
 
-Give `setup` the address `https://apivo.example.com`. The server shares Caddy's network and listens only inside it, so it can be reached through Caddy alone. Every other command in this guide stays the same.
+Give `setup` the address `https://apivo.example.com`. `10.231.84.2` is the address Caddy has on the network between the two. The server has no port of its own there and answers nobody but Caddy. Every other command in this guide stays the same.
+
+A server that already runs without a domain moves over by editing its `server.yaml` as shown above: set `address`, and add `tls: proxy` and `trustedProxies: ["10.231.84.2"]`. Then write `.env` and run `docker compose up -d`.
 
 ## Without Docker
 

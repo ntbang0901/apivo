@@ -4,27 +4,41 @@
 #   COMPOSE_FILE=compose.yaml:compose.caddy.yaml
 #   APIVO_DOMAIN=apivo.example.com
 #
-# The server then shares Caddy's network and listens only there, so nothing but Caddy reaches it.
+# The server then has no port of its own and answers only Caddy's address on the network between them.
 services:
   caddy:
     image: caddy:2
-    command: caddy reverse-proxy --from ${APIVO_DOMAIN:?write APIVO_DOMAIN in .env} --to 127.0.0.1:8443
+    command: caddy reverse-proxy --from ${APIVO_DOMAIN:?write APIVO_DOMAIN in .env} --to server:8443
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      default:
+      proxy:
+        # The address given to setup as --trusted-proxy.
+        ipv4_address: 10.231.84.2
     restart: unless-stopped
 
   server:
-    network_mode: service:caddy
     # The ports are Caddy's.
     ports: !reset []
-    environment:
-      APIVO_SERVER_LISTEN: 127.0.0.1:8443
+    networks:
+      - proxy
     depends_on:
       - caddy
+
+networks:
+  proxy:
+    internal: true
+    ipam:
+      config:
+        # If this overlaps a network you already have, change all three addresses and give setup the new one.
+        - subnet: 10.231.84.0/28
+          # Everything but Caddy gets an address from here, so nothing else is ever given Caddy's.
+          ip_range: 10.231.84.8/29
 
 volumes:
   caddy-data:

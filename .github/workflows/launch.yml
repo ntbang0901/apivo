@@ -87,7 +87,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
-      - run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p compose.yaml -D server
+      - run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'compose*.yaml' -D server
       - run: |
           # Without an owner nothing may listen.
           docker compose up -d
@@ -103,6 +103,20 @@ jobs:
           docker compose exec -T server apivo-server member list | grep teammate
           docker compose stop
           test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq server)")" = 0
+        working-directory: server
+      # Behind Caddy, and after Caddy alone was restarted: the way to the server has to survive that.
+      - run: |
+          docker compose down -v
+          printf 'COMPOSE_FILE=compose.yaml:compose.caddy.yaml\nAPIVO_DOMAIN=localhost\n' > .env
+          openssl rand -base64 24 | docker compose run --rm -T server setup --login ci --password-stdin --address https://localhost --tls proxy --trusted-proxy 10.231.84.2
+          docker compose up -d --wait --wait-timeout 120
+          answers() { curl -ksf -m 10 --retry 10 --retry-delay 2 --retry-all-errors https://localhost/api/v1/hello; }
+          answers
+          docker compose restart caddy
+          answers
+          docker compose restart
+          answers
+          if curl -ksf -m 5 https://127.0.0.1:8443/api/v1/hello; then exit 1; fi
         working-directory: server
       - if: failure()
         run: docker compose logs
