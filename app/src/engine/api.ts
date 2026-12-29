@@ -88,7 +88,7 @@ export type AgentConflict = {
  */
 step: number, name: string, 
 /**
- * The parts both changed. Empty when the whole item was left alone.
+ * The parts both changed. Empty when it is about the whole item.
  */
 parts: Array<string>, };
 
@@ -169,6 +169,10 @@ export type AgentStepView = { id: number,
  * `edit`, `create`, `delete`, `move`, `variable`, `setting` or `send`.
  */
 kind: string, item: string, name: string, 
+/**
+ * `false` while it runs, or when the app closed before it ended.
+ */
+done: boolean, 
 /**
  * `''`, `undone`, `kept` or `conflict`.
  */
@@ -6666,6 +6670,10 @@ drafts: Array<ScanItem>, };
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
 
 export type UndoReport = { undone: number, needsChoice: Array<AgentConflict>, 
+/**
+ * What cannot be taken back because it is no longer there.
+ */
+kept: Array<string>, 
 /**
  * Requests already sent, which cannot be taken back.
  */

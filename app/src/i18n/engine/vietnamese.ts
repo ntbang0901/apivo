@@ -4254,5 +4254,4 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['this change is no longer in the journal', 'thay đổi này không còn trong nhật ký'],
   ['this connection was already removed', 'kết nối này đã được gỡ'],
   ['this script changed; open it again', 'script này đã đổi, hãy mở lại'],
-  ['the journal of this deletion is damaged', 'nhật ký của lần xóa này bị hỏng'],
 ];

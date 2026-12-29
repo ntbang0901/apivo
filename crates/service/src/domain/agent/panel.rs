@@ -81,6 +81,8 @@ struct AgentStepView {
     kind: String,
     item: String,
     name: String,
+    /// `false` while it runs, or when the app closed before it ended.
+    done: bool,
     /// `''`, `undone`, `kept` or `conflict`.
     state: String,
     /// The parts waiting for a choice.
@@ -96,6 +98,7 @@ fn step_view(step: AgentStep) -> AgentStepView {
     let parts = state_parts(&step.state);
     AgentStepView {
         id: step.id,
+        done: step.done,
         state: match parts {
             Some(_) => "conflict".into(),
             None => step.state,
@@ -151,11 +154,12 @@ async fn activity(ctx: Ctx, _: Nothing) -> Result<AgentActivity, ApiError> {
         .blocking(move |ctx| {
             let key = ctx.app.key()?;
             let turns = ctx.db().agent_turns(&workspace, TURNS)?;
-            turns
-                .into_iter()
-                .map(|turn| {
-                    let steps = ctx.db().agent_steps(key, turn.id)?;
-                    Ok(AgentTurnView {
+            let mut found = vec![];
+            for turn in turns {
+                let steps = ctx.db().agent_steps(key, turn.id)?;
+                // It only read.
+                if !steps.is_empty() {
+                    found.push(AgentTurnView {
                         id: turn.id,
                         by: turn.by,
                         program: turn.program,
@@ -163,9 +167,10 @@ async fn activity(ctx: Ctx, _: Nothing) -> Result<AgentActivity, ApiError> {
                         last_at: turn.last_at,
                         undone: turn.undone_at.is_some(),
                         steps: steps.into_iter().map(step_view).collect(),
-                    })
-                })
-                .collect::<Result<Vec<_>, ApiError>>()
+                    });
+                }
+            }
+            Ok(found)
         })
         .await?;
     Ok(AgentActivity { turns, working })

@@ -202,7 +202,29 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
         .any(|(_, doc)| routes_of(doc) != Value::Null);
     permit_change(ctx, detours, changes).await?;
     let name = trees[0].doc.name().to_owned();
-    let step = Step::begin(ctx, "create", "", &name, &json!({})).map_err(said)?;
+    // The IDs are chosen already, so a create cut short can still be found and taken back, and its
+    // scripts are noted before a file holds them.
+    let planned: Vec<Value> = every(&trees)
+        .iter()
+        .map(|(id, doc)| json!({ "id": id, "doc": doc.as_ref() }))
+        .collect();
+    let roots: Vec<&String> = trees.iter().map(|tree| &tree.id).collect();
+    let step = Step::begin(
+        ctx,
+        "create",
+        roots[0],
+        &name,
+        &json!({ "ids": roots, "docs": planned }),
+    )
+    .map_err(said)?;
+    for (id, doc) in every(&trees) {
+        let changed = Changed {
+            id: &id,
+            old: None,
+            new: &doc,
+        };
+        note_agent_scripts(ctx, &changed).map_err(said)?;
+    }
     let inside = create.inside;
     let written = ctx
         .files_as(Some(ChangeKind::Agent), move |files| {
@@ -227,16 +249,6 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
             return Err(error.message);
         }
     };
-    for entry in &docs {
-        let id = entry["id"].as_str().unwrap_or_default();
-        let doc: Doc = serde_json::from_value(entry["doc"].clone()).map_err(|e| e.to_string())?;
-        let changed = Changed {
-            id,
-            old: None,
-            new: &doc,
-        };
-        note_agent_scripts(ctx, &changed).map_err(said)?;
-    }
     let first = ids.first().cloned().unwrap_or_default();
     step.done(ctx, &first, &json!({ "ids": ids, "docs": docs }))
         .map_err(said)?;
@@ -341,7 +353,7 @@ pub(super) struct Delete {
     ids: Vec<String>,
 }
 
-fn whole(tree: &Tree) -> Value {
+pub(super) fn whole(tree: &Tree) -> Value {
     json!({
         "id": tree.id,
         "doc": tree.doc.as_ref(),

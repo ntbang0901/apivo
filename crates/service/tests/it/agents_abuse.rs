@@ -374,3 +374,162 @@ async fn checks_an_agent_adds_need_no_review() {
     let waiting = bench.call("agent.scripts", json!({})).await;
     assert_eq!(waiting[0]["approved"], false, "{waiting}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undo_goes_on_past_what_the_user_deleted() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let folder = json!({ "kind": "folder", "name": "Old" });
+    let folder = bench.add(Some(&shop.collection), folder).await;
+    let environment = json!({ "kind": "environment", "name": "Staging" });
+    let environment = bench.add(None, environment).await;
+    let r = revision(bench, &shop.post).await;
+    let rename = change(&shop.post, &r, "/name", json!("Agent name"));
+    agent(bench, "edit", rename).await;
+    let set = json!({ "scope": environment, "values": [{ "name": "region", "value": "eu" }] });
+    agent(bench, "set_variables", set).await;
+    agent(
+        bench,
+        "move",
+        json!({ "ids": [shop.get], "inside": folder }),
+    )
+    .await;
+    let gone = json!({ "ids": [shop.get, environment] });
+    for id in gone["ids"].as_array().unwrap() {
+        bench.call("item.remove", json!({ "ids": [id] })).await;
+    }
+    let turn = bench.call("agent.activity", json!({})).await["turns"][0]["id"].clone();
+    let report = bench.call("agent.undo", json!({ "turn": turn })).await;
+    assert_eq!(
+        item(bench, &shop.post).await["name"],
+        "Create order",
+        "{report}"
+    );
+    assert_eq!(report["kept"], json!(["Get orders", "region"]), "{report}");
+    assert_eq!(report["needsChoice"], json!([]), "{report}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_the_user_worked_on_since_is_theirs_to_keep_or_give_up() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let new =
+        json!({ "inside": shop.collection, "items": [{ "name": "New", "url": "{{base}}/n" }] });
+    let made = agent(bench, "create", new).await["created"][0]["id"].clone();
+    let set = json!({ "scope": shop.collection, "values": [{ "name": "region", "value": "eu" }] });
+    agent(bench, "set_variables", set).await;
+    let mut doc = item(bench, made.as_str().unwrap()).await;
+    doc["description"] = json!("mine now");
+    bench
+        .call("item.save", json!({ "id": made, "doc": doc }))
+        .await;
+    let mine =
+        json!({ "scope": shop.collection, "name": "region", "value": "vn", "secret": false });
+    bench.call("variables.keep", mine).await;
+
+    let turn = bench.call("agent.activity", json!({})).await["turns"][0]["id"].clone();
+    let report = bench.call("agent.undo", json!({ "turn": turn })).await;
+    let choices = report["needsChoice"].clone();
+    assert_eq!(choices.as_array().unwrap().len(), 2, "{report}");
+    assert_eq!(item(bench, made.as_str().unwrap()).await["name"], "New");
+    let choose = |at: usize, go_back: bool| {
+        let choice = json!({ "turn": turn, "step": choices[at]["step"], "goBack": go_back });
+        bench.call("agent.resolve", choice)
+    };
+    choose(0, false).await;
+    choose(1, true).await;
+    let inside = agent(bench, "find", json!({ "inside": shop.collection })).await;
+    assert_eq!(
+        inside["total"], 2,
+        "the created request went to the trash: {inside}"
+    );
+    let seen = agent(bench, "variables", json!({ "item": shop.get })).await;
+    assert!(seen.to_string().contains("\"vn\""), "{seen}");
+    let turns = bench.call("agent.activity", json!({})).await["turns"].clone();
+    let states: Vec<&Value> = turns
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["id"] == turn)
+        .flat_map(|one| one["steps"].as_array().unwrap())
+        .map(|step| &step["state"])
+        .collect();
+    assert_eq!(states, ["undone", "kept"], "{turns}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_undoing_after_a_pause_still_finds_its_last_changes() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let r = revision(bench, &shop.get).await;
+    agent(
+        bench,
+        "edit",
+        change(&shop.get, &r, "/name", json!("Changed")),
+    )
+    .await;
+    // Long enough ago that the next call starts a new turn.
+    let connection = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
+    let old = "UPDATE agent_turn SET last_at = last_at - 3600000";
+    connection.execute(old, []).unwrap();
+    let report = agent(bench, "undo", json!({})).await;
+    assert_eq!(report["undone"], 1, "{report}");
+    assert_eq!(item(bench, &shop.get).await["name"], "Get orders");
+    let turns = bench.call("agent.activity", json!({})).await["turns"].clone();
+    assert_eq!(
+        turns.as_array().unwrap().len(),
+        2,
+        "empty turns are not listed: {turns}"
+    );
+    assert_eq!(
+        turns[0]["program"], "Tester",
+        "the agent undid it, not the user"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pressing_undo_twice_undoes_once() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    agent(bench, "delete", json!({ "ids": [shop.get, shop.post] })).await;
+    let new =
+        json!({ "inside": shop.collection, "items": [{ "name": "New", "url": "{{base}}/n" }] });
+    agent(bench, "create", new).await;
+    let turn = bench.call("agent.activity", json!({})).await["turns"][0]["id"].clone();
+    let undo = || bench.call("agent.undo", json!({ "turn": turn }));
+    let (a, b, c) = tokio::join!(undo(), undo(), undo());
+    let total: i64 = [a, b, c]
+        .iter()
+        .map(|one| one["undone"].as_i64().unwrap())
+        .sum();
+    assert_eq!(total, 3);
+    let inside = agent(bench, "find", json!({ "inside": shop.collection })).await;
+    assert_eq!(inside["total"], 2, "{inside}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_create_cut_short_is_taken_back_and_its_script_stays_sealed() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let database = bench.data_dir().join("apivo.db");
+    let new = json!({ "inside": shop.collection, "items": [
+        { "name": "New", "url": "{{base}}/n", "scripts": { "afterResponse": "console.log('x');" } }] });
+    let made = agent(bench, "create", new).await["created"][0]["id"].clone();
+    // What the journal holds if the app died right after writing the file.
+    let connection = rusqlite::Connection::open(database).unwrap();
+    let changed = connection.execute("UPDATE agent_step SET done = 0", []);
+    assert_eq!(changed.unwrap(), 1);
+    let turns = bench.call("agent.activity", json!({})).await["turns"].clone();
+    assert_eq!(turns[0]["steps"][0]["done"], false, "{turns}");
+    let undone = bench
+        .call("agent.undo", json!({ "turn": turns[0]["id"] }))
+        .await;
+    assert_eq!(undone["undone"], 1, "{undone}");
+    let inside = agent(bench, "find", json!({ "inside": shop.collection })).await;
+    assert!(!inside.to_string().contains(made.as_str().unwrap()));
+}

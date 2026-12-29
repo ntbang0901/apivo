@@ -45,10 +45,19 @@ export async function undoTurn(turn: number): Promise<void> {
   try {
     const report = await call('agent.undo', { turn });
     const changes = t('Undid {count} {count:change|changes}.', { count: report.undone });
-    const choices = report.needsChoice.length
-      ? t('{count} {count:needs|need} your choice.', { count: report.needsChoice.length })
-      : '';
-    toast(changes, { kind: choices ? 'warn' : 'ok', description: choices || undefined });
+    const { needsChoice, kept, sent } = report;
+    const rest = [
+      needsChoice.length &&
+        t('{count} {count:needs|need} your choice.', { count: needsChoice.length }),
+      kept.length && t('Left as they are: {names}.', { names: kept.map(namedOr).join(', ') }),
+      sent.length &&
+        t("Already sent, can't be undone: {names}.", { names: sent.map(namedOr).join(', ') }),
+    ].filter(Boolean);
+    const isWhole = !needsChoice.length && !kept.length;
+    toast(changes, {
+      kind: isWhole ? 'ok' : 'warn',
+      description: rest.join(' ') || undefined,
+    });
   } catch (error) {
     toastError(t("Couldn't undo the turn"), error);
   }
@@ -123,9 +132,8 @@ function Step({ turn, step }: { turn: number; step: AgentStepView }) {
         </span>
       )}
       {step.state === 'undone' && <span className={styles.what}>{t('Undone')}</span>}
-      {step.state === 'kept' && (
-        <span className={styles.what}>{t('Left as it is, you changed it since')}</span>
-      )}
+      {step.state === 'kept' && <span className={styles.what}>{t('Left as it is')}</span>}
+      {!step.done && <span className={styles.what}>{t('Cut short or still running')}</span>}
       {HAS_DIFF.includes(step.kind) && (
         <IconButton
           label={t('Compare before and after: {name}', { name: said(step) })}
@@ -136,7 +144,11 @@ function Step({ turn, step }: { turn: number; step: AgentStepView }) {
       )}
       {step.state === 'conflict' && (
         <span className={styles.choice}>
-          <span>{t('You also changed {parts}.', { parts: step.parts.join(', ') })}</span>
+          <span>
+            {step.parts.length
+              ? t('You also changed {parts}.', { parts: step.parts.join(', ') })
+              : t('You changed it since.')}
+          </span>
           <Button size="sm" onClick={() => void choose(turn, step.id, false)}>
             {t('Keep mine')}
           </Button>
@@ -149,6 +161,12 @@ function Step({ turn, step }: { turn: number; step: AgentStepView }) {
   );
 }
 
+/** An undo is a turn of its own; `program` names the agent when it was not the user's. */
+function whose({ by, program }: AgentTurnView): string {
+  if (by !== 'Undo') return by;
+  return program ? t('{agent} undid a turn', { agent: program }) : t('You undid a turn');
+}
+
 function Turn({ turn }: { turn: AgentTurnView }) {
   const changed = turn.steps.some((step) => step.kind !== 'send');
   const sent = turn.steps.some((step) => step.kind === 'send');
@@ -156,7 +174,7 @@ function Turn({ turn }: { turn: AgentTurnView }) {
     <section className={styles.turn} aria-label={`${turn.by} ${timeOf(turn.startedAt)}`}>
       <header className={styles.turnHead}>
         <Bot size={14} aria-hidden />
-        <span className={styles.name}>{turn.by === 'Undo' ? t('You undid a turn') : turn.by}</span>
+        <span className={styles.name}>{whose(turn)}</span>
         <time className={styles.note}>{timeOf(turn.startedAt)}</time>
         {turn.undone ? (
           <span className={styles.what}>{t('Undone')}</span>
@@ -195,8 +213,9 @@ export function Activity() {
   }
   return (
     <div className={styles.activity}>
-      {working.map((one) => (
-        <p key={`${one.session} ${one.tool} ${one.item}`} className={styles.working}>
+      {working.map((one, at) => (
+        // An agent may make the same call twice at once.
+        <p key={`${at} ${one.session}`} className={styles.working}>
           <span className={styles.dot} aria-hidden />
           <span>{doing(one)}</span>
           <Button size="sm" icon={CircleStop} onClick={() => stopAgents(one.session)}>
