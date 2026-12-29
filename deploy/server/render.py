@@ -15,6 +15,8 @@ def render(version: str, base_url: str, programs: pathlib.Path) -> str:
     for arch in ('amd64', 'arm64'):
         program = programs / f'apivo-server-linux-{arch}'
         values[f'SHA256_{arch.upper()}'] = hashlib.sha256(program.read_bytes()).hexdigest()
+    sums = values['SHA256_AMD64'] + values['SHA256_ARM64']
+    values['BUILD'] = hashlib.sha256(sums.encode()).hexdigest()[:12]
     for name, value in values.items():
         text = text.replace(f'@{name}@', value)
     left = re.findall(r'@[A-Z0-9_]+@', text)

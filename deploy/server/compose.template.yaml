@@ -9,7 +9,8 @@ name: apivo
 
 services:
   server:
-    image: apivo-server:@VERSION@
+    # Named after the programs too, or a file for other programs under the same version would start the old image.
+    image: apivo-server:@VERSION@-@BUILD@
     # Built here and never fetched: an image of this name in a registry would not be this program.
     pull_policy: never
     build:
