@@ -70,12 +70,7 @@ fn check_free(data: &std::path::Path) -> Result<(), Trouble> {
 pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     let data = options.data.clone();
     check_free(&data)?;
-    let login = account::normal_login(&options.login);
-    if login.is_empty() || login.chars().count() > 100 {
-        return Err(Trouble::invalid(
-            "the login name must be 1 to 100 characters",
-        ));
-    }
+    let login = account::new_login(&options.login)?;
     password::check_policy("password", &options.password, &login)?;
     // `serve` often runs from another folder.
     for file in [&mut options.certificate, &mut options.key]

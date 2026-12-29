@@ -4,15 +4,8 @@
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::json;
 
-use super::{NewAccount, create, login, normal_login, revoke_all};
+use super::{NewAccount, create, is_name, login, new_login, normal_login, revoke_all};
 use crate::{audit, clock::DAY, door::error::Trouble};
-
-const LONGEST: usize = 100;
-
-/// Every kind of key: someone turned off keeps none.
-const EVERY_KIND: [&str; 8] = [
-    "session", "short", "key", "reset", "runner", "invite", "scim", "oauth",
-];
 
 /// The team roles of `apivo-access` that make sense to hand out on a single-team server. The other
 /// team roles grant nothing on a server without partners, public items or billing.
@@ -65,6 +58,11 @@ pub struct Member {
     /// Milliseconds since 1970 of the latest call with any of their keys.
     pub seen: Option<i64>,
 }
+
+/// Every kind of key: someone turned off keeps none.
+const EVERY_KIND: [&str; 8] = [
+    "session", "short", "key", "reset", "runner", "invite", "scim", "oauth",
+];
 
 const OWNER: &str = "EXISTS (SELECT 1 FROM role_grant g WHERE g.holder = a.id
                              AND g.scope = 'server' AND g.role = 'superAdmin')";
@@ -145,18 +143,10 @@ pub fn add(
     shown: Option<&str>,
     role: Role,
 ) -> Result<String, Trouble> {
-    let login = normal_login(name);
-    let fits = |text: &str| {
-        !text.is_empty() && text.chars().count() <= LONGEST && !text.chars().any(char::is_control)
-    };
-    if !fits(&login) {
-        return Err(Trouble::invalid(
-            "the login name must be 1 to 100 characters",
-        ));
-    }
+    let login = new_login(name)?;
     let shown = shown.map(str::trim).filter(|shown| !shown.is_empty());
     let shown = shown.unwrap_or_else(|| name.trim());
-    if !fits(shown) {
+    if !is_name(shown) {
         return Err(Trouble::invalid("the name must be 1 to 100 characters"));
     }
     let taken: Option<bool> = db
@@ -238,7 +228,8 @@ pub fn set_role(db: &Connection, now: i64, name: &str, role: Role) -> Result<Fou
     Ok(found)
 }
 
-/// Locks the account and revokes every key it holds. Returns the keys revoked.
+/// Locks the account and revokes every key it holds, of any kind. Returns the account as it was and
+/// the keys revoked.
 pub fn turn_off(db: &Connection, now: i64, name: &str) -> Result<(Found, Vec<String>), Trouble> {
     let found = find(db, name)?;
     let others: i64 = db.query_row(
@@ -263,14 +254,16 @@ pub fn turn_off(db: &Connection, now: i64, name: &str) -> Result<(Found, Vec<Str
     Ok((found, revoked))
 }
 
-/// Lets the account sign in again. Keys revoked earlier stay revoked.
+/// Lets the account sign in again. Keys revoked earlier stay revoked. Returns the account as it was.
 pub fn turn_on(db: &Connection, now: i64, name: &str) -> Result<Found, Trouble> {
     let found = find(db, name)?;
     db.execute(
         "UPDATE account SET state = 'active' WHERE id = ?1 AND state = 'locked'",
         [&found.id],
     )?;
-    note(db, now, &found.id, "member.on", json!({}))?;
+    if !found.active {
+        note(db, now, &found.id, "member.on", json!({}))?;
+    }
     Ok(found)
 }
 

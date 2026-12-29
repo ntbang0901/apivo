@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::{NewCredential, issue, me, normal_login, password, revoke_all};
+use super::{LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all};
 use crate::{
     audit,
     clock::DAY,
@@ -55,7 +55,7 @@ fn wrong() -> Trouble {
 async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let app = call.app.clone();
     let login = normal_login(&asked.login);
-    if login.is_empty() || login.len() > 200 {
+    if login.is_empty() || login.chars().count() > LONGEST_NAME {
         return Err(wrong());
     }
     if asked.name.chars().count() > 200 {

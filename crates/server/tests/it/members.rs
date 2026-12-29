@@ -394,3 +394,14 @@ async fn a_sign_in_under_way_does_not_outlive_being_turned_off_or_a_new_password
         server.clock.advance(Duration::from_secs(60 * 60));
     }
 }
+
+/// The longest name allowed, in letters that take three bytes each.
+#[tokio::test(flavor = "multi_thread")]
+async fn every_name_that_can_be_added_can_sign_in() {
+    let server = TestServer::start().await;
+    let long = "ệ".repeat(100);
+    let linh = added(&server, &long, "developer").await;
+    assert_eq!(linh.get("/me").await.1["account"]["login"], long);
+    let done = member(server.data(), &["add", &"ệ".repeat(101)]);
+    assert!(!done.status.success(), "{}", said(&done));
+}
