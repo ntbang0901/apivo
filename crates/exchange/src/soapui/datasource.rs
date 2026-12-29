@@ -12,6 +12,29 @@ use crate::{
 #[cfg(test)]
 mod tests;
 
+/// Memory for the cells of one table. A few KB of source can repeat one long text in every cell.
+const MOST: usize = 64 * 1024 * 1024;
+
+/// What is left of [`MOST`].
+struct Room(usize);
+
+impl Room {
+    fn new() -> Self {
+        Self(MOST)
+    }
+
+    fn spend(&mut self, bytes: usize) -> Result<(), String> {
+        let left = self.0.checked_sub(bytes);
+        self.0 = left.ok_or("this data source has too much data")?;
+        Ok(())
+    }
+
+    fn keep(&mut self, cell: &str) -> Result<String, String> {
+        self.spend(cell.len() + size_of::<String>())?;
+        Ok(cell.to_owned())
+    }
+}
+
 /// The `config` of a `datasource` step. `resolve` replaces `${…}` in file names, sheets and cells.
 pub fn read(config: &Element, beside: &dyn Beside, resolve: &dyn Fn(&str) -> String) -> Table {
     let mut columns: Vec<String> = config
@@ -104,14 +127,15 @@ fn grid(configuration: &Element, columns: &[String]) -> Result<Vec<Vec<String>>,
     if count == 0 {
         return Err("the app cannot read the data table of this data source".into());
     }
-    Ok((0..count)
+    let mut room = Room::new();
+    (0..count)
         .map(|row| {
             by_column
                 .iter()
-                .map(|column| column.get(row).cloned().unwrap_or_default())
+                .map(|column| room.keep(column.get(row).map_or("", String::as_str)))
                 .collect()
         })
-        .collect())
+        .collect()
 }
 
 /// A ReadyAPI row is XML text: `con:entry` elements, one per cell.

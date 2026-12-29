@@ -4,6 +4,7 @@ use std::io::{Cursor, Read};
 
 use zip::ZipArchive;
 
+use super::Room;
 use crate::xml::{self, Document, Element};
 
 /// Each part is at most this large once unpacked, so a malicious archive cannot exhaust memory.
@@ -26,6 +27,7 @@ pub fn read(
     let page = part(&mut book, &path)?;
     let (column, row) = position(first).unwrap_or((0, 1));
     let mut found = vec![];
+    let mut room = Room::new();
     for line in page.root.descendants() {
         if line.name != "row" {
             continue;
@@ -38,10 +40,13 @@ pub fn read(
         for (at, cell) in line.children_named("c").enumerate() {
             let index = position(cell.value("r")).map_or(at, |(index, _)| index);
             if let Some(slot) = index.checked_sub(column).and_then(|at| cells.get_mut(at)) {
-                *slot = value(cell, &shared);
+                let text = value(cell, &shared);
+                room.spend(text.len())?;
+                *slot = text;
             }
         }
         if cells.iter().any(|one| !one.is_empty()) {
+            room.spend(width * size_of::<String>())?;
             found.push(cells);
         }
     }

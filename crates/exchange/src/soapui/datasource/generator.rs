@@ -3,6 +3,7 @@
 use rand::RngExt;
 use s1post_dynamic::generate;
 
+use super::Room;
 use crate::xml::Element;
 
 /// Stops a mistyped number from creating a huge file in the workspace.
@@ -33,9 +34,10 @@ pub fn read(configuration: &Element, columns: &[String]) -> Result<Vec<Vec<Strin
         .trim()
         .parse::<usize>();
     let count = count.unwrap_or(10).min(MOST_ROWS);
-    Ok((0..count)
-        .map(|row| kinds.iter().map(|one| one.value(row)).collect())
-        .collect())
+    let mut room = Room::new();
+    (0..count)
+        .map(|row| kinds.iter().map(|one| room.keep(&one.value(row))).collect())
+        .collect()
 }
 
 fn kind(configuration: &Element, name: &str) -> Result<Kind, String> {

@@ -239,3 +239,41 @@ fn what_cannot_be_read_says_what_to_do() {
     let response = reason("XML", "<sourceStep>Tìm đơn</sourceStep>");
     assert!(response.contains("Tìm đơn"), "{response}");
 }
+
+#[test]
+fn a_few_kilobytes_cannot_fill_the_memory() {
+    // One long text that every cell points at.
+    let mut book = zip::ZipWriter::new(Cursor::new(vec![]));
+    let mut add = |name: &str, text: &str| {
+        book.start_file(name, SimpleFileOptions::default()).unwrap();
+        book.write_all(text.as_bytes()).unwrap();
+    };
+    add(
+        "xl/workbook.xml",
+        r#"<workbook xmlns:r="r"><sheets><sheet name="A" r:id="1"/></sheets></workbook>"#,
+    );
+    add(
+        "xl/_rels/workbook.xml.rels",
+        r#"<Relationships><Relationship Id="1" Target="a.xml"/></Relationships>"#,
+    );
+    let long = "a".repeat(100_000);
+    add(
+        "xl/sharedStrings.xml",
+        &format!("<sst><si><t>{long}</t></si></sst>"),
+    );
+    let rows = r#"<row><c t="s"><v>0</v></c></row>"#.repeat(1_000);
+    add(
+        "xl/a.xml",
+        &format!("<worksheet><sheetData>{rows}</sheetData></worksheet>"),
+    );
+    let book = book.finish().unwrap().into_inner();
+    assert!(book.len() < 5_000, "{}", book.len());
+    let configuration = "<file>a.xlsx</file><cell>A1</cell>";
+    let found = csv("Excel", configuration, &["a"], &One("a.xlsx", book));
+    assert!(found.ends_with("too much data"), "{} bytes", found.len());
+
+    let set = format!("<ValueFromSetStringsa>{long}</ValueFromSetStringsa>");
+    let generated = generators(1_000, &[("SET", "a", &set)]);
+    let found = csv("Data Generator", &generated, &["a"], &crate::Alone);
+    assert!(found.ends_with("too much data"), "{} bytes", found.len());
+}
