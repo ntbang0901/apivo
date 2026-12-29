@@ -55,13 +55,13 @@
   overflow-wrap: anywhere;
 }
 
-/* The comparison fills its box, so the box needs a height of its own and must not be squeezed by the
+/* As tall as its text, so several short changes fit one screen. It must not be squeezed by the
    dialog, which scrolls instead. */
 .compare {
   display: flex;
   flex: none;
   flex-direction: column;
-  height: min(calc(var(--vh) * 40), 360px);
+  max-height: min(calc(var(--vh) * 40), 360px);
 }
 
 .facts {

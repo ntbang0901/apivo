@@ -214,24 +214,24 @@ async fn change(ctx: Ctx, params: StepId) -> Result<AgentDiff, ApiError> {
             .into_iter()
             .find(|step| step.id == params.step)
             .ok_or_else(|| ApiError::not_found("this change is no longer in the journal"))?;
-        let detail: Value = serde_json::from_str(&step.detail)?;
-        if detail["secret"] == true {
-            return Ok(AgentDiff {
-                before: String::new(),
-                after: apivo_agent::COVERED.into(),
-            });
-        }
-        let (before, after) = match &*step.kind {
-            "create" => (Value::Null, detail["docs"][0]["doc"].clone()),
-            "delete" => (detail["tree"]["doc"].clone(), Value::Null),
-            _ => (detail["before"].clone(), detail["after"].clone()),
-        };
-        Ok(AgentDiff {
-            before: shown(&before)?,
-            after: shown(&after)?,
-        })
+        let (before, after) = step_diff(&step)?;
+        Ok(AgentDiff { before, after })
     })
     .await
+}
+
+/// What a step changed, before and after, with typed secrets covered.
+pub(super) fn step_diff(step: &AgentStep) -> Result<(String, String), ApiError> {
+    let detail: Value = serde_json::from_str(&step.detail)?;
+    if detail["secret"] == true {
+        return Ok((String::new(), apivo_agent::COVERED.into()));
+    }
+    let (before, after) = match &*step.kind {
+        "create" => (Value::Null, detail["docs"][0]["doc"].clone()),
+        "delete" => (detail["tree"]["doc"].clone(), Value::Null),
+        _ => (detail["before"].clone(), detail["after"].clone()),
+    };
+    Ok((shown(&before)?, shown(&after)?))
 }
 
 #[derive(Deserialize, TS)]

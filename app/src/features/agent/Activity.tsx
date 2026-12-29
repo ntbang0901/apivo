@@ -171,7 +171,7 @@ function Turn({ turn }: { turn: AgentTurnView }) {
   const changed = turn.steps.some((step) => step.kind !== 'send');
   const sent = turn.steps.some((step) => step.kind === 'send');
   return (
-    <section className={styles.turn} aria-label={`${turn.by} ${timeOf(turn.startedAt)}`}>
+    <section className={styles.turn} aria-label={`${whose(turn)} ${timeOf(turn.startedAt)}`}>
       <header className={styles.turnHead}>
         <Bot size={14} aria-hidden />
         <span className={styles.name}>{whose(turn)}</span>

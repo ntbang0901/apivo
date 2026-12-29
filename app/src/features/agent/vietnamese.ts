@@ -10,8 +10,8 @@ export const vietnamese: Dictionary = {
   After: 'Sau',
   'Agent activity': 'Hoạt động của agent',
   Agents: 'Agent',
-  'Agents such as coding assistants in your terminal can read, edit and send the requests of your workspace. They never see secrets, and you are asked before they change data.':
-    'Agent như trợ lý viết code trong terminal đọc, sửa và gửi được Request trong Workspace của bạn. Chúng không bao giờ thấy secret, và bạn được hỏi trước khi chúng đổi dữ liệu.',
+  'Agents such as coding assistants in your terminal can read, edit and send the requests of your workspace. They never see the secrets you saved, and you are asked before they change data.':
+    'Agent như trợ lý viết code trong terminal đọc, sửa và gửi được Request trong Workspace của bạn. Chúng không bao giờ thấy secret bạn đã lưu, và bạn được hỏi trước khi chúng đổi dữ liệu.',
   'Allow edits for this turn': 'Cho sửa cả lượt này',
   'Allow for this turn': 'Cho phép cả lượt này',
   'An agent calling itself {agent}': 'Một agent tự xưng là {agent}',
@@ -48,6 +48,7 @@ export const vietnamese: Dictionary = {
   'Go back': 'Lấy bản cũ',
   'Install it to use the short name below.': 'Cài để dùng tên ngắn bên dưới.',
   'Into {place}': 'Vào {place}',
+  'Back to where it was': 'Về lại chỗ cũ',
   'Keep it sealed': 'Vẫn chạy kín',
   'Left as it is': 'Giữ nguyên',
   'Left as they are: {names}.': 'Giữ nguyên: {names}.',

@@ -3,6 +3,7 @@
 
 mod edits;
 mod items;
+mod marks;
 mod resolve;
 mod values;
 
@@ -17,12 +18,14 @@ use ts_rs::TS;
 
 use super::{
     Seat,
+    panel::step_diff,
     permit::{AgentAction, AgentChange, AgentWhat, permit},
     run::Reply,
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
 use edits::undo_edits;
 use items::{undo_create, undo_delete, undo_move};
+use marks::{marked, unmark};
 pub(super) use resolve::resolve;
 use values::{undo_setting, undo_variable};
 
@@ -137,15 +140,11 @@ pub(super) async fn tool(ctx: &Ctx, given: UndoTool) -> Result<Reply, String> {
     }
     let names: Vec<AgentChange> = steps_of(ctx, turn.id)?
         .iter()
-        .filter(|step| step.kind != "send")
-        .map(|step| AgentChange {
-            name: step.name.clone(),
-            kind: None,
-            what: AgentWhat::Changed,
-            before: String::new(),
-            after: format!("undo: {}", step.kind),
-        })
-        .collect();
+        .filter(|step| step.kind != "send" && step.state != UNDONE)
+        .rev()
+        .map(taken_back)
+        .collect::<Result<_, _>>()
+        .map_err(said)?;
     permit(ctx, Deed::Change, "change", || AgentAction::Change {
         changes: names,
     })
@@ -156,9 +155,30 @@ pub(super) async fn tool(ctx: &Ctx, given: UndoTool) -> Result<Reply, String> {
     ))
 }
 
+/// What the user is shown: the change the other way round.
+fn taken_back(step: &AgentStep) -> Result<AgentChange, ApiError> {
+    let (earlier, now) = step_diff(step)?;
+    let what = match &*step.kind {
+        "create" => AgentWhat::Deleted,
+        "delete" => AgentWhat::Created,
+        "move" => AgentWhat::Moved,
+        _ => AgentWhat::Changed,
+    };
+    Ok(AgentChange {
+        name: step.name.clone(),
+        kind: None,
+        after: match what {
+            AgentWhat::Moved => String::new(),
+            _ => earlier,
+        },
+        what,
+        before: now,
+    })
+}
+
 /// Who the panel shows for a turn that takes another one back. `program` then names the agent that
 /// asked for it, and is empty when the user did.
-const UNDO: &str = "Undo";
+pub(super) const UNDO: &str = "Undo";
 
 /// A context that journals into a turn of its own.
 fn journalling(ctx: &Ctx, turn: i64) -> Result<Ctx, String> {
@@ -188,6 +208,7 @@ pub(super) async fn undo_turn(ctx: &Ctx, turn: i64) -> Result<UndoReport, String
         .agent_turn(&workspace, turn)
         .map_err(|error| error.to_string())?
         .ok_or("there is no such turn")?;
+    let marks = marked(ctx)?;
     let back = journalling(ctx, turn)?;
     let mut report = UndoReport::default();
     let mut edits: Vec<AgentStep> = vec![];
@@ -210,6 +231,10 @@ pub(super) async fn undo_turn(ctx: &Ctx, turn: i64) -> Result<UndoReport, String
     ctx.db()
         .set_agent_turn_undone(found.id, Some(apivo_local::now()))
         .map_err(|error| error.to_string())?;
+    // Undoing an undo brings the agent's change back, and its mark with it.
+    if found.by != UNDO {
+        unmark(ctx, turn, &marks)?;
+    }
     report.sent.reverse();
     ctx.emit(AppEvent::AgentChanged);
     Ok(report)

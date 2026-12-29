@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use apivo_service::AppEvent;
-use apivo_testkit::Server;
+use apivo_testkit::{Reply, Server};
 use serde_json::{Value, json};
 
 use crate::{
@@ -718,4 +718,115 @@ async fn undo_brings_back_a_shared_value_that_became_secret() {
     let doc = item(bench, &staging).await;
     assert_eq!(doc["variables"][0]["value"], "eu-west", "{doc}");
     assert_ne!(doc["variables"][0]["secret"], true, "{doc}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_status_line_says_when_it_waits_and_when_it_goes_on() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
+        true => json!("once"),
+        false => Value::Null,
+    });
+    connect(bench, "ask").await;
+    let slow = Reply::text("ok").delay(Duration::from_millis(500));
+    shop.server.reply("/orders", slow);
+    let mut events = bench.app.events();
+    let mut sent = Box::pin(agent(bench, "send_request", json!({ "id": shop.post })));
+    let mut seen = vec![];
+    loop {
+        let envelope = tokio::select! {
+            _ = &mut sent => break,
+            envelope = events.next() => envelope.unwrap(),
+        };
+        match envelope.event {
+            AppEvent::Asked { ask } => {
+                assert_eq!(seen.last(), Some(&true), "told before it asks");
+                let params = json!({ "id": ask.id, "answer": "once" });
+                bench.call("asks.answer", params).await;
+            }
+            // As the app does: it reads again whenever it is told something changed.
+            AppEvent::AgentChanged => {
+                let told = bench.call("agent.activity", json!({})).await;
+                seen.extend(told["working"][0]["waiting"].as_bool());
+            }
+            _ => {}
+        }
+    }
+    seen.dedup();
+    assert!(seen.ends_with(&[true, false]), "{seen:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn taking_a_turn_back_takes_its_marks_along() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    connect(bench, "edit").await;
+    let rename = async |session: &str, id: &str, name: &str| {
+        let at = revision(bench, id).await;
+        let args = change(id, &at, "/name", json!(name));
+        let told = bench
+            .app
+            .call_tool(call(bench, session, "edit", args), None, None);
+        assert!(!told.await.is_error);
+    };
+    rename("s1", &shop.get, "One").await;
+    rename("s2", &shop.get, "Two").await;
+    rename("s2", &shop.post, "Three").await;
+    let marks = async || bench.call("agent.touched", json!({})).await;
+    assert_eq!(marks().await.as_array().unwrap().len(), 2);
+    let turns = bench.call("agent.activity", json!({})).await["turns"].clone();
+    bench
+        .call("agent.undo", json!({ "turn": turns[0]["id"] }))
+        .await;
+    // The first turn left a change there that nobody has looked at.
+    assert_eq!(marks().await, json!([shop.get]));
+    bench
+        .call("agent.undo", json!({ "turn": turns[1]["id"] }))
+        .await;
+    assert_eq!(marks().await, json!([]));
+    let turns = bench.call("agent.activity", json!({})).await["turns"].clone();
+    bench
+        .call("agent.undo", json!({ "turn": turns[0]["id"] }))
+        .await;
+    assert_eq!(marks().await, json!([shop.get]), "redone");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_undoing_shows_what_comes_back_and_cannot_pass_for_the_user() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |_| json!("once"));
+    connect(bench, "ask").await;
+    let at = revision(bench, &shop.get).await;
+    agent(bench, "edit", change(&shop.get, &at, "/name", json!("One"))).await;
+    let asked = user.last()["action"]["changes"][0].clone();
+    assert_eq!(asked["name"], "Get orders", "named as the user knows it");
+    agent(bench, "undo", json!({})).await;
+    let asked = user.last()["action"]["changes"][0].clone();
+    assert!(asked["before"].as_str().unwrap().contains("One"), "{asked}");
+    assert!(
+        asked["after"].as_str().unwrap().contains("Get orders"),
+        "{asked}"
+    );
+
+    let mut given = call(bench, "s9", "workspace", json!({}));
+    given.by.name = " undo ".into();
+    let told = bench.app.call_tool(given, None, None).await;
+    assert!(
+        !told.text.to_lowercase().contains("\"undo\""),
+        "{}",
+        told.text
+    );
+    let turns = bench.call("agent.activity", json!({})).await["turns"].clone();
+    let mut given = call(
+        bench,
+        "s9",
+        "undo",
+        json!({ "turn": turns[0]["id"].to_string() }),
+    );
+    given.by.name = "Undo".into();
+    let told = bench.app.call_tool(given, None, None).await;
+    assert!(told.text.contains("another agent"), "{}", told.text);
 }

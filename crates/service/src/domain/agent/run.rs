@@ -23,8 +23,12 @@ use tokio::{
 };
 
 use super::{
-    AgentClient, Seat, connect, edit, look, outward::Outward, panel::AgentWorking, replace,
-    results, send, settings_tool, tests_tool, undo, variables,
+    AgentClient, Seat, connect, edit, look,
+    outward::Outward,
+    panel::AgentWorking,
+    replace, results, send, settings_tool, tests_tool,
+    undo::{self, UNDO},
+    variables,
 };
 use crate::{ApiError, App, AppEvent, ctx::Ctx, space::lock};
 
@@ -442,7 +446,8 @@ async fn seated(
         .map_err(said)?;
     let mut by = call.by.clone();
     by.name = by.name.trim().chars().take(80).collect();
-    if by.name.is_empty() {
+    // The panel would take the second one for the user's own undo.
+    if by.name.is_empty() || by.name.eq_ignore_ascii_case(UNDO) {
         by.name = "unnamed agent".into();
     }
     let workspace = ctx.space().map_err(said)?.id.clone();

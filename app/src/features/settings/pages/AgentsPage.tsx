@@ -52,7 +52,7 @@ export function AgentsPage() {
     <>
       <p>
         {t(
-          'Agents such as coding assistants in your terminal can read, edit and send the requests of your workspace. They never see secrets, and you are asked before they change data.',
+          'Agents such as coding assistants in your terminal can read, edit and send the requests of your workspace. They never see the secrets you saved, and you are asked before they change data.',
         )}
       </p>
       <Group>

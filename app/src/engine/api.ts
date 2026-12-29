@@ -84,7 +84,11 @@ export type AgentActivity = { turns: Array<AgentTurnView>, working: Array<AgentW
 /**
  * One item a change touches, before and after, with typed secrets covered.
  */
-export type AgentChange = { name: string, kind: Kind | null, what: AgentWhat, before: string, after: string, };
+export type AgentChange = { name: string, kind: Kind | null, what: AgentWhat, before: string, 
+/**
+ * For a move, the name of the new place. Empty when it goes back to where it was.
+ */
+after: string, };
 
 export type AgentConflict = { 
 /**

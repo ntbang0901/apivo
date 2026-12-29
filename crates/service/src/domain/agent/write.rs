@@ -46,7 +46,8 @@ pub(super) fn change_of(
     before: Option<&Doc>,
     after: Option<&Doc>,
 ) -> Result<AgentChange, String> {
-    let doc = after.or(before);
+    // Renamed, it is still known to the user by the name it has now.
+    let doc = before.or(after);
     Ok(AgentChange {
         name: doc.map(|doc| doc.name().to_owned()).unwrap_or_default(),
         kind: doc.map(Doc::kind),

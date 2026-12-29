@@ -67,6 +67,11 @@ impl Held {
         same.any(|one| one.secret)
     }
 
+    fn has(&self, ctx: &Ctx, scope: &str, name: &str) -> Result<bool, String> {
+        Ok(self.variables.iter().any(|one| one.name == name)
+            || !local_value(ctx, scope, name, false)?.is_null())
+    }
+
     /// What requests use now: this machine's value, else the shared one.
     fn value(&self, ctx: &Ctx, scope: &str, name: &str) -> Result<String, String> {
         let shared = || {
@@ -151,7 +156,10 @@ async fn permit_plain(
         changes.push(AgentChange {
             name: format!("{name} in {}", held.scope_name),
             kind: None,
-            what: AgentWhat::Changed,
+            what: match held.has(ctx, scope, name)? {
+                true => AgentWhat::Changed,
+                false => AgentWhat::Created,
+            },
             before: outward.text(&held.value(ctx, scope, name)?),
             after: outward.text(value),
         });

@@ -35,7 +35,11 @@ function Changes({ changes }: { changes: AgentChange[] }) {
             <span className={styles.name}>{change.name}</span>
           </span>
           {change.what === 'moved' ? (
-            <span className={styles.note}>{t('Into {place}', { place: change.after })}</span>
+            <span className={styles.note}>
+              {change.after
+                ? t('Into {place}', { place: change.after })
+                : t('Back to where it was')}
+            </span>
           ) : (
             <div className={styles.compare}>
               <CompareView

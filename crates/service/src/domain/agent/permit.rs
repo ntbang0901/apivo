@@ -9,6 +9,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::{
+    AppEvent,
     ctx::Ctx,
     domain::asks::{Answer, AskAbout, Replies, ask},
     space::lock,
@@ -50,6 +51,7 @@ pub struct AgentChange {
     pub kind: Option<Kind>,
     pub what: AgentWhat,
     pub before: String,
+    /// For a move, the name of the new place. Empty when it goes back to where it was.
     pub after: String,
 }
 
@@ -210,7 +212,11 @@ pub(super) async fn question(
         .files(|files| Ok(files.manifest().name.clone()))
         .await
         .map_err(|error| error.message)?;
-    seat.waiting.store(true, Ordering::Relaxed);
+    let wait = |is_waiting| {
+        seat.waiting.store(is_waiting, Ordering::Relaxed);
+        ctx.emit(AppEvent::AgentChanged);
+    };
+    wait(true);
     let answer = if ctx.app.is_heard() {
         let about = AskAbout::Agent {
             turn: seat.turn,
@@ -232,7 +238,7 @@ pub(super) async fn question(
             _ => Err(NEEDS_APP.to_owned()),
         }
     };
-    seat.waiting.store(false, Ordering::Relaxed);
+    wait(false);
     answer
 }
 
