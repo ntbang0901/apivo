@@ -248,9 +248,15 @@ impl App {
 
     /// Calls running now in a workspace.
     pub(super) fn working_agents(&self, workspace: &str) -> Vec<AgentWorking> {
-        lock(&self.agents().jobs)
+        let jobs = lock(&self.agents().jobs);
+        let mut running: Vec<&Job> = jobs
             .values()
             .filter(|job| job.workspace == workspace && job.is_running())
+            .collect();
+        // Oldest first: the order of a map changes between two reads, and the status line with it.
+        running.sort_by_key(|job| job.at);
+        running
+            .into_iter()
             .map(|job| AgentWorking {
                 session: job.session.clone(),
                 by: job.by.clone(),
