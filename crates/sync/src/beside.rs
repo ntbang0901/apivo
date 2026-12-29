@@ -1,13 +1,13 @@
 //! Monitors and gRPC definition files as synced items. They are not in the tree, so they stand at
 //! the outermost level with a kind of their own.
 
-use std::{fs, path::Path, time::SystemTime};
+use std::{collections::HashSet, fs, path::Path, time::SystemTime};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use s1post_store::{Content, StoreError, Workspace};
 use serde_json::Value;
 
-use crate::{Node, state::Reason};
+use crate::{Node, Snapshot, state::Reason};
 
 /// Something outside the tree that is on this machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -125,10 +125,40 @@ pub(crate) fn stamp(on_disk: &Path) -> Option<(SystemTime, u64)> {
     Some((meta.modified().ok()?, meta.len()))
 }
 
+/// Common disks take no longer name for one file or folder.
+const LONGEST_NAME: usize = 255;
+
 /// The server delivered a file item this machine cannot write: an unsafe path, an ID that does not
 /// match the path, or missing content.
 pub(crate) fn misfit_file(id: &str, node: &Node) -> Option<Reason> {
-    let fits = file_path(&node.content)
-        .is_some_and(|path| s1post_store::is_shared_path(path) && file_id(path) == id);
+    let fits = file_path(&node.content).is_some_and(|path| {
+        s1post_store::is_shared_path(path)
+            && file_id(path) == id
+            && path.split('/').all(|part| part.len() <= LONGEST_NAME)
+    });
     (!fits || file_bytes(&node.content).is_none()).then_some(Reason::NotTaken)
+}
+
+fn folders_of(path: &str) -> impl Iterator<Item = &str> {
+    path.match_indices('/').map(|(at, _)| &path[..at])
+}
+
+/// Every folder the files of `tree` sit in, as the ID a file with that path would have.
+pub(crate) fn file_folders(tree: &Snapshot) -> HashSet<String> {
+    (tree.values().filter(|node| node.kind == FILE))
+        .filter_map(|node| file_path(&node.content))
+        .flat_map(folders_of)
+        .map(file_id)
+        .collect()
+}
+
+/// This file would also have to be a folder, or one of its folders is a file.
+pub(crate) fn is_file_and_folder(
+    id: &str,
+    node: &Node,
+    tree: &Snapshot,
+    folders: &HashSet<String>,
+) -> bool {
+    let mut above = file_path(&node.content).into_iter().flat_map(folders_of);
+    folders.contains(id) || above.any(|folder| tree.contains_key(&file_id(folder)))
 }

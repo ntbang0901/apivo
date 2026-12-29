@@ -708,7 +708,15 @@ async fn an_item_that_fits_nowhere_waits_and_the_rest_still_arrives() {
         .await;
     let seen = &versions[0]["seq"];
     let top = json!({ "parent": null, "order": 9 });
+    let file = |path: &str| {
+        json!({ "id": s1post_sync::file_id(path), "kind": "file", "place": top,
+                "content": { "kind": "file", "name": path, "text": "x" } })
+    };
+    let long = format!("proto/{}.proto", "x".repeat(300));
+    // A file cannot also be the folder of another one, and disks limit the length of a name.
+    let [outer, inner, long] = ["proto/a.proto", "proto/a.proto/b.proto", &long].map(file);
     let pack = json!({ "id": "la", "epoch": epoch, "atomic": false, "questions": [], "ops": [
+        outer, inner, long,
         { "id": "other-workspace", "kind": "workspace", "place": top,
           "content": { "kind": "workspace", "name": "Hai" } },
         { "id": "globals", "kind": "collection", "place": top,
@@ -730,7 +738,7 @@ async fn an_item_that_fits_nowhere_waits_and_the_rest_still_arrives() {
     let state = sync(&binh).await;
     assert_eq!(
         (&state["phase"], &state["held"]),
-        (&json!("idle"), &json!(3)),
+        (&json!("idle"), &json!(6)),
         "{state}"
     );
     find(&binh, "Năm").await;

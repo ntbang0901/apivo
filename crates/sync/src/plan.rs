@@ -8,7 +8,7 @@ use s1post_wire::{News, Question, Remote, digest};
 
 use crate::{
     Node, Notes, Snapshot,
-    beside::{FILE, misfit_file},
+    beside::{FILE, file_folders, is_file_and_folder, misfit_file},
     rules::broken,
     state::{Base, GLOBALS, Held, MANIFEST, Reason, Refusal, State, WORKSPACE},
 };
@@ -390,6 +390,7 @@ fn misfit(id: &str, node: &Node, here: Option<&Node>, target: &Snapshot) -> Opti
 
 fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTreeMap<String, News>) {
     loop {
+        let folders = file_folders(&plan.target);
         let wrong: Vec<(String, Reason, Remote)> = (news.values())
             .filter_map(|news| {
                 let remote = news.item.as_ref().filter(|remote| !remote.deleted)?;
@@ -399,7 +400,10 @@ fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTree
                     return None;
                 }
                 let node = plan.target.get(&news.id)?;
-                let reason = misfit(&news.id, node, local.get(&news.id), &plan.target)?;
+                let clash =
+                    node.kind == FILE && is_file_and_folder(&news.id, node, &plan.target, &folders);
+                let reason = misfit(&news.id, node, local.get(&news.id), &plan.target)
+                    .or(clash.then_some(Reason::NotTaken))?;
                 Some((news.id.clone(), reason, remote.clone()))
             })
             .collect();
