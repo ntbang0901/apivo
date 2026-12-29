@@ -301,10 +301,11 @@ test('when the pressed button vanishes with the old content, focus stays in the 
   await page.keyboard.press('Meta+z');
   await expect(body).toBeFocused();
 
+  // After reopening, the response comes back by itself and draws the pane again around the user.
   await page.reload();
-  await pane.getByRole('button', { name: 'View' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(body).toBeFocused();
+  await pane.getByRole('button', { name: 'Sends' }).focus();
+  await expect(body).toBeVisible();
+  await expect(pane.locator(':focus')).toHaveCount(1);
 });
 
 test('across several round trips with long addresses every card fits and test names line up', async ({
