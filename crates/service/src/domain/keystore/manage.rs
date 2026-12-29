@@ -162,14 +162,10 @@ async fn change(ctx: Ctx, params: ChangeKeystore) -> Result<ChangedKeystore, Api
     let is_new_login =
         is_new_secret || saved.config != old.config || saved.remember != old.remember;
     ctx.db().change_vault_store(
-        &row.id,
-        name.as_deref(),
-        Some(&serde_json::to_string(&saved)?),
-    )?;
-    ctx.db().set_store_secret(
         &key,
         &row.id,
-        StoreSecret::Credentials,
+        name.as_deref(),
+        &serde_json::to_string(&saved)?,
         sealed(&credentials)?.as_deref(),
     )?;
     let stores = ctx.app.keystores();

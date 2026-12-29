@@ -370,6 +370,29 @@ async fn a_linked_item_goes_only_to_its_hosts() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_store_never_keeps_its_old_key_at_a_new_address_when_saving_is_cut_short() {
+    let store_server = vault_server(&[VALUE]);
+    let bench = Bench::new().await;
+    let store = linked_vault(&bench, &store_server).await;
+    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    db.execute_batch(
+        "CREATE TRIGGER full_disk BEFORE UPDATE OF sealed ON vault_store
+         BEGIN SELECT raise(ABORT, 'disk full'); END",
+    )
+    .unwrap();
+
+    let before = bench.call("keystore.list", json!({})).await["stores"][0].clone();
+    let mut config = before["config"].clone();
+    config["address"] = json!("https://elsewhere.test");
+    bench
+        .fails("keystore.change", json!({ "id": store, "config": config }))
+        .await;
+    let after = bench.call("keystore.list", json!({})).await["stores"][0].clone();
+    assert_eq!(after["filled"], json!(["token"]));
+    assert_eq!(after["config"], before["config"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_removed_store_can_come_back_and_a_moved_one_asks_for_keys_again() {
     let store_server = vault_server(&[VALUE]);
     let server = Server::start();

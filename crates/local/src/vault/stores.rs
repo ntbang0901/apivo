@@ -89,20 +89,26 @@ impl Db {
         Ok(id)
     }
 
-    /// `None` leaves it unchanged.
+    /// Settings and sign-in key go in one write: a key kept for the old address must never be left
+    /// next to a new one. `name: None` keeps the name, `credentials: None` removes the key.
     pub fn change_vault_store(
         &self,
+        key: &Key,
         id: &str,
         name: Option<&str>,
-        config: Option<&str>,
+        config: &str,
+        credentials: Option<&str>,
     ) -> Result<(), DbError> {
+        let sealed = credentials
+            .map(|value| key.seal(&place(id, StoreSecret::Credentials), value))
+            .transpose()?;
         let found = self
             .lock()
             .execute(
-                "UPDATE vault_store SET name = coalesce(?2, name), config = coalesce(?3, config),
-                        updated_at = ?4
+                "UPDATE vault_store SET name = coalesce(?2, name), config = ?3, sealed = ?4,
+                        updated_at = ?5
                  WHERE id = ?1 AND removed_at IS NULL",
-                params![id, name, config, now()],
+                params![id, name, config, sealed, now()],
             )
             .map_err(|error| taken_store(error, name.unwrap_or_default()))?;
         exists(found)
