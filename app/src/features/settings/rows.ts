@@ -1,7 +1,16 @@
-import { t } from '@/i18n';
+import { saidIn, t } from '@/i18n';
 import { useSettings } from '@/state/settings';
 import { SETTING_GROUPS } from '../parts/sendSettings';
 import { type SettingPath, titleOf } from './catalog';
+
+/** Someone who cannot read the language on screen still finds where to change it. */
+export function wordsOfRow(row: string): string {
+  const title = () => titleOf('language');
+  if (row !== title()) return '';
+  return [saidIn('en', title), saidIn('vi', title), 'English', 'Vietnamese', 'Tiếng Việt'].join(
+    ' ',
+  );
+}
 
 const named = (...paths: SettingPath[]): string[] => paths.map(titleOf);
 

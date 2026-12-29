@@ -63,16 +63,20 @@ export function t(text: string, values?: Record<string, string | number>): strin
   });
 }
 
-/** Text already stored in data is in whatever language wrote it, so compare against every version. */
-export function isSaying(text: string, say: () => string): boolean {
+/** What `say` returns when the app is in language `one`. */
+export function saidIn<T>(one: typeof language, say: () => T): T {
   const current = language;
-  const versions = (['vi', 'en'] satisfies Language[]).map((one) => {
-    language = one;
+  language = one;
+  try {
     return say();
-  });
-  language = current;
-  return versions.includes(text);
+  } finally {
+    language = current;
+  }
 }
+
+/** Text already stored in data is in whatever language wrote it, so compare against every version. */
+export const isSaying = (text: string, say: () => string): boolean =>
+  text === saidIn('en', say) || text === saidIn('vi', say);
 
 /**
  * The engine writes English. In Vietnamese a message it sends often is translated, and any other stays

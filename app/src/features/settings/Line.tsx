@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { ResetMark } from '@/features/parts/ResetMark';
 import { SettingSearch, useFitsSearch } from '@/features/parts/settingSearch';
+import { saidIn } from '@/i18n';
 import { equal } from '@/state/equal';
 import { changeSettings, useDefaultSettings, useSettings } from '@/state/settings';
 import { Switch } from '@/ui/Toggle';
 import { type SettingPath, titleOf, valueAt, withValue } from './catalog';
 import styles from './Line.module.css';
+import { wordsOfRow } from './rows';
 
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -29,13 +31,16 @@ interface BlockProps {
 /** Free content in a settings page. When searching the whole block shows or hides together. */
 export function Block({ of, title, children }: BlockProps) {
   const name = of ? titleOf(of) : title;
-  if (!useFitsSearch(name, title)) return null;
+  if (!useFitsSearch(name, `${title} ${original(of)}`)) return null;
   return (
     <div data-setting={name} className={styles.block}>
       {children}
     </div>
   );
 }
+
+/** Guides and coworkers name a setting in English, so that finds it whatever language is on screen. */
+const original = (of: SettingPath | undefined) => (of ? saidIn('en', () => titleOf(of)) : '');
 
 interface Props {
   /** With `of`, the row names itself and has a reset button when the value was changed. */
@@ -49,7 +54,8 @@ interface Props {
 
 /** One setting: name and explanation on the left, control on the right. */
 export function Line({ of, title = of ? titleOf(of) : '', hint, mono = false, children }: Props) {
-  if (!useFitsSearch(title, typeof hint === 'string' ? hint : '')) return null;
+  const words = `${typeof hint === 'string' ? hint : ''} ${wordsOfRow(title)} ${original(of)}`;
+  if (!useFitsSearch(title, words)) return null;
   return (
     <div data-setting={title} className={styles.line}>
       {of && <Changed of={of} />}
@@ -72,7 +78,7 @@ interface FlagProps {
 export function FlagLine({ of, hint, disabled = false }: FlagProps) {
   const settings = useSettings();
   const title = titleOf(of);
-  if (!useFitsSearch(title, hint)) return null;
+  if (!useFitsSearch(title, `${hint ?? ''} ${original(of)}`)) return null;
   return (
     <div data-setting={title} className={styles.switch}>
       <Changed of={of} />

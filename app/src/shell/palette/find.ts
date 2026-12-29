@@ -32,7 +32,7 @@ export function find(query: string, pool: Entry[], recent: string[] = []): Group
   if (!words.length) return prefix ? grouped(pool) : startingList(pool, recent);
   const ranks = new Map(recent.map((key, index) => [key, RECENT - index / recent.length]));
   const rated = pool
-    .map((entry): Rated => ({ entry, points: rate(words, entry.text) }))
+    .map((entry): Rated => ({ entry, points: match(words, entry) }))
     .filter(({ points }) => points > 0);
   const clear = rated.filter(({ points }) => points >= CLEAR * words.length);
   return ranked(
@@ -41,6 +41,13 @@ export function find(query: string, pool: Entry[], recent: string[] = []): Group
       points: points + (ranks.get(entry.key) ?? 0),
     })),
   );
+}
+
+/** What is on the row comes first, since the user can see why it is there. */
+function match(words: string[], { text, also }: Entry): number {
+  const seen = rate(words, text);
+  const least = CLEAR * words.length;
+  return seen < least && also && rate(words, also) >= least ? least : seen;
 }
 
 function startingList(pool: Entry[], recent: string[]): Group[] {

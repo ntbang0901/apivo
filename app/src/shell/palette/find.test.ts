@@ -85,3 +85,17 @@ describe('what the command palette finds', () => {
     expect(times.toSorted((a, b) => a - b)[times.length / 2]).toBeLessThan(16);
   });
 });
+
+describe('words that are not on the row', () => {
+  const save = { ...entry('Lưu'), also: prepare('Save') };
+  const language = { ...entry('Language'), also: prepare('language ngôn ngữ') };
+
+  it('the English name finds a command, below rows that show the word', () => {
+    expect(names('save', [save, entry('Autosave')])).toEqual(['Autosave', 'Lưu']);
+    expect(names('ngon ngu', [language, save])).toEqual(['Language']);
+  });
+
+  it('scattered letters in them do not count', () => {
+    expect(names('se', [save])).toEqual([]);
+  });
+});

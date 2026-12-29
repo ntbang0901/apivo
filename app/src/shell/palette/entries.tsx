@@ -1,7 +1,7 @@
 import { ChevronRight, Layers2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { KnownWorkspace, TreeNode } from '@/engine/api';
-import { t } from '@/i18n';
+import { saidIn, t } from '@/i18n';
 import { type Prepared, prepare } from '@/search/match';
 import { useSession } from '@/state/session';
 import { openSettings } from '@/state/settingsPage';
@@ -36,6 +36,8 @@ export interface Entry {
   /** In use, for example the current environment. */
   active?: boolean;
   text: Prepared;
+  /** Words that find the row without being on it, such as its English name while the app is in Vietnamese. */
+  also?: Prepared;
   /** The request's API path, for searching with `/`. */
   path?: string;
   tags?: string[];
@@ -53,8 +55,12 @@ export const GROUPS = {
   setting: () => t('Settings'),
 };
 
-type Draft = Omit<Entry, 'text'>;
-const entry = (draft: Draft): Entry => ({ ...draft, text: prepare(draft.title, draft.detail) });
+type Draft = Omit<Entry, 'text' | 'also'>;
+const entry = (draft: Draft, also = ''): Entry => ({
+  ...draft,
+  text: prepare(draft.title, draft.detail),
+  ...(also.trim() && also !== draft.title ? { also: prepare(also) } : {}),
+});
 
 /** Everything found when typing plain text, in group order. */
 export function allEntries(): Entry[] {
@@ -142,7 +148,7 @@ export function commandEntries(): Entry[] {
     .filter((command) => !command.hidden && isUsable(command))
     .map((command) => {
       const Icon = command.icon ?? ChevronRight;
-      return entry({
+      const draft: Draft = {
         key: command.id,
         kind: 'command',
         title: command.title(),
@@ -152,26 +158,32 @@ export function commandEntries(): Entry[] {
         shortcut: shortcutOf(command),
         preview: command.preview,
         run: command.run,
-      });
+      };
+      return entry(draft, saidIn('en', command.title));
     });
-  const settings = contributions('settings').flatMap(({ id, title, icon: Icon, rows }) => {
+  const settings = contributions('settings').flatMap(({ id, title, icon: Icon, rows, words }) => {
     const page = title();
     const picture = () => <Icon size={14} aria-hidden />;
-    const one = (key: string, title: string, detail: string, row?: string) =>
-      entry({
-        key,
-        kind: 'setting',
-        title,
-        detail,
-        picture,
-        action: t('Open'),
-        run: () => openSettings(id, row),
-      });
+    const one = (key: string, title: string, detail: string, also: string, row?: string) =>
+      entry(
+        {
+          key,
+          kind: 'setting',
+          title,
+          detail,
+          picture,
+          action: t('Open'),
+          run: () => openSettings(id, row),
+        },
+        also,
+      );
+    const english = saidIn('en', () => rows?.() ?? []);
     return [
-      one(`settings.${id}`, page, t('Settings')),
-      ...(rows?.() ?? []).map((row) =>
-        one(`settings.${id}.${row}`, row, `${t('Settings')} › ${page}`, row),
-      ),
+      one(`settings.${id}`, page, t('Settings'), saidIn('en', title)),
+      ...(rows?.() ?? []).map((row, at) => {
+        const also = `${english[at] ?? ''} ${words?.(row) ?? ''}`.trim();
+        return one(`settings.${id}.${row}`, row, `${t('Settings')} › ${page}`, also, row);
+      }),
     ];
   });
   return [...commands, ...settings];

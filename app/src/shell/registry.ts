@@ -173,6 +173,8 @@ export interface SettingsPage {
    * exactly this name in `data-setting`.
    */
   rows?: () => string[];
+  /** Words that also find this row but are not on screen. */
+  words?: (row: string) => string;
 }
 
 export interface StatusItem {

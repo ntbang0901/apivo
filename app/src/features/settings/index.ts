@@ -36,7 +36,7 @@ import { SendPage } from './pages/SendPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
 import { ThemePage } from './pages/ThemePage';
 import { VaultPage } from './pages/VaultPage';
-import { ROWS } from './rows';
+import { ROWS, wordsOfRow } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
 import { chooseNow } from './themes/actions';
 import { vietnamese } from './vietnamese';
@@ -111,6 +111,7 @@ export const settings: Feature = {
       order: 10,
       component: GeneralPage,
       rows: ROWS.general,
+      words: wordsOfRow,
     },
     {
       id: 'theme',
