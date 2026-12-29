@@ -1,6 +1,7 @@
 //! Every test through `App` shares one binary. One program per file would bundle the whole app each
 //! time, about 100 MB, so a few dozen would fill the disk and link very slowly.
 
+mod agents;
 mod aws;
 mod bindings;
 mod changes;

@@ -59,6 +59,135 @@ to: string, };
 export type AdoptScratch = { path: string, name: string, };
 
 /**
+ * What the person is asked to agree to, told in the app's facts and not the agent's words.
+ */
+export type AgentAction = { "kind": "connect" } | { "kind": "change", changes: Array<AgentChange>, } | { "kind": "sensitive", changes: Array<AgentChange>, } | { "kind": "send", request: string, method: string, url: string, environment: string | null, 
+/**
+ * Variables and vault items going with it.
+ */
+secrets: Array<string>, newPairs: Array<AgentPair>, } | { "kind": "run", total: number, 
+/**
+ * How many use a method that changes data.
+ */
+changing: number, requests: Array<AgentRunLine>, newPairs: Array<AgentPair>, } | { "kind": "settings", changes: Array<AgentSettingChange>, } | { "kind": "secret", name: string, scope: string, reason: string, };
+
+export type AgentActivity = { turns: Array<AgentTurnView>, working: Array<AgentWorking>, };
+
+/**
+ * One item a change touches, before and after, with typed secrets covered.
+ */
+export type AgentChange = { name: string, kind: Kind | null, what: AgentWhat, before: string, after: string, };
+
+export type AgentConflict = { 
+/**
+ * ID of the journal line, to resolve it.
+ */
+step: number, name: string, 
+/**
+ * The parts both changed. Empty when the whole item was left alone.
+ */
+parts: Array<string>, };
+
+export type AgentConnectionView = { workspace: string, 
+/**
+ * `null` when the app no longer knows that workspace.
+ */
+workspaceName: string | null, name: string, program: string, 
+/**
+ * `read`, `ask` or `edit`.
+ */
+access: string, at: number, };
+
+/**
+ * One change, before and after, as YAML with typed secrets covered.
+ */
+export type AgentDiff = { before: string, after: string, };
+
+/**
+ * A secret about to go somewhere it never went.
+ */
+export type AgentPair = { 
+/**
+ * The variable or vault item, in braces. Empty when the address itself is new.
+ */
+secret: string, origin: string, };
+
+export type AgentReachView = { 
+/**
+ * Empty means the address alone.
+ */
+secret: string, origin: string, at: number, };
+
+export type AgentRunLine = { name: string, method: string, url: string, };
+
+/**
+ * A script an agent wrote, sealed until reviewed.
+ */
+export type AgentScriptView = { 
+/**
+ * Sent back to `agent.review`.
+ */
+hash: string, 
+/**
+ * The request, folder or collection holding it.
+ */
+item: string, name: string, source: string, 
+/**
+ * The folders and collection above, so a request can tell which scripts run with it.
+ */
+above: Array<string>, };
+
+export type AgentSettingChange = { name: string, before: string, after: string, };
+
+export type AgentSettings = { 
+/**
+ * Off closes the door agents connect through and hides everything about them.
+ */
+enabled: boolean, };
+
+export type AgentStatus = { 
+/**
+ * `false` on systems where `apivo mcp` cannot reach the app.
+ */
+supported: boolean, 
+/**
+ * How to start the server from a terminal: `apivo` when that command is installed, else the
+ * program's full path. `None` when this build ships no command.
+ */
+program: string | null, 
+/**
+ * The short command is not installed yet but can be.
+ */
+canInstall: boolean, };
+
+export type AgentStepView = { id: number, 
+/**
+ * `edit`, `create`, `delete`, `move`, `variable`, `setting` or `send`.
+ */
+kind: string, item: string, name: string, 
+/**
+ * `''`, `undone`, `kept` or `conflict`.
+ */
+state: string, 
+/**
+ * The parts waiting for a choice.
+ */
+parts: Array<string>, method: string | null, url: string | null, status: number | null, };
+
+export type AgentTurnView = { id: number, by: string, program: string, startedAt: number, lastAt: number, undone: boolean, steps: Array<AgentStepView>, };
+
+export type AgentWhat = "created" | "changed" | "moved" | "deleted";
+
+/**
+ * A call running now.
+ */
+export type AgentWorking = { session: string, by: string, tool: string, 
+/**
+ * The item it works on, by name. Empty when the call names none.
+ */
+about: string, item: string | null, waiting: boolean, };
+
+/**
  * Who to tell when the monitor fails.
  */
 export type AlertDoc = { 
@@ -205,7 +334,7 @@ workspace: string, } | { "type": "mocksChanged" } | { "type": "scenarioRenamed",
 /**
  * Empty when too many at once: the UI rereads from the log.
  */
-rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "resync" };
+rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "agentChanged" } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -309,7 +438,7 @@ syncListen: SyncListen,
 /**
  * Check the release site for a new version. Only asks, never downloads.
  */
-checkUpdates: boolean, intro: IntroSettings, };
+checkUpdates: boolean, intro: IntroSettings, agents: AgentSettings, };
 
 export type ApplyImport = { id: string, choices: Array<FileChoice>, };
 
@@ -361,9 +490,21 @@ names: Array<string>,
 /**
  * The place was already always allowed, but not with this script.
  */
-changed: boolean, } | { "type": "cookies", owner: string, single: boolean, place: string, source: string, phase: ScriptPhase, request: string, host: string, changed: boolean, };
+changed: boolean, } | { "type": "agent", turn: number, 
+/**
+ * The name the agent gave itself.
+ */
+by: string, 
+/**
+ * The program that started it.
+ */
+program: string, workspace: string, workspaceName: string, 
+/**
+ * Offers to allow the same for the rest of the turn.
+ */
+forTurn: boolean, action: AgentAction, } | { "type": "cookies", owner: string, single: boolean, place: string, source: string, phase: ScriptPhase, request: string, host: string, changed: boolean, };
 
-export type AskAnswer = "once" | "always" | "deny" | { "filled": { [key in string]: string } };
+export type AskAnswer = "once" | "always" | "turn" | "readOnly" | "deny" | { "filled": { [key in string]: string } };
 
 export type Asked = { name: string, 
 /**
@@ -1142,6 +1283,8 @@ export type ConnectSocket = {
  * A name the UI gives.
  */
 session: string, doc: Doc, place: Place, };
+
+export type ConnectionId = { workspace: string, name: string, };
 
 export type ConnectionView = { local: string | null, remote: string | null, reused: boolean, proxy: string | null, tls: TlsView | null, 
 /**
@@ -2317,7 +2460,7 @@ export type HeldItem = { id: string, name: string, reason: HeldReason, };
 
 export type HeldReason = "broken" | "newer" | "notTaken" | "denied" | "invalid";
 
-export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported" | "synced";
+export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported" | "synced" | "agent";
 
 /**
  * One send, enough for one history row.
@@ -3945,6 +4088,8 @@ hidden: boolean,
  */
 spots: Array<SpotView>, };
 
+export type ReachId = { secret: string, origin: string, };
+
 export type ReadBytes = { id: string, from: number, count: number, };
 
 export type ReadData = { 
@@ -4404,6 +4549,12 @@ export type RequestPage = { url: string,
 isForm: boolean, };
 
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
+
+export type Resolve = { turn: number, step: number, 
+/**
+ * Take the value from before the agent, over what the user wrote since.
+ */
+goBack: boolean, };
 
 export type ResolveConflict = { key: string, 
 /**
@@ -5310,6 +5461,8 @@ drafts: number,
  */
 something: boolean, };
 
+export type ScriptId = { hash: string, };
+
 export type ScriptPhase = "beforeRequest" | "afterResponse";
 
 export type ScriptProblem = { phase: ScriptPhase, owner: string, ownerId: string | null, line: number | null, name: string, message: string, stack: string | null, };
@@ -5427,6 +5580,8 @@ export type SearchScope = { query: SearchQuery, filter: SearchFilter, drafts: Ar
  * Secret variables of one collection, one environment or the globals.
  */
 export type SecretsOf = { item: string, name: string, variables: Array<string>, };
+
+export type SeenItem = { id: string, };
 
 export type Selection = { 
 /**
@@ -5580,6 +5735,8 @@ account: Account | null,
  * Names of workspaces on this machine connected to the server.
  */
 workspaces: Array<string>, };
+
+export type SetAccess = { workspace: string, name: string, access: string, };
 
 export type SetLook = { 
 /**
@@ -5947,7 +6104,15 @@ workspace: { [key in string]: JsonValue }, };
  */
 export type Step = "browser" | "device" | "code" | "password" | "token" | "secretId";
 
+export type StepId = { turn: number, step: number, };
+
 export type Stop = { send: string, };
+
+export type StopAgents = { 
+/**
+ * Empty stops every agent working here.
+ */
+session?: string, };
 
 export type StopParams = { job: string, };
 
@@ -6474,6 +6639,8 @@ roots?: Array<string>, };
 
 export type TryPlace = { store: string, place: string, };
 
+export type TurnId = { turn: number, };
+
 export type Unabsorb = { receipt: Receipt, };
 
 export type UndoId = { undo: string, };
@@ -6489,6 +6656,12 @@ root?: string, token: string,
 drafts: Array<ScanItem>, };
 
 export type UndoRename = { undo: string, drafts: Array<EditedDoc>, };
+
+export type UndoReport = { undone: number, needsChoice: Array<AgentConflict>, 
+/**
+ * Requests already sent, which cannot be taken back.
+ */
+sent: Array<string>, };
 
 export type UndoTransfer = { from?: string, to?: string, created: Array<string>, trash: Array<string>, files?: Array<string>, };
 
@@ -7002,6 +7175,21 @@ clashes: Array<string>, };
 
 /** Parameters and result of each method. */
 export interface Api {
+  'agent.activity': { params: Nothing; result: AgentActivity };
+  'agent.change': { params: StepId; result: AgentDiff };
+  'agent.connections': { params: Nothing; result: Array<AgentConnectionView> };
+  'agent.reaches': { params: Nothing; result: Array<AgentReachView> };
+  'agent.removeReach': { params: ReachId; result: null };
+  'agent.resolve': { params: Resolve; result: null };
+  'agent.review': { params: ScriptId; result: null };
+  'agent.revoke': { params: ConnectionId; result: null };
+  'agent.scripts': { params: Nothing; result: Array<AgentScriptView> };
+  'agent.seen': { params: SeenItem; result: null };
+  'agent.setAccess': { params: SetAccess; result: null };
+  'agent.status': { params: Nothing; result: AgentStatus };
+  'agent.stop': { params: StopAgents; result: null };
+  'agent.touched': { params: Nothing; result: Array<string> };
+  'agent.undo': { params: TurnId; result: UndoReport };
   'app.diagnostics': { params: Nothing; result: Diagnostics };
   'app.info': { params: Nothing; result: AppInfo };
   'app.report': { params: Mishap; result: null };

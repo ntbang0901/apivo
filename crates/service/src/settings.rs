@@ -108,6 +108,20 @@ pub struct AppSettings {
     /// Check the release site for a new version. Only asks, never downloads.
     pub check_updates: bool,
     pub intro: IntroSettings,
+    pub agents: AgentSettings,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AgentSettings {
+    /// Off closes the door agents connect through and hides everything about them.
+    pub enabled: bool,
+}
+
+impl Default for AgentSettings {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
 }
 
 impl Default for AppSettings {
@@ -152,6 +166,7 @@ impl Default for AppSettings {
             sync_listen: SyncListen::Auto,
             check_updates: true,
             intro: IntroSettings::default(),
+            agents: AgentSettings::default(),
         }
     }
 }

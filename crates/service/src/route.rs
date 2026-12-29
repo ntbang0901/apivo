@@ -93,6 +93,7 @@ mod tests {
             app,
             space: None,
             monitor: None,
+            agent: None,
         };
         let route = Route::new("thu", |_: Ctx, _: Nothing| async {
             tokio::task::yield_now().await;

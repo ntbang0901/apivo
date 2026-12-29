@@ -14,7 +14,7 @@ use super::request::{
     report::{HopView, ScriptProblem, TestView},
 };
 use crate::{
-    ApiError, AppEvent,
+    ApiError, App, AppEvent,
     ctx::Ctx,
     route::{Nothing, Route},
     space::lock,
@@ -152,6 +152,15 @@ impl From<Source> for TrafficSource {
             Source::Nested => Self::Nested,
             Source::Token => Self::Token,
         }
+    }
+}
+
+impl App {
+    /// The lines one send or run wrote, oldest first.
+    pub(crate) fn console_lines(&self, send: &str) -> Vec<ConsoleEntry> {
+        let lines = lock(&self.console().0);
+        let mine = lines.list.iter().filter(|line| line.entry.send == send);
+        mine.map(|line| line.entry.clone()).collect()
     }
 }
 

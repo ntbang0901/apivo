@@ -100,6 +100,7 @@ pub(super) async fn check(ctx: Ctx, params: CheckMonitor) -> Result<Vec<CheckPro
     let of = OfMonitor::new(&id, ctx.app.settings(), &doc.send, false);
     let ctx = Ctx {
         monitor: Some(of.into()),
+        agent: None,
         ..ctx
     };
     problems(&ctx, &id, &doc).await

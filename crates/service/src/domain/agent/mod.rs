@@ -1,0 +1,115 @@
+//! AI agents working on a workspace: their tools, what they may do, what they did and how to take it
+//! back. Both doors, the socket of the running app and `apivo mcp` on its own, come through
+//! [`App::call_tool`].
+
+mod connect;
+mod edit;
+pub(crate) mod gate;
+mod look;
+mod outward;
+mod panel;
+mod permit;
+mod reach;
+mod replace;
+mod results;
+mod run;
+mod send;
+mod settings_tool;
+mod tests_tool;
+mod turn;
+mod undo;
+mod variables;
+
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64},
+    },
+};
+
+use apivo_agent::{
+    policy::{Access, Ceiling},
+    wire,
+};
+
+pub use apivo_agent::wire::{Call, Caller, Outcome};
+pub use gate::socket_path;
+pub(crate) use permit::{AgentAction, describe_unanswered};
+pub use permit::{AgentClient, Consent};
+pub(crate) use reach::{note_saved_scripts, record_user_send, seal_for, seal_for_run};
+
+use crate::route::Route;
+
+/// Who a call is made for, and how far they may go.
+pub(crate) struct Seat {
+    pub by: wire::Caller,
+    pub session: String,
+    /// Where the journal of this call goes.
+    pub turn: i64,
+    pub access: Access,
+    pub ceiling: Ceiling,
+    /// Asks through the agent's own window, when the app is closed.
+    pub client: Option<Arc<dyn AgentClient>>,
+    /// Set while a question is open, so the caller hears the difference from slow work.
+    pub waiting: Arc<AtomicBool>,
+    /// Lines telling a patient client how far the work is.
+    pub progress: Option<tokio::sync::mpsc::UnboundedSender<String>>,
+}
+
+impl Seat {
+    /// The user acting from the panel, who needs no permission.
+    pub fn person(name: &str, turn: i64) -> Self {
+        Self {
+            by: wire::Caller {
+                name: name.into(),
+                program: String::new(),
+            },
+            session: String::new(),
+            turn,
+            access: Access::Edit,
+            ceiling: Ceiling::default(),
+            client: None,
+            waiting: Arc::default(),
+            progress: None,
+        }
+    }
+
+    /// The same agent, with nothing left to ask through.
+    pub fn renamed(&self, by: &str, turn: i64) -> Self {
+        Self {
+            by: wire::Caller {
+                name: by.into(),
+                program: self.by.program.clone(),
+            },
+            session: self.session.clone(),
+            turn,
+            access: self.access,
+            ceiling: self.ceiling.clone(),
+            client: self.client.clone(),
+            waiting: self.waiting.clone(),
+            progress: None,
+        }
+    }
+}
+
+/// What the app remembers about agents while it runs.
+#[derive(Default)]
+pub(crate) struct Hub {
+    /// "Allow for this turn" answers, by turn and by what was allowed.
+    granted: Mutex<HashSet<(i64, String)>>,
+    jobs: Mutex<HashMap<String, run::Job>>,
+    results: Mutex<results::Kept>,
+    /// Items agents changed that the user has not opened since, by workspace.
+    touched: Mutex<HashMap<String, HashSet<String>>>,
+    last: AtomicU64,
+    /// Held while asking to connect, so calls arriving together show one question.
+    connecting: tokio::sync::Mutex<()>,
+    gate: Mutex<Option<tokio::task::AbortHandle>>,
+    /// How long a caller waits, when not the usual.
+    pub(crate) wait: std::sync::OnceLock<std::time::Duration>,
+}
+
+pub(crate) fn routes() -> Vec<Route> {
+    panel::routes()
+}

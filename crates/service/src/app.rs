@@ -14,7 +14,7 @@ use crate::{
     ctx::Ctx,
     diary::scrub,
     domain::{
-        self,
+        self, agent,
         asks::Asks,
         console::Console,
         dataset::Datasets,
@@ -38,6 +38,8 @@ use crate::{
 const TRASH: &str = "APIVO_TRASH";
 /// In tests, a value from an external store counts as stale after this many milliseconds.
 const STALE: &str = "APIVO_KEYSTORE_STALE_MS";
+/// In tests, an agent's call answers `running` or `waiting_for_user` after this many milliseconds.
+const AGENT_WAIT: &str = "APIVO_AGENT_WAIT_MS";
 /// Events kept for a slow listener before it has to reread from the start.
 const EVENTS: usize = 4096;
 
@@ -94,6 +96,7 @@ struct Inner {
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    agents: agent::Hub,
     sync: domain::sync::Hub,
     clock: Clock,
     /// Stands in for the operating system scheduler in tests.
@@ -141,6 +144,7 @@ impl App {
             space: None,
             app: self.clone(),
             monitor: None,
+            agent: None,
         };
         let found = ctx.at(Some(path.display().to_string())).await?;
         let space = found.space()?.clone();
@@ -190,6 +194,7 @@ impl App {
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            agents: agent::Hub::default(),
             sync: domain::sync::Hub::default(),
             clock: Clock::default(),
             background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
@@ -203,10 +208,21 @@ impl App {
             home: OnceLock::new(),
             git_config: OnceLock::new(),
         }));
+        if let Some(wait) = std::env::var(AGENT_WAIT)
+            .ok()
+            .and_then(|text| text.parse().ok())
+        {
+            app.use_agent_wait(Duration::from_millis(wait));
+        }
         if let Some(age) = std::env::var(STALE).ok().and_then(|text| text.parse().ok()) {
             app.use_stale_after(Duration::from_millis(age));
         }
         Ok(app)
+    }
+
+    /// So tests need not wait as long as a real agent does. Only the first call counts.
+    pub fn use_agent_wait(&self, wait: Duration) {
+        let _ = self.agents().wait.set(wait);
     }
 
     /// So tests leave the real trash alone. Only the first call counts.
@@ -261,6 +277,7 @@ impl App {
             space: workspace.and_then(|id| self.space(id)),
             app: self.clone(),
             monitor: None,
+            agent: None,
         };
         let result = route.call(ctx, params).await;
         if let Err(error) = &result
@@ -370,6 +387,39 @@ impl App {
 
     pub(crate) fn asks(&self) -> &Asks {
         &self.0.asks
+    }
+
+    pub(crate) fn agents(&self) -> &agent::Hub {
+        &self.0.agents
+    }
+
+    /// Calls a method with a context already made, such as one carrying who is calling.
+    pub(crate) async fn route(
+        &self,
+        ctx: Ctx,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, ApiError> {
+        let route = self
+            .0
+            .routes
+            .get(method)
+            .ok_or_else(|| ApiError::invalid(format!("there is no method {method}")))?;
+        route.call(ctx, params).await
+    }
+
+    /// The workspace open in a window, when exactly one is.
+    pub(crate) fn only_open_workspace(&self) -> Option<String> {
+        let open: Vec<String> = self
+            .spaces()
+            .values()
+            .filter(|space| !space.is_unused())
+            .map(|space| space.id.clone())
+            .collect();
+        match &open[..] {
+            [one] => Some(one.clone()),
+            _ => None,
+        }
     }
 
     pub(crate) fn vault(&self) -> &Vaults {

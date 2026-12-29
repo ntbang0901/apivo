@@ -158,6 +158,7 @@ async fn open(ctx: Ctx, params: OpenWorkspace) -> Result<WorkspaceInfo, ApiError
         space: ctx.app.space(&info.id),
         app: ctx.app.clone(),
         monitor: None,
+        agent: None,
     };
     // The workspace must open even if cleanup fails.
     if let Err(error) = mock::forget_stale(&opened).await {

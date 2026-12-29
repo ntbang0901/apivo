@@ -91,6 +91,7 @@ pub(super) fn datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
             app,
             space,
             monitor: monitor.clone(),
+            agent: None,
         })
     }))
 }

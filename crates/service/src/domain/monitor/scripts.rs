@@ -112,6 +112,7 @@ async fn of_monitor(ctx: &Ctx, id: &str) -> Result<Vec<VaultScript>, ApiError> {
     let of = OfMonitor::new(id, ctx.app.settings(), &doc.send, false);
     let ctx = Ctx {
         monitor: Some(of.into()),
+        agent: None,
         ..ctx.clone()
     };
     let config = config::config_of(&ctx, &doc, None).await?;

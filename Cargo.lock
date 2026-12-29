@@ -651,6 +651,7 @@ dependencies = [
 name = "apivo-service"
 version = "0.2.3"
 dependencies = [
+ "apivo-agent",
  "apivo-auth",
  "apivo-cookies",
  "apivo-core",

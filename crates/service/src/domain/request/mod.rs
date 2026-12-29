@@ -15,9 +15,12 @@ mod retest;
 mod shadowed;
 pub(crate) mod stream;
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
-use apivo_core::{Request, Scopes};
+use apivo_core::{Request, Scopes, Variable};
 use apivo_dataset::ids;
 use apivo_local::now;
 use apivo_model::{Collection, Event, Node, RequestDef, Settings};
@@ -33,6 +36,7 @@ use crate::{
     ApiError, AppEvent, ErrorCode,
     ctx::Ctx,
     domain::{
+        agent,
         asks::Replies,
         cookies::{self, RunCookieGate},
         dataset::{dataset_names, script_datasets},
@@ -115,9 +119,23 @@ struct SendParams {
 }
 
 async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
+    send_composed(ctx, &params.send, params.request, &BTreeMap::new()).await
+}
+
+/// Sends a composed request. `values` override variables for this send only.
+pub(crate) async fn send_composed(
+    ctx: Ctx,
+    send_name: &str,
+    compose: Compose,
+    values: &BTreeMap<String, String>,
+) -> Result<SendReport, ApiError> {
     let space = ctx.space()?.clone();
-    let compose = params.request;
-    let plan = Plan::new(&ctx, &compose).await?;
+    let mut plan = Plan::new(&ctx, &compose).await?;
+    for (name, value) in values {
+        plan.environment.values.retain(|one| one.key != *name);
+        let value = Variable::new(name, value.as_str());
+        plan.environment.values.push(value);
+    }
     let at = now();
     let runner = match space.runner(&ctx.app) {
         Ok(runner) => runner,
@@ -132,16 +150,22 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
         }
         Err(error) => return Err(error),
     };
-    let send = Some(params.send.clone());
+    let send = Some(send_name.to_owned());
     let scripts = &compose.doc.scripts;
-    vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
-    cookies::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
-    let live = Arc::new(Live::new(new_id(), params.send.clone()));
+    // Trusting an edited script is for the user's own edits only.
+    if ctx.agent.is_none() {
+        vault::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
+        cookies::follow_edit(&ctx, &plan.owner.id, plan.saved_scripts.as_ref(), scripts)?;
+    }
+    let live = Arc::new(Live::new(new_id(), send_name.to_owned()));
     let recorder = Arc::new(Recorder::new(ctx.clone(), send, &plan).following(live.clone()));
-    let replies = Replies::of_send(&params.send);
+    let replies = Replies::of_send(send_name);
     replies.overheard.join(recorder.clone());
     let options = plan.options_among(&ctx, &replies);
-    let stop = space.begin(&params.send);
+    let target = plan.target.clone();
+    let sent = |id: &str| id == target;
+    agent::record_user_send(&ctx, &plan.collection, &plan.scopes(), &sent)?;
+    let stop = space.begin(send_name);
     let arriving = ctx.app.responses().begin(live.clone());
     let mut running = std::pin::pin!(runner.run(&plan.collection, options, recorder.clone()));
     let mut tick = tokio::time::interval(stream::EVERY);
@@ -152,7 +176,7 @@ async fn send(ctx: Ctx, params: SendParams) -> Result<SendReport, ApiError> {
             _ = tick.tick() => ctx.report_incoming(&live),
         }
     };
-    space.finish(&params.send);
+    space.finish(send_name);
     let (arrivals, cut) = live.end();
     let mut report = recorder.finish(at);
     report.id.clone_from(&live.id);
@@ -213,6 +237,7 @@ impl Plan {
             cookie_gate: Some(Arc::new(gate)),
             datasets: script_datasets(ctx),
             names: Arc::new(ids(dataset_names(ctx))),
+            seal: agent::seal_for(ctx, &self.collection, &self.scopes(), Some(&self.target)),
             ..RunOptions::default()
         }
     }

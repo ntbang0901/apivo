@@ -1,5 +1,6 @@
 //! Each file is one area and declares its own methods.
 
+pub(crate) mod agent;
 pub(crate) mod app;
 pub(crate) mod asks;
 pub(crate) mod change;
@@ -52,6 +53,7 @@ use crate::route::Route;
 
 pub(crate) fn routes() -> Vec<Route> {
     [
+        agent::routes(),
         app::routes(),
         asks::routes(),
         change::routes(),

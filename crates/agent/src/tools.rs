@@ -47,7 +47,8 @@ fn object(fields: &[(&str, Value)], required: &[&str]) -> Value {
         .iter()
         .map(|(name, schema)| ((*name).to_owned(), schema.clone()))
         .collect();
-    let mut schema = json!({ "type": "object", "properties": fields, "additionalProperties": false });
+    let mut schema =
+        json!({ "type": "object", "properties": fields, "additionalProperties": false });
     if !required.is_empty() {
         schema["required"] = json!(required);
     }
@@ -109,10 +110,18 @@ fn looking() -> Vec<Tool> {
             "Find requests, folders, collections and environments. Without a query, list what is directly inside a folder.",
             object(
                 &[
-                    ("query", text("Text to look for. Method and path work too, such as \"POST /orders\"")),
+                    (
+                        "query",
+                        text(
+                            "Text to look for. Method and path work too, such as \"POST /orders\"",
+                        ),
+                    ),
                     ("inside", text("Limit to this folder or collection ID")),
                     ("where", pick(&PLACES)),
-                    ("kinds", list(pick(&["request", "folder", "collection", "environment"]))),
+                    (
+                        "kinds",
+                        list(pick(&["request", "folder", "collection", "environment"])),
+                    ),
                     ("cursor", text("")),
                 ],
                 &[],
@@ -121,12 +130,27 @@ fn looking() -> Vec<Tool> {
         reading(
             "read",
             "Read items in full, with their revision and what they inherit. Secret values are replaced by •••; variables stay as {{name}}.",
-            object(&[("ids", json!({ "type": "array", "items": id(), "description": "Up to 20" }))], &["ids"]),
+            object(
+                &[(
+                    "ids",
+                    json!({ "type": "array", "items": id(), "description": "Up to 20" }),
+                )],
+                &["ids"],
+            ),
         ),
         reading(
             "variables",
             "List the variables visible to an item: name, where each comes from, whether it is secret, and whether it has a value here. Secret values are never shown.",
-            object(&[("item", id()), ("environment", text("Environment ID. Defaults to the active one"))], &[]),
+            object(
+                &[
+                    ("item", id()),
+                    (
+                        "environment",
+                        text("Environment ID. Defaults to the active one"),
+                    ),
+                ],
+                &[],
+            ),
         ),
         reading(
             "list_results",
@@ -147,8 +171,17 @@ fn looking() -> Vec<Tool> {
             object(
                 &[
                     ("id", text("From send_request, run_tests or list_results")),
-                    ("part", pick(&["summary", "request", "headers", "body", "shape", "tests", "console", "failures"])),
-                    ("path", text("JSONPath into the body, such as $.items[0].id")),
+                    (
+                        "part",
+                        pick(&[
+                            "summary", "request", "headers", "body", "shape", "tests", "console",
+                            "failures",
+                        ]),
+                    ),
+                    (
+                        "path",
+                        text("JSONPath into the body, such as $.items[0].id"),
+                    ),
                     ("item", text("Which request of the run")),
                     ("offset", json!({ "type": "integer" })),
                 ],
@@ -163,7 +196,10 @@ fn changing() -> Vec<Tool> {
     let change = object(
         &[
             ("id", id()),
-            ("revision", text("From read. The edit is refused if the item changed since")),
+            (
+                "revision",
+                text("From read. The edit is refused if the item changed since"),
+            ),
             (
                 "patch",
                 list(object(
@@ -183,7 +219,10 @@ fn changing() -> Vec<Tool> {
             ("name", text("")),
             ("value", text("")),
             ("secret", flag("")),
-            ("reason", text("Shown to the user when they have to type it")),
+            (
+                "reason",
+                text("Shown to the user when they have to type it"),
+            ),
         ],
         &["name"],
     );
@@ -199,8 +238,18 @@ fn changing() -> Vec<Tool> {
             "Create requests, folders, collections or environments. Nest folders with children. All are created or none.",
             object(
                 &[
-                    ("inside", text("Folder or collection ID. Leave out to create a collection or environment")),
-                    ("items", list(json!({ "type": "object", "description": "kind, name and the fields described in guide \"request\"" }))),
+                    (
+                        "inside",
+                        text(
+                            "Folder or collection ID. Leave out to create a collection or environment",
+                        ),
+                    ),
+                    (
+                        "items",
+                        list(
+                            json!({ "type": "object", "description": "kind, name and the fields described in guide \"request\"" }),
+                        ),
+                    ),
                 ],
                 &["items"],
             ),
@@ -241,7 +290,16 @@ fn changing() -> Vec<Tool> {
         editing(
             "set_variables",
             "Set variables in an environment, a collection or globals. To set a secret, leave out value: the user types it in the app and you never see it.",
-            object(&[("scope", text("Environment or collection ID, or \"globals\"")), ("values", list(value))], &["scope", "values"]),
+            object(
+                &[
+                    (
+                        "scope",
+                        text("Environment or collection ID, or \"globals\""),
+                    ),
+                    ("values", list(value)),
+                ],
+                &["scope", "values"],
+            ),
         ),
     ]
 }
@@ -253,8 +311,14 @@ fn acting() -> Vec<Tool> {
         "Read app settings, or change them when set is given. Changes ask the user. See guide \"settings\" for the names.",
         object(
             &[
-                ("names", json!({ "type": "array", "items": text(""), "description": "Such as \"theme\" or \"send.verifyTls\"" })),
-                ("set", json!({ "type": "object", "description": "New values by name" })),
+                (
+                    "names",
+                    json!({ "type": "array", "items": text(""), "description": "Such as \"theme\" or \"send.verifyTls\"" }),
+                ),
+                (
+                    "set",
+                    json!({ "type": "object", "description": "New values by name" }),
+                ),
             ],
             &[],
         ),
@@ -267,9 +331,18 @@ fn acting() -> Vec<Tool> {
             object(
                 &[
                     ("id", id()),
-                    ("environment", text("Environment ID. Defaults to the active one")),
-                    ("variables", json!({ "type": "object", "additionalProperties": { "type": "string" }, "description": "Values for this send only" })),
-                    ("patch", json!({ "type": "array", "items": { "type": "object" }, "description": "JSON Patch for this send only; nothing is saved" })),
+                    (
+                        "environment",
+                        text("Environment ID. Defaults to the active one"),
+                    ),
+                    (
+                        "variables",
+                        json!({ "type": "object", "additionalProperties": { "type": "string" }, "description": "Values for this send only" }),
+                    ),
+                    (
+                        "patch",
+                        json!({ "type": "array", "items": { "type": "object" }, "description": "JSON Patch for this send only; nothing is saved" }),
+                    ),
                     ("preview", flag("")),
                 ],
                 &["id"],
@@ -280,10 +353,16 @@ fn acting() -> Vec<Tool> {
             "Run the requests and tests of a folder or collection, wait for the end, and return the totals and the failures.",
             object(
                 &[
-                    ("items", json!({ "type": "array", "items": id(), "description": "Folders, collections or requests" })),
+                    (
+                        "items",
+                        json!({ "type": "array", "items": id(), "description": "Folders, collections or requests" }),
+                    ),
                     ("environment", text("")),
                     ("iterations", json!({ "type": "integer" })),
-                    ("only", json!({ "type": "array", "items": text(""), "description": "Only these request IDs" })),
+                    (
+                        "only",
+                        json!({ "type": "array", "items": text(""), "description": "Only these request IDs" }),
+                    ),
                     ("stop_on_failure", flag("")),
                 ],
                 &["items"],
@@ -331,9 +410,23 @@ mod tests {
         assert_eq!(
             names,
             [
-                "workspace", "guide", "find", "read", "variables", "list_results", "read_result",
-                "create", "edit", "move", "delete", "replace_text", "set_variables",
-                "send_request", "run_tests", "settings", "undo",
+                "workspace",
+                "guide",
+                "find",
+                "read",
+                "variables",
+                "list_results",
+                "read_result",
+                "create",
+                "edit",
+                "move",
+                "delete",
+                "replace_text",
+                "set_variables",
+                "send_request",
+                "run_tests",
+                "settings",
+                "undo",
             ]
         );
         let text: usize = all()

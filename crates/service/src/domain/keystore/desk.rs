@@ -96,6 +96,7 @@ impl Desk {
             app: self.app.clone(),
             space: self.space.clone(),
             monitor: self.monitor.clone(),
+            agent: None,
         }
     }
 }

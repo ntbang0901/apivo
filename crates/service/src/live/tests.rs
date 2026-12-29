@@ -35,6 +35,7 @@ impl Bench {
         let events = app.events();
         let ctx = Ctx {
             monitor: None,
+            agent: None,
             space: app.space(&workspace),
             app,
         };

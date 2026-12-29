@@ -48,6 +48,7 @@ async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
         app: app.clone(),
         space: Some(space),
         monitor: None,
+        agent: None,
     })
 }
 

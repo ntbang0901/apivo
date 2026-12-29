@@ -28,6 +28,7 @@ use super::{
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::agent,
     domain::{
         asks::Replies,
         history::hide::Hider,
@@ -132,6 +133,9 @@ impl Drive {
     ) -> Result<RunState, ApiError> {
         let ctx = &self.ctx;
         let before = stage.fill(ctx)?;
+        stage.options.seal = agent::seal_for_run(ctx, &stage.collection, &before);
+        let chosen = |id: &str| stage.leg.picks.iter().any(|pick| pick.id == id);
+        agent::record_user_send(ctx, &stage.collection, &before, &chosen)?;
         stage.options.detours = self.mocked.detours(&before)?;
         let Stage {
             leg,

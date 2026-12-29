@@ -23,6 +23,7 @@ pub use app::{App, Options};
 pub use bindings::bindings;
 pub use blob::{Blob, BlobReply};
 pub use diary::Diary;
+pub use domain::agent::{AgentClient, Call, Caller, Consent, Outcome, socket_path};
 pub use domain::{
     command_line::usual_bin_dirs,
     monitor::{Conditions, MonitorPoint, PointItem, PointOutcome, RUN_LIMITS},

@@ -221,6 +221,8 @@ pub enum AppEvent {
     SyncChanged {
         state: LinkState,
     },
+    /// An AI agent started or finished something, or its permissions changed.
+    AgentChanged,
     /// Events were lost because a listener was too slow. The UI must reread everything.
     Resync,
 }

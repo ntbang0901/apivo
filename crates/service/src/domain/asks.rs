@@ -20,6 +20,7 @@ use crate::{
     ApiError, App, AppEvent,
     ctx::Ctx,
     domain::{
+        agent::{AgentAction, describe_unanswered},
         cookies::CookieReplies,
         keystore,
         request::{questions::Asked, report::ScriptPhase},
@@ -150,6 +151,21 @@ pub enum AskAbout {
         /// The place was already always allowed, but not with this script.
         changed: bool,
     },
+    /// An AI agent wants to do something. Shown in any window, since it may work on a workspace
+    /// no window has open.
+    Agent {
+        #[ts(type = "number")]
+        turn: i64,
+        /// The name the agent gave itself.
+        by: String,
+        /// The program that started it.
+        program: String,
+        workspace: String,
+        workspace_name: String,
+        /// Offers to allow the same for the rest of the turn.
+        for_turn: bool,
+        action: AgentAction,
+    },
     /// A script wants cookies of a host other than the request's. Fields as in `Script`.
     Cookies {
         owner: String,
@@ -177,6 +193,10 @@ pub enum VaultAction {
 pub(crate) enum Answer {
     Once,
     Always,
+    /// Allow the same for the rest of an agent's turn.
+    Turn,
+    /// Let an agent connect, to read only.
+    ReadOnly,
     Deny,
     /// Answers by question name.
     Filled(HashMap<String, String>),
@@ -269,7 +289,10 @@ impl Drop for Pending<'_> {
 /// closes, that counts as refusal. A monitor running alone does not ask, even with the app open.
 pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer {
     let app = &ctx.app;
-    let workspace = ctx.space.as_ref().map(|space| space.id.clone());
+    let mut workspace = ctx.space.as_ref().map(|space| space.id.clone());
+    if matches!(about, AskAbout::Agent { .. }) {
+        workspace = None;
+    }
     if let Some(of) = ctx.monitor.as_ref().filter(|of| of.alone) {
         of.refuse(unanswered(&about));
         return Answer::Deny;
@@ -303,6 +326,7 @@ pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer
 /// Why an unattended run is blocked on this question.
 fn unanswered(about: &AskAbout) -> String {
     match about {
+        AskAbout::Agent { .. } => describe_unanswered(),
         AskAbout::Questions { request, questions } => {
             let names: Vec<&str> = questions.iter().map(|one| one.name.as_str()).collect();
             format!("{request} asks for {} when sending", names.join(", "))
@@ -333,7 +357,7 @@ async fn waiting(ctx: Ctx, _: Nothing) -> Result<Vec<Ask>, ApiError> {
     let waiting = lock(&asks.waiting);
     let mine = waiting
         .values()
-        .filter(|one| one.workspace.as_ref() == here);
+        .filter(|one| one.workspace.is_none() || one.workspace.as_ref() == here);
     Ok(mine.map(|one| one.ask.clone()).collect())
 }
 

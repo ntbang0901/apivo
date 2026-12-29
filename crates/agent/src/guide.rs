@@ -1,7 +1,14 @@
 //! Short references an agent reads before writing content.
 
 pub const TOPICS: [&str; 8] = [
-    "request", "auth", "scripts", "checks", "variables", "runs", "settings", "limits",
+    "request",
+    "auth",
+    "scripts",
+    "checks",
+    "variables",
+    "runs",
+    "settings",
+    "limits",
 ];
 
 pub fn read(topic: &str) -> Option<&'static str> {
@@ -23,7 +30,10 @@ mod tests {
     #[test]
     fn every_topic_has_a_page() {
         for topic in super::TOPICS {
-            assert!(super::read(topic).is_some_and(|page| page.len() > 100), "{topic}");
+            assert!(
+                super::read(topic).is_some_and(|page| page.len() > 100),
+                "{topic}"
+            );
         }
     }
 }

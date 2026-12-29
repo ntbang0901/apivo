@@ -79,6 +79,7 @@ pub(super) async fn begin_held(
     ));
     let ctx = Ctx {
         monitor: Some(of.clone()),
+        agent: None,
         ..ctx.clone()
     };
     let blocked = |why: String| {
@@ -174,6 +175,7 @@ impl App {
             app: self.clone(),
             space: Some(space),
             monitor: None,
+            agent: None,
         };
         let order = Order {
             trigger: RunTrigger::Cli,

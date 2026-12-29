@@ -80,6 +80,15 @@ fn barred(
         redirected,
     }: &Barred,
 ) -> String {
+    // Names in braces are variables, and an empty name is the address itself.
+    if secret.is_empty() {
+        return format!("{host} has not been approved, so the request was not sent there");
+    }
+    if secret.starts_with("{{") {
+        return format!(
+            "you have never sent \"{secret}\" to {host}, so the request was not sent there"
+        );
+    }
     if *redirected {
         format!(
             "the server redirected to {host}, which \"{secret}\" from the vault may not be sent to, so the request stopped here"

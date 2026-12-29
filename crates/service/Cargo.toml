@@ -8,6 +8,7 @@ license.workspace = true
 description = "Everything the UI asks for: workspaces, composing, sending, history, variables"
 
 [dependencies]
+apivo-agent.workspace = true
 async-trait.workspace = true
 base64.workspace = true
 bytes.workspace = true

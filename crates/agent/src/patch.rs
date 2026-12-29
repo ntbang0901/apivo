@@ -26,7 +26,7 @@ pub fn apply(document: &Value, operations: &[Operation]) -> Result<Value, String
 pub fn writes_cover(operations: &[Operation]) -> bool {
     operations.iter().any(|one| {
         let value = one.value.as_ref();
-        one.path.contains(COVERED) || value.is_some_and(|value| holds_cover(value))
+        one.path.contains(COVERED) || value.is_some_and(holds_cover)
     })
 }
 

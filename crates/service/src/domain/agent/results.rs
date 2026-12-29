@@ -1,0 +1,370 @@
+//! Past sends and runs, and the results of the agent's own sends, which are kept in memory so
+//! `read_result` works with history off.
+
+use std::{
+    collections::{BTreeMap, VecDeque},
+    time::Duration,
+};
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::{
+    outward::Outward,
+    run::{Reply, route},
+};
+use crate::{
+    ctx::Ctx,
+    domain::request::report::{SendReport, TestState},
+    space::lock,
+};
+
+/// The head of a body shown with a send.
+pub(super) const HEAD: usize = 4000;
+/// Failures listed from one run.
+const FAILURES: usize = 100;
+
+fn said(error: crate::ApiError) -> String {
+    error.message
+}
+
+/// Results of the agent's own sends kept at once.
+const MOST: usize = 50;
+
+#[derive(Clone)]
+pub(super) struct Stored {
+    pub workspace: String,
+    pub report: SendReport,
+    pub console: Vec<String>,
+}
+
+#[derive(Default)]
+pub(super) struct Kept(VecDeque<(String, Stored)>);
+
+impl Kept {
+    pub fn put(&mut self, id: String, stored: Stored) {
+        self.0.push_back((id, stored));
+        while self.0.len() > MOST {
+            self.0.pop_front();
+        }
+    }
+
+    pub fn get(&self, id: &str, workspace: &str) -> Option<Stored> {
+        let mine = |one: &&(String, Stored)| one.0 == id && one.1.workspace == workspace;
+        self.0.iter().find(mine).map(|one| one.1.clone())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ListResults {
+    kind: String,
+    item: Option<String>,
+    #[serde(default)]
+    failed: bool,
+    cursor: Option<String>,
+}
+
+pub(super) async fn list_results(ctx: &Ctx, list: ListResults) -> Result<Reply, String> {
+    let before: Option<i64> = list.cursor.and_then(|text| text.parse().ok());
+    let rows: Vec<Value> = match &*list.kind {
+        "send" => {
+            let mut params = json!({ "limit": 30 });
+            if let Some(item) = &list.item {
+                params["item"] = json!(item);
+            }
+            if let Some(before) = before {
+                params["before"] = json!(before);
+            }
+            let found = route(ctx, "history.list", params).await?;
+            let found = found.as_array().cloned().unwrap_or_default();
+            found
+                .into_iter()
+                .filter(|row| {
+                    let bad = row["status"].as_u64().is_none_or(|status| status >= 400);
+                    !list.failed || bad
+                })
+                .map(|row| {
+                    json!({
+                        "id": format!("send:{}", row["id"]),
+                        "at": row["at"],
+                        "item": row["item"],
+                        "name": row["name"],
+                        "method": row["method"],
+                        "url": row["url"],
+                        "status": row["status"],
+                        "error": row["error"],
+                    })
+                })
+                .collect()
+        }
+        "run" => {
+            let found = route(ctx, "run.list", json!({})).await?;
+            let found = found.as_array().cloned().unwrap_or_default();
+            found
+                .into_iter()
+                .filter(|run| before.is_none_or(|id| run["id"].as_i64() < Some(id)))
+                .filter(|run| {
+                    let bad = run["counts"]["failed"] != 0 || run["counts"]["errors"] != 0;
+                    !list.failed || bad
+                })
+                .take(30)
+                .map(|run| {
+                    json!({
+                        "id": format!("run:{}", run["id"]),
+                        "at": run["at"],
+                        "name": run["name"],
+                        "state": run["state"],
+                        "counts": run["counts"],
+                    })
+                })
+                .collect()
+        }
+        other => return Err(format!("kind must be send or run, not {other}")),
+    };
+    Ok(Reply::Data(json!({ "results": rows })))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ReadResult {
+    id: String,
+    part: Option<String>,
+    path: Option<String>,
+    item: Option<String>,
+    offset: Option<usize>,
+}
+
+pub(super) async fn read_result(ctx: &Ctx, asked: ReadResult) -> Result<Reply, String> {
+    let part = asked.part.clone().unwrap_or_else(|| "summary".into());
+    let gone = || format!("there is no result {}", asked.id);
+    let (kind, number) = asked.id.split_once(':').ok_or_else(gone)?;
+    match kind {
+        "res" => {
+            let workspace = ctx.space().map_err(said)?.id.clone();
+            let stored = lock(&ctx.app.agents().results).get(&asked.id, &workspace);
+            send_part(ctx, &stored.ok_or_else(gone)?, &part, &asked).await
+        }
+        "send" => {
+            let number: i64 = number.parse().map_err(|_| gone())?;
+            let opened = route(ctx, "history.open", json!({ "id": number })).await?;
+            let report: SendReport = serde_json::from_value(opened["report"].clone())
+                .map_err(|error| error.to_string())?;
+            let stored = Stored {
+                workspace: ctx.space().map_err(said)?.id.clone(),
+                report,
+                console: vec![],
+            };
+            send_part(ctx, &stored, &part, &asked).await
+        }
+        "run" => {
+            let run: i64 = number.parse().map_err(|_| gone())?;
+            run_part(ctx, run, &part, &asked).await
+        }
+        _ => Err(gone()),
+    }
+}
+
+/// The text of a response body, or why there is none.
+pub(super) fn body_of(ctx: &Ctx, report: &SendReport) -> Result<String, String> {
+    let response = ctx.app.responses().get(&report.id);
+    let response = response.ok_or("the body is not kept; send the request again")?;
+    match std::str::from_utf8(&response.body) {
+        Ok(text) => Ok(text.to_owned()),
+        Err(_) => Err(format!(
+            "the body is not text ({}, {} bytes)",
+            response.mime,
+            response.body.len()
+        )),
+    }
+}
+
+fn head(text: &str, offset: usize, most: usize) -> (String, Option<usize>) {
+    let mut chars = text.chars().skip(offset);
+    let part: String = chars.by_ref().take(most).collect();
+    let more = chars.next().map(|_| offset + most);
+    (part, more)
+}
+
+/// One send, with the start of what the server answered in its own marked block.
+pub(super) fn summary(outward: &Outward, report: &SendReport) -> Value {
+    let response = report.response.as_ref().map(|response| {
+        json!({
+            "status": response.status,
+            "reason": response.reason,
+            "type": response.mime,
+            "bytes": response.size,
+        })
+    });
+    let tests: Vec<Value> = report
+        .tests
+        .iter()
+        .map(|test| {
+            let state = match test.state {
+                TestState::Passed => "passed",
+                TestState::Failed => "failed",
+                TestState::Skipped => "skipped",
+            };
+            json!({
+                "name": outward.server(&test.name),
+                "state": state,
+                "message": test.message.as_deref().map(|text| outward.server(text)),
+            })
+        })
+        .collect();
+    let problems: Vec<String> = report
+        .script_errors
+        .iter()
+        .map(|problem| outward.server(&problem.message))
+        .collect();
+    let url = report.hops.first().map(|hop| hop.url.as_str());
+    json!({
+        "state": report.state,
+        "url": url.map(|url| outward.text(url)),
+        "response": response,
+        "milliseconds": report.hops.iter().map(|hop| hop.timings.total).sum::<f64>().round(),
+        "error": report.error.as_ref().map(|error| outward.server(&error.message)),
+        "tests": tests,
+        "scriptErrors": problems,
+        "warnings": report.warnings,
+    })
+}
+
+async fn send_part(
+    ctx: &Ctx,
+    stored: &Stored,
+    part: &str,
+    asked: &ReadResult,
+) -> Result<Reply, String> {
+    let outward = Outward::new(ctx).await.map_err(said)?;
+    let report = &stored.report;
+    let headers = |pairs: &[crate::domain::request::report::Pair]| -> Vec<Value> {
+        pairs
+            .iter()
+            .map(|pair| json!({ "name": pair.name, "value": outward.header(&pair.name, &pair.value) }))
+            .collect()
+    };
+    Ok(match part {
+        "summary" => Reply::Data(summary(&outward, report)),
+        "tests" => Reply::Data(json!({ "tests": summary(&outward, report)["tests"] })),
+        "failures" => {
+            let told = summary(&outward, report);
+            let failed: Vec<&Value> = told["tests"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|test| test["state"] == "failed")
+                .collect();
+            Reply::Data(json!({
+                "tests": failed, "error": told["error"], "scriptErrors": told["scriptErrors"],
+            }))
+        }
+        "console" => Reply::Data(json!({
+            "lines": stored.console.iter().map(|line| outward.server(line)).collect::<Vec<_>>(),
+        })),
+        "request" => {
+            let sent: Vec<Value> = report
+                .hops
+                .iter()
+                .map(|hop| {
+                    json!({
+                        "method": hop.method,
+                        "url": outward.server(&hop.url),
+                        "headers": headers(&hop.headers),
+                        "body": hop.body.text.as_deref().map(|text| outward.server(text)),
+                    })
+                })
+                .collect();
+            Reply::Data(json!({ "sent": sent }))
+        }
+        "headers" => {
+            let response = report.response.as_ref().ok_or("there was no response")?;
+            Reply::Data(json!({ "headers": headers(&response.headers) }))
+        }
+        "shape" => {
+            let body = body_of(ctx, report)?;
+            let shape: BTreeMap<String, Vec<String>> = apivo_inspect::shape::of_json(&body);
+            Reply::Data(json!({ "keys": shape }))
+        }
+        "body" => {
+            let mut body = outward.server(&body_of(ctx, report)?);
+            if let Some(path) = &asked.path {
+                let limit = Duration::from_secs(5);
+                body = apivo_inspect::jsonpath::filter(&body, path, limit)
+                    .map_err(|error| error.message)?
+                    .text;
+            }
+            let offset = asked.offset.unwrap_or(0);
+            let (text, more) = head(&body, offset, apivo_agent::tools::PAGE - 1000);
+            Reply::Fenced(json!({ "offset": offset, "nextOffset": more }), text)
+        }
+        other => return Err(format!("there is no part {other}")),
+    })
+}
+
+async fn run_part(ctx: &Ctx, run: i64, part: &str, asked: &ReadResult) -> Result<Reply, String> {
+    let opened = route(ctx, "run.open", json!({ "run": run })).await?;
+    let rows = route(
+        ctx,
+        "run.rows",
+        json!({ "run": run, "from": 0, "limit": 5000 }),
+    )
+    .await?;
+    let rows = rows.as_array().cloned().unwrap_or_default();
+    let items = &opened["items"];
+    let name_of = |row: &Value| {
+        let at = row["item"].as_u64().unwrap_or_default() as usize;
+        items[at].clone()
+    };
+    let failed: Vec<Value> = rows
+        .iter()
+        .filter(|row| row["outcome"] != "passed" && row["outcome"] != "skipped")
+        .take(FAILURES)
+        .map(|row| {
+            let item = name_of(row);
+            json!({
+                "seq": row["seq"],
+                "iteration": row["iteration"],
+                "request": item["name"],
+                "id": item["id"],
+                "status": row["status"],
+                "tests": format!("{} of {} passed", row["passed"], row["tests"]),
+                "why": row["error"],
+            })
+        })
+        .collect();
+    let Some(wanted) = &asked.item else {
+        let entry = &opened["entry"];
+        return Ok(Reply::Data(json!({
+            "id": format!("run:{run}"),
+            "state": entry["state"],
+            "counts": entry["counts"],
+            "failures": failed,
+        })));
+    };
+    let row = rows.iter().find(|row| {
+        let item = name_of(row);
+        let seq = row["seq"].as_u64().map(|seq| seq.to_string());
+        seq.as_deref() == Some(wanted) || item["id"] == **wanted || item["name"] == **wanted
+    });
+    let row = row.ok_or_else(|| format!("the run has no request {wanted}"))?;
+    let detail = route(ctx, "run.item", json!({ "run": run, "seq": row["seq"] })).await?;
+    let report: SendReport =
+        serde_json::from_value(detail["report"].clone()).map_err(|error| error.to_string())?;
+    let console = detail["lines"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(Value::to_string)
+        .collect();
+    let stored = Stored {
+        workspace: ctx.space().map_err(said)?.id.clone(),
+        report,
+        console,
+    };
+    let part = match part {
+        "failures" | "summary" => "summary",
+        other => other,
+    };
+    send_part(ctx, &stored, part, asked).await
+}

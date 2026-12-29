@@ -130,6 +130,7 @@ impl Session {
                 app: app.clone(),
                 space: Some(space.clone()),
                 monitor: None,
+                agent: None,
             };
             let mut core = lock(&session.core);
             // An answer arriving after disconnecting must write nothing: the workspace may be

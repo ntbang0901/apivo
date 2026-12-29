@@ -68,9 +68,12 @@ impl Ceiling {
         };
         let hosts = words("hosts");
         let methods = words("methods");
-        let access = fields
-            .get("access")
-            .map(|value| value.as_str().and_then(Access::read).unwrap_or(Access::Read));
+        let access = fields.get("access").map(|value| {
+            value
+                .as_str()
+                .and_then(Access::read)
+                .unwrap_or(Access::Read)
+        });
         match broken {
             true => strict,
             false => Self {
@@ -95,12 +98,16 @@ impl Ceiling {
                 None => host == rule,
             }
         };
-        self.hosts.as_ref().is_none_or(|rules| rules.iter().any(covers))
+        self.hosts
+            .as_ref()
+            .is_none_or(|rules| rules.iter().any(covers))
     }
 
     pub fn lets_method(&self, method: &str) -> bool {
         let same = |one: &String| one.eq_ignore_ascii_case(method);
-        self.methods.as_ref().is_none_or(|list| list.iter().any(same))
+        self.methods
+            .as_ref()
+            .is_none_or(|list| list.iter().any(same))
     }
 }
 
@@ -113,7 +120,10 @@ pub enum Deed {
     /// Change an address, authorization, proxy or certificate check.
     Sensitive,
     /// `known` means the person has sent to this address before.
-    Send { safe: bool, known: bool },
+    Send {
+        safe: bool,
+        known: bool,
+    },
     /// A secret going to an address the person never sent it to.
     NewPair,
     Setting,
@@ -194,7 +204,11 @@ mod tests {
         assert!(team.lets_host("API.shop.vn") && team.lets_host("a.staging.shop.vn"));
         assert!(!team.lets_host("staging.shop.vn") && !team.lets_host("evil-api.shop.vn"));
         assert!(team.lets_method("POST") && !team.lets_method("DELETE"));
-        for broken in [json!("all"), json!({ "access": 7 }), json!({ "hosts": "a.vn" })] {
+        for broken in [
+            json!("all"),
+            json!({ "access": 7 }),
+            json!({ "hosts": "a.vn" }),
+        ] {
             assert_eq!(Ceiling::read(Some(&broken)).cap(Access::Edit), Access::Read);
         }
     }

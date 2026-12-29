@@ -39,6 +39,7 @@ pub(crate) async fn visit(ctx: &Ctx, path: &str) -> Result<Ctx, ApiError> {
         app: ctx.app.clone(),
         space: Some(space),
         monitor: ctx.monitor.clone(),
+        agent: None,
     })
 }
 

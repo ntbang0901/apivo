@@ -5,7 +5,7 @@ use apivo_store::{StoreError, Workspace};
 
 use crate::{
     ApiError, App, AppEvent, AppSettings, ErrorCode,
-    domain::{monitor::OfMonitor, workspace},
+    domain::{agent::Seat, monitor::OfMonitor, workspace},
     space::Space,
 };
 
@@ -16,6 +16,8 @@ pub(crate) struct Ctx {
     pub(crate) space: Option<Arc<Space>>,
     /// Running on behalf of a monitor.
     pub(crate) monitor: Option<Arc<OfMonitor>>,
+    /// Running on behalf of an AI agent.
+    pub(crate) agent: Option<Arc<Seat>>,
 }
 
 impl Ctx {
