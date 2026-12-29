@@ -27,11 +27,13 @@ pub fn is_set_up(data: &Path) -> Result<bool, Trouble> {
     has_owner().map_err(|error| wrong(error.to_string()))
 }
 
-const OURS: [&str; 8] = [
+const OURS: [&str; 10] = [
     config::FILE,
     "key",
+    "key.lock",
     "tls",
     "lock",
+    "backup.lock",
     "blobs",
     open::SERVER_DB,
     open::RUNS_DB,
