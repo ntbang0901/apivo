@@ -1,6 +1,7 @@
 //! Self-hosted servers this machine knows, and sessions on them.
 
 mod connect;
+mod password;
 
 use apivo_core::APP_NAME;
 use apivo_local::{RemoteRow, SessionRow, now};
@@ -26,6 +27,9 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("remote.forget", forget),
         Route::new("remote.workspaces", workspaces),
     ]
+    .into_iter()
+    .chain(password::routes())
+    .collect()
 }
 
 /// Who is signed in to a server.
@@ -213,9 +217,15 @@ struct SignIn {
     stay: bool,
 }
 
-async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
-    let mut server = parse(&params.address)?;
-    server.pin = match &params.pin {
+/// The server at the address the user was shown, before anything secret is sent to it.
+async fn reach(
+    ctx: &Ctx,
+    id: &str,
+    address: &str,
+    pin: Option<&str>,
+) -> Result<(Remote, Server), ApiError> {
+    let mut server = parse(address)?;
+    server.pin = match pin {
         Some(pin) => {
             Some(unhex(pin).ok_or_else(|| ApiError::invalid("the fingerprint is not valid"))?)
         }
@@ -226,11 +236,17 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
     let hello = remote.hello().await.map_err(failure)?;
     // The ID decides which workspaces move to this address. One that turned into another ID since
     // the user looked would take them over without the warning.
-    if hello.server != params.server {
+    if hello.server != id {
         return Err(ApiError::refused(
             "this address now answers as another server. Connect to it again as a new server",
         ));
     }
+    Ok((remote, server))
+}
+
+async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
+    let pin = params.pin.as_deref();
+    let (remote, server) = reach(&ctx, &params.server, &params.address, pin).await?;
     let login = Login {
         login: params.login.trim().to_owned(),
         password: params.password,
@@ -244,12 +260,12 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         RemoteError::NoKey(_) => failure(RemoteError::NoKey("wrong username or password".into())),
         error => failure(error),
     })?;
-    if signed.server != hello.server {
+    if signed.server != params.server {
         return Err(failure(RemoteError::Broken));
     }
     let pin = server.pin.map(|pin| pin.to_vec());
     let row = RemoteRow {
-        id: hello.server,
+        id: params.server,
         address: server.address.to_string(),
         pin,
         name: server.address.host_str().unwrap_or_default().to_owned(),

@@ -71,6 +71,33 @@ pub struct Remote {
     token: Option<Token>,
 }
 
+/// Who besides those given a role on it can open a workspace.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OpenTo {
+    #[default]
+    Nobody,
+    TeamEditing,
+    TeamReading,
+}
+
+impl OpenTo {
+    fn body(self) -> Value {
+        match self {
+            Self::Nobody => json!({ "audience": "invited" }),
+            Self::TeamEditing => json!({ "audience": "team", "teamRole": "editor" }),
+            Self::TeamReading => json!({ "audience": "team", "teamRole": "viewer" }),
+        }
+    }
+
+    pub fn of(workspace: &WorkspaceInfo) -> Self {
+        match (workspace.audience.as_str(), workspace.team_role.as_str()) {
+            ("team", "editor") => Self::TeamEditing,
+            ("team", _) => Self::TeamReading,
+            _ => Self::Nobody,
+        }
+    }
+}
+
 fn encode(part: &str) -> String {
     url::form_urlencoded::byte_serialize(part.as_bytes()).collect()
 }
@@ -109,9 +136,48 @@ impl Remote {
         self.get("/api/v1/workspaces").await
     }
 
-    pub async fn create_workspace(&self, name: &str) -> Result<WorkspaceInfo, RemoteError> {
-        self.post("/api/v1/workspaces", &json!({ "name": name }))
+    /// `open_to`: who besides the creator can open it, set as it is made.
+    pub async fn create_workspace(
+        &self,
+        name: &str,
+        open_to: OpenTo,
+    ) -> Result<WorkspaceInfo, RemoteError> {
+        let mut new = open_to.body();
+        new["name"] = name.into();
+        self.post("/api/v1/workspaces", &new).await
+    }
+
+    pub async fn workspace(&self, id: &str) -> Result<WorkspaceInfo, RemoteError> {
+        self.get(&format!("/api/v1/workspaces/{}", encode(id)))
             .await
+    }
+
+    pub async fn open_workspace(
+        &self,
+        id: &str,
+        open_to: OpenTo,
+    ) -> Result<WorkspaceInfo, RemoteError> {
+        let path = format!("/api/v1/workspaces/{}", encode(id));
+        let body = serde_json::to_vec(&open_to.body()).map_err(|_| RemoteError::Broken)?;
+        read(&self.send("PATCH", &path, Some(body), LIMIT).await?)
+    }
+
+    /// Chooses a password with a one-time code. Nothing changes when `login` is not the code's.
+    pub async fn choose_password(
+        &self,
+        login: &str,
+        code: &str,
+        password: &str,
+    ) -> Result<(), RemoteError> {
+        let asked = json!({ "login": login, "token": code, "password": password });
+        let _: Value = self.post("/api/v1/password/reset", &asked).await?;
+        Ok(())
+    }
+
+    pub async fn change_password(&self, old: &str, new: &str) -> Result<(), RemoteError> {
+        let asked = json!({ "old": old, "new": new });
+        let _: Value = self.post("/api/v1/me/password", &asked).await?;
+        Ok(())
     }
 
     /// Waits up to `wait` for something new. `tag` is the mark of the previous answer.

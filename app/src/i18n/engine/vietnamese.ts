@@ -2669,6 +2669,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'không còn thấy folder của workspace cũ; hãy chọn workspace khác để đưa về',
   ],
   ['The op command can read {}', 'Lệnh op đọc được {}'],
+  [
+    'the one-time code is wrong, already used or expired; ask the server owner for a new one',
+    'mã dùng một lần sai, đã dùng hoặc hết hạn; xin chủ server mã mới',
+  ],
   ['the op command did not return JSON', 'lệnh op không trả về JSON'],
   ['the op command failed: {why}', 'lệnh op bị lỗi: {why}'],
   [
@@ -3568,11 +3572,13 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   ['this collection was skipped: {error}', 'đã bỏ qua collection này: {error}'],
   ['this comment is never closed', 'ghi chú này chưa được đóng'],
+  ['this one-time code belongs to another username', 'mã dùng một lần này là của tên khác'],
   ['this conflict has already been resolved', 'conflict này đã được xử lý rồi'],
   [
     'this connection does not sign in through the browser',
     'kết nối này không đăng nhập bằng trình duyệt',
   ],
+  ['this workspace is not connected to a server', 'workspace này chưa nối với server'],
   ['this connection does not sign in with a password', 'kết nối này không đăng nhập bằng mật khẩu'],
   ['this connection does not use an SSO profile', 'kết nối này không dùng SSO profile'],
   ['this content has no part {index}', 'nội dung này không có phần {index}'],

@@ -11,7 +11,8 @@ export const vietnamese: Dictionary = {
   'The fingerprints match': 'Vân tay khớp',
   'Sign in to the server': 'Đăng nhập vào server',
   'Server “{name}” is already on this machine.': 'Server “{name}” đã có trên máy này.',
-  'Use the account the server owner created for you.': 'Tài khoản do chủ server tạo cho bạn.',
+  'Use your account on the server, or the one-time code you were sent as the password.':
+    'Dùng tài khoản của bạn trên server, hoặc gõ mã dùng một lần vừa nhận vào ô mật khẩu.',
   'Stay signed in on this machine': 'Giữ đăng nhập trên máy này',
   'Kept the current version': 'Đã giữ bản đang dùng',
   'Used the other version': 'Đã lấy bản kia',
@@ -101,8 +102,8 @@ export const vietnamese: Dictionary = {
   '{name} on {server}': '{name} trên {server}',
   'Sync now': 'Đồng bộ ngay',
   'Sign in again': 'Đăng nhập lại',
-  'Your session has expired. Everything on this machine is safe.':
-    'Phiên đăng nhập không còn dùng được. Mọi thứ ở máy này còn nguyên.',
+  "You've been signed out of this server. Everything on this machine is safe.":
+    'Bạn đã bị đăng xuất khỏi server này. Mọi thứ ở máy này còn nguyên.',
   "{count} {count:item is|items are} missing and {count:wasn't|weren't} deleted in the app. Syncing is stopped until you decide what to do.":
     '{count} mục biến mất mà app không xóa. Đồng bộ dừng chờ bạn.',
   'This workspace was removed from the server, or you no longer have access. Your local files are safe.':
@@ -195,4 +196,27 @@ export const vietnamese: Dictionary = {
   'Selected requests': 'Request đã chọn',
   Schedule: 'Lịch chạy',
   'Code and data': 'Code và dữ liệu',
+  'Choose your password': 'Tự đặt mật khẩu',
+  'The one-time code works once. From now on you sign in as {name} with this password.':
+    'Mã dùng một lần chỉ dùng được một lượt. Từ nay bạn đăng nhập tên {name} bằng mật khẩu này.',
+  'Current password': 'Mật khẩu hiện tại',
+  'New password': 'Mật khẩu mới',
+  'New password again': 'Gõ lại mật khẩu mới',
+  'At least {count} characters': 'Ít nhất {count} ký tự',
+  "The two passwords don't match": 'Hai mật khẩu chưa giống nhau',
+  'Change password': 'Đổi mật khẩu',
+  'Change password…': 'Đổi mật khẩu…',
+  'For your account on {server}. Your other devices are signed out.':
+    'Cho tài khoản của bạn trên {server}. Các máy khác sẽ bị đăng xuất.',
+  'Password changed': 'Đã đổi mật khẩu',
+  'Who can open it': 'Ai mở được',
+  'Team can edit': 'Cả team cùng sửa',
+  'Team can view': 'Cả team chỉ xem',
+  Private: 'Riêng tư',
+  'Everyone with an account on the server can open and change it.':
+    'Ai có tài khoản trên server cũng mở và sửa được.',
+  'Everyone with an account on the server can open it, not change it.':
+    'Ai có tài khoản trên server cũng mở được, không sửa được.',
+  'Only its creator and those who manage the server can open it.':
+    'Chỉ người tạo và người quản lý server mở được.',
 };

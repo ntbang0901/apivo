@@ -1,7 +1,7 @@
 import { CloudUpload, Ellipsis, Pause, Play, RefreshCw, Unplug } from 'lucide-react';
-import { useEffect } from 'react';
-import type { HeldItem, LinkState, QuestionView } from '@/engine/api';
-import { call } from '@/engine/client';
+import { useEffect, useState } from 'react';
+import type { HeldItem, LinkState, QuestionView, Shared, Sharing } from '@/engine/api';
+import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
@@ -12,9 +12,11 @@ import { namedOr } from '@/ui/ItemName';
 import { Menu } from '@/ui/Menu';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Segmented } from '@/ui/Toggle';
+import { AccessField, accessLabel } from './AccessField';
 import { Activity } from './Activity';
 import { disconnect, setPaused, syncNow } from './actions';
 import { openConnect, openSignIn } from './ConnectDialog';
+import { openChangePassword } from './PasswordDialog';
 import { Entry, Section, useListed } from './parts';
 import { openQuestions } from './QuestionDialog';
 import { openRemovals } from './RemovalDialog';
@@ -68,6 +70,15 @@ function LinkedMenu({ state }: { state: LinkState }) {
         state.phase === 'paused'
           ? { label: t('Resume syncing'), icon: Play, onSelect: () => void setPaused(false) }
           : { label: t('Pause syncing'), icon: Pause, onSelect: () => void setPaused(true) },
+        ...(state.server && state.phase !== 'signedOut'
+          ? [
+              {
+                label: t('Change password…'),
+                onSelect: () =>
+                  void openChangePassword(state.server as { id: string; name: string }),
+              },
+            ]
+          : []),
         { label: t('Servers'), onSelect: () => openSettings('server') },
         '-',
         {
@@ -123,6 +134,7 @@ function Linked({ state }: { state: LinkState }) {
       </div>
       <Trouble state={state} />
       <Mode state={state} />
+      <Access state={state} />
       <Questions state={state} />
       <Held state={state} />
       <Activity state={state} />
@@ -150,7 +162,7 @@ function Trouble({ state }: { state: LinkState }) {
             </Button>
           }
         >
-          {t('Your session has expired. Everything on this machine is safe.')}
+          {t("You've been signed out of this server. Everything on this machine is safe.")}
         </Banner>
       )}
       {why === 'removals' && (
@@ -216,6 +228,41 @@ function Mode({ state }: { state: LinkState }) {
         </span>
       )}
     </div>
+  );
+}
+
+/** Read from the server, so hidden while it cannot be asked. */
+function Access({ state }: { state: LinkState }) {
+  const [shared, setShared] = useState<Shared | null>(null);
+  const [busy, setBusy] = useState(false);
+  const reachable = state.phase !== 'offline' && state.phase !== 'signedOut' && !state.why;
+  const server = state.server?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the server and the sync say when to read again
+  useEffect(() => {
+    const here = whileHere();
+    let stale = false;
+    if (!reachable) return setShared(null);
+    call('sync.access')
+      .then((found) => !stale && here() && setShared(found))
+      .catch(() => !stale && setShared(null));
+    return () => {
+      stale = true;
+    };
+  }, [server, reachable, state.syncedAt]);
+  if (!shared) return null;
+  if (!shared.canChange) {
+    return <p className={styles.dim}>{`${t('Who can open it')}: ${accessLabel(shared.access)}`}</p>;
+  }
+  const change = async (access: Sharing) => {
+    setBusy(true);
+    const done = await attempt(t("Couldn't make the change"), () =>
+      call('sync.setAccess', { access }),
+    );
+    if (done) setShared(done);
+    setBusy(false);
+  };
+  return (
+    <AccessField value={shared.access} disabled={busy} onChange={(next) => void change(next)} />
   );
 }
 
