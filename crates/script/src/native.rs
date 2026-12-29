@@ -32,6 +32,11 @@ pub(crate) fn shared<'js>(
     set(&native, "uuid", |ctx: Ctx<'js>| {
         decode::uuid().map_err(|error| Exception::throw_internal(&ctx, &error.to_string()))
     })?;
+    set(&native, "randomWord", |ctx: Ctx<'js>| {
+        getrandom::u32()
+            .map(u32::cast_signed)
+            .map_err(|error| Exception::throw_internal(&ctx, &error.to_string()))
+    })?;
     set(&native, "zoneOffset", |zone: String, time_ms: f64| {
         zone_offset(&zone, time_ms)
     })?;

@@ -91,7 +91,10 @@ function createModules(native, registryName, timers) {
   }
 
   // Backbone needs underscore; lodash has all the functions it calls.
-  const vendorRequire = (name) => userRequire(name === 'underscore' ? 'lodash' : name);
+  const vendorRequire = (name) => {
+    if (name === 'host:random-word') return native.randomWord;
+    return userRequire(name === 'underscore' ? 'lodash' : name);
+  };
 
   const provide = (name, make) => {
     registry[name] = (module) => {

@@ -15,7 +15,7 @@ const libraries = {
   backbone: 'backbone',
   chai: 'chai',
   cheerio: 'cheerio',
-  'crypto-js': 'crypto-js',
+  'crypto-js': join(root, 'shims/crypto-js.cjs'),
   'csv-parse': 'csv-parse/lib/sync',
   lodash: 'lodash',
   lodash3: 'lodash3',
@@ -77,8 +77,9 @@ for (const [file, name] of Object.entries(libraries)) {
     outfile: join(out, `${file}.js`),
     alias,
     inject: nodeOnly.has(file) ? [join(root, 'shims/globals.js')] : [],
-    // Backbone asks for jQuery inside try/catch and works without it. underscore is provided by lodash.
-    external: ['jquery', 'underscore'],
+    // Backbone asks for jQuery inside try/catch and works without it. underscore is provided by lodash, and
+    // host:random-word by js/src/modules.js.
+    external: ['jquery', 'underscore', 'host:random-word'],
     define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' },
     legalComments: 'none',
     metafile: true,
@@ -104,7 +105,8 @@ const notices = [...bundled].sort().map((dir) => {
   const kind = readByHand[name] ?? [license ?? licenses].flat().map((l) => l?.type ?? l).join(' OR ');
   if (!allowed.test(kind ?? '')) throw new Error(`${name}@${version}: the license "${kind}" is not in the allowed list`);
   const file = readdirSync(home).find((f) => /^(licen[cs]e|copying)/i.test(f)) ?? readdirSync(home).find((f) => /^readme/i.test(f));
-  let text = file ? readFileSync(join(home, file), 'utf8').trim() : '(the package has no license file)';
+  // Some packages ship CRLF, which Git would rewrite in the committed file.
+  let text = file ? readFileSync(join(home, file), 'utf8').replaceAll('\r\n', '\n').trim() : '(the package has no license file)';
   if (/^readme/i.test(file ?? '')) text = text.slice(Math.max(0, text.search(/^#*\s*licen[cs]e/im)));
   return `## ${name} ${version}\n\nLicense: ${kind}\n\n${text}\n`;
 });
