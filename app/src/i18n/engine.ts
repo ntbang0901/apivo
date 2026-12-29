@@ -6,6 +6,9 @@ const HOLE = /\{\{|\}\}|\{([^{}]*)\}/g;
 /** Holes that carry another message rather than a name, a path or a number. */
 const CAUSE = /^(reason|error|message|why|problem|trouble|hint|lost|source)$/;
 
+/** Holes that carry what a person or a server named. It may hold spaces, and it reads the same in either language. */
+const NAMED = /^(names?|path|file|folder|shown|wanted|scenario|variable|store|item|to|from)$/;
+
 const QUOTE = /["“”'`]/;
 
 interface Hole {
@@ -69,7 +72,7 @@ const isData = (value: string) =>
 
 /** `null` when any part of it would be left in English. */
 function filled(value: string, hole: Hole): string | null {
-  if (hole.quoted || value === '') return value;
+  if (hole.quoted || value === '' || NAMED.test(hole.key)) return value;
   const known = translateEngine(value);
   if (known !== null) return known;
   return !CAUSE.test(hole.key) && isData(value) ? value : null;

@@ -29,6 +29,29 @@ describe('messages from the engine', () => {
     );
   });
 
+  it('keep names with spaces that stand outside quotes', () => {
+    expect(inVietnamese('undeclared variables: token, đơn giá')).toBe(
+      'variable chưa khai báo: token, đơn giá',
+    );
+    expect(sentence('unanswered: OTP code')).toBe('Chưa trả lời: OTP code');
+    expect(inVietnamese('no dataset is named New customers')).toBe(
+      'không có dataset nào tên New customers',
+    );
+  });
+
+  it('fill in Vietnamese exactly what the engine fills in English', () => {
+    const holes = (text: string) =>
+      [
+        ...new Set([...text.matchAll(/\{\{|\}\}|\{([^{}]*)\}/g)].flatMap(([, one]) => one ?? [])),
+      ].toSorted();
+    // An unnamed hole may move, and then its place in the English sentence is written out.
+    const wrong = ENGINE.filter(
+      ([english, vietnamese]) =>
+        !vietnamese.match(/\{\d\}/) && holes(english).join() !== holes(vietnamese).join(),
+    );
+    expect(wrong).toEqual([]);
+  });
+
   it('translate a cause that is itself a known message', () => {
     expect(inVietnamese('could not open file /tmp/a.csv: permission denied')).toBe(
       'không mở được file /tmp/a.csv: không có quyền đọc',

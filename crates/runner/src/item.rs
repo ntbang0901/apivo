@@ -731,16 +731,25 @@ impl<'a> Work<'a> {
         let has_vault = self.session.vault.is_some();
         let is_item = |name: &String| has_vault && name.starts_with(VAULT_PREFIX);
         let (items, names) = filled.missing.into_iter().partition(is_item);
-        let texts: [(_, Vec<String>, _); 3] = [
-            ("undeclared variables", names, strict),
-            ("no usable vault item for", items, strict),
-            ("unanswered", filled.unanswered, must_answer),
+        type Say = fn(&str) -> String;
+        let texts: [(Say, Vec<String>, _); 3] = [
+            (|names| format!("undeclared variables: {names}"), names, strict),
+            (
+                |names| format!("no usable vault item for: {names}"),
+                items,
+                strict,
+            ),
+            (
+                |names| format!("unanswered: {names}"),
+                filled.unanswered,
+                must_answer,
+            ),
         ];
-        for (what, names, is_fatal) in texts {
+        for (say, names, is_fatal) in texts {
             if names.is_empty() {
                 continue;
             }
-            let text = format!("{what}: {}", names.join(", "));
+            let text = say(&names.join(", "));
             if is_fatal {
                 return Err(text);
             }
