@@ -28,7 +28,7 @@ apivo://server?at=https://203.0.113.5:8443&cert=sha256:…
 
 The server makes its own certificate. The link carries its fingerprint, so apivo recognizes your server and nothing else at that address.
 
-Nothing listens before `setup` has created your account, so nobody else can claim the server.
+Nothing listens before `setup` has created your account, so nobody else can claim the server. If you ran `docker compose up -d` first, the server waits and starts listening within a quarter of a minute after `setup`.
 
 `docker compose ps` shows `healthy` about half a minute after the start.
 

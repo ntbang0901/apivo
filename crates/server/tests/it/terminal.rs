@@ -135,15 +135,6 @@ fn under_compose_setup_listens_inside_the_container_and_names_compose_commands()
         ("APIVO_SERVER_LISTEN", "0.0.0.0:8443"),
         ("APIVO_SERVER_COMPOSE", "server"),
     ];
-    let early = command(&data, &["serve"]).envs(env).output().unwrap();
-    let said = text(&early.stderr);
-    assert!(!early.status.success());
-    assert!(
-        said.contains("docker compose run --rm server setup"),
-        "{said}"
-    );
-    assert!(said.contains("docker compose up -d"), "{said}");
-
     let mut terminal = Terminal::start(&data, &["setup"], &env);
     terminal.answers("Address: ", "localhost");
     terminal.answers("Username: ", "an");
@@ -158,6 +149,66 @@ fn under_compose_setup_listens_inside_the_container_and_names_compose_commands()
     );
     let config = Config::load(&data).unwrap();
     assert_eq!(config.listen.to_string(), "0.0.0.0:8443");
+}
+
+/// Docker starts a stopped container again almost at once, and only after one that ran for ten
+/// seconds does it stop doubling the pause from 100 ms.
+#[cfg(unix)]
+#[test]
+fn under_compose_a_start_before_setup_says_what_to_run_and_stays_a_while() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let started = Instant::now();
+    let early = command(&data, &["serve"]).output().unwrap();
+    assert!(!early.status.success());
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "only Docker waits"
+    );
+
+    let started = Instant::now();
+    let early = command(&data, &["serve"])
+        .env("APIVO_SERVER_COMPOSE", "server")
+        .output()
+        .unwrap();
+    let said = text(&early.stderr);
+    assert!(!early.status.success());
+    assert!(started.elapsed() > Duration::from_secs(10), "{said}");
+    assert!(
+        said.contains("docker compose run --rm server setup"),
+        "{said}"
+    );
+    assert!(said.contains("docker compose up -d"), "{said}");
+    assert!(!data.exists());
+}
+
+/// The server is the container's first process, so a signal it does not take is ignored and
+/// `docker compose down` would sit out its whole grace period.
+#[cfg(unix)]
+#[test]
+fn a_server_waiting_for_setup_says_so_at_once_and_stops_when_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let started = Instant::now();
+    let child = command(&data, &["serve"])
+        .env("APIVO_SERVER_COMPOSE", "server")
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut serving = crate::binary::Serving(child);
+    let mut line = String::new();
+    let errors = serving.0.stderr.take().unwrap();
+    std::io::BufRead::read_line(&mut std::io::BufReader::new(errors), &mut line).unwrap();
+    assert!(line.contains("No port was opened"), "{line}");
+    let pid = serving.0.id().to_string();
+    let killed = std::process::Command::new("kill")
+        .args(["-TERM", &pid])
+        .status()
+        .unwrap();
+    assert!(killed.success());
+    let status = serving.0.wait().unwrap();
+    assert!(status.success(), "{status}");
+    assert!(started.elapsed() < Duration::from_secs(5));
 }
 
 #[cfg(unix)]
