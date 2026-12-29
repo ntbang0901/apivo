@@ -199,3 +199,50 @@ test('back and forward between viewed tabs, starting over after reopening the ap
   await openApp();
   await expect(back).toBeDisabled();
 });
+
+test('with many tabs open, every name still shows enough letters to tell the tabs apart', async ({
+  openApp,
+  workspace,
+}) => {
+  const names = ['searchBookTitles_1', 'New arrival', 'currentReaderBadge', 'signed-edition-list'];
+  for (const place of ['Orders', 'Delivery', 'Invoices']) {
+    const parent = await workspace.add({ kind: 'collection', ...blankCollection(place) });
+    for (const name of names) {
+      const method = name.startsWith('New') ? 'GET' : 'DELETE';
+      await workspace.add(
+        { kind: 'request', ...blankRequest({ name: `${name} ${place}`, method }) },
+        { parent },
+      );
+    }
+    // One name in every collection, so the tabs also carry the name of their place.
+    await workspace.add({ kind: 'request', ...blankRequest({ name: 'New request' }) }, { parent });
+  }
+  const page = await openApp();
+  await page.setViewportSize({ width: 1100, height: 760 });
+  for (const place of ['Orders', 'Delivery', 'Invoices']) {
+    await page.getByRole('treeitem', { name: place, exact: true }).click();
+  }
+  const rows = page.getByRole('treeitem', { name: /New (request|arrival)|_1|Badge|list/ });
+  await expect(rows).toHaveCount(15);
+  for (const row of await rows.all()) await row.dblclick();
+  await page.keyboard.press('Meta+t');
+  await page.keyboard.type('https://a.test/very/long/address/searchBookTitles');
+  await expect(tabs(page)).toHaveCount(16);
+  const shown = await page.locator('[data-tab]').evaluateAll((all) =>
+    all.map((tab) => {
+      const spans = [...tab.querySelectorAll<HTMLElement>('[data-method] ~ span')].filter(
+        (span) => !span.classList.contains('sr-only') && !span.hasAttribute('data-method'),
+      );
+      return spans.map((span) => ({
+        text: span.textContent,
+        cut: span.scrollWidth > span.clientWidth + 1 || span.hasAttribute('data-cut'),
+        width: span.clientWidth,
+      }));
+    }),
+  );
+  const unreadable = shown.flatMap((spans) =>
+    spans.filter(({ cut, width }, at) => cut && width < (at === 0 ? 55 : 45)),
+  );
+  expect(shown.every((spans) => spans.length > 0)).toBe(true);
+  expect(unreadable).toEqual([]);
+});
