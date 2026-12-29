@@ -1,9 +1,19 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { blankRequest } from '../../src/state/blank';
 import { a11yProblems } from './a11yRules';
 import { Agent } from './agentClient';
-import { answer, connect, dialog, rename, revision, shop } from './agentSteps';
+import {
+  answer,
+  connect,
+  dialog,
+  outcome,
+  readQuestion,
+  rename,
+  revision,
+  shop,
+} from './agentSteps';
 import { test as base, expect } from './app';
 import { startBridge } from './bridge';
 
@@ -86,15 +96,16 @@ test('Enter allows nothing, a run counts every iteration, and a new address name
   const run = agent.call('run_tests', { items: [parent], iterations: 5 });
   const asked = dialog(page, /wants to run requests/);
   await expect(asked).toContainText('10 requests, 5 of them change data. Everything runs 5 times.');
-  await asked.getByText('Show requests').click();
   await expect(asked).toContainText(`POST ${server.url}/orders`);
   await isReadable(page);
   await expect(asked.getByRole('button', { name: 'Deny' })).toBeVisible();
+  await readQuestion(page);
+  const ended = outcome(agent, run);
   await page.keyboard.press('Escape');
-  expect((await run).isError).toBe(true);
+  expect((await ended).isError).toBe(true);
 
   const sent = agent.call('send_request', { id: post });
-  await dialog(page, /wants to send a request/).waitFor();
+  await readQuestion(page);
   await page.keyboard.press('Enter');
   expect((await sent).text).toContain('did not allow');
 
@@ -175,12 +186,12 @@ test('undo pressed twice takes back once and asks about what the user changed si
   await expect(activity.getByText('You undid a turn')).toHaveCount(1);
   await expect(page.getByRole('img', { name: 'Changed by an agent' })).toHaveCount(1);
   await isReadable(page);
-  const notice = page.getByRole('region', { name: 'Notifications' });
-  await expect(notice).toContainText('1 needs your choice.');
-  await notice.getByRole('button', { name: 'Close' }).click();
-  await activity.getByRole('button', { name: 'Go back' }).click();
+  // What is left to choose is in view, with nothing over it.
+  await expect(activity.getByText('1 change needs your choice.')).toBeVisible();
+  await expect(activity.getByRole('group', { name: /You also changed/ })).toBeInViewport();
+  await activity.getByRole('button', { name: 'Undo anyway' }).click();
   await expect(page.getByRole('treeitem', { name: /Create order/ })).toBeVisible();
-  await expect(activity.getByRole('button', { name: 'Go back' })).toHaveCount(0);
+  await expect(activity.getByRole('button', { name: 'Undo anyway' })).toHaveCount(0);
   agent.close();
 });
 
@@ -231,5 +242,56 @@ test('the commands to connect are copied, and the switch hides everything', asyn
   ).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect.poll(async () => (await agent.call('find')).text).toContain('turned off');
+  agent.close();
+});
+
+test('an agent at work moves nothing in its panel, and the keyboard stays where it was', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
+  const { get, parent } = await shop(workspace, server.url);
+  const slow = await workspace.add(
+    { kind: 'request', ...blankRequest({ name: 'Slow', url: `${server.url}/slow?ms=1200` }) },
+    { parent },
+  );
+  const page = await openApp();
+  const agent = new Agent(bridge.folder, workspace.path);
+  await agent.open();
+  await connect(page, agent);
+  await bridge.call('agent.setAccess', {
+    workspace: workspace.id,
+    name: 'Test agent',
+    access: 'edit',
+  });
+  // The address is new, so the first send asks.
+  const first = agent.call('send_request', { id: slow });
+  await answer(page, 'Allow');
+  await first;
+  await agent.call('edit', rename(get, await revision(agent, get), 'By the agent'));
+  await openCommand(page, 'Open agent activity');
+  const activity = page.getByRole('region', { name: 'Agent activity' });
+  const undo = activity.getByRole('button', { name: 'Undo turn' });
+  const stop = activity.getByRole('button', { name: 'Stop', exact: true });
+  await expect(stop).toBeDisabled();
+  await undo.focus();
+  const places = async () => [await undo.boundingBox(), await stop.boundingBox()];
+  const before = await places();
+  const sent = agent.call('send_request', { id: slow });
+  await expect(activity.getByText('Test agent is sending Slow')).toBeVisible();
+  await expect(stop).toBeEnabled();
+  expect(await places()).toEqual(before);
+  await sent;
+  await expect(activity.getByText('No agent is working')).toBeVisible();
+  expect(await places()).toEqual(before);
+  await expect(undo).toBeFocused();
+
+  await openCommand(page, 'Connect an agent');
+  const remove = page.getByRole('button', { name: 'Remove Test agent' });
+  await remove.focus();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Connected agents' })).toBeFocused();
   agent.close();
 });

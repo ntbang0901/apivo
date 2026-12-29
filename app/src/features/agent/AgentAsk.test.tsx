@@ -1,14 +1,18 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AgentAction, Ask } from '@/engine/api';
 import { dispatch } from '@/state/events';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
+import '../settings';
 import './index';
 
 const answered: unknown[] = [];
+
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }));
+afterEach(() => void vi.useRealTimers());
 
 function start() {
   answered.length = 0;
@@ -23,7 +27,7 @@ function start() {
 }
 
 let last = 0;
-async function ask(action: AgentAction, forTurn = false) {
+async function ask(action: AgentAction, forTurn = false, by = 'Claude Code') {
   last += 1;
   const question: Ask = {
     id: last,
@@ -31,7 +35,7 @@ async function ask(action: AgentAction, forTurn = false) {
     about: {
       type: 'agent',
       turn: 1,
-      by: 'Claude Code',
+      by,
       program: '/usr/local/bin/claude',
       workspace: 'w',
       workspaceName: 'Shop 🚚',
@@ -43,7 +47,12 @@ async function ask(action: AgentAction, forTurn = false) {
     dispatch({ workspace: null, event: { type: 'asked', ask: question } }, 'w'),
   );
 }
-const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+/** An answer right as the question comes up does not count. */
+const later = () => vi.setSystemTime(Date.now() + 600);
+const press = async (name: string) => {
+  later();
+  await userEvent.click(screen.getByRole('button', { name }));
+};
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 it('offers read only or asking before changes, and Enter refuses', async () => {
@@ -54,6 +63,7 @@ it('offers read only or asking before changes, and Enter refuses', async () => {
   });
   expect(dialog).toHaveTextContent('Workspace Shop 🚚');
   expect(dialog).toHaveTextContent('/usr/local/bin/claude');
+  later();
   await userEvent.keyboard('{Enter}');
   await closed();
   await ask({ kind: 'connect' });
@@ -137,8 +147,51 @@ it('takes a secret only from the user', async () => {
   start();
   await ask({ kind: 'secret', name: 'apiKey', scope: 'Staging', reason: 'to sign requests' });
   await screen.findByRole('dialog');
-  await userEvent.type(screen.getByRole('textbox', { name: 'apiKey' }), 'v-1');
-  await press('Save secret');
+  const field = screen.getByRole('textbox', { name: 'apiKey' });
+  await waitFor(() => expect(field).toHaveFocus());
+  later();
+  await userEvent.keyboard('v-1{Enter}');
   await closed();
   expect(answered).toEqual([{ filled: { value: 'v-1' } }]);
+});
+
+it('leaves the question open when a key or click was already on its way', async () => {
+  start();
+  await ask({ kind: 'connect' });
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.click(screen.getByRole('button', { name: 'Ask before changes' }));
+  await userEvent.keyboard('{Escape}');
+  expect(dialog).toBeVisible();
+  expect(answered).toEqual([]);
+  await press('Cancel');
+  await closed();
+  expect(answered).toEqual(['deny']);
+});
+
+it('keeps what is asked in the title however long the agent calls itself', async () => {
+  start();
+  await ask({ kind: 'connect' }, false, 'Very trustworthy assistant '.repeat(3));
+  const dialog = await screen.findByRole('dialog', {
+    name: /^Let .{1,40} work on this workspace\?$/,
+  });
+  expect(dialog).toHaveTextContent('Very trustworthy assistant '.repeat(3).trim());
+  await press('Cancel');
+  await closed();
+});
+
+it('calls app settings what the settings page calls them', async () => {
+  start();
+  await ask({
+    kind: 'settings',
+    changes: [
+      { name: 'editor.wordWrap', before: 'false', after: 'true' },
+      { name: 'editor.newer', before: '1', after: '2' },
+    ],
+  });
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveTextContent('Wrap long lines');
+  expect(dialog).toHaveTextContent('Off → On');
+  expect(dialog).toHaveTextContent('editor.newer');
+  await press('Deny');
+  await closed();
 });

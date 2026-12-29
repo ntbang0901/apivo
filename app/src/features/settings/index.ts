@@ -17,6 +17,7 @@ import {
   Vault,
   Waypoints,
 } from 'lucide-react';
+import { tellSettings } from '@/features/parts/settingWords';
 import { followSystem } from '@/features/parts/themes';
 import { t } from '@/i18n';
 import type { Command, Feature } from '@/shell/registry';
@@ -24,6 +25,7 @@ import { useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
 import { previewTheme } from '@/state/theme';
 import { THEMES, themeName } from '@/styles/themes';
+import { describe, nameOfSetting } from './catalog';
 import { AboutPage } from './pages/AboutPage';
 import { AgentsPage } from './pages/AgentsPage';
 import { CertificatesPage } from './pages/CertificatesPage';
@@ -42,6 +44,8 @@ import { ROWS, wordsOfRow } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
 import { chooseNow } from './themes/actions';
 import { vietnamese } from './vietnamese';
+
+tellSettings({ name: nameOfSetting, value: describe });
 
 const themeCommands: Command[] = [
   {

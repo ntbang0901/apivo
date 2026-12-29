@@ -147,7 +147,14 @@ const NAMES: Partial<Record<string, Record<string, () => string>>> = {
   },
 };
 
-function describe(path: string, value: unknown): string {
+/** What the settings page calls an entry. `null` for one it does not show. */
+export function nameOfSetting(path: string): string | null {
+  if (path in TITLES) return titleOf(path as SettingPath);
+  const rows = SETTING_GROUPS.flatMap(({ rows }) => rows);
+  return rows.find((row) => `send.${fieldOf(row)}` === path)?.title() ?? null;
+}
+
+export function describe(path: string, value: unknown): string {
   if (typeof value === 'boolean') return value ? t('On') : t('Off');
   if (typeof value === 'number') return formatNumber(value);
   if (path.endsWith('Theme')) return nameOfTheme(String(value));
