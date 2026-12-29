@@ -1,7 +1,7 @@
 //! Files next to `mock.yaml` without which a mock cannot run on another machine: code, and data the
 //! code reads with `require`. When syncing they travel inside the mock's content, under [`KEY`].
 
-use std::{fs, path::Path};
+use std::{collections::HashSet, fs, path::Path};
 
 use serde_json::{Map, Value};
 
@@ -22,10 +22,12 @@ fn is_carried(name: &str) -> bool {
             .all(|part| is_plain_part(part) && part.len() <= 255 && part != "node_modules")
 }
 
-/// One of the folders `name` sits in is itself a file.
-fn is_inside_a_file(name: &str, files: &Map<String, Value>) -> bool {
+/// One of the folders `name` sits in is itself a file. `lower` holds every name in lower case,
+/// because macOS and Windows disks treat two names differing only in letter case as one.
+fn is_inside_a_file(name: &str, lower: &HashSet<String>) -> bool {
+    let name = name.to_lowercase();
     name.match_indices('/')
-        .any(|(at, _)| files.contains_key(&name[..at]))
+        .any(|(at, _)| lower.contains(&name[..at]))
 }
 
 fn relative(home: &Path, path: &Path) -> Option<String> {
@@ -61,8 +63,9 @@ fn refused(name: &str) -> StoreError {
 pub fn carries_only_its_files(content: &Map<String, Value>) -> bool {
     content.get(KEY).is_none_or(|files| {
         files.as_object().is_some_and(|files| {
+            let lower = files.keys().map(|name| name.to_lowercase()).collect();
             files.iter().all(|(name, text)| {
-                is_carried(name) && text.is_string() && !is_inside_a_file(name, files)
+                is_carried(name) && text.is_string() && !is_inside_a_file(name, &lower)
             })
         })
     })
