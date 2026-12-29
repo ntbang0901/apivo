@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { LinkState, ServerView, WorkspaceInfo } from '@/engine/api';
+import type { LinkState, ServerView, Shared, WorkspaceInfo } from '@/engine/api';
 import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
@@ -166,6 +166,37 @@ describe('who can open the connected workspace', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Team can edit/ }));
     expect(engine.paramsOf('sync.setAccess')).toEqual([{ access: 'teamEdit' }]);
     expect(access).toHaveTextContent('Team can edit');
+  });
+
+  it('an answer from before the change does not bring the old choice back', async () => {
+    let answerLate = (_: Shared) => {};
+    let reads = 0;
+    fakeEngine({
+      'sync.state': () => linked(),
+      'sync.log': () => [],
+      'trash.list': () => [],
+      'sync.removedBeside': () => [],
+      'sync.access': () => {
+        reads += 1;
+        if (reads === 1) return { access: 'teamEdit', canChange: true };
+        return new Promise<Shared>((resolve) => {
+          answerLate = resolve;
+        });
+      },
+      'sync.setAccess': ({ access }) => ({ access, canChange: true }),
+    });
+    fillWorld([]);
+    open();
+    useSync.setState({ state: linked() });
+    render(<SyncView />);
+    const access = await screen.findByRole('combobox', { name: 'Who can open it' });
+    act(() => useSync.setState({ state: linked({ syncedAt: 1 }) }));
+    await waitFor(() => expect(reads).toBe(2));
+    await userEvent.click(access);
+    await userEvent.click(await screen.findByRole('option', { name: /Private/ }));
+    await waitFor(() => expect(access).toHaveTextContent('Private'));
+    await act(async () => answerLate({ access: 'teamEdit', canChange: true }));
+    expect(access).toHaveTextContent('Private');
   });
 
   it('others only read it', async () => {

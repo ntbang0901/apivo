@@ -2685,6 +2685,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'the password needs at least {SHORTEST_PASSWORD} characters',
     'mật khẩu phải có ít nhất {SHORTEST_PASSWORD} ký tự',
   ],
+  ['the password is too long', 'mật khẩu quá dài'],
+  ['the password must differ from the login name', 'mật khẩu phải khác tên đăng nhập'],
   ['the password needs at least 12 characters', 'mật khẩu cần ít nhất 12 ký tự'],
   [
     'the pasted OAuth token was moved into the secret variable {name}, so it is not stored in workspace files',

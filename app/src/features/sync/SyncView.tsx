@@ -1,5 +1,5 @@
 import { CloudUpload, Ellipsis, Pause, Play, RefreshCw, Unplug } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { HeldItem, LinkState, QuestionView, Shared, Sharing } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
@@ -230,6 +230,8 @@ function Mode({ state }: { state: LinkState }) {
 function Access({ state }: { state: LinkState }) {
   const [shared, setShared] = useState<Shared | null>(null);
   const [busy, setBusy] = useState(false);
+  // A read that began before a change can come back after it, with who could open it before.
+  const changes = useRef(0);
   const reachable = state.phase !== 'offline' && state.phase !== 'signedOut' && !state.why;
   const server = state.server?.id;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the server and the sync say when to read again
@@ -240,9 +242,11 @@ function Access({ state }: { state: LinkState }) {
       setShared(null);
       return;
     }
+    const before = changes.current;
+    const isLatest = () => !stale && here() && changes.current === before;
     call('sync.access')
-      .then((found) => !stale && here() && setShared(found))
-      .catch(() => !stale && setShared(null));
+      .then((found) => isLatest() && setShared(found))
+      .catch(() => isLatest() && setShared(null));
     return () => {
       stale = true;
     };
@@ -256,6 +260,7 @@ function Access({ state }: { state: LinkState }) {
     const done = await attempt(t("Couldn't make the change"), () =>
       call('sync.setAccess', { access }),
     );
+    changes.current += 1;
     if (done) setShared(done);
     setBusy(false);
   };
