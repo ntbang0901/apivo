@@ -132,25 +132,4 @@ export const vietnamese: Dictionary = {
   '{count} {count:change needs|changes need} your choice.': '{count} thay đổi cần bạn chọn.',
   '{total} {total:request|requests}, none of them changes data.':
     '{total} Request, không cái nào làm đổi dữ liệu.',
-  'Addresses you send to are listed here, with the secrets that went along.':
-    'Địa chỉ bạn đã gửi tới hiện ở đây, kèm secret đi theo.',
-  'Apply edits': 'Sửa không cần hỏi',
-  'Approved addresses in this workspace': 'Địa chỉ đã duyệt trong Workspace này',
-  "Already sent, can't be undone: {names}.": 'Đã gửi nên không hoàn tác được: {names}.',
-  'Connect an agent in Settings > Agents. What it changes and sends is listed here.':
-    'Kết nối agent ở Cài đặt > Agent. Những gì nó sửa và gửi hiện ở đây.',
-  'Cut short or still running': 'Dở dang hoặc đang chạy',
-  'Go back': 'Lấy bản cũ',
-  'Left as they are: {names}.': 'Giữ nguyên: {names}.',
-  'No agent yet.': 'Chưa có agent nào.',
-  'No agent has written a script.': 'Chưa agent nào viết script.',
-  'Off closes the door agents connect through and hides everything about them.':
-    'Tắt thì đóng cửa nối của agent và ẩn mọi thứ liên quan.',
-  'Read only: it can look, with secrets hidden. Ask before changes: you are also asked before it edits, and before it sends anything that changes data.':
-    'Chỉ đọc: agent chỉ xem, secret bị che. Hỏi trước khi sửa: nó sửa được và gửi được, nhưng bạn được hỏi trước khi sửa và trước khi gửi thứ làm đổi dữ liệu.',
-  'Show requests': 'Xem các Request',
-  With: 'Kèm theo',
-  '{agent} wants to change where requests go or how they sign in':
-    '{agent} muốn đổi nơi Request được gửi tới hoặc cách đăng nhập',
-  '{count} {count:needs|need} your choice.': '{count} chỗ cần bạn chọn.',
 };

@@ -51,6 +51,17 @@
   }
 }
 
+.line.wide,
+.line.wide .control {
+  align-items: start;
+}
+
+@container (max-width: 640px) {
+  .line.wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Short command names and short keys still fit one line in narrow spots. */
 .line.short {
   grid-template-columns: minmax(0, 1fr) auto;

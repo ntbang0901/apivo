@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { ResetMark } from '@/features/parts/ResetMark';
 import { SettingSearch, useFitsSearch } from '@/features/parts/settingSearch';
@@ -49,15 +50,24 @@ interface Props {
   hint?: ReactNode;
   /** The name is a command name. */
   mono?: boolean;
+  /** The control is a block of text, so it goes below the name sooner. */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** One setting: name and explanation on the left, control on the right. */
-export function Line({ of, title = of ? titleOf(of) : '', hint, mono = false, children }: Props) {
+export function Line({
+  of,
+  title = of ? titleOf(of) : '',
+  hint,
+  mono = false,
+  wide = false,
+  children,
+}: Props) {
   const words = `${typeof hint === 'string' ? hint : ''} ${wordsOfRow(title)} ${original(of)}`;
   if (!useFitsSearch(title, words)) return null;
   return (
-    <div data-setting={title} className={styles.line}>
+    <div data-setting={title} className={clsx(styles.line, wide && styles.wide)}>
       {of && <Changed of={of} />}
       <div className={styles.words}>
         {mono ? <code className="mono selectable">{title}</code> : title}

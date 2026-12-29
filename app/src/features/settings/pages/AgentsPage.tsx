@@ -1,8 +1,8 @@
 import { Copy, Lock, ScrollText, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { COMMAND } from '@/brand/name';
 import type { AgentConnectionView, AgentReachView, AgentStatus } from '@/engine/api';
-import { call, whileHere } from '@/engine/client';
+import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
 import { useSettings } from '@/state/settings';
@@ -11,7 +11,8 @@ import { copyText } from '@/ui/copy';
 import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
-import { toastError } from '@/ui/toast';
+import { Skeleton } from '@/ui/Skeleton';
+import { toast, toastError } from '@/ui/toast';
 import { review } from '../../parts/AgentReview';
 import { useAgents } from '../../parts/agentState';
 import { agentCommands } from '../agentCommands';
@@ -21,35 +22,57 @@ import { CommandActions, CommandFix, describe } from './commandLineParts';
 import styles from './pages.module.css';
 
 interface Lists {
-  status: AgentStatus | null;
+  status: AgentStatus;
   connections: AgentConnectionView[];
   reaches: AgentReachView[];
 }
 
-function useLists(): [Lists, () => void] {
-  const [lists, setLists] = useState<Lists>({ status: null, connections: [], reaches: [] });
+interface Loaded {
+  lists: Lists | null;
+  problem: string | null;
+}
+
+function useLists(): [Loaded, () => void] {
+  const [loaded, setLoaded] = useState<Loaded>({ lists: null, problem: null });
+  const latest = useRef(0);
   const read = useCallback(() => {
     const isHere = whileHere();
+    latest.current += 1;
+    const mine = latest.current;
+    // Agents announce every call, so an older answer may come back last.
+    const isLatest = () => isHere() && mine === latest.current;
     void Promise.all([call('agent.status'), call('agent.connections'), call('agent.reaches')])
       .then(([status, connections, reaches]) => {
-        if (isHere()) setLists({ status, connections, reaches });
+        if (isLatest()) setLoaded({ lists: { status, connections, reaches }, problem: null });
       })
-      .catch((error) => toastError(t("Couldn't read the agent settings"), error));
+      .catch((error) => {
+        if (isLatest()) setLoaded(({ lists }) => ({ lists, problem: errorMessage(error) }));
+      });
   }, []);
   useEffect(() => {
     read();
     return onEngine('agentChanged', read);
   }, [read]);
-  return [lists, read];
+  return [loaded, read];
 }
 
 const attempt = (work: Promise<unknown>, after: () => void) =>
   void work.then(after, (error) => toastError(t("Couldn't change the agent settings"), error));
 
+/** The row goes away with the button that was pressed, so the keyboard moves to a neighbor first. */
+function leaveRow(button: HTMLElement): void {
+  const row = button.closest('[data-setting]');
+  const group = row?.closest<HTMLElement>('section');
+  const isRow = (one: Element | null | undefined) => (one?.matches('[data-setting]') ? one : null);
+  const near = isRow(row?.nextElementSibling) ?? isRow(row?.previousElementSibling);
+  const target = near?.querySelector<HTMLElement>('[data-remove]') ?? group;
+  if (target === group && group) group.tabIndex = -1;
+  target?.focus({ preventScroll: true });
+}
+
 export function AgentsPage() {
   const isOn = useSettings((settings) => settings.agents.enabled);
-  const scripts = useAgents((state) => state.scripts);
-  const [{ status, connections, reaches }, read] = useLists();
+  const [{ lists, problem }, read] = useLists();
   return (
     <>
       <p>
@@ -60,118 +83,163 @@ export function AgentsPage() {
       <Group>
         <FlagLine
           of="agents.enabled"
-          hint={t('Off closes the door agents connect through and hides everything about them.')}
+          hint={t("When off, agents can't connect and the app shows nothing about them.")}
         />
       </Group>
-      {isOn && (
+      {isOn && problem && !lists && (
+        <Banner
+          kind="error"
+          actions={
+            <Button size="sm" onClick={read}>
+              {t('Try again')}
+            </Button>
+          }
+        >
+          {t("Couldn't read the agent settings")}. {problem}
+        </Banner>
+      )}
+      {isOn && !lists && !problem && <Skeleton />}
+      {isOn && lists && (
         <>
-          <Connect status={status} />
-          <Group title={t('Connected agents')}>
-            {connections.length === 0 && <p className={styles.note}>{t('No agent yet.')}</p>}
-            {connections.map((one) => (
-              <Line
-                key={`${one.workspace} ${one.name}`}
-                title={one.name}
-                hint={t('Workspace {workspace}', { workspace: one.workspaceName ?? one.workspace })}
-              >
-                <Select
-                  label={t('Access of {agent}', { agent: one.name })}
-                  value={one.access}
-                  options={[
-                    { value: 'read', label: t('Read only') },
-                    { value: 'ask', label: t('Ask before changes') },
-                    { value: 'edit', label: t('Apply edits') },
-                  ]}
-                  onChange={(access) =>
-                    attempt(
-                      call('agent.setAccess', {
-                        workspace: one.workspace,
-                        name: one.name,
-                        access,
-                      }),
-                      read,
-                    )
-                  }
-                />
-                <IconButton
-                  label={t('Remove {agent}', { agent: one.name })}
-                  icon={Trash2}
-                  onClick={() =>
-                    attempt(
-                      call('agent.revoke', { workspace: one.workspace, name: one.name }),
-                      read,
-                    )
-                  }
-                />
-              </Line>
-            ))}
-          </Group>
-          <Group title={t('Scripts written by agents')}>
-            {scripts.length === 0 && (
-              <p className={styles.note}>{t('No agent has written a script.')}</p>
-            )}
-            {scripts.map((script) => (
-              <Line
-                key={`${script.item} ${script.hash}`}
-                title={namedOr(script.name)}
-                hint={script.approved ? t('Approved.') : t('Runs sealed until you approve it.')}
-              >
-                {script.approved ? (
-                  <Button
-                    icon={Lock}
-                    onClick={() =>
-                      attempt(call('agent.review', { hash: script.hash, approved: false }), read)
-                    }
-                  >
-                    {t('Seal again')}
-                  </Button>
-                ) : (
-                  <Button icon={ScrollText} onClick={() => review(script)}>
-                    {t('Review script')}
-                  </Button>
-                )}
-              </Line>
-            ))}
-          </Group>
-          <Group title={t('Approved addresses in this workspace')}>
-            {reaches.length === 0 && (
-              <p className={styles.note}>
-                {t('Addresses you send to are listed here, with the secrets that went along.')}
-              </p>
-            )}
-            {reaches.map((one) => (
-              <Line
-                key={`${one.secret} ${one.origin}`}
-                title={one.origin}
-                hint={one.secret ? t('Receives {secret}', { secret: one.secret }) : undefined}
-                mono
-              >
-                <IconButton
-                  label={t('Forget {address}', { address: `${one.origin} ${one.secret}`.trim() })}
-                  icon={Trash2}
-                  onClick={() =>
-                    attempt(
-                      call('agent.removeReach', { secret: one.secret, origin: one.origin }),
-                      read,
-                    )
-                  }
-                />
-              </Line>
-            ))}
-          </Group>
+          <Connect status={lists.status} />
+          <Connections connections={lists.connections} read={read} />
+          <Scripts read={read} />
+          <Reaches reaches={lists.reaches} read={read} />
         </>
       )}
     </>
   );
 }
 
+interface ListProps {
+  read: () => void;
+}
+
+function Connections({ connections, read }: ListProps & { connections: AgentConnectionView[] }) {
+  return (
+    <Group title={t('Connected agents')}>
+      {connections.length === 0 && (
+        <p className={styles.note}>
+          {t('None yet. The app asks you the first time an agent connects.')}
+        </p>
+      )}
+      {connections.map((one) => (
+        <Line
+          key={`${one.workspace} ${one.name}`}
+          title={one.name}
+          hint={t('Workspace {workspace}', { workspace: one.workspaceName ?? one.workspace })}
+        >
+          <Select
+            label={t('Access of {agent}', { agent: one.name })}
+            value={one.access}
+            options={[
+              { value: 'read', label: t('Read only') },
+              { value: 'ask', label: t('Ask before changes') },
+              { value: 'edit', label: t('Edit without asking') },
+            ]}
+            onChange={(access) =>
+              attempt(
+                call('agent.setAccess', { workspace: one.workspace, name: one.name, access }),
+                read,
+              )
+            }
+          />
+          <IconButton
+            data-remove
+            label={t('Remove {agent}', { agent: one.name })}
+            tooltip={t('Remove')}
+            icon={Trash2}
+            onClick={({ currentTarget }) =>
+              attempt(call('agent.revoke', { workspace: one.workspace, name: one.name }), () => {
+                leaveRow(currentTarget);
+                toast(t('Removed {agent}', { agent: one.name }), {
+                  kind: 'ok',
+                  description: t('It has to ask again before it can connect.'),
+                });
+                read();
+              })
+            }
+          />
+        </Line>
+      ))}
+    </Group>
+  );
+}
+
+function Scripts({ read }: ListProps) {
+  const scripts = useAgents((state) => state.scripts);
+  return (
+    <Group title={t('Scripts written by agents')}>
+      {scripts.length === 0 && (
+        <p className={styles.note}>
+          {t('None yet. Scripts agents write are listed here for you to review.')}
+        </p>
+      )}
+      {scripts.map((script) => (
+        <Line
+          key={`${script.item} ${script.hash}`}
+          title={namedOr(script.name)}
+          hint={script.approved ? t('Approved.') : t('Runs sealed until you approve it.')}
+        >
+          {script.approved ? (
+            <Button
+              icon={Lock}
+              onClick={() =>
+                attempt(call('agent.review', { hash: script.hash, approved: false }), read)
+              }
+            >
+              {t('Seal again')}
+            </Button>
+          ) : (
+            <Button icon={ScrollText} onClick={() => review(script)}>
+              {t('Review script')}
+            </Button>
+          )}
+        </Line>
+      ))}
+    </Group>
+  );
+}
+
+function Reaches({ reaches, read }: ListProps & { reaches: AgentReachView[] }) {
+  return (
+    <Group title={t('Known addresses in this workspace')}>
+      <p className={`${styles.note} ${styles.lead}`}>
+        {reaches.length
+          ? t('Agents may send here what you already sent. For anything new you are asked.')
+          : t('None yet. Addresses you send to are listed here, with the secrets that went along.')}
+      </p>
+      {reaches.map((one) => (
+        <Line
+          key={`${one.secret} ${one.origin}`}
+          title={one.origin}
+          hint={one.secret ? t('Receives {secret}', { secret: one.secret }) : undefined}
+          mono
+        >
+          <IconButton
+            data-remove
+            label={t('Forget {address}', { address: `${one.origin} ${one.secret}`.trim() })}
+            tooltip={t('Forget')}
+            icon={Trash2}
+            onClick={({ currentTarget }) =>
+              attempt(call('agent.removeReach', { secret: one.secret, origin: one.origin }), () => {
+                leaveRow(currentTarget);
+                read();
+              })
+            }
+          />
+        </Line>
+      ))}
+    </Group>
+  );
+}
+
 /** The short name works only where the terminal finds it, so until then the full path is shown. */
-function Connect({ status }: { status: AgentStatus | null }) {
+function Connect({ status }: { status: AgentStatus }) {
   const info = useCommandLine((state) => state.info);
   useEffect(() => {
     if (useCommandLine.getState().info === undefined) void check();
   }, []);
-  if (!status) return null;
   if (!status.supported) {
     return <Banner>{t('Connecting an agent is not available on Windows yet.')}</Banner>;
   }
@@ -194,7 +262,7 @@ function Connect({ status }: { status: AgentStatus | null }) {
       )}
       {isReady && info.fix && <CommandFix command={info.fix} />}
       {agentCommands(program, COMMAND).map(({ agent, text, hint }) => (
-        <Line key={agent} title={agent} hint={hint?.()}>
+        <Line key={agent} title={agent} hint={hint?.()} wide>
           <code className={`mono selectable ${styles.agentCommand}`}>{text}</code>
           <IconButton
             label={t('Copy the command for {agent}', { agent })}

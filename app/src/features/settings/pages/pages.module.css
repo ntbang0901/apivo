@@ -164,6 +164,11 @@
   font-size: var(--text-sm);
 }
 
+/* Above rows, which start with a line of their own. */
+.lead {
+  padding-bottom: 8px;
+}
+
 .license {
   margin: 12px 0 0;
   font-family: var(--font-mono);
@@ -172,7 +177,12 @@
 }
 
 .agentCommand {
-  max-width: 420px;
+  flex: 1;
+  width: 440px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
   overflow-wrap: anywhere;
-  font-size: var(--text-sm);
+  white-space: pre-wrap;
 }
