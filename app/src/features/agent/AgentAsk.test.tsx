@@ -81,14 +81,14 @@ it('shows the facts of a send and warns about a secret going somewhere new', asy
       method: 'POST',
       url: 'https://api.shop.vn/orders',
       environment: null,
-      secrets: ['{{token}}'],
-      newPairs: [{ secret: '{{token}}', origin: 'https://api.shop.vn' }],
+      secrets: ['{{key}}'],
+      newPairs: [{ secret: '{{key}}', origin: 'https://api.shop.vn' }],
     },
     false,
   );
   const dialog = await screen.findByRole('dialog', { name: 'Claude Code wants to send a request' });
   expect(dialog).toHaveTextContent('POST https://api.shop.vn/orders');
-  expect(dialog).toHaveTextContent('You have never sent {{token}} to https://api.shop.vn.');
+  expect(dialog).toHaveTextContent('You have never sent {{key}} to https://api.shop.vn.');
   expect(screen.queryByRole('button', { name: 'Allow for this turn' })).toBeNull();
   await press('Allow');
   await closed();

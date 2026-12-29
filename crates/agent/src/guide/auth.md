@@ -3,7 +3,7 @@
 `auth` on a request, folder or collection. Leave it out to use the parent's; `{ "type": "none" }` sends none.
 
 - `{ "type": "bearer", "token": "{{token}}" }`
-- `{ "type": "basic", "username": "an", "password": "{{password}}" }`
+- `{ "type": "basic", "username": "an", "password": "{{pw}}" }`
 - `{ "type": "apikey", "key": "X-Api-Key", "value": "{{apiKey}}", "in": "header" }`
 - `oauth2`, `oauth1`, `digest`, `ntlm`, `awsv4`, `hawk`, `edgegrid`, `jwt` follow the collection format's parameter names.
 
