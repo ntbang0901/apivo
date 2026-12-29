@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
-import { blankCollection, blankRequest } from '../../src/state/blank';
 import { a11yProblems } from './a11yRules';
 import { Agent } from './agentClient';
-import { expect, type TestWorkspace, test } from './app';
+import { answer, connect, dialog, rename, revision, shop } from './agentSteps';
+import { expect, test } from './app';
 import { startBridge } from './bridge';
 
 const TOOLS = [
@@ -24,42 +23,6 @@ const TOOLS = [
   'settings',
   'undo',
 ];
-
-async function shop(workspace: TestWorkspace, url: string) {
-  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Shop') });
-  const get = await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Get orders', url: `${url}/orders` }) },
-    { parent },
-  );
-  const post = await workspace.add(
-    {
-      kind: 'request',
-      ...blankRequest({ name: 'Create order', method: 'POST', url: `${url}/orders` }),
-    },
-    { parent },
-  );
-  return { parent, get, post };
-}
-
-const dialog = (page: Page, name: RegExp) => page.getByRole('dialog', { name });
-const answer = (page: Page, name: string) =>
-  page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
-
-async function connect(page: Page, agent: Agent) {
-  const found = agent.call('find');
-  await dialog(page, /Let Test agent work/).waitFor();
-  await answer(page, 'Ask before changes');
-  expect((await found).isError).toBe(false);
-}
-
-async function revision(agent: Agent, id: string): Promise<string> {
-  const read = await agent.call('read', { ids: [id] });
-  return (read.data.items as { revision: string }[])[0]?.revision ?? '';
-}
-
-const rename = (id: string, at: string, name: string) => ({
-  changes: [{ id, revision: at, patch: [{ op: 'add', path: '/name', value: name }] }],
-});
 
 test('both generations of the protocol list the same tools and read', async ({
   openApp,
@@ -176,6 +139,14 @@ test('stopping, cancelling or losing the agent closes its question and sends not
   await dialog(page, /wants to send a request/).waitFor();
   agent.kill();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const third = new Agent(bridge.folder, workspace.path);
+  await third.open();
+  void third.call('send_request', { id: post });
+  await dialog(page, /wants to send a request/).waitFor();
+  third.cancel();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  third.close();
 
   const second = new Agent(bridge.folder, workspace.path);
   await second.open();

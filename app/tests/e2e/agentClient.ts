@@ -125,6 +125,14 @@ export class Agent {
     return { text, isError: answer.result?.isError === true, data };
   }
 
+  /** Takes back the last call, as a user pressing Escape in their agent does. */
+  cancel(): void {
+    this.write({
+      method: 'notifications/cancelled',
+      params: { requestId: this.last, reason: 'the user stopped it' },
+    });
+  }
+
   /** As if the agent's program died. */
   kill(): void {
     this.child.kill('SIGKILL');

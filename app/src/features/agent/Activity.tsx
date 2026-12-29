@@ -1,5 +1,5 @@
 import { Bot, CircleStop, GitCompare, Undo2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { CompareView } from '@/editor/CompareView';
 import type { AgentStepView, AgentTurnView, AgentWorking } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -170,6 +170,12 @@ function whose({ by, program }: AgentTurnView): string {
 function Turn({ turn }: { turn: AgentTurnView }) {
   const changed = turn.steps.some((step) => step.kind !== 'send');
   const sent = turn.steps.some((step) => step.kind === 'send');
+  const [isBusy, setBusy] = useState(false);
+  const undo = async () => {
+    setBusy(true);
+    await undoTurn(turn.id);
+    setBusy(false);
+  };
   return (
     <section className={styles.turn} aria-label={`${whose(turn)} ${timeOf(turn.startedAt)}`}>
       <header className={styles.turnHead}>
@@ -180,7 +186,7 @@ function Turn({ turn }: { turn: AgentTurnView }) {
           <span className={styles.what}>{t('Undone')}</span>
         ) : (
           changed && (
-            <Button size="sm" icon={Undo2} onClick={() => void undoTurn(turn.id)}>
+            <Button size="sm" icon={Undo2} busy={isBusy} onClick={() => void undo()}>
               {turn.by === 'Undo' ? t('Redo') : t('Undo turn')}
             </Button>
           )

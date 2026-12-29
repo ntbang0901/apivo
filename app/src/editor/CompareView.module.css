@@ -103,6 +103,13 @@
   background: color-mix(in srgb, var(--ok) 26%, transparent);
 }
 
+/* Syntax colors are picked for the page background; on the green mark some are too faint to read. */
+.compare[data-layout='lines']
+  .sides
+  :global(.cm-changedLine :is(.cm-changedText, .cm-changedText *)) {
+  color: var(--text);
+}
+
 .sides :global(.cm-line.cm-skippedLine),
 .sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-line.cm-skippedLine) {
   background: transparent;
