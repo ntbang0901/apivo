@@ -164,7 +164,7 @@ pub fn database_in(dir: &Path) -> PathBuf {
 
 fn bring(from: &Path, to: &Path) -> Result<(), String> {
     let text = |error: io::Error| error.to_string();
-    fs::create_dir_all(to).map_err(text)?;
+    make_private(to).map_err(text)?;
     // The window, a command and a scheduled run may all be first; only one copies.
     let turn = File::options()
         .create(true)
@@ -182,7 +182,26 @@ fn bring(from: &Path, to: &Path) -> Result<(), String> {
     let part = to.join(format!("{DATABASE}.part"));
     copy_database(&from.join(EARLIER_DATABASE), &part)?;
     repath(&part, from, to).map_err(|error| error.to_string())?;
+    // The database in place means done, so after a power cut it must not be there without the key.
+    for needed in [&to.join("key"), &part] {
+        match File::options().append(true).open(needed) {
+            Ok(file) => file.sync_all().map_err(text)?,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(text(error)),
+        }
+    }
     fs::rename(&part, to.join(DATABASE)).map_err(text)
+}
+
+/// Creates the data folder, which holds cookies and history, closed to other accounts of the machine.
+pub fn make_private(dir: &Path) -> io::Result<()> {
+    fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
 }
 
 /// Copies a file or folder and reads each copy back. Nothing to copy is fine.

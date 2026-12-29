@@ -1,6 +1,5 @@
 use std::{
     collections::HashMap,
-    fs, io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
     time::Duration,
@@ -157,7 +156,7 @@ impl App {
         diary: Diary,
         database: fn(&Path, Arc<dyn KeySource>) -> Result<Db, DbError>,
     ) -> Result<Self, ApiError> {
-        prepare(&options.data_dir).map_err(|error| {
+        home::make_private(&options.data_dir).map_err(|error| {
             let place = options.data_dir.display();
             ApiError::refused(format!("cannot use the data folder {place}: {error}"))
         })?;
@@ -536,15 +535,4 @@ impl App {
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {
         self.0.spaces.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
-
-/// The directory holds cookies and history, so other users of the machine must not read it.
-fn prepare(dir: &PathBuf) -> io::Result<()> {
-    fs::create_dir_all(dir)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
-    }
-    Ok(())
 }

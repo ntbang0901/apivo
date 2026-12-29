@@ -210,3 +210,17 @@ fn the_window_keeps_its_place_and_a_newer_one_is_not_replaced() {
     home::bring_window_state(base.path());
     assert_eq!(fs::read_to_string(&now).unwrap(), "moved since");
 }
+
+/// The first to run after the update can be a command, which leaves the folder as it finds it.
+#[cfg(unix)]
+#[test]
+fn the_new_folder_is_as_private_as_the_old_one() {
+    use std::os::unix::fs::PermissionsExt;
+    let base = tempfile::tempdir().unwrap();
+    earlier_data(base.path());
+
+    let dir = home::data_dir(Some(base.path()), None, false).unwrap();
+
+    let mode = fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700, "{mode:o}");
+}
