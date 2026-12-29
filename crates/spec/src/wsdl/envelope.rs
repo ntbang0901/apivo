@@ -87,7 +87,7 @@ impl Envelopes<'_, '_> {
                 sampler.leaf("soapenv:Value", "", "soapenv:Receiver");
                 sampler.close("soapenv:Code");
                 sampler.open("soapenv:Reason", "");
-                sampler.leaf("soapenv:Text", " xml:lang=\"vi\"", &fault.name);
+                sampler.leaf("soapenv:Text", " xml:lang=\"en\"", &fault.name);
                 sampler.close("soapenv:Reason");
                 "soapenv:Detail"
             }
