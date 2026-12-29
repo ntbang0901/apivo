@@ -1,4 +1,4 @@
-import { Copy, Download, Lock, ScrollText, Trash2 } from 'lucide-react';
+import { Copy, Lock, ScrollText, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { COMMAND } from '@/brand/name';
 import type { AgentConnectionView, AgentReachView, AgentStatus } from '@/engine/api';
@@ -15,7 +15,9 @@ import { toastError } from '@/ui/toast';
 import { review } from '../../parts/AgentReview';
 import { useAgents } from '../../parts/agentState';
 import { agentCommands } from '../agentCommands';
+import { check, useCommandLine } from '../commandLine';
 import { FlagLine, Group, Line } from '../Line';
+import { CommandActions, CommandFix, describe } from './commandLineParts';
 import styles from './pages.module.css';
 
 interface Lists {
@@ -63,7 +65,7 @@ export function AgentsPage() {
       </Group>
       {isOn && (
         <>
-          <Connect status={status} read={read} />
+          <Connect status={status} />
           <Group title={t('Connected agents')}>
             {connections.length === 0 && <p className={styles.note}>{t('No agent yet.')}</p>}
             {connections.map((one) => (
@@ -163,27 +165,34 @@ export function AgentsPage() {
   );
 }
 
-function Connect({ status, read }: { status: AgentStatus | null; read: () => void }) {
+/** The short name works only where the terminal finds it, so until then the full path is shown. */
+function Connect({ status }: { status: AgentStatus | null }) {
+  const info = useCommandLine((state) => state.info);
+  useEffect(() => {
+    if (useCommandLine.getState().info === undefined) void check();
+  }, []);
   if (!status) return null;
   if (!status.supported) {
     return <Banner>{t('Connecting an agent is not available on Windows yet.')}</Banner>;
   }
-  const { program, canInstall } = status;
-  if (!program) {
+  if (!status.program) {
     return <Banner>{t("This version doesn't come with an {cli} command to install.")}</Banner>;
   }
+  const isReady = info?.state === 'ready';
+  const program = isReady && info.reachable ? COMMAND : status.program;
   return (
     <Group title={t('Connect an agent')}>
-      {canInstall && (
+      {info && !isReady && (
         <Line
           title={t('The {cli} command for your terminal')}
-          hint={t('Install it to use the short name below.')}
+          hint={
+            info.state === 'absent' ? t('Install it to use the short name below.') : describe(info)
+          }
         >
-          <Button icon={Download} onClick={() => attempt(call('commandLine.install'), read)}>
-            {t('Install')}
-          </Button>
+          <CommandActions info={info} />
         </Line>
       )}
+      {isReady && info.fix && <CommandFix command={info.fix} />}
       {agentCommands(program, COMMAND).map(({ agent, text, hint }) => (
         <Line key={agent} title={agent} hint={hint?.()}>
           <code className={`mono selectable ${styles.agentCommand}`}>{text}</code>

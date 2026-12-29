@@ -66,13 +66,6 @@ async fn remove(ctx: Ctx, _: Nothing) -> Result<Option<CommandLineInfo>, ApiErro
     then_describe(ctx, Shortcuts::remove).await
 }
 
-/// Whether the terminal finds this app's command by its short name. `None` when this build ships
-/// no command.
-pub(crate) async fn is_installed(ctx: Ctx) -> Result<Option<bool>, ApiError> {
-    let found = then_describe(ctx, |_| Ok(())).await?;
-    Ok(found.map(|info| matches!(info.state, CommandState::Ready) && info.reachable))
-}
-
 async fn then_describe(
     ctx: Ctx,
     act: fn(&Shortcuts) -> Result<(), ApiError>,

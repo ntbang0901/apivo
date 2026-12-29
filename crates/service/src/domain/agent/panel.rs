@@ -18,7 +18,6 @@ use super::{
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
-    domain::command_line,
     route::{Nothing, Route},
     space::lock,
 };
@@ -50,25 +49,15 @@ pub(super) fn routes() -> Vec<Route> {
 struct AgentStatus {
     /// `false` on systems where `apivo mcp` cannot reach the app.
     supported: bool,
-    /// How to start the server from a terminal: `apivo` when that command is installed, else the
-    /// program's full path. `None` when this build ships no command.
+    /// The program that serves agents, by its full path. `None` when this build ships none.
     program: Option<String>,
-    /// The short command is not installed yet but can be.
-    can_install: bool,
 }
 
 async fn status(ctx: Ctx, _: Nothing) -> Result<AgentStatus, ApiError> {
-    let installed = command_line::is_installed(ctx.clone()).await?;
+    let program = ctx.app.program();
     Ok(AgentStatus {
         supported: cfg!(unix),
-        program: match installed {
-            Some(true) => Some("apivo".into()),
-            _ => ctx
-                .app
-                .program()
-                .map(|program| program.display().to_string()),
-        },
-        can_install: installed == Some(false),
+        program: program.map(|program| program.display().to_string()),
     })
 }
 

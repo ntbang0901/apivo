@@ -176,14 +176,9 @@ export type AgentStatus = {
  */
 supported: boolean, 
 /**
- * How to start the server from a terminal: `apivo` when that command is installed, else the
- * program's full path. `None` when this build ships no command.
+ * The program that serves agents, by its full path. `None` when this build ships none.
  */
-program: string | null, 
-/**
- * The short command is not installed yet but can be.
- */
-canInstall: boolean, };
+program: string | null, };
 
 export type AgentStepView = { id: number, 
 /**
