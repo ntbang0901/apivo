@@ -10,6 +10,7 @@ import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { openSyncView } from './actions';
+import { PasswordDialog } from './PasswordDialog';
 import styles from './sync.module.css';
 import { WorkspaceStep } from './WorkspaceStep';
 
@@ -33,15 +34,17 @@ export function openSignIn(known: Known): Promise<unknown> {
   return openDialog((close) => <Connect invite="" known={known} close={close} />);
 }
 
+type Found = Pick<Peeked, 'server' | 'address' | 'pin'>;
+type Login = { at: 'login'; server: Found; known: string | null; moved: MovedServer | null };
 type Step =
   | { at: 'server' }
-  | {
-      at: 'login';
-      server: Pick<Peeked, 'server' | 'address' | 'pin'>;
-      known: string | null;
-      moved: MovedServer | null;
-    }
-  | { at: 'workspace'; server: ServerView };
+  | Login
+  /** Signing in with a one-time code: the person chooses their password first. */
+  | { at: 'choose'; login: Login; code: string }
+  | { at: 'workspace'; server: ServerView; joining: boolean };
+
+/** The shape of a one-time code, which nobody would pick as a password. */
+const ONE_TIME_CODE = /^s1p_[A-Za-z0-9_-]{43}$/;
 
 /** The fingerprint split into pairs, for comparing by eye. */
 const grouped = (pin: string) => pin.match(/.{1,4}/g)?.join(' ') ?? pin;
@@ -90,22 +93,42 @@ function Connect({ invite, known, close }: Props) {
       if (found.unconfirmed) setPeeked(found);
       else toLogin(found);
     });
-  const signIn = () =>
-    attempt(async () => {
-      if (step.at !== 'login') return;
-      const { server: id, address, pin } = step.server;
-      const server = await call('remote.signIn', {
-        server: id,
-        address,
-        pin,
-        login,
-        password,
-        stay,
-      });
-      setPassword('');
-      if (known) close();
-      else setStep({ at: 'workspace', server });
+  const enter = async ({ server: found }: Login, secretText: string, joining: boolean) => {
+    const server = await call('remote.signIn', {
+      server: found.server,
+      address: found.address,
+      pin: found.pin,
+      login,
+      password: secretText,
+      stay,
     });
+    setPassword('');
+    if (known) close();
+    else setStep({ at: 'workspace', server, joining });
+  };
+  const signIn = () => {
+    if (step.at !== 'login') return;
+    const code = password.trim();
+    if (ONE_TIME_CODE.test(code)) {
+      setFailure(null);
+      setStep({ at: 'choose', login: step, code });
+    } else void attempt(() => enter(step, password, false));
+  };
+  const choose = async (from: Login, code: string, chosen: string) => {
+    const { server, address, pin } = from.server;
+    await call('remote.choosePassword', {
+      server,
+      address,
+      pin,
+      login,
+      code,
+      password: chosen,
+    });
+    // The code is spent now. If signing in fails, the chosen password is what works.
+    setPassword(chosen);
+    setStep(from);
+    await attempt(() => enter(from, chosen, true));
+  };
 
   const banner = failure && <Banner kind="error">{failure}</Banner>;
   if (step.at === 'workspace') {
@@ -113,7 +136,23 @@ function Connect({ invite, known, close }: Props) {
       close();
       openSyncView();
     };
-    return <WorkspaceStep server={step.server} done={done} close={close} />;
+    return <WorkspaceStep server={step.server} joining={step.joining} done={done} close={close} />;
+  }
+  if (step.at === 'choose') {
+    const { login: from, code } = step;
+    return (
+      <PasswordDialog
+        title={t('Choose your password')}
+        description={t(
+          'The one-time code works once. From now on you sign in as {name} with this password.',
+          { name: login.trim() },
+        )}
+        submitLabel={t('Sign in')}
+        onBack={() => setStep(from)}
+        onClose={close}
+        onSubmit={(_, chosen) => choose(from, code, chosen)}
+      />
+    );
   }
   const frame = (props: {
     title: string;
@@ -182,7 +221,7 @@ function Connect({ invite, known, close }: Props) {
     title: t('Sign in to the server'),
     description: step.known
       ? t('Server “{name}” is already on this machine.', { name: step.known })
-      : t('Use the account the server owner created for you.'),
+      : t('Use your account on the server, or the one-time code you were sent as the password.'),
     submitLabel: t('Sign in'),
     disabled: !login.trim() || !password,
     onSubmit: signIn,

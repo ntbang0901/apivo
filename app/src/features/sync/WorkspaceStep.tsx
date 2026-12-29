@@ -1,6 +1,6 @@
 import { FolderOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { Comparison, RemoteSpace, ServerView } from '@/engine/api';
+import type { Comparison, RemoteSpace, ServerView, Sharing } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -13,6 +13,7 @@ import { Spinner } from '@/ui/Spinner';
 import { TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
+import { AccessField } from './AccessField';
 import { isLinked, useSync } from './state';
 import styles from './sync.module.css';
 
@@ -20,18 +21,21 @@ type Choice = 'new' | 'join' | 'checkout';
 
 interface Props {
   server: ServerView;
+  /** Signed in for the first time, so most likely here for what the team already shares. */
+  joining?: boolean;
   done: () => void;
   close: () => void;
 }
 
 /** The last step: upload the open workspace, connect it to an existing one, or download one. */
-export function WorkspaceStep({ server, done, close }: Props) {
+export function WorkspaceStep({ server, joining = false, done, close }: Props) {
   const workspace = useSession((session) => session.workspace);
   const state = useSync((sync) => sync.state);
   // The scratch area is in the app's folder and cannot be shared with a team.
   const canLink = workspace !== null && !workspace.scratch && !isLinked(state);
   const [spaces, setSpaces] = useState<RemoteSpace[] | null>(null);
-  const [choice, setChoice] = useState<Choice>(canLink ? 'new' : 'checkout');
+  const [choice, setChoice] = useState<Choice>(canLink && !joining ? 'new' : 'checkout');
+  const [access, setAccess] = useState<Sharing>('teamEdit');
   const [picked, setPicked] = useState('');
   const [path, setPath] = useState<string | null>(null);
   const [suggested, setSuggested] = useState('');
@@ -95,7 +99,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
           });
         }
       } else {
-        const target = choice === 'join' ? { workspace: picked } : {};
+        const target = choice === 'join' ? { workspace: picked } : { access };
         useSync.setState({ state: await call('sync.connect', { server: server.id, ...target }) });
         toast(t('Connected to the server'), { kind: 'ok' });
       }
@@ -188,6 +192,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
             })}
           </p>
         )}
+        {choice === 'new' && <AccessField value={access} onChange={setAccess} />}
         {preview && choice === 'join' && (
           <p className={styles.words}>
             {t(

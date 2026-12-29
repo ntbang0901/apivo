@@ -153,9 +153,9 @@ One round (`crates/sync`, driven by `crates/service/src/domain/sync`):
 
 `apivo-server` is one executable with one data folder: `server.yaml`, the SQLite databases, large content in `blobs/` named by SHA-256, its key and its certificate. It serves HTTPS with a self-signed certificate that the app pins from the invite link, with your own certificate, or plain HTTP behind a proxy that handles TLS. It keeps items as JSON and does not depend on `store`, so an older server keeps kinds of item that a newer app adds. Content is not encrypted on the server's disk. Each start opens a new epoch, which lets a client notice that the server was restored from an older copy.
 
-Every route states which key it needs when it is built; `apivo-server doors` lists them and `/api/v1/openapi.json` describes them.
+`setup` makes the owner; `apivo-server member` makes the other accounts, writing to the same database while the server runs. A new member chooses their password with a one-time code. Releases carry static Linux builds and `deploy/server/compose.template.yaml` filled in by `deploy/server/render.py` with their checksums.
 
-Today `setup` creates the owner account, and there is no way yet to add more people.
+Every route states which key it needs when it is built; `apivo-server doors` lists them and `/api/v1/openapi.json` describes them.
 
 ## Tests
 

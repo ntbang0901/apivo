@@ -2,6 +2,7 @@
 //! owner, so a stranger can never get in first and become the owner.
 
 use std::{
+    io::IsTerminal as _,
     net::{IpAddr, SocketAddr},
     path::{PathBuf, absolute},
 };
@@ -11,8 +12,10 @@ use rusqlite::params;
 
 use super::{
     args::SetupArgs,
+    compose_service,
     folder::{self, is_set_up},
-    read_password, settings, typed,
+    interview::interview,
+    read_password, settings, typed, typed_once,
 };
 use crate::{
     account::{self, NewAccount, login, password},
@@ -54,19 +57,20 @@ pub struct Made {
     pub team: String,
 }
 
-pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
-    let data = options.data.clone();
-    if is_set_up(&data)? {
+/// Refuses a folder that cannot become a new server.
+fn check_free(data: &std::path::Path) -> Result<(), Trouble> {
+    if is_set_up(data)? {
         return Err(Trouble::conflict(
             "this folder already holds a server's data; it will not be overwritten",
         ));
     }
-    let login = account::normal_login(&options.login);
-    if login.is_empty() || login.chars().count() > 100 {
-        return Err(Trouble::invalid(
-            "the login name must be 1 to 100 characters",
-        ));
-    }
+    Ok(())
+}
+
+pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
+    let data = options.data.clone();
+    check_free(&data)?;
+    let login = account::new_login(&options.login)?;
     password::check_policy("password", &options.password, &login)?;
     // `serve` often runs from another folder.
     for file in [&mut options.certificate, &mut options.key]
@@ -151,11 +155,12 @@ fn written(name: Option<String>) -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
-pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Trouble> {
-    let options = Options {
+/// The flags, then what the environment sets, then what the person at the terminal answers.
+async fn asked_for(data: PathBuf, asked: SetupArgs) -> Result<Options, Trouble> {
+    let mut options = Options {
         data: data.clone(),
-        login: asked.login,
-        password: read_password()?,
+        login: asked.login.unwrap_or_default(),
+        password: String::new(),
         name: asked.name,
         team: asked.team,
         listen: asked.listen,
@@ -165,6 +170,45 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
         key: asked.key,
         trusted_proxies: asked.trusted_proxy,
     };
+    let at_terminal = !asked.password_stdin && std::io::stdin().is_terminal();
+    if !at_terminal && !asked.password_stdin {
+        return Err(Trouble::invalid(
+            "there is no terminal to ask on; pass --login and --password-stdin",
+        ));
+    }
+    if !at_terminal && options.login.is_empty() {
+        return Err(Trouble::invalid("--password-stdin also needs --login"));
+    }
+    // Before any question, so nobody answers them all for a folder that cannot be used.
+    check_free(&data)?;
+    folder::check(&data)?;
+    let has_settings = data.join(crate::config::FILE).exists();
+    if !has_settings && options.listen.is_none() {
+        options.listen = listen_from_environment()?;
+    }
+    if at_terminal {
+        interview(&mut options, has_settings).await?;
+    } else {
+        options.password = read_password()?;
+    }
+    Ok(options)
+}
+
+/// `APIVO_SERVER_LISTEN`: inside a container every address has to be listened on, and only the
+/// ports the container publishes get through.
+fn listen_from_environment() -> Result<Option<SocketAddr>, Trouble> {
+    let Some(value) = apivo_core::env_var("SERVER_LISTEN") else {
+        return Ok(None);
+    };
+    let value = value.to_string_lossy();
+    value
+        .parse()
+        .map(Some)
+        .map_err(|_| Trouble::invalid(format!("APIVO_SERVER_LISTEN must be IP:PORT, not {value}")))
+}
+
+pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Trouble> {
+    let options = asked_for(data.clone(), asked).await?;
     let made = setup(options).await?;
     let mut text = format!(
         "Setup finished in {}.\n\nAddress: {}\n",
@@ -186,9 +230,17 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
         text += &format!(
             "\nThe server only listens on this machine. To let other machines in, change listen and address in server.yaml, \
                  then get a new invite link with: {}\n",
-            typed(&data, "doors")
+            typed(&data, "invite")
         );
     }
-    text += &format!("\nRun the server with: {}", typed(&data, "serve"));
+    text += &format!(
+        "\nAdd each teammate with: {}",
+        typed(&data, "member add <NAME>")
+    );
+    let run = match compose_service() {
+        Some(_) => "docker compose up -d".to_owned(),
+        None => typed_once(&data, "serve"),
+    };
+    text += &format!("\nRun the server with: {run}");
     Ok(text)
 }

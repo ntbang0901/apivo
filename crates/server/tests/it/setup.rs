@@ -9,7 +9,7 @@ use apivo_server::{
     tls,
 };
 
-use crate::binary::{command, run, set_up, text};
+use crate::binary::{command, run, serve, set_up, text};
 
 const PASSWORD: &str = "a sentence long enough to test";
 
@@ -89,6 +89,21 @@ fn a_folder_with_other_things_in_it_is_not_taken_over() {
     assert!(done, "{said}");
 }
 
+/// Everything setup and the server write, short of the owner: what a setup cut off halfway leaves.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_setup_that_was_cut_off_can_be_run_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let address = set_up(&data, PASSWORD);
+    drop(serve(&data, address, std::process::Stdio::null()).await);
+    fs::remove_file(data.join("server.db")).unwrap();
+    for tail in ["-wal", "-shm"] {
+        let _ = fs::remove_file(data.join(format!("server.db{tail}")));
+    }
+    let (done, said) = setup(&data, &[]);
+    assert!(done, "{said}");
+}
+
 #[test]
 fn data_that_cannot_be_read_is_not_called_unprepared() {
     let dir = tempfile::tempdir().unwrap();
@@ -165,6 +180,14 @@ fn help_speaks_one_language() {
         &["serve", "--help"],
         &["doors", "--help"],
         &["reset-password", "--help"],
+        &["invite", "--help"],
+        &["health", "--help"],
+        &["member", "--help"],
+        &["member", "add", "--help"],
+        &["member", "list", "--help"],
+        &["member", "role", "--help"],
+        &["member", "off", "--help"],
+        &["member", "on", "--help"],
     ] {
         let said = text(&run(dir.path(), args, "").stdout);
         assert!(said.contains("Usage:"), "{args:?}: {said}");

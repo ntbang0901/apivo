@@ -6,7 +6,7 @@ on:
       platform:
         description: Platform to build
         type: choice
-        options: [all, windows, linux, macos-intel, macos-arm]
+        options: [all, windows, linux, macos-intel, macos-arm, server]
         default: all
   # Pushing here builds the two systems that cannot be built on a Mac.
   push:
@@ -39,6 +39,7 @@ jobs:
 
   build:
     needs: pick
+    if: needs.pick.outputs.platforms != '[]'
     name: ${{ matrix.platform.name }}
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 90
@@ -87,3 +88,44 @@ jobs:
             target/${{ matrix.platform.target }}/release/bundle/nsis/*.exe
             target/${{ matrix.platform.target }}/release/bundle/deb/*.deb
             target/${{ matrix.platform.target }}/release/bundle/appimage/*.AppImage
+
+  # The server for Linux machines and containers. Static, so it needs nothing on the machine it runs on.
+  server:
+    if: inputs.platform == 'server' || inputs.platform == 'all'
+    name: server-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Alpine's C library is musl, so the program links statically. Keep the Rust version in step with
+      # rust-toolchain.toml; the image already has it, so rustup is told not to fetch another.
+      - run: |
+          docker run --rm -v "$PWD:/src" -w /src -e CARGO_TARGET_DIR=/target -e CARGO_PROFILE_RELEASE_STRIP=symbols -e ARCH "$IMAGE" sh -c '
+            set -e
+            export RUSTUP_TOOLCHAIN="$(rustup toolchain list | head -n 1 | cut -d " " -f 1)"
+            apk add --no-cache make perl linux-headers
+            cargo build --release --locked -p apivo-server
+            mkdir -p out
+            cp /target/release/apivo-server "out/apivo-server-linux-$ARCH"
+          '
+        env:
+          ARCH: ${{ matrix.arch }}
+          IMAGE: rust:1.96-alpine3.23@sha256:14b9b5f47dcc6644d0f0c1b35a2c2c5d0124f67159aaee28a348627523459b55
+      - run: |
+          file "out/apivo-server-linux-$ARCH" | grep -E 'statically linked|static-pie linked'
+          "out/apivo-server-linux-$ARCH" --version
+        env:
+          ARCH: ${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apivo-server-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 7
+          path: out/apivo-server-linux-${{ matrix.arch }}
+

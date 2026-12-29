@@ -41,8 +41,12 @@ tokio = { workspace = true, features = ["signal"] }
 tokio-openssl.workspace = true
 tower.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["termios"] }
+
 [dev-dependencies]
 apivo-server = { path = ".", features = ["testing"] }
+portable-pty.workspace = true
 tempfile.workspace = true
 
 [lints]

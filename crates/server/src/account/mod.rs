@@ -4,6 +4,7 @@ pub mod attempts;
 mod keys;
 pub mod login;
 pub(crate) mod me;
+pub mod member;
 pub mod password;
 mod policy;
 pub mod session;
@@ -37,6 +38,24 @@ pub fn token_hash(token: &str) -> [u8; 32] {
 /// Login names ignore letter case and the way accents were typed.
 pub fn normal_login(login: &str) -> String {
     password::normal(login).trim().to_lowercase()
+}
+
+pub const LONGEST_NAME: usize = 100;
+
+/// Whether an account can carry this as its login or shown name.
+pub fn is_name(text: &str) -> bool {
+    !text.is_empty() && text.chars().count() <= LONGEST_NAME && !text.chars().any(char::is_control)
+}
+
+/// The login name of a new account.
+pub fn new_login(typed: &str) -> Result<String, Trouble> {
+    let login = normal_login(typed);
+    match is_name(&login) {
+        true => Ok(login),
+        false => Err(Trouble::invalid(
+            "the login name must be 1 to 100 characters",
+        )),
+    }
 }
 
 pub struct NewAccount<'a> {

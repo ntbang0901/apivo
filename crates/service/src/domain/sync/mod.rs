@@ -1,5 +1,6 @@
 //! Syncs workspaces with a self-hosted server: connect, run in the background, ask on conflicts.
 
+mod access;
 mod asking;
 mod connect;
 mod disk;
@@ -30,6 +31,7 @@ use crate::{ApiError, App, domain::remote::Clients, route::Route, space::Space};
 pub(crate) fn routes() -> Vec<Route> {
     let routes = [
         view::routes(),
+        access::routes(),
         connect::routes(),
         asking::routes(),
         questions::routes(),

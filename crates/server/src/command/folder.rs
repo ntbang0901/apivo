@@ -27,11 +27,13 @@ pub fn is_set_up(data: &Path) -> Result<bool, Trouble> {
     has_owner().map_err(|error| wrong(error.to_string()))
 }
 
-const OURS: [&str; 8] = [
+const OURS: [&str; 10] = [
     config::FILE,
     "key",
+    "key.lock",
     "tls",
     "lock",
+    "backup.lock",
     "blobs",
     open::SERVER_DB,
     open::RUNS_DB,
@@ -40,6 +42,8 @@ const OURS: [&str; 8] = [
 
 /// The data folder is locked down to its owner, so a folder holding other things is not accepted.
 pub fn check(data: &Path) -> Result<(), Trouble> {
+    #[cfg(unix)]
+    belongs_to(data, rustix::process::geteuid().as_raw())?;
     let wrong = |error| Trouble::invalid(format!("cannot use {}: {error}", data.display()));
     let entries = match fs::read_dir(data) {
         Ok(entries) => entries,
@@ -65,4 +69,45 @@ pub fn check(data: &Path) -> Result<(), Trouble> {
         }
     }
     Ok(())
+}
+
+/// What setup writes only its author can read, so a folder made for another user, the service's,
+/// would be left unreadable to it.
+#[cfg(unix)]
+fn belongs_to(data: &Path, me: u32) -> Result<(), Trouble> {
+    use std::os::unix::fs::MetadataExt as _;
+    // A folder that is missing or cannot be looked at is told apart by the caller.
+    let Ok(found) = fs::metadata(data) else {
+        return Ok(());
+    };
+    if found.uid() == me {
+        return Ok(());
+    }
+    Err(Trouble::invalid(format!(
+        "{} belongs to another user, who could not read what setup writes there. Run it as that \
+         user: sudo -u '#{}' {}",
+        data.display(),
+        found.uid(),
+        super::typed_once(data, "setup")
+    )))
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::fs::MetadataExt as _;
+
+    use super::*;
+
+    /// `sudo apivo-server setup` on the folder made for the service user would write files that
+    /// only root can read, and report success.
+    #[test]
+    fn a_folder_of_another_user_is_not_set_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let owner = fs::metadata(dir.path()).unwrap().uid();
+        belongs_to(dir.path(), owner).unwrap();
+        belongs_to(&dir.path().join("not there yet"), owner + 1).unwrap();
+        let said = belongs_to(dir.path(), owner + 1).unwrap_err().to_string();
+        assert!(said.contains(&format!("sudo -u '#{owner}' ")), "{said}");
+        assert!(said.contains("setup"), "{said}");
+    }
 }

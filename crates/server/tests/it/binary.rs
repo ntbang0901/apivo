@@ -198,9 +198,8 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
     let printed = text(&link.stdout);
     assert!(link.status.success(), "{}", text(&link.stderr));
     let code = printed
-        .split("/reset?code=")
-        .nth(1)
-        .and_then(|rest| rest.split_whitespace().next())
+        .split_whitespace()
+        .find(|word| word.starts_with("s1p_"))
         .unwrap();
     let new = format!("{password} new");
     let (status, body) = an

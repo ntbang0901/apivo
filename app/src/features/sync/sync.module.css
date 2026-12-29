@@ -60,6 +60,17 @@
   justify-self: start;
 }
 
+.access {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 4px;
+}
+
+.form[data-step='password'] {
+  min-height: 218px;
+}
+
 .fingerprint {
   padding: 8px 12px;
   border: 1px solid var(--border);

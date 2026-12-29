@@ -864,6 +864,8 @@ export type ChangeKeystore = { id: string, name?: string, config?: Config,
  */
 credentials?: { [key in string]: string }, remember?: boolean, };
 
+export type ChangePassword = { server: string, old: string, new: string, };
+
 /**
  * Change history the app keeps locally.
  */
@@ -876,6 +878,8 @@ keep: number,
  * Days kept, 0 forever.
  */
 days: number, };
+
+export type ChangeSharing = { access: Sharing, };
 
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
@@ -984,6 +988,12 @@ export type Checkout = { server: string, workspace: string,
 path: string, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
+
+export type ChoosePassword = { server: string, address: string, pin: string | null, login: string, 
+/**
+ * The one-time code the server owner sent.
+ */
+code: string, password: string, };
 
 /**
  * An existing item in the workspace the import could replace.
@@ -2712,7 +2722,11 @@ revision: string, path: string,
  */
 ancestors: Array<string>, };
 
-export type Join = { server: string, workspace?: string, };
+export type Join = { server: string, workspace?: string, 
+/**
+ * Who else can open the workspace being created. Ignored when joining one.
+ */
+access?: Sharing, };
 
 export type JsonOptions = { 
 /**
@@ -5825,6 +5839,10 @@ change: Partial<AppSettings>, };
 
 export type SettingsPath = { path: string, };
 
+export type Shared = { access: Sharing, canChange: boolean, };
+
+export type Sharing = "teamEdit" | "teamView" | "private";
+
 export type ShowChange = { key: string, 
 /**
  * Also shows secrets typed directly into the request.
@@ -7439,6 +7457,8 @@ export interface Api {
   'presets.save': { params: SavePreset; result: Array<HeaderPreset> };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };
+  'remote.changePassword': { params: ChangePassword; result: null };
+  'remote.choosePassword': { params: ChoosePassword; result: null };
   'remote.forget': { params: ServerId; result: null };
   'remote.list': { params: Nothing; result: Array<ServerView> };
   'remote.peek': { params: Peek; result: Peeked };
@@ -7526,6 +7546,7 @@ export interface Api {
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };
   'suggest.urls': { params: SuggestUrls; result: Array<UrlSuggestion> };
+  'sync.access': { params: Nothing; result: Shared | null };
   'sync.allowRemoval': { params: AllowRemoval; result: LinkState };
   'sync.answer': { params: Answering; result: Answered };
   'sync.checkout': { params: Checkout; result: CheckedOut };
@@ -7541,6 +7562,7 @@ export interface Api {
   'sync.removedBeside': { params: Nothing; result: Array<string> };
   'sync.restoreFile': { params: RestoreFile; result: null };
   'sync.resume': { params: Nothing; result: LinkState };
+  'sync.setAccess': { params: ChangeSharing; result: Shared };
   'sync.setMode': { params: SetMode; result: LinkState };
   'sync.state': { params: Nothing; result: LinkState };
   'sync.undoAnswer': { params: UndoId; result: null };

@@ -21,6 +21,8 @@ export interface SyncServer {
   keepCopy(): Promise<() => Promise<void>>;
   /** Switches to another certificate, as when the server is rebuilt or someone stands in between. */
   changeCertificate(): Promise<void>;
+  /** `apivo-server member …`, run next to the running server. Returns what it printed. */
+  member(...args: string[]): string;
   remove(): Promise<void>;
 }
 
@@ -94,6 +96,8 @@ export async function startSyncServer(): Promise<SyncServer> {
     password,
     start,
     stop,
+    member: (...args) =>
+      execFileSync(program, ['member', ...args, '--data', data], { encoding: 'utf8' }),
     async keepCopy() {
       const kept = join(folder, 'ban-chep');
       const files = (await readdir(data)).filter((name) => name.startsWith('server.db'));

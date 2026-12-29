@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
+    access::Sharing,
     round::{self, Outcome},
     session::Session,
     state::LinkState,
@@ -135,6 +136,8 @@ async fn preview(ctx: Ctx, params: Preview) -> Result<Comparison, ApiError> {
 struct Join {
     server: String,
     workspace: Option<String>,
+    /// Who else can open the workspace being created. Ignored when joining one.
+    access: Option<Sharing>,
 }
 
 fn link(ctx: &Ctx, local: &str, server: &str, workspace: &str, mode: &str) -> Result<(), ApiError> {
@@ -175,7 +178,12 @@ async fn join(ctx: Ctx, params: Join) -> Result<LinkState, ApiError> {
         Some(id) => id,
         None => {
             let name = ctx.files(|files| Ok(files.manifest().name.clone())).await?;
-            remote.create_workspace(&name).await.map_err(failure)?.id
+            let open_to = params.access.unwrap_or(Sharing::Private).into();
+            remote
+                .create_workspace(&name, open_to)
+                .await
+                .map_err(failure)?
+                .id
         }
     };
     // Switching Git branches changes hundreds of files; sending on its own would push mistakes to

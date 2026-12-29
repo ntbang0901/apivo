@@ -1,8 +1,13 @@
 //! The `apivo-server` command line.
 
 mod args;
+mod ask;
 mod doors;
 mod folder;
+mod health;
+mod interview;
+mod invite;
+mod member;
 mod reset_password;
 mod serve;
 mod settings;
@@ -60,6 +65,9 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
         args::Command::Setup(asked) => setup::from_command(data, *asked).await,
         args::Command::Serve => serve::serve(&data).await.map(|()| String::new()),
         args::Command::Doors { json } => doors::doors(&data, json),
+        args::Command::Member { command } => member::member(&data, command),
+        args::Command::Invite => invite::invite(&data),
+        args::Command::Health => health::health(&data).await,
         args::Command::ResetPassword {
             login,
             password_stdin,
@@ -70,13 +78,45 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
     }
 }
 
-/// The next command for the user to copy, with `--data` when the folder is not the default.
+/// The name of the server's service when it runs under Docker Compose, set by `compose.yaml`.
+fn compose_service() -> Option<String> {
+    apivo_core::env_var("SERVER_COMPOSE")
+        .and_then(|name| name.into_string().ok())
+        .filter(|name| !name.is_empty())
+}
+
+/// A command for the user to copy, run next to a running server.
 fn typed(data: &Path, rest: &str) -> String {
+    match compose_service() {
+        Some(service) => format!("docker compose exec {service} apivo-server {rest}"),
+        None => typed_here(data, rest),
+    }
+}
+
+/// A command for the user to copy that works while no server is running.
+fn typed_once(data: &Path, rest: &str) -> String {
+    match compose_service() {
+        Some(service) => format!("docker compose run --rm {service} {rest}"),
+        None => typed_here(data, rest),
+    }
+}
+
+/// With `--data` when the folder is not the default.
+fn typed_here(data: &Path, rest: &str) -> String {
     if args::default_data().is_ok_and(|usual| usual == data) {
         return format!("apivo-server {rest}");
     }
     let data = absolute(data).unwrap_or_else(|_| data.to_owned());
     format!("apivo-server {rest} --data \"{}\"", data.display())
+}
+
+/// A name as one word of such a command.
+fn quoted(name: &str) -> String {
+    let is_plain = |c: char| c.is_alphanumeric() || "._@+-".contains(c);
+    match name.chars().all(is_plain) {
+        true => name.to_owned(),
+        false => format!("'{}'", name.replace('\'', r"'\''")),
+    }
 }
 
 fn say(text: &str) {

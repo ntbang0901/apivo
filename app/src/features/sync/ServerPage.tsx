@@ -12,6 +12,7 @@ import { confirm } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { Segmented } from '@/ui/Toggle';
 import { openConnect, openSignIn } from './ConnectDialog';
+import { openChangePassword } from './PasswordDialog';
 import styles from './sync.module.css';
 
 function useServers() {
@@ -65,9 +66,14 @@ function Server({ server }: { server: ServerView }) {
       </div>
       <div className={styles.buttons}>
         {account ? (
-          <Button size="sm" onClick={() => void signOut()}>
-            {t('Sign out')}
-          </Button>
+          <>
+            <Button size="sm" onClick={() => void openChangePassword(server)}>
+              {t('Change password…')}
+            </Button>
+            <Button size="sm" onClick={() => void signOut()}>
+              {t('Sign out')}
+            </Button>
+          </>
         ) : (
           <Button
             size="sm"

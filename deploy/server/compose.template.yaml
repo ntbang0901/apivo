@@ -1,0 +1,64 @@
+# apivo-server @VERSION@. This one file is all the server needs: Docker builds the image from the released
+# program, after checking it against the checksum written below.
+#
+#   docker compose run --rm server setup     asks for the address, your name and a password
+#   docker compose up -d                     starts the server
+#
+# Full guide: https://github.com/ntbang0901/apivo/blob/main/deploy/server/README.md
+name: apivo
+
+services:
+  server:
+    # Named after the programs too, or a file for other programs under the same version would start the old image.
+    image: apivo-server:@VERSION@-@BUILD@
+    # Built here and never fetched: an image of this name in a registry would not be this program.
+    pull_policy: never
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM scratch AS amd64
+        ADD --checksum=sha256:@SHA256_AMD64@ --chmod=755 @BASE_URL@/apivo-server-linux-amd64 /apivo-server
+        FROM scratch AS arm64
+        ADD --checksum=sha256:@SHA256_ARM64@ --chmod=755 @BASE_URL@/apivo-server-linux-arm64 /apivo-server
+        FROM $${TARGETARCH}
+        # A new volume takes its owner from this folder, and the server does not run as root.
+        COPY --chown=65532:65532 <<EOF /data/.volume
+        data
+        EOF
+        ENV PATH=/ APIVO_SERVER_DATA=/data
+        USER 65532:65532
+        EXPOSE 8443
+        ENTRYPOINT ["apivo-server"]
+        CMD ["serve"]
+    # To use another port, change the first number and give setup the same port in the address.
+    ports:
+      - "8443:8443"
+    volumes:
+      - data:/data
+    environment:
+      # Every address inside the container; only the ports above reach it.
+      APIVO_SERVER_LISTEN: 0.0.0.0:8443
+      # So that the commands the server suggests are the ones to type here.
+      APIVO_SERVER_COMPOSE: server
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "apivo-server", "health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  data:

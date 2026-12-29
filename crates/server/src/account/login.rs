@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::{NewCredential, issue, me, normal_login, password, revoke_all};
+use super::{LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all};
 use crate::{
     audit,
     clock::DAY,
@@ -55,7 +55,7 @@ fn wrong() -> Trouble {
 async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let app = call.app.clone();
     let login = normal_login(&asked.login);
-    if login.is_empty() || login.len() > 200 {
+    if login.is_empty() || login.chars().count() > LONGEST_NAME {
         return Err(wrong());
     }
     if asked.name.chars().count() > 200 {
@@ -131,6 +131,17 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     app.store
         .writer
         .run(move |tx| {
+            // Checking the password takes long enough for someone to turn the account off or give it
+            // another password meanwhile, and a session made after that would outlive it.
+            let is_still_so: bool = tx.db.query_row(
+                "SELECT EXISTS (SELECT 1 FROM account a JOIN password p ON p.account = a.id
+                                WHERE a.id = ?1 AND a.state = 'active' AND p.phc = ?2)",
+                params![found.id, found.phc],
+                |r| r.get(0),
+            )?;
+            if !is_still_so {
+                return Err(wrong());
+            }
             if let Some(phc) = rehashed {
                 tx.db.execute(
                     "UPDATE password SET phc = ?2 WHERE account = ?1",
@@ -182,6 +193,10 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
 pub struct Reset {
     token: String,
     password: String,
+    /// The name the person is about to sign in with. When it is not the code's, nothing changes:
+    /// the code would otherwise be spent on an account they cannot name.
+    #[serde(default)]
+    login: Option<String>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -190,6 +205,16 @@ pub struct Done {}
 /// Creates a password reset code, used once, valid for one hour. The person's earlier code stops
 /// working.
 pub fn issue_reset(db: &rusqlite::Connection, now: i64, account: &str) -> Result<String, Trouble> {
+    issue_code(db, now, account, RESET_LIFE)
+}
+
+/// Like [`issue_reset`], valid for `life` milliseconds.
+pub fn issue_code(
+    db: &rusqlite::Connection,
+    now: i64,
+    account: &str,
+    life: i64,
+) -> Result<String, Trouble> {
     revoke_all(db, now, account, &["reset"], None)?;
     let code = NewCredential {
         account,
@@ -197,7 +222,7 @@ pub fn issue_reset(db: &rusqlite::Connection, now: i64, account: &str) -> Result
         name: "password reset",
         client: None,
         limits: "{}",
-        expires_at: Some(now + RESET_LIFE),
+        expires_at: Some(now + life),
     };
     Ok(issue(db, now, &code)?.token)
 }
@@ -234,12 +259,20 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
             .optional()?
             .ok_or_else(|| {
                 Trouble::invalid(
-                    "the password reset code is wrong, already used or \
-                expired",
+                    "the one-time code is wrong, already used or expired; ask the server owner for \
+                        a new one",
                 )
             })
         };
     let (_, login, _) = app.store.readers.read(code).await?;
+    if asked
+        .login
+        .is_some_and(|typed| normal_login(&typed) != login)
+    {
+        return Err(Trouble::invalid(
+            "this one-time code belongs to another username",
+        ));
+    }
     password::check_policy("password", &asked.password, &login)?;
     let phc = password::hash(asked.password).await?;
     let ip = call.ip.to_string();
