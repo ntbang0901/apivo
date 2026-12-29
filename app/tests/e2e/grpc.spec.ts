@@ -12,7 +12,7 @@ const PROTO = join(import.meta.dirname, '../../../crates/testkit/grpc');
 const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const editor = (page: Page) =>
-  page.getByRole('textbox', { name: 'Message' }).filter({ visible: true });
+  page.getByRole('textbox', { name: 'Message', exact: true }).filter({ visible: true });
 const invoke = (page: Page) =>
   page.getByRole('button', { name: 'Invoke', exact: true }).filter({ visible: true }).click();
 const shows = (page: Page, text: string | RegExp) =>
@@ -256,7 +256,7 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   );
   await invoke(page);
   await code(page, '4 DEADLINE_EXCEEDED');
-  await expect(messages(page).getByRole('option', { name: /kept/ })).toBeVisible();
+  await expect(messages(page).getByRole('option', { name: /giữ lại/ })).toBeVisible();
 
   await chooseMethod(page, 'Echo');
   await address(page).fill(`grpcs://${secure.host}`);
@@ -426,7 +426,7 @@ test('hai mươi nghìn tin vẫn cuộn, tìm và gõ mượt', async ({ openAp
   );
   const started = Date.now();
   await invoke(page);
-  await count(page, /^20\.00\d tin$/);
+  await count(page, /^20,00\d messages$/);
   await code(page, '0 OK');
   const received = Date.now() - started;
   expect(await messages(page).getByRole('option').count()).toBeLessThan(100);

@@ -187,7 +187,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   await send(page);
   await expect(status(page, '401 Unauthorized')).toBeVisible();
   await expect(
-    page.getByText(/“Khóa prod” was fetched from the store \d+ minutes ago/),
+    page.getByText(/“Khóa prod” was fetched from the store \d+ minutes? ago/),
   ).toBeVisible();
   expect(target.received).toHaveLength(3);
   await page.getByRole('button', { name: 'Fetch a fresh value and send again' }).click();
@@ -260,7 +260,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   await requestTab(page).click();
   await send(page);
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(page.getByText(/not signed in to the store "Kho công ty"/i).first()).toBeVisible();
+  await expect(page.getByText(/not signed in to store "Kho công ty"/i).first()).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Sign in and send again' }).filter({ visible: true }),
   ).toBeVisible();

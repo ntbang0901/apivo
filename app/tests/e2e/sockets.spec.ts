@@ -561,15 +561,15 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
 
   // Đang dồn tin mà đổi mục vẫn phải ăn ngay.
   const worst: number[] = [];
-  const count = page.getByText(/^[\d.]+ tin$/);
-  while (!(await count.textContent().catch(() => ''))?.startsWith('100.000')) {
+  const count = page.getByText(/^[\d,]+ messages$/);
+  while (!(await count.textContent().catch(() => ''))?.startsWith('100,000')) {
     const asked = Date.now();
     await page.getByRole('tab', { name: 'Handshake' }).click();
     await page.getByRole('tab', { name: 'Messages' }).click();
     worst.push(Date.now() - asked);
     if (Date.now() - start > 120_000) break;
   }
-  await expect(page.getByText('Dropped the 20.001 oldest messages to make room')).toBeVisible({
+  await expect(page.getByText('Dropped the 20,001 oldest messages to make room')).toBeVisible({
     timeout: 60_000,
   });
   process.stdout.write(
@@ -586,7 +586,7 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
   await expect(top).toHaveText(/tin [67]\d{4}/);
   const kept = await top.textContent();
   await composer(page).click();
-  await page.keyboard.type('added một tin');
+  await page.keyboard.type('thêm một tin');
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('1 new')).toBeVisible();
   await expect(list.getByRole('option').filter({ hasText: kept ?? '' })).toHaveCount(1);
@@ -662,11 +662,11 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('Save the message being written');
   await page.keyboard.press('Enter');
-  const name = page.getByRole('textbox', { name: /^Name/ }).and(page.locator(':focus'));
+  const name = page.getByRole('textbox', { name: 'New name' }).and(page.locator(':focus'));
   await expect(name).toHaveValue('một');
   await page.keyboard.type('Chào');
   await page.keyboard.press('Enter');
-  const saved = page.getByRole('button', { name: /^Welcome/ });
+  const saved = page.getByRole('button', { name: /^Chào/ });
   await saved.focus();
   await page.keyboard.press('F2');
   await page.keyboard.type('Chào hỏi');

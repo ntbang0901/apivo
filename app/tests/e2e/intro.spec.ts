@@ -46,7 +46,9 @@ test.describe('máy mới', () => {
     await expect(address).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
+    await expect(page.getByRole('button', { name: /^Đổi workspace, / })).toHaveAccessibleName(
+      'Đổi workspace, đang mở Khu nháp',
+    );
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('Đây là response đầu tiên của bạn').first()).toBeVisible();
     await expect(opened(page)).toHaveCount(0);
@@ -153,7 +155,7 @@ test.describe('máy mới', () => {
     await page.getByRole('button', { name: /^Start fresh/ }).click();
     const address = intro(page, 'Send your first request').getByRole('textbox');
     await address.fill('http://127.0.0.1:1/khong-co-ai');
-    await page.getByRole('button', { name: 'Try a call' }).click();
+    await page.getByRole('button', { name: 'Send it' }).click();
     await expect(opened(page)).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue(/khong-co-ai$/);
     await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
@@ -175,7 +177,7 @@ test('người đã có workspace không thấy giới thiệu, mở lại đư�
   await expect(opened(page)).toHaveCount(0);
 
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('phần giới thiệu');
+  await page.keyboard.type('Show the introduction');
   await page.keyboard.press('Enter');
   await expect(hello(page)).toBeVisible();
   await page.getByRole('button', { name: 'Next', exact: true }).click();

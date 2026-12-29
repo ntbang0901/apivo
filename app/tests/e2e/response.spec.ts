@@ -34,7 +34,7 @@ test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ o
   const page = await openApp();
   await sendNew(page, `${server.url}/echo?ten={{ten_sach}}`);
   await button(page, 'Set ten_sach').click();
-  await expect(page.getByRole('textbox', { name: /^Value in the vault/ })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: /^Value in / })).toBeFocused();
   await page.keyboard.insertText('Số đỏ');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Send again' }).click();
@@ -157,7 +157,7 @@ test('console 5.000 dòng vẫn mượt và không lộ bí mật trong URL', as
 
   const search = page.getByRole('searchbox', { name: 'Search the console' });
   const startedAt = Date.now();
-  await search.fill('line 2500');
+  await search.fill('dòng 2500');
   await expect(log.locator('[data-entry]')).toHaveCount(1);
   expect(Date.now() - startedAt).toBeLessThan(1000);
 

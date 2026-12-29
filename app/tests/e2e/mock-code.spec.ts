@@ -536,7 +536,7 @@ test('state nhiều nghìn khóa vẫn mở nhanh, tìm, sửa bằng bàn phím
   await expect(rows.first()).toContainText('khóa 10');
   await find.press('Tab');
   await page.keyboard.press('Tab');
-  await button(page, 'Edit key khóa 10').focus();
+  await button(page, 'Edit khóa 10').focus();
   await page.keyboard.press('Enter');
   const box = page.getByRole('textbox', { name: 'JSON value' });
   await expect(box).toBeFocused();

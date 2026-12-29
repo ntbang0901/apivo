@@ -86,7 +86,7 @@ test('việc xong dưới 200 ms thì chỉ có vạch chạy, việc lâu thì 
   await page.keyboard.press('Meta+Enter');
   await expect(page.locator('[data-waiting="bar"]')).toBeVisible();
   // Response cũ vẫn ở đó trong lúc chờ, cùng nút Hủy và thời gian đang trôi.
-  await expect(page.getByRole('button', { name: /^Cancel/ })).toContainText(' s');
+  await expect(page.getByRole('button', { name: /^Cancel(?! request)/ })).toContainText(' s');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
 });
 

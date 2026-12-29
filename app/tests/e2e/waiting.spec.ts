@@ -18,7 +18,7 @@ async function send(page: Page, url: string) {
 
 const address = (page: Page) => page.locator('[data-address]').filter({ visible: true });
 const cancel = (page: Page) =>
-  page.getByRole('button', { name: /^Cancel/ }).filter({ visible: true });
+  page.getByRole('button', { name: /^Cancel(?! request)/ }).filter({ visible: true });
 
 test('chưa nối được thì nói là đang kết nối tới đâu, không nói là đã gửi', async ({ openApp }) => {
   const machine = await silentMachine();

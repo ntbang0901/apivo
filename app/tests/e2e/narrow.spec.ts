@@ -48,7 +48,7 @@ test('khung hẹp: nút lọc còn trong tầm với, câu hỏi và method đ�
 
   await workspace.call('item.remove', { ids: [login] });
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('mo thung rac');
+  await page.keyboard.type('open the trash');
   await page.keyboard.press('Enter');
   const trash = page.getByRole('listbox', { name: 'Trash' });
   await trash.getByRole('option', { name: /Đăng nhập/ }).click();

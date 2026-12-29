@@ -198,7 +198,7 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   const view = page.getByRole('combobox', { name: 'View used as data' });
   await expect(view).toContainText('ba khach / All rows of them');
   await view.click();
-  await page.getByRole('option', { name: 'ba khach / All rows' }).click();
+  await page.getByRole('option', { name: 'ba khach / All rows', exact: true }).click();
   await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('5');
 
   /** Mã khách mà mỗi vòng đã gửi, theo thứ tự vòng. */

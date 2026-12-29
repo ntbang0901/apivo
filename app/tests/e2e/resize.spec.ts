@@ -136,7 +136,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   server,
 }) => {
   await fill(workspace, server.url);
-  const page = await open(workspace, openApp, 'vi', /Thêm sách/);
+  const page = await open(workspace, openApp, 'en', /Thêm sách/);
   await show(page, 'Right panel', true);
 
   await drag(page, 'Sidebar size', 1500, 0);

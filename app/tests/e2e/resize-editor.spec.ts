@@ -122,7 +122,7 @@ async function eachSection(page: Page, visit: (name: string) => Promise<void>) {
     'Authorization',
     'Headers',
     'Body',
-    'Scripts',
+    'Scripts|Script',
     'Settings|Cài đặt',
     'Checks',
   ];

@@ -7,7 +7,7 @@ const watch = (page: Page) =>
     const frames: { tabs: string; hasText: boolean; hasBar: boolean }[] = [];
     Object.assign(window, { frames });
     const look = () => {
-      const list = document.querySelector('[role=tablist][aria-label="Các mục của response"]');
+      const list = document.querySelector('[role=tablist][aria-label="Response sections"]');
       const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])].map((tab) => {
         const { left, top } = tab.getBoundingClientRect();
         return `${tab.firstChild?.textContent} ${Math.round(left)},${Math.round(top)}`;

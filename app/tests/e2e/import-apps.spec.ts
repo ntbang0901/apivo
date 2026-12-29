@@ -97,7 +97,7 @@ async function expectPassed(page: Page, count: number): Promise<void> {
     .filter({ visible: true });
   await response.getByRole('tab', { name: /Test results/ }).click();
   await expect(page.getByRole('radio', { name: `Passed ${count}` })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Hỏng 0' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Failed 0' })).toBeVisible();
 }
 
 interface Case {
@@ -118,9 +118,9 @@ const CASES: Case[] = [
   {
     app: 'Insomnia',
     files: ['insomnia/export-v4.json'],
-    environment: 'Try',
+    environment: 'Thử',
     login: [/Cửa hàng/, /Đăng nhập/],
-    request: [/Cửa hàng/, /Orders/, /Danh sách/],
+    request: [/Cửa hàng/, /Đơn hàng/, /Danh sách/],
     replies: { '/login': { session: 's-1' }, '/v1/orders': { items: [] } },
     passed: 2,
     headers: { authorization: 'Bearer tok-moi-truong-thu-92x', 'x-folder': 'thử' },
@@ -129,9 +129,9 @@ const CASES: Case[] = [
   {
     app: 'Hoppscotch',
     files: ['hoppscotch/collection.json', 'hoppscotch/environments.json'],
-    environment: 'Try',
+    environment: 'Thử',
     login: [/Cửa hàng Hopp/, /Đăng nhập/],
-    request: [/Cửa hàng Hopp/, /^Đơn/, /Details/],
+    request: [/Cửa hàng Hopp/, /^Đơn/, /Chi tiết/],
     replies: { '/login': { token: 'phien-hopp' }, '/orders/42': { name: 'Lan' } },
     passed: 2,
     headers: { authorization: 'Bearer phien-hopp', 'x-folder': 'có' },
@@ -140,7 +140,7 @@ const CASES: Case[] = [
   {
     app: 'Thunder Client',
     files: ['thunder/thunder-collection_shop.json', 'thunder/thunder-environment_staging.json'],
-    environment: 'Try',
+    environment: 'Thử',
     login: [/Kho Thunder/, /Đăng nhập/],
     request: [/Kho Thunder/, /^Đơn/, /Danh sách/],
     replies: {
@@ -250,7 +250,7 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await page.getByRole('button', { name: /^Preview .*Insomnia/ }).click();
   await page.getByRole('button', { name: /^Import \d/ }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByRole('treeitem', { name: /On this machine/ })).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: /Trên máy/ })).toBeVisible();
 });
 
 test('cửa sổ thấp vẫn đọc được trọn lý do một file bị hỏng', async ({ openApp, bridge }) => {

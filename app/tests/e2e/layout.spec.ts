@@ -11,7 +11,7 @@ const box = async (page: Page, selector: string) => {
 const response = (page: Page) => page.getByRole('button', { name: 'Send + Save as example' });
 const layoutMenu = async (page: Page, item: string) => {
   await page.getByRole('button', { name: 'Layout', exact: true }).click();
-  await page.getByRole('menuitem', { name: item }).click();
+  await page.getByRole('menuitem', { name: item, exact: item === 'Right' }).click();
 };
 
 async function openList(page: Page) {

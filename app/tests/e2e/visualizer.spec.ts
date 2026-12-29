@@ -85,14 +85,14 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
     'uppercase',
   );
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
-  await expect(inside(page).getByRole('cell', { name: /90\.000/ })).toBeVisible();
+  await expect(inside(page).getByRole('cell', { name: /90,000/ })).toBeVisible();
   await expect(inside(page).getByText('2 cuốn')).toBeVisible();
 
   await page.evaluate(() => {
     const opened: string[] = [];
     Object.assign(window, { opened, open: (url: string) => void opened.push(url) });
   });
-  await inside(page).getByRole('link', { name: 'Show more' }).click();
+  await inside(page).getByRole('link', { name: 'Xem thêm' }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
     .toEqual(['https://example.com/sach']);
@@ -196,12 +196,12 @@ test('hàm có sẵn và hàm gửi kèm của mẫu Handlebars chạy đúng', 
     'khối đúng',
     'khối ngược',
     'tính 8 6 14 3.5 3 2.33',
-    'số 1.234.567,3',
-    /ngày .*5\/3\/26/,
+    'số 1,234,567.3',
+    /ngày .*3\/5\/26/,
     /\{\s*"a": 1\s*\}/,
     'x, y (2 và 1)',
     'SÁCH',
-    'trường trùng tên hàm: dài today',
+    'trường trùng tên hàm: dài hôm nay',
   ]);
 });
 
@@ -332,5 +332,5 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await expect(inside(page).getByRole('alert')).toContainText(
     'The Handlebars template has an error',
   );
-  await expect(inside(page).getByRole('alert')).toContainText('Line 2');
+  await expect(inside(page).getByRole('alert')).toContainText('Template line 2');
 });

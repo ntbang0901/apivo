@@ -242,7 +242,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await page.keyboard.press('Enter');
   await expect(dialog.getByText('This request has no response yet.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Send this request' }).click();
-  await dialog.getByRole('button', { name: 'Insert' }).click();
+  await dialog.getByRole('button', { name: 'Choose $.token' }).click();
   await expect(dialog.getByRole('textbox', { name: 'Which part' })).toHaveValue('$.token');
   await dialog.getByRole('button', { name: 'Insert' }).click();
   await expect(address(page)).toHaveValue(
@@ -255,7 +255,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await address(page).fill("{{host}}/books?t={{$response('Thêm sách', '$.id')}}");
   await page.keyboard.press('Enter');
   await expect(page.getByText("The request wasn't sent")).toBeVisible();
-  await expect(page.getByText(/Thêm sách.*chưa/)).toBeVisible();
+  await expect(page.getByText(/there is no response of Thêm sách yet/)).toBeVisible();
   await address(page).fill('{{host}}/books?h={{page | sha');
   await page.keyboard.press('End');
   await page.keyboard.type('256');

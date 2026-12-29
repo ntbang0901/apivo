@@ -58,7 +58,7 @@ const problemsOf = (half: Locator) =>
 
 const sections = async (page: Page, half: Locator, check: (section: string) => Promise<void>) => {
   const list = half.getByRole('tablist').first();
-  for (const name of [/^Headers/, /^Cookies/, /^(Kết quả test|Test results)/, /^Body/]) {
+  for (const name of [/^Headers/, /^Cookie/, /^(Kết quả test|Test results)/, /^Body/]) {
     if (await list.isVisible()) await list.getByRole('tab', { name }).click();
     else {
       await half.getByRole('button', { name: /^(Mục của response|Response section):/ }).click();

@@ -11,9 +11,7 @@ async function rest(page: Page) {
     }, value);
   await state('hidden');
   // Looks up by attribute, because lookup by role skips hidden tabs.
-  await expect
-    .poll(() => page.locator('[aria-label="Địa chỉ"]').count(), { timeout: 15_000 })
-    .toBe(4);
+  await expect.poll(() => page.locator('[aria-label="URL"]').count(), { timeout: 15_000 }).toBe(4);
   await state('visible');
 }
 

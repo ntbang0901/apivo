@@ -7,7 +7,7 @@ import { expect, test } from './app';
 async function openPage(page: Page): Promise<void> {
   await page.keyboard.press('ControlOrMeta+Shift+P');
   const search = page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox');
-  await search.fill('> s1post trong terminal');
+  await search.fill('> Use the s1post command');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Command line' })).toBeVisible();
 }

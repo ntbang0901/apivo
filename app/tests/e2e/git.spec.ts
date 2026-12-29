@@ -47,7 +47,7 @@ async function workspaceAt(bridge: Bridge, path: string, server: string) {
 async function commitAll(page: Page, message: string) {
   await page.getByRole('textbox', { name: 'Commit message' }).fill(message);
   await page.getByRole('button', { name: /^Commit \d+ items?$/ }).click();
-  await expect(page.getByText('No changes')).toBeVisible();
+  await expect(page.getByText('No changes', { exact: true })).toBeVisible();
 }
 
 test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy file của workspace', async ({
@@ -214,7 +214,7 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
   await page.keyboard.press('Meta+Shift+G');
   await expect(page.getByRole('button', { name: /^Commit \d+ items?$/ })).toBeVisible();
   await page.keyboard.press('Meta+Shift+P');
-  await page.keyboard.type('Sửa file khác');
+  await page.keyboard.type('Edit another file');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('searchbox', { name: /Find a file/ })).toBeFocused();
   await page.keyboard.type('du-lieu/khách hàng.csv');

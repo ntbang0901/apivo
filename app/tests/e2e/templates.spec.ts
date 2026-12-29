@@ -12,15 +12,15 @@ test('tạo collection từ mẫu, điền địa chỉ là gửi được ngay'
   await page.getByRole('button', { name: 'Create from a template…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Create a collection from a template' });
   await expect(dialog.getByRole('radio')).toHaveCount(8);
-  await dialog.getByRole('radio', { name: /CRUD REST/ }).check();
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('radio', { name: /REST CRUD/ }).check();
+  await dialog.getByRole('button', { name: 'POST Create' }).click();
   await expect(dialog.getByText('{{base}}/{{resource}}')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Collection name' }).fill('API sách');
-  await dialog.getByRole('textbox', { name: /API URL/ }).fill(server.url);
-  await dialog.getByRole('textbox', { name: /Tên loại dữ liệu/ }).fill('books');
+  await dialog.getByRole('textbox', { name: /API address/ }).fill(server.url);
+  await dialog.getByRole('textbox', { name: /Resource name in the path/ }).fill('books');
   await dialog.getByRole('button', { name: 'Create collection' }).click();
 
-  await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue('Danh sách');
+  await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue('List');
   await expect(page.getByRole('treeitem', { name: 'API sách' })).toBeVisible();
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK')).toBeVisible();

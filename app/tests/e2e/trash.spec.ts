@@ -59,13 +59,13 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
 
   const page = await openApp();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('mo thung rac');
+  await page.keyboard.type('open the trash');
   await page.keyboard.press('Enter');
   const bin = page.getByRole('listbox', { name: 'Trash' });
   await bin.getByRole('option', { name: /Danh sách sách/ }).click();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(/no longer exists/)).toBeVisible();
+  await expect(dialog.getByText(/This item's old location is gone/)).toBeVisible();
   await dialog.getByText('API cửa hàng').click();
   await dialog.getByRole('button', { name: 'Restore' }).click();
   await expect(page.getByText('Restored “Danh sách sách”')).toBeVisible();
@@ -92,7 +92,7 @@ test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openA
   await workspace.call('item.remove', { ids: [books] });
   const page = await openApp();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('mo thung rac');
+  await page.keyboard.type('open the trash');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('listbox', { name: 'Trash' })).toBeFocused();
   await page.keyboard.press('ArrowDown');

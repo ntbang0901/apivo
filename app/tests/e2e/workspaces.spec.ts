@@ -273,7 +273,7 @@ test('cửa sổ hẹp vẫn đủ nút, không phải kéo ngang', async ({ pag
   await openPage(page, 'Workspace settings');
   await expect(page.getByRole('button', { name: 'Move…' })).toBeInViewport({ ratio: 1 });
   await openPage(page, 'All workspaces');
-  const title = page.getByRole('heading', { name: 'Workspace', exact: true });
+  const title = page.getByRole('heading', { name: 'Workspaces', exact: true });
   const create = page.getByRole('button', { name: 'Create workspace', exact: true });
   await expect(create).toBeInViewport({ ratio: 1 });
   const middle = async (item: typeof title) => {

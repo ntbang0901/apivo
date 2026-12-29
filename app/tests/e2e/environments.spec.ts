@@ -79,7 +79,7 @@ test('chuyển sang collection có môi trường riêng thì tự đổi, và q
   await page.getByRole('treeitem', { name: /Tạo vận đơn/ }).dblclick();
   await expect(page.getByText('Switched to environment Production')).toBeVisible();
   await expect(picker).toHaveText('Production');
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch back' }).click();
   await expect(picker).toHaveText('Máy tôi');
 
   await page.getByRole('treeitem', { name: /Hủy vận đơn/ }).dblclick();
@@ -110,7 +110,7 @@ test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt 
     await page.getByRole('menuitem', { name: 'Pin to API cửa hàng' }).click();
   };
   await pin('Production');
-  await expect(picker.getByRole('region', { name: 'Pin to API cửa hàng' })).toBeVisible();
+  await expect(picker.getByRole('region', { name: 'Pinned to API cửa hàng' })).toBeVisible();
   await expect(picker.getByText('Production › Máy tôi › API cửa hàng › Globals')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(picker).toBeHidden();
@@ -137,7 +137,7 @@ test('so sánh môi trường: thấy biến thiếu, điền ngay trong bảng,
   await page.getByRole('button', { name: 'Compare environments' }).click();
   await page.getByRole('checkbox', { name: 'Missing only (2)' }).click();
   await page.getByRole('textbox', { name: 'price in Staging' }).fill('120000');
-  await page.getByRole('textbox', { name: 'token trong Staging' }).fill('bi-mat-2');
+  await page.getByRole('textbox', { name: 'token in Staging' }).fill('bi-mat-2');
   await page.keyboard.press('Enter');
   await expect(page.getByText('No variables match.')).toBeVisible();
   const read = async (id: string) => (await workspace.call('item.read', { id })).doc;

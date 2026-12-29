@@ -88,17 +88,18 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
-  await page.getByTestId('editor').getByRole('button', { name: 'Data', exact: true }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
 
-  await page.getByRole('button', { name: 'Import settings…' }).click();
-  await page.getByRole('textbox', { name: 'Full path' }).fill(path);
+  await page.getByRole('button', { name: 'Nhập cài đặt…' }).click();
+  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
   await page.keyboard.press('Enter');
-  const review = page.getByRole('dialog', { name: 'Import settings' });
+  const review = page.getByRole('dialog', { name: 'Nhập cài đặt' });
   await expect(review.getByRole('listitem')).toHaveText([
-    'Theme modeMatch system → Single dark theme',
-    'Single themeDefault → Ember Dark',
+    'Cách dùng themeTheo máy sáng tối → thànhMột theme tối',
+    'ThemeMặc định → thànhCam Tối',
+    'Ngôn ngữTiếng Việt → thànhEnglish',
   ]);
-  await review.getByRole('button', { name: 'Import', exact: true }).click();
+  await review.getByRole('button', { name: 'Nhập', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
 });
 

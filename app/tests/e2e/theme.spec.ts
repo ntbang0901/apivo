@@ -134,7 +134,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await wears(page, 'ember-light');
 
   await page.keyboard.press('Meta+k');
-  await search.fill('suong som');
+  await search.fill('morning mist');
   await page.keyboard.press('Enter');
   await wears(page, 'morning-mist');
   await expect.poll(async () => (await bridge.call('settings.get')).dayTheme).toBe('morning-mist');
@@ -272,10 +272,10 @@ test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) 
   const search = page.getByRole('searchbox', { name: 'Search settings' });
   const found = page.getByRole('region', { name: 'Theme', exact: true });
   const licenses = found.getByRole('button', { name: 'Color sources and licenses' });
-  await search.fill('tương phản');
+  await search.fill('contrast');
   await expect(card(page, 'High Contrast Dark')).toBeVisible();
   await expect(licenses).toBeHidden();
-  await search.fill('giấy phép');
+  await search.fill('license');
   await expect(licenses).toBeVisible();
   await expect(card(page, 'High Contrast Dark')).toBeHidden();
 });

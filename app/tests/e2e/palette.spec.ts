@@ -68,7 +68,7 @@ test('đổi môi trường và tới thẳng một dòng cài đặt', async ({
   await expect(page.getByRole('option', { name: /Máy tôi/ })).toContainText('In use');
 
   await page.keyboard.press('Meta+a');
-  await page.keyboard.type('phim cua vim');
+  await page.keyboard.type('vim keys');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('switch', { name: /Use Vim keys/ })).toBeFocused();
 });

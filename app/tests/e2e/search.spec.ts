@@ -82,7 +82,7 @@ test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay h�
   await expect(page.getByText('6 matches in 2 items')).toBeVisible();
   await expect(list.getByText('URL', { exact: true })).toHaveCount(2);
   await expect(list.getByText('Body · line 2')).toBeVisible();
-  await expect(list.getByText('Example · Created · URL')).toBeVisible();
+  await expect(list.getByText('Example · Đã tạo · URL')).toBeVisible();
 
   await list.getByText('Post-response script · line 4').click();
   const editor = page.locator('.cm-editor.cm-focused');
@@ -98,7 +98,7 @@ test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay h�
   await expect(page.getByText('2 items written to file.')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/v2/books');
 
-  await page.getByRole('button', { name: /^Send/ }).first().click();
+  await page.getByRole('button', { name: 'Send', exact: true }).first().click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/v2/books');
   expect(server.received.at(-1)?.body).toContain('/v2/books/2');
 
@@ -131,7 +131,7 @@ test('thay trong request đang sửa thì chỉ đổi bản đang sửa', async
   await page.getByRole('textbox', { name: 'Replace with' }).fill('/v2/');
   await page.getByRole('checkbox', { name: 'Replace in Tạo sách' }).click();
   await page.getByRole('button', { name: 'Replace 2 matches' }).click();
-  await expect(page.getByText(/unsaved/)).toBeVisible();
+  await expect(page.getByText(/has unsaved changes, save when/)).toBeVisible();
   await expect(address).toContainText('/v2/authors');
   expect((await workspace.call('item.read', { id: authors })).doc).toMatchObject({
     url: `${server.url}/v1/authors`,
@@ -246,7 +246,7 @@ test('thay hết chỉ bằng bàn phím, sửa tiếp rồi mới hoàn tác th
   await page.keyboard.type('/v2/authors');
   await expect(page.getByRole('button', { name: 'Replace 2 matches' })).toBeEnabled();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('thay moi cho');
+  await page.keyboard.type('replace every chosen');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Replaced 2 matches')).toBeVisible();
 
@@ -259,7 +259,7 @@ test('thay hết chỉ bằng bàn phím, sửa tiếp rồi mới hoàn tác th
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('/moi');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByText(/^Tác giả sẽ giữ nguyên như bây giờ/)).toBeVisible();
+  await expect(page.getByText(/^Tác giả will stay as they are now/)).toBeVisible();
   await page.getByRole('button', { name: 'Undo the rest' }).click();
   await expect(page.getByText('Replace undone')).toBeVisible();
   await expect(address).toContainText('/v2/authors/moi');

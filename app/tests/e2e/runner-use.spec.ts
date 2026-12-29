@@ -32,7 +32,7 @@ async function openSetup(page: Page): Promise<void> {
 
 async function openList(page: Page): Promise<void> {
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('xem các lần chạy');
+  await page.keyboard.type('collection runs');
   await page.getByRole('option', { name: /Show collection runs/ }).click();
 }
 

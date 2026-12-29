@@ -315,13 +315,13 @@ test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đ�
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
   const commit = page.getByRole('status').filter({ hasText: 'plain-text secrets' });
-  await commit.getByRole('button', { name: 'Scenario in “Cổng giả”' }).click();
+  await commit.getByRole('button', { name: 'Scenarios in “Cổng giả”' }).click();
   const only = page.getByRole('textbox', { name: /Only apply to these endpoints/ });
   await expect(only).toBeFocused();
   await expect(only).toHaveValue(`/ok\n/goi/${KEY}`);
 
-  await commit.getByRole('button', { name: 'Câu SQL in “Đối soát”' }).click();
-  const notice = page.getByRole('status').filter({ hasText: 'Câu SQL đang chứa' });
+  await commit.getByRole('button', { name: 'SQL query in “Đối soát”' }).click();
+  const notice = page.getByRole('status').filter({ hasText: 'SQL query holds' });
   await expect(notice).toBeVisible();
   const sql = page.getByRole('textbox', { name: 'SQL query' }).filter({ visible: true });
   await expect(sql).toContainText(KEY);

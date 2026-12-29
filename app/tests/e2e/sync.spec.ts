@@ -155,7 +155,7 @@ second(
     await login.getByLabel('Password').fill(sync.password);
     await login.getByRole('button', { name: 'Sign in' }).click();
     const choose = page.getByRole('dialog', { name: 'Choose a workspace' });
-    await expect(choose.getByText('đưa 3 mục lên')).toBeVisible();
+    await expect(choose.getByText('uploads 3 items')).toBeVisible();
     await choose.getByRole('button', { name: 'Upload' }).click();
     await expect(status(page)).toContainText('Synced');
     await expect(panel(page).getByRole('status').first()).toContainText('Synced');
@@ -171,7 +171,7 @@ second(
     await second.page.getByRole('button', { name: 'Next', exact: true }).click();
     await second.page.getByRole('textbox', { name: 'Username' }).fill('an');
     await second.page.getByLabel('Password').fill(sync.password);
-    await second.page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await second.page.getByRole('button', { name: 'Sign in', exact: true }).click();
     const download = second.page.getByRole('dialog', { name: 'Choose a workspace' });
     await download.getByRole('radio', { name: 'Download' }).click();
     await download.getByRole('combobox', { name: 'Workspace on server' }).click();

@@ -82,7 +82,7 @@ test('chép thông tin chẩn đoán từ bảng lệnh, không kèm địa ch�
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Shift+P');
   const search = page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox');
-  await search.fill('> Sao chép thông tin chẩn đoán');
+  await search.fill('> Copy diagnostics');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Diagnostics copied').first()).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);

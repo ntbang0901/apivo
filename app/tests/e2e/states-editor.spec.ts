@@ -122,7 +122,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
       ((await send.boundingBox())?.width ?? 0) + ((await more.boundingBox())?.width ?? 0);
     await address.fill(`${server.url}/slow?ms=5000`);
     await address.press('Enter');
-    const cancel = page.getByRole('button', { name: /^Cancel/ });
+    const cancel = page.getByRole('button', { name: /^Cancel(?! request)/ });
     await expect(cancel).toBeVisible();
     expect((await cancel.boundingBox())?.width).toBeCloseTo(wide, 0);
     await cancel.click();
@@ -150,8 +150,8 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     await expect(remove).toHaveCSS('opacity', '1');
 
     // Vạch chia cột đi được bằng phím, có vòng, và nháy đúp về cỡ gốc.
-    const resizer = table.getByRole('separator', { name: 'Width of column Name' });
-    const column = table.getByRole('columnheader', { name: /^Name/ });
+    const resizer = table.getByRole('separator', { name: 'Width of column Key' });
+    const column = table.getByRole('columnheader', { name: /^Key/ });
     const width = async () => (await column.boundingBox())?.width ?? 0;
     const start = await width();
     await resizer.focus();
