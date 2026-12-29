@@ -18,6 +18,7 @@ test('the interface reads Vietnamese, keeps technical terms and translates engin
     workspace.add({ kind: 'request', ...blankRequest({ name, url }) }, { parent });
   await add('Danh sách sách', `${server.url}/books`);
   await add('Gọi vào chỗ trống', 'http://127.0.0.1:1/');
+  await add('Thiếu variable', `${server.url}/books?q={{chưa có}}`);
   const page = await openApp();
 
   await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
@@ -31,6 +32,10 @@ test('the interface reads Vietnamese, keeps technical terms and translates engin
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await expect(page.getByText(/Không kết nối được tới 127\.0\.0\.1:1/)).toBeVisible();
   await expect(page.getByText(/could not connect/i)).toHaveCount(0);
+
+  await page.getByRole('treeitem', { name: /Thiếu variable/ }).dblclick();
+  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await expect(page.getByText('Variable chưa khai báo: chưa có').first()).toBeVisible();
 });
 
 test('reasons that travel with the data are translated too, not only thrown errors', async ({
