@@ -111,7 +111,7 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
           onChange={afresh(setUrl)}
           mono
           disabled={busy}
-          placeholder="https://github.com/nhom/kho.git"
+          placeholder="https://github.com/team/repo.git"
           data-first-focus
         />
       ) : (

@@ -20,7 +20,7 @@ function start(finished: Promise<void> = Promise.resolve()) {
       };
     },
     'item.create': () => {
-      const node = { id: 'd1', kind: 'dataset', name: 'khach_hang', children: [] };
+      const node = { id: 'd1', kind: 'dataset', name: 'customers', children: [] };
       useTree.setState(({ nodes }) => ({ nodes: { ...nodes, d1: node as never } }));
       return { id: 'd1' } as never;
     },
@@ -46,9 +46,9 @@ test('generating JSON makes the new source read that JSON file', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Generate 1,000 rows' }));
 
   await vi.waitFor(() => expect(engine.paramsOf('item.create')).toHaveLength(1));
-  expect(written()).toMatchObject([{ name: 'khach_hang.json' }]);
+  expect(written()).toMatchObject([{ name: 'customers.json' }]);
   expect(engine.paramsOf('item.create')[0]?.doc).toMatchObject({
-    sources: [{ path: 'datasets/files/khach_hang.json' }],
+    sources: [{ path: 'datasets/files/customers.json' }],
   });
 });
 

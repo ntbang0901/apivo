@@ -9,12 +9,12 @@
   "order": 8,
   "highContrast": false,
   "source": {
-    "name": "Tự pha",
+    "name": "Own palette",
     "url": null
   },
   "license": null,
   "copyright": null,
-  "note": "Cùng tinh thần Monokai: nền than ngả ô liu, chữ vàng chanh, hồng, xanh rực. Màu tự pha.",
+  "note": "In the spirit of Monokai: olive charcoal background with lemon, pink and bright green text. Own palette.",
   "colors": {
     "bg": "#181914",
     "surface": "#20211b",

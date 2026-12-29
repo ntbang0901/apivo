@@ -88,7 +88,7 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
     const typed = await ask({
       title: t('New shared file'),
       label: t('File name in lib'),
-      placeholder: 'tinh-tien',
+      placeholder: 'price',
       submitLabel: t('Add'),
       check: (value) =>
         helpers.some((one) => one.name.toLowerCase() === scenarioName(value))

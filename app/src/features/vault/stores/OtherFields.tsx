@@ -183,7 +183,7 @@ export function CommandFields({ tools, lookAgain: _, ...props }: ToolProps) {
       {text(
         'line',
         t('Command line'),
-        'kho get {name}',
+        'pass show {name}',
         t(
           "{place} is replaced by each item's location. The command runs directly, not through a shell, so there are no pipes or variables.",
           { place: '{name}' },

@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "copyright": "Copyright (c) 2011 Ethan Schoonover",
-  "note": "Nền ngà. Màu chữ được làm đậm hơn bản gốc để đạt 4,5:1.",
+  "note": "Ivory background. Text colors are darker than the original to reach 4.5:1.",
   "colors": {
     "bg": "#eee8d5",
     "surface": "#fdf6e3",

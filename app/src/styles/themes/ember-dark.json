@@ -9,12 +9,12 @@
   "order": 1,
   "highContrast": false,
   "source": {
-    "name": "Tự pha",
+    "name": "Own palette",
     "url": null
   },
   "license": null,
   "copyright": null,
-  "note": "Mặc định khi máy ở chế độ tối.",
+  "note": "The default when the system is dark.",
   "colors": {
     "bg": "#262626",
     "surface": "#212121",

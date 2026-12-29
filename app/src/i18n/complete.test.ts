@@ -16,6 +16,15 @@ const sources = import.meta.glob<string>(
  */
 const SAME_EVERYWHERE = ['Tiếng Việt', 'Trần Thị Bưởi', 'cột_', 'khóa_khác'];
 
+/** What the author might leave as sample text without accents, where the check for accents is blind. */
+const UNACCENTED =
+  /(?<![\p{L}\d])(khach|khong|nhom|truong|thanh|duong|cong-ty|noi-bo|tin-nhan|mat[-_]khau|dang[-_]nhap|don[-_]hang|san[-_]pham|(ten|tinh|trang|ngay|so)[-_]\p{Ll}+)(?!\p{L})/u;
+const themes = import.meta.glob<string>('/src/styles/themes/*.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 const ESCAPES: Record<string, string> = { n: '\n', t: '\t' };
 const unquote = (literal: string) =>
   literal.slice(1, -1).replace(/\\(.)/g, (_, char: string) => ESCAPES[char] ?? char);
@@ -43,7 +52,8 @@ function readTexts(path: string, source: string) {
       const isText = name === 'String' || name === 'TemplateString' || name === 'JSXText';
       const isKept = SAME_EVERYWHERE.some((kept) => text.includes(kept));
       const own = name === 'TemplateString' ? text.replace(/\$\{[^}]*\}/g, '') : text;
-      if (isText && !isKept && /[À-ỹĐđ]/.test(own)) texts.loose.push(`${path}: ${text}`);
+      if (isText && !isKept && (/[À-ỹĐđ]/.test(own) || UNACCENTED.test(own)))
+        texts.loose.push(`${path}: ${text}`);
     },
   });
   return texts;
@@ -95,5 +105,18 @@ describe('the Vietnamese translation', () => {
   it('leaves no Vietnamese outside t(), and t() always takes a literal', () => {
     expect(read.flatMap(({ loose }) => loose)).toEqual([]);
     expect(read.flatMap(({ computed }) => computed)).toEqual([]);
+  });
+
+  it('writes the same words one way', () => {
+    const loose = /\bcannot\b|\bcould not\b|\p{L}’\p{L}|\bcurl\b|\bcolour|\bcancelled\b/iu;
+    // The name of the tool is cURL. A lower-case `curl` is the command itself.
+    const wrong = keys.filter((key) => loose.test(key.replaceAll('cURL', '')));
+    expect(wrong).toEqual([]);
+  });
+
+  it('leaves no Vietnamese in the theme files except the Vietnamese names', () => {
+    const lines = Object.values(themes).flatMap((text) => text.split('\n'));
+    expect(lines.length).toBeGreaterThan(100);
+    expect(lines.filter((line) => /[À-ỹĐđ]/.test(line) && !/^\s*"vi": /.test(line))).toEqual([]);
   });
 });

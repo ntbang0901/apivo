@@ -122,7 +122,7 @@ function CustomProxy({ id, proxy, variables, onChange }: CustomProps) {
                   icon={ShieldAlert}
                   onClick={async () => {
                     const moved = await moveToSecret({
-                      name: 'mat-khau-proxy',
+                      name: 'proxy-password',
                       value: password ?? '',
                       place: id,
                     });

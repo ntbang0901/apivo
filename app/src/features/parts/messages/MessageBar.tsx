@@ -44,7 +44,7 @@ export function MessageBar({ log, labels, filter, chosen, onChoose, found, more 
 
   const save = async () => {
     try {
-      const name = 'tin-nhan.jsonl';
+      const name = 'messages.jsonl';
       const path = await platform.pickSavePath({ title: t('Save messages'), name });
       if (!path) return;
       await call('live.save', { log, filter, path });

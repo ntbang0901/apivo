@@ -11,7 +11,7 @@ import { PlaceExplorer } from './PlaceExplorer';
 import styles from './PlaceExplorer.module.css';
 
 /** The `value` while the user has picked a collection not yet created in the other workspace. */
-export const TO_BE_MADE = 'moi';
+export const TO_BE_MADE = 'new';
 
 interface Elsewhere {
   places: Places;

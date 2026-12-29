@@ -89,7 +89,7 @@ export function ProxyPage() {
               label={t('Addresses that skip the proxy')}
               mono
               value={proxy.bypass.join(', ')}
-              placeholder="localhost, 127.0.0.1, *.noi-bo.vn"
+              placeholder="localhost, 127.0.0.1, *.internal.example.com"
               hint={t('Separate them with commas. You can use *.')}
               onChange={(text) => change({ bypass: splitList(text) })}
             />

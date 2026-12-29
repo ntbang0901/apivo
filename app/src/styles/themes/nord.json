@@ -14,7 +14,7 @@
   },
   "license": "MIT",
   "copyright": "Copyright (c) 2016-present Sven Greb",
-  "note": "Xanh xám lạnh, dịu mắt. Màu chữ được làm sáng hơn bản gốc để đạt 4,5:1.",
+  "note": "Cold blue gray, easy on the eyes. Text colors are lighter than the original to reach 4.5:1.",
   "colors": {
     "bg": "#272c36",
     "surface": "#2e3440",

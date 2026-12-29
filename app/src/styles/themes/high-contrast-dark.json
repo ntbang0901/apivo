@@ -9,12 +9,12 @@
   "order": 3,
   "highContrast": true,
   "source": {
-    "name": "Tự pha",
+    "name": "Own palette",
     "url": null
   },
   "license": null,
   "copyright": null,
-  "note": "Nền đen thật, mọi chữ từ 7:1, viền từ 3:1.",
+  "note": "True black background, all text at 7:1 or more, borders at 3:1 or more.",
   "colors": {
     "bg": "#000000",
     "surface": "#0a0a0a",

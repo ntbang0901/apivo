@@ -55,5 +55,5 @@ export const placeExample = (kind: StoreKind): string =>
     hashiCorp: 'secret/app/prod#password',
     aws: 'app/prod#password',
     onePassword: 'op://Vault/Item/password',
-    command: 'ten-muc-trong-kho',
+    command: 'item-name',
   })[kind];

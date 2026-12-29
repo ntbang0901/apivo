@@ -141,7 +141,7 @@ async function save(name: string): Promise<void> {
   try {
     const path = await platform.pickSavePath({
       title: t('Save visualizer page'),
-      name: 'trang-hien-thi.html',
+      name: 'visualizer.html',
     });
     if (!path) return;
     await call('visualizer.save', { name, path });

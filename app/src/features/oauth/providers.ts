@@ -64,7 +64,7 @@ export const PROVIDERS: Provider[] = [
   },
   {
     name: 'Auth0',
-    asks: { label: () => t('Auth0 domain'), placeholder: 'cong-ty.auth0.com' },
+    asks: { label: () => t('Auth0 domain'), placeholder: 'acme.auth0.com' },
     fill: (domain) => {
       const base = `https://${hostOf(domain)}`;
       return {
@@ -77,7 +77,7 @@ export const PROVIDERS: Provider[] = [
   },
   {
     name: 'Okta',
-    asks: { label: () => t('Okta domain'), placeholder: 'cong-ty.okta.com' },
+    asks: { label: () => t('Okta domain'), placeholder: 'acme.okta.com' },
     fill: (domain) => {
       const base = `https://${hostOf(domain)}/oauth2/default/v1`;
       return {
@@ -92,7 +92,7 @@ export const PROVIDERS: Provider[] = [
     name: 'Keycloak',
     asks: {
       label: () => t('Realm address'),
-      placeholder: 'https://sso.example.com/realms/cong-ty',
+      placeholder: 'https://sso.example.com/realms/acme',
     },
     fill: (realm) => {
       const base = `${realm.trim().replace(/\/+$/, '')}/protocol/openid-connect`;

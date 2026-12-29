@@ -292,7 +292,7 @@ it('deleting can be undone, saving writes exactly the filtered messages', async 
       { log: 'phiên', filter: {}, path: '/tmp/tin.jsonl' },
     ]),
   );
-  expect(pick.mock.lastCall?.[0].name).toBe('tin-nhan.jsonl');
+  expect(pick.mock.lastCall?.[0].name).toBe('messages.jsonl');
 
   await userEvent.click(screen.getByRole('button', { name: 'Clear all messages' }));
   kept.rows = [];
