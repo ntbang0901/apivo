@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   Pencil,
   Plus,
+  Bot,
   RefreshCw,
   RotateCcw,
   Trash2,
@@ -121,5 +122,6 @@ export const LOOKS: Record<ChangeAction | HistoryAction, Look> = {
   restored: { icon: RotateCcw, label: () => t('Restored'), tone: 'info' },
   imported: { icon: FolderDown, label: () => t('Imported'), tone: 'ok' },
   synced: { icon: RefreshCw, label: () => t('Synced from the server'), tone: 'info' },
+  agent: { icon: Bot, label: () => t('Changed by an agent'), tone: 'info' },
   baseline: { icon: CircleDot, label: () => t('First copy'), tone: 'info' },
 };

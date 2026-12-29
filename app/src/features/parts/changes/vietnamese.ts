@@ -17,6 +17,7 @@ export const vietnamese: Dictionary = {
   Restored: 'Đưa về',
   Imported: 'Đã nhập',
   'Synced from the server': 'Nhận từ server',
+  'Changed by an agent': 'Agent sửa',
   'First copy': 'Bản đầu',
   'Only the way the file is written differs': 'Chỉ khác cách viết trong file',
   'Side by side': 'Hai cột',

@@ -40,6 +40,8 @@ enum HistoryAction {
     Restored,
     Imported,
     Synced,
+    /// Changed by an AI agent.
+    Agent,
 }
 
 impl From<ChangeKind> for HistoryAction {
@@ -53,6 +55,7 @@ impl From<ChangeKind> for HistoryAction {
             ChangeKind::Restored => Self::Restored,
             ChangeKind::Imported => Self::Imported,
             ChangeKind::Synced => Self::Synced,
+            ChangeKind::Agent => Self::Agent,
         }
     }
 }

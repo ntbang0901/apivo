@@ -3,6 +3,7 @@
 //! It all lives in one SQLite file in the app data directory, never inside a workspace directory, so
 //! committing a workspace to Git carries nobody's tokens or results.
 
+mod agents;
 mod changes;
 mod cookie_grants;
 mod cookies;
@@ -37,6 +38,9 @@ use std::{
 
 use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior};
 
+pub use agents::{
+    AGENT_LOG_KEPT, AgentConnection, AgentReach, AgentScript, AgentStep, AgentTurn, script_hash,
+};
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use cookie_grants::CookieGrant;
 pub use env_files::EnvFile;
@@ -71,7 +75,7 @@ pub const DATABASE: &str = "apivo.db";
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Each entry raises the data by one version. Only append; never edit a released one.
-const MIGRATIONS: [&str; 17] = [
+const MIGRATIONS: [&str; 18] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -89,6 +93,7 @@ const MIGRATIONS: [&str; 17] = [
     include_str!("schema/15.sql"),
     include_str!("schema/16.sql"),
     include_str!("schema/17.sql"),
+    include_str!("schema/18.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

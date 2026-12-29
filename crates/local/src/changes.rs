@@ -24,9 +24,11 @@ pub enum ChangeKind {
     Imported,
     /// Received from the server.
     Synced,
+    /// Changed by an AI agent through the app.
+    Agent,
 }
 
-const KINDS: [(ChangeKind, &str); 8] = [
+const KINDS: [(ChangeKind, &str); 9] = [
     (ChangeKind::Baseline, "baseline"),
     (ChangeKind::Created, "created"),
     (ChangeKind::Edited, "edited"),
@@ -35,6 +37,7 @@ const KINDS: [(ChangeKind, &str); 8] = [
     (ChangeKind::Restored, "restored"),
     (ChangeKind::Imported, "imported"),
     (ChangeKind::Synced, "synced"),
+    (ChangeKind::Agent, "agent"),
 ];
 
 impl ChangeKind {
