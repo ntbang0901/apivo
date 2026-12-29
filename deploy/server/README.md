@@ -2,7 +2,7 @@
 
 The server keeps your team's shared workspaces. It is one program with its data in one folder. Everyone signs in with their own account, edits the same collections, and keeps working when the server is out of reach.
 
-You need a Linux machine (64-bit Intel, AMD or ARM) with Docker and Docker Compose 2.24 or later, and a port your teammates can reach.
+You need a Linux machine (64-bit Intel, AMD or ARM) with Docker Engine 25 or later and Docker Compose 2.24 or later, and a port your teammates can reach. `docker version` and `docker compose version` show what you have.
 
 ## Set it up
 
