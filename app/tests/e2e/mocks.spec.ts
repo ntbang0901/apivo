@@ -357,7 +357,7 @@ test('pasting JSON gives a mock, and three sends in history become one mock', as
     { parent: collection },
   );
   const page = await openApp();
-  await page.getByRole('button', { name: 'Mock', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Mocks', exact: true }).first().click();
   await button(page, 'New mock…').click();
   await page.getByRole('radio', { name: 'Paste JSON' }).click();
   await page.getByRole('textbox', { name: 'Path' }).fill('/khach/:id');
@@ -370,7 +370,7 @@ test('pasting JSON gives a mock, and three sends in history become one mock', as
   expect(await (await request.get(`${url}/khach/7`)).json()).toEqual({ ten: 'An 🌷' });
   // The row button does not carry the browser's default gray background, so the new port text is readable.
   await expect(
-    page.getByRole('list', { name: 'Mock', exact: true }).getByRole('button', { name: /running/ }),
+    page.getByRole('list', { name: 'Mocks', exact: true }).getByRole('button', { name: /running/ }),
   ).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
   await tree(page, 'Nguồn').click();

@@ -73,7 +73,7 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
         <dl className={styles.facts}>
           <Fact name={t('Last used')}>{formatAgo(openedAt)}</Fact>
           <Fact name={t('Collections')}>{number('collections')}</Fact>
-          <Fact name={t('Request')}>{number('requests')}</Fact>
+          <Fact name={t('Requests')}>{number('requests')}</Fact>
           <Fact name={t('Environments')}>{number('environments')}</Fact>
           {branch && <Fact name={t('Git branch')}>{branch}</Fact>}
           {branch && <Fact name={t('Uncommitted files')}>{number('changes')}</Fact>}

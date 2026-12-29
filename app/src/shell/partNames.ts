@@ -53,7 +53,7 @@ const PARTS: Record<Part, () => string> = {
   from: () => t('Code source'),
   helpers: () => t('Shared files'),
   sources: () => t('Sources'),
-  views: () => 'View',
+  views: () => t('Views'),
   order: () => t('Order'),
 };
 

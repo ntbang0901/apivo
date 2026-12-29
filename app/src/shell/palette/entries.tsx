@@ -43,13 +43,13 @@ export interface Entry {
 
 export const GROUPS = {
   recent: () => t('Recent'),
-  request: () => 'Request',
+  request: () => t('Requests'),
   container: () => t('Collections and folders'),
-  environment: () => t('Environment'),
+  environment: () => t('Environments'),
   dataset: () => t('Data'),
-  mock: () => 'Mock',
-  workspace: () => 'Workspace',
-  command: () => t('Command'),
+  mock: () => t('Mocks'),
+  workspace: () => t('Workspaces'),
+  command: () => t('Commands'),
   setting: () => t('Settings'),
 };
 

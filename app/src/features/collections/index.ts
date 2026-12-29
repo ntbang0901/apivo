@@ -48,7 +48,7 @@ export const collections: Feature = {
   sidebar: [
     {
       id: 'collections',
-      title: () => 'Collections',
+      title: () => t('Collections'),
       icon: Library,
       order: 10,
       place: 'section',

@@ -34,7 +34,7 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
       {withCollection && collections.length > 1 && (
         <Select
           size="sm"
-          label={t('Collections')}
+          label="Collection"
           value={wanted.collection}
           options={[
             { value: '', label: t('All collections') },

@@ -79,6 +79,6 @@ it('Git groups a dataset with its data file, and trash and history name it in wo
   expect(kindName('dataset')).toBe('Dataset');
   const part = (change: Partial<PartChange>) =>
     describePart({ part: 'views', kind: 'changed', name: null, lines: null, ...change });
-  expect(part({ name: 'ở tỉnh' })).toBe('View: changed ở tỉnh');
+  expect(part({ name: 'ở tỉnh' })).toBe('Views: changed ở tỉnh');
   expect(part({ part: 'sources', kind: 'added', name: 'khach' })).toBe('Sources: added khach');
 });

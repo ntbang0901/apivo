@@ -110,7 +110,7 @@ export const vietnamese: Dictionary = {
   'Create an environment pointing at the mock': 'Tạo environment trỏ vào mock',
   "Requests in this collection don't use a variable for the base URL, for example {example}.":
     'Request của collection chưa dùng variable nào làm URL, ví dụ {example}.',
-  Mock: 'Mock',
+  Mocks: 'Mock',
   'New mock': 'Mock mới',
   'No mocks yet': 'Chưa có mock',
   'Build from a collection…': 'Dựng từ collection…',

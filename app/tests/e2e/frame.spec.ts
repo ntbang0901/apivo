@@ -71,7 +71,7 @@ test('a short empty section still reads from the first line, and its button can 
 }) => {
   await page.setViewportSize({ width: 1200, height: 640 });
   await openApp();
-  for (const name of ['Environments', 'Mock', 'Data']) await openSection(page, name);
+  for (const name of ['Environments', 'Mocks', 'Data']) await openSection(page, name);
   for (const [id, title, action] of [
     ['mocks', 'No mocks yet', 'New mock…'],
     ['datasets', 'No datasets yet', 'Generate data…'],

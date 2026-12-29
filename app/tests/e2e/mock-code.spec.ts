@@ -79,7 +79,7 @@ const urlOn = async (page: Page) => {
 };
 
 async function openMocks(page: Page) {
-  await page.getByRole('button', { name: 'Mock', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Mocks', exact: true }).first().click();
 }
 
 /** Builds a code mock from a collection through the "New mock" dialog, returning its URL. */
@@ -564,7 +564,7 @@ test('a scenario with a very long name does not push its settings off a narrow w
 }) => {
   await page.setViewportSize({ width: 880, height: 700 });
   await openApp();
-  await openSection(page, 'Mock');
+  await openSection(page, 'Mocks');
   await button(page, 'New mock…').first().click();
   await page.getByRole('radio', { name: 'JavaScript', exact: true }).click();
   await page

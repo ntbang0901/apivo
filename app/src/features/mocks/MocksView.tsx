@@ -50,7 +50,7 @@ export function MocksView() {
     .filter((node) => !query || score(query, node.name) > 0);
   return (
     <SidebarFrame
-      title={t('Mock')}
+      title={t('Mocks')}
       actions={
         <IconButton label={t('New mock')} icon={Plus} size="sm" onClick={() => void newMock()} />
       }
@@ -62,7 +62,7 @@ export function MocksView() {
         }}
       >
         <div className={styles.content}>
-          <ul className={styles.list} aria-label={t('Mock')} onKeyDown={moveInList}>
+          <ul className={styles.list} aria-label={t('Mocks')} onKeyDown={moveInList}>
             {shown.map((node) => (
               <Row key={node.id} node={node} />
             ))}

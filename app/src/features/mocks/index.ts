@@ -27,7 +27,7 @@ export const mocks: Feature = {
   sidebar: [
     {
       id: 'mocks',
-      title: () => 'Mock',
+      title: () => t('Mocks'),
       icon: Server,
       order: 30,
       place: 'section',

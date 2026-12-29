@@ -84,7 +84,7 @@ export function PartList({ id, doc, part }: Props) {
         })}
       </ul>
       <div className={styles.heading}>
-        <h3>View</h3>
+        <h3>{t('Views')}</h3>
         <IconButton
           label={t('New SQL query')}
           icon={Plus}

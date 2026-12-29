@@ -102,7 +102,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
         label={t('Build from')}
         value={source}
         options={[
-          { value: 'collection', label: t('Collections') },
+          { value: 'collection', label: 'Collection' },
           { value: 'spec', label: t('API description') },
           { value: 'data', label: t('Data') },
           { value: 'json', label: t('Paste JSON') },

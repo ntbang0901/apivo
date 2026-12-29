@@ -49,7 +49,7 @@ describe('what the command palette finds', () => {
     const groups = find('', [books, login], [login.key]);
     expect(groups.map(({ title, entries }) => [title, entries.length])).toEqual([
       ['Recent', 1],
-      ['Request', 1],
+      ['Requests', 1],
     ]);
   });
 

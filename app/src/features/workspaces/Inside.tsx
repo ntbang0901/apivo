@@ -28,7 +28,7 @@ export function Inside({ tree, chosen, onToggle }: InsideProps) {
     );
   }
   const groups = [
-    { title: 'Collection', ids: tree.collections },
+    { title: t('Collections'), ids: tree.collections },
     { title: t('Environments'), ids: tree.environments },
   ];
   return groups
