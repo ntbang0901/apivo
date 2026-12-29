@@ -41,8 +41,8 @@ export function PairTable({ title, pairs, menu }: Props) {
       <table className={styles.table}>
         <thead>
           <tr>
-            <th>Key</th>
-            <th>Value</th>
+            <th>{t('Key')}</th>
+            <th>{t('Value')}</th>
           </tr>
         </thead>
         {menu ? <ContextMenu items={items}>{rows}</ContextMenu> : rows}

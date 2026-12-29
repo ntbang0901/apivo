@@ -126,7 +126,7 @@ export const vietnamese: Dictionary = {
   'Edit “{name}”': 'Sửa “{name}”',
   '{count} {count:place|places} in this workspace still {count:uses|use} the old name and will need updating.':
     '{count} chỗ trong workspace này còn viết tên cũ, phải sửa lại theo.',
-  'e.g. Stripe key': 'ví dụ Khóa Stripe',
+  'e.g. Stripe key': 'ví dụ khóa Stripe',
   'Has a value. Type here to replace it.': 'Đang có giá trị. Gõ vào đây để thay.',
   'You can leave this empty and fill it in later': 'Để trống rồi điền sau cũng được',
   'One host per line, like api.example.com or *.example.com, with a port if needed. Leave empty to allow any host.':
