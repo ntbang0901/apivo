@@ -208,7 +208,9 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
         <Button
           size="sm"
           icon={Plus}
-          onClick={() => setColumns([...columns, { name: `cot_${columns.length + 1}`, value: '' }])}
+          onClick={() =>
+            setColumns([...columns, { name: `column_${columns.length + 1}`, value: '' }])
+          }
         >
           {t('Add column')}
         </Button>

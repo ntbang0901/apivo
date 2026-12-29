@@ -20,7 +20,7 @@ use crate::{
 };
 
 /// Bump when the way the cache is built changes.
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 const BATCH: u64 = 50_000;
 
 /// Bytes read and the size of the file.
@@ -326,7 +326,8 @@ impl Sink for Table<'_> {
         let mut seen = Seen::default();
         seen.nested = column.kind == "json";
         self.seen.push(seen);
-        self.forced.push(kinds::chosen(self.options, &column.name));
+        let forced = read::forced_on(self.options, &column.name, self.columns.len());
+        self.forced.push(forced);
         self.columns.push(column);
         Ok(())
     }
@@ -384,7 +385,7 @@ fn build(
     let (_, summary) = read::read(file, options, &mut table, watch)?;
     if table.columns.is_empty() {
         table.column(Column {
-            name: "cột_1".into(),
+            name: "column_1".into(),
             kind: String::new(),
         })?;
     }

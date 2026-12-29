@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import type { DatasetLook, SourceDoc } from '@/engine/api';
 import { DialogHost } from '@/ui/dialogs';
@@ -36,4 +37,23 @@ test('when the saved sheet is gone another sheet can still be picked', async () 
   expect(await screen.findByRole('combobox', { name: 'Sheet' })).toBeInTheDocument();
   expect(screen.getByText(/ile không có sheet "Cũ"/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+});
+
+test('a type forced under the former name of an unnamed column shows and can be changed', async () => {
+  const saved: unknown[] = [];
+  fakeEngine({
+    'dataset.look': ({ options }) => {
+      saved.push(options?.columns);
+      return { ...look, columns: [{ name: 'column_2', kind: 'text' }] };
+    },
+  });
+  render(<DialogHost onBroken={() => {}} />);
+  void editReading('d1', { ...source, sheet: 'Mới', columns: { cột_2: 'text' } });
+
+  const type = await screen.findByRole('combobox', { name: 'Type of column column_2' });
+  await userEvent.click(type);
+  const text = await screen.findByRole('option', { name: 'text' });
+  expect(text).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(screen.getByRole('option', { name: 'number' }));
+  await waitFor(() => expect(saved.at(-1)).toEqual({ column_2: 'number' }));
 });

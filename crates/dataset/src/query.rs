@@ -1,6 +1,7 @@
 //! Query several caches at once through one read-only SQLite connection.
 
 use std::{
+    collections::{HashMap, HashSet},
     path::Path,
     sync::{
         Arc,
@@ -19,7 +20,7 @@ use s1post_store::{DatasetDoc, SourceDoc};
 
 use crate::{
     Cache, Cell, Column, Files, Loaded, Sink, Trouble, TroubleKind,
-    read::Names,
+    read::{Names, former_name},
     sql::{self, Bound, quote_name},
 };
 
@@ -107,13 +108,12 @@ impl Opened {
                 loaded = load()?;
                 attach(&loaded)?;
             }
-            connection.execute(
-                &format!(
-                    "CREATE TEMP VIEW {} AS SELECT * FROM s{at}.rows",
-                    quote_name(&source.name)
-                ),
-                [],
-            )?;
+            let view = format!(
+                "CREATE TEMP VIEW {} AS SELECT {} FROM s{at}.rows",
+                quote_name(&source.name),
+                selected(&query.bound.sql, &loaded.columns)
+            );
+            connection.execute(&view, [])?;
             sources.push((source.clone(), loaded));
         }
         // Otherwise a mistyped column name in double quotes becomes a string instead of an error.
@@ -314,6 +314,52 @@ impl Opened {
         trouble.at = offset.map(|at| query.bound.original(at, query.typed));
         trouble
     }
+}
+
+/// What the view of a source selects: everything, except that a column the statement asks for under
+/// its former name is given that name.
+fn selected(statement: &str, columns: &[Column]) -> String {
+    let mut taken: HashSet<String> = (columns.iter())
+        .map(|column| column.name.to_lowercase())
+        .collect();
+    let formers: Vec<(usize, String)> = (columns.iter().enumerate())
+        .filter_map(|(at, column)| {
+            let base = former_name(&column.name, at)?;
+            let mut name = base.clone();
+            let mut number = 2;
+            // A header of the file may already have the former name.
+            while !taken.insert(name.to_lowercase()) {
+                name = format!("{base}_{number}");
+                number += 1;
+            }
+            Some((at, name))
+        })
+        .collect();
+    let names = formers
+        .iter()
+        .flat_map(|(at, former)| [former.as_str(), columns[*at].name.as_str()]);
+    let asked: HashSet<usize> = sql::mentioned(statement, names).into_iter().collect();
+    // Even indices are former names, odd ones the current name of the same column.
+    let renamed: HashMap<usize, (&str, bool)> = (formers.iter().enumerate())
+        .filter(|(pair, _)| asked.contains(&(pair * 2)))
+        .map(|(pair, (at, former))| (*at, (former.as_str(), asked.contains(&(pair * 2 + 1)))))
+        .collect();
+    if renamed.is_empty() {
+        return "*".to_owned();
+    }
+    let mut listed = vec![];
+    for (at, column) in columns.iter().enumerate() {
+        let current = quote_name(&column.name);
+        match renamed.get(&at) {
+            Some((former, both)) => {
+                let aliased = format!("{current} AS {}", quote_name(former));
+                listed.extend(both.then_some(current));
+                listed.push(aliased);
+            }
+            None => listed.push(current),
+        }
+    }
+    listed.join(", ")
 }
 
 /// The kind of the source column a result column takes directly.

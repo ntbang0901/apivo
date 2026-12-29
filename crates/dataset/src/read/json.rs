@@ -18,7 +18,7 @@ use crate::{Cell, Column, Sink, Trouble};
 
 /// Keep one column for the remaining keys.
 const MOST_COLUMNS: usize = super::MOST_COLUMNS - 1;
-const OVERFLOW: &str = "khóa_khác";
+const OVERFLOW: &str = "other_keys";
 /// Separates nested keys, so that `{"a": {"b": 1}}` differs from `{"a.b": 1}`. Column names still show a dot.
 const INTO: char = '\0';
 const WHOLE_FILE: u64 = 200 * 1024 * 1024;

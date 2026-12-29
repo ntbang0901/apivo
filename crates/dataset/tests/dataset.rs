@@ -794,7 +794,45 @@ fn a_column_left_of_the_first_heading_is_not_lost() {
         bench.rows("SELECT * FROM s"),
         [["0", "An", "9"], ["1", "Bình", "7"]]
     );
+    assert_eq!(bench.rows("SELECT \"column_1\" FROM s")[1], ["1"]);
+    // Saved queries written when unnamed columns were called this still run.
     assert_eq!(bench.rows("SELECT \"cột_1\" FROM s")[1], ["1"]);
+}
+
+#[test]
+fn queries_and_forced_kinds_saved_under_the_former_column_names_still_apply() {
+    let mut bench = Bench::new();
+    let keys: Vec<String> = (0..2500).map(|at| format!("\"k{at}\":{at}")).collect();
+    bench.add("j", "j.json", &format!("[{{{}}}]", keys.join(",")));
+    assert_eq!(
+        bench.rows("SELECT json_extract(\"khóa_khác\", '$.k2400') FROM j"),
+        [["2400"]]
+    );
+    assert_eq!(
+        bench.rows("SELECT json_extract(other_keys, '$.k2400') FROM j"),
+        [["2400"]]
+    );
+
+    fs::write(bench.home.path().join("c.csv"), "cột_2,,b\nx,008,1\n").unwrap();
+    let forced = |name: &str| ReadOptions {
+        columns: [(name.to_owned(), ColumnKind::Number)].into(),
+        ..ReadOptions::default()
+    };
+    bench.source("c", "c.csv", ReadOptions::default());
+    // A real header keeps the name; the unnamed column had taken the next free one.
+    assert_eq!(
+        bench.rows("SELECT \"cột_2\", \"cột_2_2\", column_2 FROM c"),
+        [["x", "008", "008"]]
+    );
+    fs::write(bench.home.path().join("f.csv"), "a,\n1,008\n").unwrap();
+    bench.source("f", "f.csv", forced("cột_2"));
+    assert_eq!(bench.rows("SELECT column_2 FROM f"), [["8"]]);
+    assert_eq!(bench.rows("SELECT cột_2 FROM f"), [["8"]]);
+    bench.run("SELECT * FROM f", &[]).unwrap();
+    let names: Vec<String> = (shape(&bench.results.path("r")).unwrap().0.into_iter())
+        .map(|column| column.name)
+        .collect();
+    assert_eq!(names, ["a", "column_2"]);
 }
 
 #[test]

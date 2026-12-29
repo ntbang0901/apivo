@@ -11,7 +11,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use s1post_store::ReadOptions;
+use s1post_store::{ColumnKind, ReadOptions};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -117,6 +117,27 @@ pub(crate) fn read(
     Ok((kind, summary))
 }
 
+/// What the column `name` at position `at` was called while the names given to unnamed columns were
+/// Vietnamese. Saved queries, views and forced kinds may still use it.
+pub(crate) fn former_name(name: &str, at: usize) -> Option<String> {
+    let made_from = |base: &str| {
+        name.strip_prefix(base).is_some_and(|rest| {
+            let digits = |n: &str| !n.is_empty() && n.bytes().all(|byte| byte.is_ascii_digit());
+            rest.is_empty() || rest.strip_prefix('_').is_some_and(digits)
+        })
+    };
+    if made_from(&format!("column_{}", at + 1)) {
+        Some(format!("cột_{}", at + 1))
+    } else {
+        made_from("other_keys").then(|| "khóa_khác".to_owned())
+    }
+}
+
+/// The kind the user forced on the column `name` at position `at`, under this name or its former one.
+pub(crate) fn forced_on(options: &ReadOptions, name: &str, at: usize) -> Option<ColumnKind> {
+    kinds::chosen(options, name).or_else(|| kinds::chosen(options, &former_name(name, at)?))
+}
+
 /// Column names are never empty or repeated, even differing only in case, since SQL treats those as one.
 #[derive(Default)]
 pub(crate) struct Names(std::collections::HashSet<String>);
@@ -125,7 +146,7 @@ impl Names {
     pub fn take(&mut self, wanted: &str, at: usize) -> String {
         let wanted = wanted.trim();
         let base = if wanted.is_empty() {
-            format!("cột_{}", at + 1)
+            format!("column_{}", at + 1)
         } else {
             wanted.to_owned()
         };
@@ -205,8 +226,8 @@ pub fn look(path: &Path, options: &ReadOptions, stop: &AtomicBool) -> Result<Loo
         mut seen,
         mut rows,
     } = preview;
-    let forced: Vec<_> = (columns.iter())
-        .map(|column| kinds::chosen(options, &column.name))
+    let forced: Vec<_> = (columns.iter().enumerate())
+        .map(|(at, column)| forced_on(options, &column.name, at))
         .collect();
     for row in &mut rows {
         row.resize(columns.len(), Cell::Null);

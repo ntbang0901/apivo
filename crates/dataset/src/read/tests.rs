@@ -45,7 +45,7 @@ fn a_windows_1258_file_with_semicolons_shows_its_vietnamese() {
 fn quotes_tell_an_empty_string_from_no_value_and_ragged_rows_are_counted() {
     let bytes = "\u{feff}a,a,\n\"\",,1\n\"x,\"\"y\"\"\nz\",2,3,4\n";
     let look = looked("a.csv", bytes.as_bytes(), &ReadOptions::default()).unwrap();
-    assert_eq!(names(&look), ["a", "a_2", "cột_3", "cột_4"]);
+    assert_eq!(names(&look), ["a", "a_2", "column_3", "column_4"]);
     assert_eq!(look.rows[0][..2], [Cell::Text(String::new()), Cell::Null]);
     assert_eq!(look.rows[1][0], Cell::Text("x,\"y\"\nz".into()));
     assert_eq!(look.ragged, 1);
@@ -71,7 +71,7 @@ fn tab_and_pipe_files_and_a_chosen_delimiter_are_read() {
         ..ReadOptions::default()
     };
     let look = looked("a.csv", b"1-2", &options).unwrap();
-    assert_eq!(names(&look), ["cột_1", "cột_2"]);
+    assert_eq!(names(&look), ["column_1", "column_2"]);
 }
 
 #[test]
