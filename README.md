@@ -30,7 +30,7 @@ apivo is a desktop app for building, sending and testing API requests. The engin
 - **Import** from cURL, OpenAPI, Swagger, RAML, WSDL, WADL, HAR, `.http` files and other API clients
 - **Monitors** that run a collection on a schedule from your own machine
 - **Git** in the app: status, diffs, commits, branches, pull and push
-- **Sync** of a workspace between your machines through a server you run yourself. This part is young: the server is built from source and has a single owner account
+- **Team sync** through a server you run yourself with Docker: one account per person, the same collections on every machine. See [deploy/server](deploy/server/README.md)
 - **Command line** for running the same collections in CI
 
 ## Download
@@ -79,14 +79,7 @@ cargo build --release -p apivo-cli       # target/release/apivo
 cargo build --release -p apivo-server    # target/release/apivo-server
 ```
 
-To start a server, set up an empty data folder once, then run it. `setup` reads the owner's password, at least 12 characters, from standard input and prints the link the app connects with.
-
-```sh
-printf %s "$PASSWORD" | target/release/apivo-server setup --login admin --password-stdin --data ~/apivo-server
-target/release/apivo-server serve --data ~/apivo-server
-```
-
-It listens on `127.0.0.1:8443`. To reach it from other machines, give `setup` both `--listen` and `--address`; `target/release/apivo-server setup --help` also lists the certificate options.
+To run a server for your team, use a released one as described in [deploy/server](deploy/server/README.md). A build of your own starts the same way: `target/release/apivo-server setup --data ~/apivo-server`, then `serve` with the same folder.
 
 ## Testing
 
@@ -107,6 +100,7 @@ pnpm lint
 | `app/src-tauri` | Desktop shell |
 | `app/tests` | End-to-end tests |
 | `crates` | Engine, app core, command line and sync server, in Rust |
+| `deploy/server` | Running the sync server with Docker or systemd |
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains what each crate does, how a request travels through them and how sync works.
 

@@ -1,6 +1,7 @@
 name: Launch
 
 # Installs the app on clean machines and checks that it stays open: a published release, or the Linux packages of a Package run.
+# A published release also has its server started from compose.yaml.
 on:
   workflow_dispatch:
     inputs:
@@ -71,6 +72,41 @@ jobs:
         with:
           name: screen-windows
           path: screen.png
+
+  # The published compose.yaml on a clean machine: it has to fetch the program, pass its own checksum, take a
+  # setup, answer, and keep its data.
+  server:
+    if: inputs.tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    name: server-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - run: gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p compose.yaml -D server
+      - run: |
+          # Without an owner nothing may listen.
+          docker compose up -d
+          sleep 5
+          if curl -ksf -m 5 https://127.0.0.1:8443/api/v1/hello; then exit 1; fi
+          docker compose down
+          openssl rand -base64 24 | docker compose run --rm -T server setup --login ci --password-stdin --address https://127.0.0.1:8443
+          docker compose up -d --wait --wait-timeout 120
+          curl -ksf -m 10 https://127.0.0.1:8443/api/v1/hello
+          docker compose exec -T server apivo-server member add teammate > /dev/null
+          docker compose down
+          docker compose up -d --wait --wait-timeout 120
+          docker compose exec -T server apivo-server member list | grep teammate
+          docker compose stop
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq server)")" = 0
+        working-directory: server
+      - if: failure()
+        run: docker compose logs
+        working-directory: server
 
   linux:
     strategy:
