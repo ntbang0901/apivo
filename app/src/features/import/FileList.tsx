@@ -92,7 +92,7 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
       {ignoredCount > 0 && (
         <details className={styles.ignored}>
           <summary>
-            {t('Skipped {count} unrecognised {count:file|files}', { count: ignoredCount })}
+            {t('Skipped {count} unrecognized {count:file|files}', { count: ignoredCount })}
           </summary>
           <ul className="selectable">
             {ignored.map((name, index) => (

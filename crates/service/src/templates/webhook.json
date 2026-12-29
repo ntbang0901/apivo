@@ -91,7 +91,7 @@
           "name": "[[Gửi lại sự kiện vừa rồi||Resend the last event]]",
           "method": "POST",
           "url": "{{target}}",
-          "description": "[[Bên nhận phải nhận ra mã sự kiện cũ và không xử lý hai lần.||The receiver should recognise the old id and not process it twice.]]",
+          "description": "[[Bên nhận phải nhận ra mã sự kiện cũ và không xử lý hai lần.||The receiver should recognize the old id and not process it twice.]]",
           "headers": [
             {
               "name": "X-Resend",

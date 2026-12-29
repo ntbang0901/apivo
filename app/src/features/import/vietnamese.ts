@@ -55,7 +55,7 @@ export const vietnamese: Dictionary = {
   '{count} already {count:exists|exist}': '{count} variable đã có',
   'Import {chosen} of {count} {count:file|files}': 'Nhập {chosen} trong {count} file',
   'Files to import': 'Các file sẽ nhập',
-  'Skipped {count} unrecognised {count:file|files}': 'Bỏ qua {count} file không nhận ra',
+  'Skipped {count} unrecognized {count:file|files}': 'Bỏ qua {count} file không nhận ra',
   'and {count} more {count:file|files}': 'và {count} file nữa',
   'Cannot be read': 'Không đọc được',
   'Migrate from another app': 'Chuyển từ app khác',
