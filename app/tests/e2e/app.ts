@@ -4,7 +4,7 @@ import type { Api, Doc, Language, Spot } from '../../src/engine/api';
 import { type Bridge, startBridge } from './bridge';
 import { startServer, type TestServer } from './server';
 
-/** Một workspace thật trên đĩa, dựng qua đúng các lời gọi mà giao diện dùng. */
+/** A real workspace on disk, built through the very calls the interface uses. */
 export interface TestWorkspace {
   id: string;
   path: string;
@@ -13,14 +13,14 @@ export interface TestWorkspace {
 }
 
 interface Fixtures {
-  /** Máy chưa từng mở app, nên có phần giới thiệu. */
+  /** A machine that never opened the app, so it has the introduction. */
   firstRun: boolean;
-  /** Rỗng là để nguyên mặc định của app. */
+  /** Empty leaves the app's defaults. */
   language: Language | '';
   bridge: Bridge;
   server: TestServer;
   workspace: TestWorkspace;
-  /** App đã mở sẵn `workspace`. Dựng dữ liệu trước rồi mới gọi. */
+  /** The app is open on `workspace`. Build the data before calling. */
   openApp: () => Promise<Page>;
 }
 
@@ -32,7 +32,7 @@ export const test = base.extend<Fixtures>({
     await use(bridge);
     await bridge.stop();
   },
-  // biome-ignore lint/correctness/noEmptyPattern: như trên
+  // biome-ignore lint/correctness/noEmptyPattern: as above
   server: async ({}, use) => {
     const server = await startServer();
     await use(server);
@@ -51,7 +51,7 @@ export const test = base.extend<Fixtures>({
   },
   openApp: async ({ bridge, page, workspace: _ }, use) => {
     await use(async () => {
-      // Mã vào cửa nằm sau dấu thăng, nên đi thẳng tới đó lần nữa thì trang không tải lại.
+      // The access token is after the hash, so going there again does not reload the page.
       await page.goto('about:blank');
       await page.goto(bridge.url);
       await page.getByRole('contentinfo').waitFor();
@@ -62,13 +62,13 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from '@playwright/test';
 
-/** Mở một mục gập trong thanh bên. Đang mở rồi thì để yên. */
+/** Opens a collapsible sidebar section. Already open, leave it. */
 export async function openSection(page: Page, name: string): Promise<void> {
   const head = page.getByTestId('sidebar').getByRole('button', { name, exact: true }).first();
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
 }
 
-/** Mở một việc trong menu Công cụ ở thanh dưới. */
+/** Opens an entry of the status bar's Tools menu. */
 export async function openTool(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Tools', exact: true }).click();
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();

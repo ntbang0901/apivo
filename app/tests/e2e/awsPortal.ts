@@ -3,13 +3,13 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
-/** Cổng đăng nhập AWS SSO giả, kèm luôn một dịch vụ để gửi request đã ký tới. */
+/** A fake AWS SSO sign-in portal, with a service to send signed requests to. */
 export interface AwsPortal {
   url: string;
   received: { path: string; headers: Record<string, string | string[] | undefined> }[];
-  /** Mọi bí mật đã phát, để tìm xem có lọt ra đâu không. */
+  /** Every secret handed out, to search for leaks. */
   issued: string[];
-  /** Bấm "Cho phép" trên trang đăng nhập. */
+  /** Presses "Allow" on the sign-in page. */
   approve(): void;
   stop(): Promise<void>;
 }
@@ -85,7 +85,7 @@ export async function startAwsPortal(): Promise<AwsPortal> {
   return portal;
 }
 
-/** Ghi `~/.aws/config` vào thư mục nhà giả của phần ruột. */
+/** Writes `~/.aws/config` into the engine's fake home. */
 export async function writeProfiles(bridgeFolder: string, { url }: AwsPortal): Promise<void> {
   const folder = join(bridgeFolder, 'nha', '.aws');
   await mkdir(folder, { recursive: true });

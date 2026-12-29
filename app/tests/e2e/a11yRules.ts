@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-/** Những lỗi trợ năng cơ bản đang có trên màn hình, mỗi lỗi một câu. */
+/** Basic accessibility failures on screen now, one sentence each. */
 export function a11yProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const problems: string[] = [];
@@ -54,7 +54,7 @@ export function a11yProblems(page: Page): Promise<string[]> {
       problems.push(`trùng id: ${id}`);
     }
 
-    // Trình duyệt trả màu về dưới nhiều dạng, vẽ ra một điểm rồi đọc lại thì dạng nào cũng thành số.
+    // Browsers return colors in many forms; drawing a pixel and reading it back turns any into numbers.
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const pen = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
@@ -88,7 +88,7 @@ export function a11yProblems(page: Page): Promise<string[]> {
         isFaded ||= Number(style.opacity) < 1;
       }
       const { color } = getComputedStyle(element);
-      // Chữ trong suốt là lớp nhận phím nằm trên lớp chữ thật.
+      // Transparent text is the input layer lying on the real text layer.
       if (isFaded || paint([color])[3] === 0) continue;
       const [front, back] = [light(paint([...layers, color])), light(paint(layers))];
       const ratio = (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
@@ -101,12 +101,12 @@ export function a11yProblems(page: Page): Promise<string[]> {
   });
 }
 
-/** Phần tử đang nhận phím, và nó có trông khác lúc không nhận phím hay không. */
+/** The focused element, and whether it looks different from when unfocused. */
 export function focusStop(page: Page): Promise<{ who: string; isVisible: boolean } | null> {
   return page.evaluate(() => {
     const element = document.activeElement;
     if (!(element instanceof HTMLElement) || element === document.body) return null;
-    // Cây và danh sách giữ phím ở khung ngoài, còn dòng đang chọn mới là thứ sáng lên.
+    // Trees and lists keep focus on the outer frame, while the selected row is what lights up.
     const near = [...element.querySelectorAll<HTMLElement>('[aria-selected="true"]')];
     for (let at: HTMLElement | null = element; at && near.length < 6; at = at.parentElement) {
       near.push(at);
@@ -120,7 +120,7 @@ export function focusStop(page: Page): Promise<{ who: string; isVisible: boolean
           return [ring, borderColor, boxShadow, backgroundColor].join();
         })
         .join('|');
-    // Đang đổi màu dở thì đọc ngay vẫn ra màu cũ.
+    // Mid color transition, reading at once still gives the old color.
     const still = document.head.appendChild(document.createElement('style'));
     still.textContent = '*{transition:none !important}';
     const focused = look();

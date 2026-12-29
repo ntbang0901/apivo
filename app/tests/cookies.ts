@@ -1,6 +1,6 @@
 import type { CookieView } from '@/engine/api';
 
-/** Một cookie của phiên, chỉ gửi cho đúng tên miền của nó. */
+/** A session cookie, only sent to exactly its own domain. */
 export const cookieOf = (
   domain: string,
   name: string,

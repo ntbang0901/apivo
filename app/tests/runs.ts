@@ -1,7 +1,7 @@
 import type { OpenedRun, RunCounts, RunEntry, RunItemInfo, RunRow } from '@/engine/api';
 import { blankConfig } from '@/features/runner/config';
 
-/** Các mẩu của một lần chạy collection, cho test giao diện. */
+/** The pieces of a collection run, for interface tests. */
 export const runRow = (seq: number, change: Partial<RunRow> = {}): RunRow => ({
   seq,
   iteration: 0,

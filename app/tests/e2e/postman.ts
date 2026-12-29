@@ -1,6 +1,6 @@
 import { crc32 } from 'node:zlib';
 
-/** Collection v2.1 như Postman xuất ra: folder, script, ví dụ và một biến bí mật. */
+/** A v2.1 collection as Postman exports it: folders, scripts, examples and a secret variable. */
 export const shopCollection = (server: string, name = 'Cửa hàng 😀') => ({
   info: {
     _postman_id: '0f0a3f0e-6a53-4b57-8f0e-2f6f6a6d1c11',
@@ -64,7 +64,7 @@ export const localEnvironment = (values: Record<string, string>, name = 'Máy t�
   _postman_variable_scope: 'environment',
 });
 
-/** File ZIP không nén, đủ cho các file mẫu. */
+/** An uncompressed ZIP, enough for the sample files. */
 export function zip(files: Record<string, unknown>): Buffer {
   const parts: Buffer[] = [];
   const directory: Buffer[] = [];

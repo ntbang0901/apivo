@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from './app';
 
-test('cửa sổ thật nối được với phần ruột, và tắt mà không mất chữ', async ({ data }) => {
+test('the real window connects to the engine, and quits without losing text', async ({ data }) => {
   test.setTimeout(120_000);
   const report = await data.run<{
     editorDisplay: string;
@@ -33,7 +33,7 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
   await bridge.stop();
 });
 
-test('tải lại cửa sổ thì chữ vừa gõ còn nguyên, và nhật ký biết app đã tắt đàng hoàng', async ({
+test('reloading the window keeps typed text, and the log knows the app quit properly', async ({
   data,
 }) => {
   test.setTimeout(120_000);
@@ -43,14 +43,14 @@ test('tải lại cửa sổ thì chữ vừa gõ còn nguyên, và nhật ký b
   expect(log.trimEnd().split('\n').at(-1)).toMatch(/ {2}app closed$/);
 });
 
-test('trang bị treo thì bấm đóng cửa sổ vẫn đóng được', async ({ data }) => {
+test('with a hung page pressing close still closes the window', async ({ data }) => {
   test.setTimeout(120_000);
   await data.run('stuck.js');
   const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
   expect(log).toContain('window main did not close on its own and was closed by force');
 });
 
-test('mỗi workspace một cửa sổ, link và thư mục tới đúng cửa sổ của nó', async ({ data }) => {
+test('one window per workspace; links and folders reach the right one', async ({ data }) => {
   test.setTimeout(120_000);
   const link = new URLSearchParams({
     workspace: data.shop.id,
@@ -63,13 +63,13 @@ test('mỗi workspace một cửa sổ, link và thư mục tới đúng cửa s
   expect(report.visible).toBe(0);
 });
 
-test('mở app cùng một thư mục thì vào thẳng workspace đó', async ({ data }) => {
+test('opened with a folder it goes straight to that workspace', async ({ data }) => {
   test.setTimeout(120_000);
   const report = await data.run('launch.js', {}, { args: ['kho hàng'] });
   expect(report.titles).toBe('[Kho hàng]');
 });
 
-test('macOS đưa được thư mục và link tới app', async ({ data }) => {
+test('macOS can hand folders and links to the app', async ({ data }) => {
   test.skip(process.platform !== 'darwin');
   test.setTimeout(120_000);
   const folder = await data.run('launch.js', {}, { opened: [data.depot.path] });

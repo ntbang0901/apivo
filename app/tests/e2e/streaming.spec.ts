@@ -13,7 +13,7 @@ async function sendNew(page: Page, url: string) {
   await page.keyboard.press('Meta+Enter');
 }
 
-test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì script vẫn chạy trên phần đã nhận', async ({
+test('events show as they arrive, filter and open them, and on stopping the script still runs on what arrived', async ({
   openApp,
   server,
   workspace,
@@ -45,7 +45,7 @@ test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì scr
 
   await page.getByRole('button', { name: /^Stop receiving/ }).click();
   await expect(page.getByText(/^You stopped at/)).toBeVisible();
-  // Đang lọc và xem gì thì nhận xong vẫn còn đó.
+  // What was filtered and viewed is still there once received.
   await expect(detail).toContainText('45003');
   await page.getByRole('tab', { name: 'Test results 1/1' }).click();
   await expect(page.getByText('đã nhận tin đầu')).toBeVisible();
@@ -56,7 +56,7 @@ test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì scr
   expect(opened.bodySaved).toBe(true);
 });
 
-test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nối đóng theo', async ({
+test('a line log shows gradually, and closing the tab while receiving closes the connection', async ({
   openApp,
   server,
 }) => {
@@ -67,7 +67,7 @@ test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nố
   await expect(log).toContainText('"dong":4,');
 
   await page.keyboard.press('Meta+w');
-  // Đóng tab chưa lưu hỏi trước, chọn bỏ.
+  // Closing an unsaved tab asks first; choose discard.
   const discard = page.getByRole('button', { name: "Don't save" });
   if (await discard.isVisible()) await discard.click();
   await expect(log).toHaveCount(0);
@@ -75,7 +75,10 @@ test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nố
   await expect(page.getByText('200 OK')).toBeVisible();
 });
 
-test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', async ({ openApp, server }) => {
+test('once received you stay on the same section, view and reading place', async ({
+  openApp,
+  server,
+}) => {
   const page = await openApp();
   const stop = page.getByRole('button', { name: /^Stop receiving/ });
   const stopped = page.getByText(/^You stopped at/);
@@ -90,7 +93,7 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await page.getByRole('menuitem', { name: 'Raw', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
   const text = page.getByRole('textbox', { name: 'Body being received' });
-  // Nhận chưa đủ lâu để kịp đọc thì khung response mở từ đầu.
+  // Not received long enough to read anything, the response pane opens from the start.
   await expect(text).toContainText('tin số 19', { timeout: 15_000 });
   await expect(text).toHaveCSS('font-family', /mono/i);
   await stop.click();
@@ -114,7 +117,7 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await expect(headers).toHaveAttribute('aria-selected', 'true');
 });
 
-test('khung bị thu lại lúc đang nhận thì vẫn đi theo sự kiện mới nhất', async ({
+test('a pane folded while receiving still follows the newest event', async ({
   openApp,
   server,
 }) => {
@@ -130,7 +133,7 @@ test('khung bị thu lại lúc đang nhận thì vẫn đi theo sự kiện m�
   await expect.poll(fromEnd).toBeLessThan(30);
 });
 
-test('tải lại trang hay đóng tab trước khi có header thì không để kết nối chạy mãi', async ({
+test('reloading or closing the tab before headers leaves no connection running', async ({
   openApp,
   server,
 }) => {
@@ -148,7 +151,7 @@ test('tải lại trang hay đóng tab trước khi có header thì không để
   await expect.poll(() => [...server.open], { timeout: 10_000 }).toEqual([]);
 });
 
-test('response bắt đầu về lúc đang ở workspace khác thì quay lại vẫn thấy và dừng nhận được', async ({
+test('a response starting to arrive while in another workspace is still seen on return and can be stopped', async ({
   openApp,
   server,
   bridge,
@@ -169,7 +172,7 @@ test('response bắt đầu về lúc đang ở workspace khác thì quay lại 
   await sendNew(page, `${server.url}/mot-tin-tre`);
   await expect.poll(() => [...server.open]).toEqual(['/mot-tin-tre']);
   await goTo(other.name);
-  // Server chỉ gửi một tin rồi im, nên quay lại không có tin nào tới để vẽ lại.
+  // The server sends one message then goes silent, so coming back nothing arrives to redraw.
   await page.waitForTimeout(2500);
   await goTo(here);
   await expect(events(page).getByRole('option')).toHaveCount(1);

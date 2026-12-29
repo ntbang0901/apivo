@@ -1,8 +1,8 @@
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-/** Bộ khóa mà bản trước ghi, nạp thẳng vào rồi mở app bằng bản này. */
-test('người dùng cũ mở lên thấy đúng những gì đã xếp, và không khóa nào bị xóa', async ({
+/** The keys an earlier version wrote, loaded directly, then the app opened with this version. */
+test('an existing user opens to exactly what they arranged, and no key is deleted', async ({
   openApp,
   workspace,
   server,
@@ -14,7 +14,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
     'size side-panel': 700,
     'size drawer': 200,
     'bar rail': {
-      // Bản cũ ghi cả danh sách, gồm mọi mục nó có.
+      // The old version wrote the whole list, every entry it had.
       order: ['mocks', 'environments', 'collections', 'datasets', 'git', 'history', 'search'],
       hidden: ['datasets', 'git'],
     },
@@ -40,12 +40,12 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
   }
   await openApp();
   await expect(page.getByRole('treeitem', { name: /API cửa hàng/ })).toBeVisible();
-  // Chưa bấm gì thì chưa ghi khóa mới.
+  // Nothing pressed, no new key written yet.
   expect((await workspace.call('state.all')).workspace).not.toHaveProperty(['open sections']);
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
 
-  // Đang chọn Môi trường thì tab Mục sáng, mục đó mở cùng Collections.
+  // With Environments selected the Items tab is lit and that section opens with Collections.
   const rail = page.getByRole('navigation', { name: 'Main sections' });
   await expect(rail.getByRole('button', { name: 'Items', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -56,7 +56,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
   await expect(head('Collections')).toHaveAttribute('aria-expanded', 'true');
   await expect(head('Environments')).toHaveAttribute('aria-expanded', 'true');
 
-  // Thứ tự và mục đã ẩn áp trong từng nhóm.
+  // Order and hidden entries apply within each group.
   const sections = await sidebar
     .locator('[data-section]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('data-section')));
@@ -66,7 +66,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
 
   const width = (id: string) =>
     page.locator(`#${id}`).evaluate((element) => (element as HTMLElement).offsetWidth);
-  // Cỡ cũ nằm ngoài giới hạn mới thì kéo về trong giới hạn.
+  // An old size outside the new limits is pulled inside.
   await expect.poll(() => width('sidebar')).toBe(200);
   await expect.poll(() => width('side-panel')).toBe(520);
   await expect(page.locator('#drawer')).toBeVisible();
@@ -77,12 +77,12 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
     .poll(() => icons.evaluateAll((all) => all.map((one) => one.getAttribute('data-bar-item'))))
     .toEqual(['info', 'variables', 'sends', 'changes']);
 
-  // Ẩn Cookie từ bản cũ không làm mất menu Công cụ.
+  // Hiding Cookies in the old version does not lose the Tools menu.
   const status = page.getByRole('contentinfo');
   await expect(status.getByRole('button', { name: 'Tools' })).toBeVisible();
   await expect(status.getByRole('button', { name: /Console/ })).toHaveCount(0);
 
-  // Không khóa nào bị xóa.
+  // No key is deleted.
   const kept = await workspace.call('state.all');
   for (const [key, value] of Object.entries(app)) expect(kept.app[key], key).toEqual(value);
   for (const key of Object.keys(own)) expect(kept.workspace, key).toHaveProperty([key]);

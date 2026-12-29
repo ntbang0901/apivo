@@ -7,16 +7,18 @@ import { startBridge } from './bridge';
 
 const intro = (page: Page, name: RegExp | string) => page.getByRole('dialog', { name });
 const hello = (page: Page) => intro(page, /^Welcome to/);
-/** Hộp thoại đang mở. Lời mời dạo ở góc màn hình cũng mang vai `dialog` nên không đếm theo vai. */
+/**
+ * The open dialog. The tour offer at the screen corner also has the `dialog` role, so do not count by role.
+ */
 const opened = (page: Page) => page.locator('[data-dialog]');
 const skip = (page: Page) => page.getByRole('button', { name: 'Skip' });
 const quick = (page: Page) => page.getByRole('textbox', { name: 'Paste a URL or a cURL command' });
 const switcher = (page: Page) => page.getByRole('button', { name: /^Switch workspace, / });
 
-test.describe('máy mới', () => {
+test.describe('a new machine', () => {
   test.use({ firstRun: true });
 
-  test('đi hết bằng bàn phím: đổi tiếng và nền, rồi gửi request đầu tiên không cần mạng', async ({
+  test('all the way by keyboard: change language and theme, then send the first request offline', async ({
     bridge,
     page,
   }) => {
@@ -24,7 +26,7 @@ test.describe('máy mới', () => {
     await expect(hello(page)).toBeVisible();
     await page.getByRole('radio', { name: 'English' }).click();
     await expect(intro(page, /^Welcome to/)).toBeVisible();
-    // Đổi ngôn ngữ vẽ lại cả trang, con trỏ vẫn phải ở lại chỗ vừa chọn.
+    // Changing language redraws the page, and focus must stay on the choice.
     await expect(page.getByRole('radio', { name: 'English' })).toBeFocused();
     await page.getByRole('radio', { name: 'Dark' }).click();
     await expect
@@ -57,7 +59,7 @@ test.describe('máy mới', () => {
     await expect(opened(page)).toHaveCount(0);
   });
 
-  test('tắt hẳn app rồi mở lại vẫn gửi lại được request đầu tiên', async ({ page }) => {
+  test('quitting the app and reopening can still resend the first request', async ({ page }) => {
     const folder = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
     const answered = page.getByText('200 OK').filter({ visible: true });
     let app = await startBridge(folder, { firstRun: true });
@@ -67,7 +69,7 @@ test.describe('máy mới', () => {
       await page.getByRole('button', { name: /^Start fresh/ }).click();
       await intro(page, 'Send your first request').getByRole('textbox').press('Enter');
       await expect(answered).toBeVisible();
-      // Đợi bản nháp và cổng đã nhớ được ghi xuống rồi mới tắt.
+      // Waits for the draft and remembered port to be written before shutting down.
       await expect
         .poll(async () => (await app.call('state.all')).app.introSample)
         .toBeGreaterThan(0);
@@ -85,7 +87,7 @@ test.describe('máy mới', () => {
     }
   });
 
-  test('tắt giữa chừng thì vào lại đúng bước, Esc là bỏ qua và không hỏi lại', async ({
+  test('closed midway it resumes at the same step; Esc skips without asking again', async ({
     bridge,
     page,
   }) => {
@@ -104,7 +106,7 @@ test.describe('máy mới', () => {
     await expect(opened(page)).toHaveCount(0);
   });
 
-  test('chuyển từ Postman: đóng hộp thì quay lại đúng chỗ, tạo xong thì tới trang hướng dẫn', async ({
+  test('moving from Postman: closing the dialog returns to the right place, creating goes to the guide page', async ({
     bridge,
     page,
   }) => {
@@ -126,7 +128,7 @@ test.describe('máy mới', () => {
     await expect.poll(async () => (await bridge.call('settings.get')).intro.done).toBe(true);
   });
 
-  test('không mở được chỗ gửi ở bước cuối thì ở lại, chữ vừa gõ còn nguyên và gửi lại được', async ({
+  test('if the send place cannot open at the last step it stays, keeping the text, and can resend', async ({
     bridge,
     page,
     server,
@@ -146,7 +148,7 @@ test.describe('máy mới', () => {
     await expect(opened(page)).toHaveCount(0);
   });
 
-  test('địa chỉ không tới được ở bước cuối vẫn vào app, thấy lỗi và cách làm tiếp', async ({
+  test('an unreachable address at the last step still enters the app, showing the error and what to do', async ({
     bridge,
     page,
   }) => {
@@ -163,7 +165,7 @@ test.describe('máy mới', () => {
   });
 });
 
-test('người đã có workspace không thấy giới thiệu, mở lại được và gửi ngay trong đó', async ({
+test('someone with a workspace sees no introduction, can replay it and send right there', async ({
   bridge,
   openApp,
   page,
@@ -193,7 +195,10 @@ test('người đã có workspace không thấy giới thiệu, mở lại đư�
   await expect(opened(second)).toHaveCount(0);
 });
 
-test('bỏ qua giới thiệu xong vẫn dùng màn chào như thường', async ({ bridge, page }) => {
+test('after skipping the introduction the welcome screen works as usual', async ({
+  bridge,
+  page,
+}) => {
   await bridge.call('settings.change', {
     change: { intro: { step: 0, done: false, tourDue: false } },
   });

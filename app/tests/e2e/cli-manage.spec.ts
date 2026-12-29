@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { expect, type TestWorkspace, test } from './app';
 import { type Bridge, commandLine } from './bridge';
 
-/** Chạy `s1post` trong workspace app đang mở, cùng kho dữ liệu với app. */
+/** Runs `s1post` in the workspace the app has open, sharing the app's data store. */
 function s1post({ folder }: Bridge, { path }: TestWorkspace, args: string[], stdin = '') {
-  // Server giả chạy cùng tiến trình với test, nên không được chờ dòng lệnh theo kiểu chặn.
+  // The fake server runs in the test process, so the command line must not be awaited blocking.
   return new Promise<{ code: unknown; out: string; err: string }>((done) => {
     const child = execFile(
       commandLine,
@@ -17,13 +17,13 @@ function s1post({ folder }: Bridge, { path }: TestWorkspace, args: string[], std
       },
       (error, out, err) => done({ code: error?.code ?? 0, out, err }),
     );
-    // Lệnh không đọc stdin có thể đã thoát trước khi ghi xong, không phải lỗi của nó.
+    // A command not reading stdin may exit before the write finishes, not its fault.
     child.stdin?.on('error', () => {});
     child.stdin?.end(stdin);
   });
 }
 
-test('thứ tạo và sửa bằng dòng lệnh hiện ngay trong app, bí mật dùng chung một kho', async ({
+test('what is created and edited from the command line shows in the app at once, secrets sharing one store', async ({
   openApp,
   bridge,
   workspace,
@@ -48,11 +48,11 @@ test('thứ tạo và sửa bằng dòng lệnh hiện ngay trong app, bí mật
   await expect(page.getByText('200 OK')).toBeVisible();
   expect(server.received.at(-1)?.headers.authorization).toBe('Bearer khoa-tu-terminal-91');
 
-  // Request đang mở đổi theo file.
+  // The open request follows the file.
   await run(['request', 'update', 'Danh sách 📚', '--url', `${server.url}/books?tu=dong-lenh`]);
   await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('tu=dong-lenh');
 
-  // Gửi từ terminal lấy đúng môi trường đang chọn trong app.
+  // Sending from the terminal uses the environment selected in the app.
   await expect.poll(async () => (await run(['send', 'Danh sách 📚'])).err).toContain('Máy chủ thử');
   expect(server.received.at(-1)?.path).toBe('/books?tu=dong-lenh');
   expect(server.received.at(-1)?.headers.authorization).toBe('Bearer khoa-tu-terminal-91');
@@ -66,7 +66,7 @@ test('thứ tạo và sửa bằng dòng lệnh hiện ngay trong app, bí mật
   expect(texts.join('\n')).not.toContain('khoa-tu-terminal-91');
 });
 
-test('sửa bằng dòng lệnh lúc app chưa mở vẫn xem lại và đưa về được trong app', async ({
+test('edits from the command line while the app was closed can be reviewed and reverted in the app', async ({
   openApp,
   bridge,
   workspace,

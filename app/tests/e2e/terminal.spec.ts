@@ -16,7 +16,7 @@ async function enter(page: Page, line: string): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
-test('chạy lệnh thật trong thư mục workspace, tải lại trang vẫn còn', async ({ openApp }) => {
+test('run real commands in the workspace folder, still there after reload', async ({ openApp }) => {
   const page = await openApp();
   await openTerminal(page);
   await enter(page, 'echo "đang ở $(basename "$PWD"), $((40 + 2))"');
@@ -29,14 +29,16 @@ test('chạy lệnh thật trong thư mục workspace, tải lại trang vẫn c
   await expect(screen(page)).toContainText('vẫn là shell cũ: 42');
 });
 
-test('lệnh s1post đi kèm app dùng được ngay', async ({ openApp }) => {
+test('the bundled s1post command works at once', async ({ openApp }) => {
   const page = await openApp();
   await openTerminal(page);
   await enter(page, 's1post --version');
   await expect(screen(page)).toContainText(/s1post \d+\.\d+\.\d+/);
 });
 
-test('nhiều terminal cạnh nhau, đóng cái đang chạy lệnh thì hỏi trước', async ({ openApp }) => {
+test('several terminals side by side; closing one running a command asks first', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await openTerminal(page);
   await enter(page, 'echo một-$((1 + 1))');
@@ -67,13 +69,13 @@ test('nhiều terminal cạnh nhau, đóng cái đang chạy lệnh thì hỏi t
   await expect(area(page)).toHaveCount(0);
 });
 
-test('vẽ lại màn hình cũ mà không gõ thay người dùng', async ({ openApp }) => {
+test('redrawing old screen content does not type for the user', async ({ openApp }) => {
   const page = await openApp();
   await openTerminal(page);
-  // Chương trình hỏi vị trí con trỏ, terminal trả lời bằng cách gõ vào shell.
+  // A program asks the cursor position, and the terminal answers by typing into the shell.
   await enter(page, "printf '\\033[6n'; echo hỏi-$((3 + 3))");
   await expect(screen(page)).toContainText('hỏi-6');
-  // Shell hiểu phần đầu của câu trả lời là phím điều khiển, chỉ in ra phần còn lại.
+  // The shell reads the start of the answer as control keys and prints only the rest.
   await expect(screen(page)).toContainText(/;\d+R/);
   const answers = async () => (await screen(page).textContent())?.match(/;\d+R/g)?.length;
   await page.reload();
@@ -85,7 +87,7 @@ test('vẽ lại màn hình cũ mà không gõ thay người dùng', async ({ op
   expect(await answers()).toBe(1);
 });
 
-test('bấm chuột phải lên một chữ là chọn chữ đó để sao chép', async ({ openApp }) => {
+test('right-clicking a word selects it for copying', async ({ openApp }) => {
   const page = await openApp();
   await openTerminal(page);
   await enter(page, 'clear; echo chanh-$((3 + 4))');
@@ -104,7 +106,7 @@ test('bấm chuột phải lên một chữ là chọn chữ đó để sao ché
   await expect(copy).toBeEnabled();
 });
 
-test('phím tắt mở rồi đóng, trả con trỏ về chỗ cũ', async ({ openApp }) => {
+test('the shortcut opens then closes, returning focus to where it was', async ({ openApp }) => {
   const page = await openApp();
   const button = page.getByRole('button', { name: 'Create collection' });
   await button.focus();
@@ -114,7 +116,7 @@ test('phím tắt mở rồi đóng, trả con trỏ về chỗ cũ', async ({ o
   await expect(button).toBeFocused();
 });
 
-test('tìm và xóa màn hình bằng phím của terminal', async ({ openApp }) => {
+test("find and clear the screen with the terminal's keys", async ({ openApp }) => {
   const page = await openApp();
   await openTerminal(page);
   await enter(page, 'echo cam; echo quýt-$((5 + 5)); echo bưởi');
@@ -123,13 +125,13 @@ test('tìm và xóa màn hình bằng phím của terminal', async ({ openApp })
   const search = area(page).getByRole('searchbox', { name: 'Search the terminal' });
   await expect(search).toBeFocused();
   await page.keyboard.type('quýt-10');
-  // Trong các chỗ khớp, chỉ chỗ đang đứng mới có viền.
+  // Among the matches only the current one has a border.
   await expect(area(page).locator('.xterm-find-result-decoration[style*="outline"]')).toHaveCount(
     1,
   );
   await page.keyboard.press('Escape');
   await expect(input(page)).toBeFocused();
-  // Ở trong terminal thì Esc là của vim, less, fzf…
+  // Inside the terminal Esc belongs to vim, less, fzf…
   await page.keyboard.press('Escape');
   await expect(input(page)).toBeFocused();
   await page.keyboard.press('Meta+k');

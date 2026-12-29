@@ -8,7 +8,7 @@ import { startGrpc } from './grpcServer';
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
-test('server nhận kết nối rồi im: gọi khi chưa có định nghĩa vẫn hủy được ngay', async ({
+test('a server accepting and staying silent: calling without a definition can still be cancelled at once', async ({
   openApp,
   workspace,
 }) => {
@@ -24,7 +24,7 @@ test('server nhận kết nối rồi im: gọi khi chưa có định nghĩa v�
   mute.close();
 });
 
-test('tải lại trang hay sang workspace khác khi luồng còn mở thì server thấy hủy', async ({
+test('reloading or switching workspace with an open stream, the server sees it cancelled', async ({
   openApp,
   workspace,
   bridge,

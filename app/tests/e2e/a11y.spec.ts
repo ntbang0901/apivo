@@ -6,7 +6,7 @@ import { expect, test } from './app';
 import { fillSample } from './sample';
 import { startSocketServer } from './socketServer';
 
-/** Đi qua các màn hình hay dùng, dừng lại ở từng màn hình để xem xét. */
+/** Goes through the common screens, stopping at each to inspect. */
 async function walk(page: Page, check: (screen: string) => Promise<void>) {
   await check('mới mở');
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
@@ -89,7 +89,7 @@ for (const theme of ['light', 'dark'] as const) {
     const page = await openApp();
     const found: Record<string, string[]> = {};
     await walk(page, async (screen) => {
-      // Đợi menu và hộp thoại hiện hẳn, chữ đang mờ thì chưa đo được.
+      // Waits for menus and dialogs to be fully shown; fading text cannot be measured.
       await page.waitForTimeout(250);
       const problems = await a11yProblems(page);
       if (problems.length) found[screen] = problems;
@@ -144,7 +144,7 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sáng, không kẹt ở đâu', async ({
+test('Tab goes through the whole request editor, every stop shows the focus ring, and nowhere traps', async ({
   openApp,
   workspace,
   server,
@@ -153,7 +153,7 @@ test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sá
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
-  // Đi từ đầu trang, chứ không từ dòng vừa bấm trong cây.
+  // Starts from the top of the page, not from the row just clicked in the tree.
   await page.evaluate(() => {
     document.body.tabIndex = -1;
     document.body.focus();
@@ -173,7 +173,7 @@ test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sá
   expect(seen.join()).toContain('Send');
 });
 
-test('khung soạn dùng Tab để thụt dòng, Esc rồi Tab thì ra khỏi đó', async ({ openApp }) => {
+test('the editor uses Tab to indent; Esc then Tab leaves it', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await page.getByRole('tab', { name: 'Scripts' }).click();

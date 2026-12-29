@@ -6,7 +6,7 @@ const next = (page: Page) => page.getByRole('button', { name: /^(Next|Done)$/ })
 const ring = (page: Page) => page.locator('[data-tour-ring]');
 const tree = (page: Page) => page.getByRole('region', { name: 'Collections' });
 
-/** Viền sáng ôm trọn chỗ này. */
+/** The highlight covers this place completely. */
 async function rings(page: Page, place: Locator) {
   await expect(async () => {
     const [outer, inner] = [await ring(page).boundingBox(), await place.boundingBox()];
@@ -24,7 +24,7 @@ async function fromPalette(page: Page) {
   await page.keyboard.press('Enter');
 }
 
-test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi được bằng bàn phím', async ({
+test('points at five real places in turn, opening hidden ones, walkable by keyboard', async ({
   openApp,
   page,
 }) => {
@@ -49,11 +49,11 @@ test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi đư
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(ring(page)).toHaveCount(0);
-  // Dạo xong thì gõ phím tiếp được ngay trong khung soạn.
+  // After the tour you can type on in the editor.
   await expect(page.locator('[data-tabset] :focus')).toHaveCount(1);
 });
 
-test('mở bảng lệnh giữa lúc dạo thì thẻ nằm sau bảng lệnh', async ({ openApp, page }) => {
+test('opening the palette mid-tour puts the card behind it', async ({ openApp, page }) => {
   await openApp();
   await fromPalette(page);
   const box = await card(page, 'Sidebar').boundingBox();
@@ -67,7 +67,7 @@ test('mở bảng lệnh giữa lúc dạo thì thẻ nằm sau bảng lệnh', 
   expect(onTop).not.toContain('Sidebar');
 });
 
-test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đóng thứ đang chỉ thì kết thúc', async ({
+test('switching tabs or resizing keeps pointing right; closing the pointed thing ends it', async ({
   openApp,
   page,
 }) => {
@@ -93,8 +93,11 @@ test('chuyển tab hay đổi cỡ cửa sổ thì vẫn chỉ đúng chỗ, đ�
   await expect(ring(page)).toHaveCount(0);
 });
 
-test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạo', async ({ openApp, page }) => {
-  // Hẹp dưới 640 thì thanh bên mới phải nằm đè lên.
+test('a narrow window overlays the sidebar to point, and Esc ends the tour', async ({
+  openApp,
+  page,
+}) => {
+  // Narrower than 640 the right sidebar overlays.
   await page.setViewportSize({ width: 620, height: 560 });
   await openApp();
   await fromPalette(page);
@@ -106,11 +109,11 @@ test('cửa sổ hẹp mở thanh bên đè lên để chỉ, Esc là thôi dạ
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('cửa sổ nhỏ nhất với cỡ giao diện 150% thì thẻ nào cũng nằm trọn trong cửa sổ', async ({
+test('in the smallest window at 150% interface size every card is inside the window', async ({
   openApp,
   page,
 }) => {
-  // Phóng 150% trong app thật là trang chỉ còn chừng này.
+  // At 150% in the real app the page only has this much left.
   await page.setViewportSize({ width: 587, height: 373 });
   await openApp();
   await fromPalette(page);
@@ -122,16 +125,16 @@ test('cửa sổ nhỏ nhất với cỡ giao diện 150% thì thẻ nào cũng 
     'Command palette',
   ]) {
     await expect(card(page, name)).toBeInViewport({ ratio: 1 });
-    // Thanh bên ở cỡ này nằm đè lên, còn đó thì nó che đúng những chỗ chỉ tiếp theo.
+    // The sidebar at this size overlays, and left open it covers the following stops.
     await expect(tree(page)).toBeVisible({ visible: name === 'Sidebar' });
     await next(page).click();
   }
 });
 
-test.describe('người mới', () => {
+test.describe('newcomers', () => {
   test.use({ firstRun: true });
 
-  test('được mời dạo một lần sau response đầu tiên', async ({ bridge, page }) => {
+  test('are offered a tour once after the first response', async ({ bridge, page }) => {
     await page.goto(bridge.url);
     await page.getByRole('button', { name: 'Skip' }).click();
     await page.getByRole('textbox', { name: 'Paste a URL or a cURL command' }).press('Enter');
@@ -142,7 +145,7 @@ test.describe('người mới', () => {
     await page.keyboard.press('Meta+Enter');
     await page.getByRole('button', { name: 'Take a tour' }).click();
     await expect(card(page, 'Sidebar')).toBeVisible();
-    // Chưa bấm vào khung nào vẫn chỉ được địa chỉ và response.
+    // Without clicking into any pane it can still point at address and response.
     await next(page).click();
     await expect(card(page, 'URL bar and Send')).toBeVisible();
     await next(page).click();
@@ -157,7 +160,7 @@ test.describe('người mới', () => {
     await expect(page.getByRole('button', { name: 'Take a tour' })).toHaveCount(0);
   });
 
-  test('đã tự dạo từ màn chào thì response đầu tiên không kéo theo lời mời', async ({
+  test('having toured from the welcome screen, the first response brings no offer', async ({
     bridge,
     page,
     server,
@@ -171,7 +174,7 @@ test.describe('người mới', () => {
     await page.keyboard.press('Meta+Enter');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Take a tour' })).toHaveCount(0);
-    // Cài đặt được ghi sau một nhịp, đọc ngay thì có thể còn là bản cũ.
+    // Settings are written a tick late; reading at once may give the old value.
     await expect.poll(async () => (await bridge.call('settings.get')).intro.tourDue).toBe(false);
   });
 });

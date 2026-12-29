@@ -12,7 +12,7 @@ async function pickLanguage(page: Page, language: string, library: string) {
   await group.getByRole('option', { name: library, exact: true }).click();
 }
 
-test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật, và app nhớ cách viết', async ({
+test("view a request's code in many languages without showing secrets, and the app remembers the style", async ({
   openApp,
   workspace,
   server,
@@ -28,7 +28,7 @@ test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeVisible();
 
   await page.keyboard.press('Meta+Alt+C');
-  // Mở bằng phím thì đứng sẵn ở nút chép, Enter là chép.
+  // Opened by key it starts on the copy button, so Enter copies.
   await expect(page.getByRole('button', { name: 'Copy code' })).toBeFocused();
   await expect(code(page)).toContainText(`${server.url}/echo`);
   await expect(code(page)).toContainText("--user 'an:{{token}}'");
@@ -66,7 +66,7 @@ test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật
   await expect(page.getByText(/This code contains secret values/)).toBeHidden();
 });
 
-test('gửi xong mà server đặt cookie thì khung Mã nhắc rằng mã không mang theo cookie đó', async ({
+test('when the server set a cookie the Code panel says the code does not carry it', async ({
   openApp,
   workspace,
   server,
@@ -84,7 +84,7 @@ test('gửi xong mà server đặt cookie thì khung Mã nhắc rằng mã khôn
   await expect(code(page)).not.toContainText('s-1');
 });
 
-test('chép lệnh cURL ngay từ cây, chưa cần mở request', async ({
+test('copy a cURL command right from the tree without opening the request', async ({
   openApp,
   workspace,
   server,
@@ -108,7 +108,7 @@ test('chép lệnh cURL ngay từ cây, chưa cần mở request', async ({
   expect(copied[0]).toContain("--header 'X-Client: s1post'");
 });
 
-test('đổi lệnh cURL chép từ nơi khác sang mã, rồi mở lệnh đó thành request', async ({
+test('turn a cURL command copied elsewhere into code, then open it as a request', async ({
   openApp,
   workspace,
   server,
@@ -145,7 +145,7 @@ test('đổi lệnh cURL chép từ nơi khác sang mã, rồi mở lệnh đó 
   await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/echo');
 });
 
-test('ngôn ngữ nào của phần ruột cũng viết được mã và có màu', async ({
+test('every language of the engine can write code and is highlighted', async ({
   openApp,
   workspace,
   server,

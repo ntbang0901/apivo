@@ -20,7 +20,7 @@ const editor = (page: Page, file = 'default.js') =>
 
 const order = { khach: 'Lan 🌷', tong: 120 };
 
-/** Collection đủ để mock có dữ liệu thêm, liệt kê, đọc, sửa và xóa được đơn. */
+/** A collection enough for a mock to add, list, read, change and delete orders. */
 async function shop({ add }: TestWorkspace, list = '{"data":[{"id":1,"khach":"An","tong":50}]}') {
   const collection = await add({
     kind: 'collection',
@@ -82,7 +82,7 @@ async function openMocks(page: Page) {
   await page.getByRole('button', { name: 'Mock', exact: true }).first().click();
 }
 
-/** Dựng mock code từ collection qua hộp "Mock mới", trả URL của nó. */
+/** Builds a code mock from a collection through the "New mock" dialog, returning its URL. */
 async function build(page: Page, answers: 'Simple code' | 'Code with data') {
   await openMocks(page);
   await button(page, 'New mock…').click();
@@ -93,7 +93,7 @@ async function build(page: Page, answers: 'Simple code' | 'Code with data') {
 
 const text = async (request: APIRequestContext, url: string) => (await request.get(url)).text();
 
-/** Thay một đoạn code rồi lưu, như người dùng gõ. */
+/** Replaces a piece of code and saves, as a user typing. */
 async function retype(page: Page, change: (code: string) => string, file = 'default.js') {
   const box = editor(page, file);
   await expect(box).toBeVisible();
@@ -102,7 +102,7 @@ async function retype(page: Page, change: (code: string) => string, file = 'defa
   await page.keyboard.press('Meta+s');
 }
 
-test('từ collection ra mock nhớ được đơn, thiếu trường thì kể đúng trường, reset về ban đầu', async ({
+test('from a collection, a mock remembering orders, naming missing fields exactly, and resetting', async ({
   openApp,
   workspace,
   request,
@@ -128,7 +128,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
   await request.post(`${url}/__mock/reset`);
   expect((await (await request.get(`${url}/orders`)).json()).data).toHaveLength(1);
 
-  // Nút ở lề dòng khai địa chỉ mở request nháp gọi tới đó.
+  // The button in the margin of a declaration line opens a draft request calling it.
   await section(page, 'Code').click();
   await page.getByTitle('Try GET /orders/:id').click();
   await expect(page.getByRole('combobox', { name: 'URL' }).filter(shown)).toHaveText(
@@ -140,7 +140,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
     .last()
     .click();
 
-  // State hiện trên màn hình, sửa một khóa thì lần gọi sau thấy.
+  // The state on screen: editing a key is seen by the next call.
   await section(page, 'State').click();
   const table = page.getByRole('table', { name: 'Mock state' });
   await expect(table).toContainText('orders');
@@ -152,7 +152,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
   await page.getByRole('button', { name: 'Clear state', exact: true }).last().click();
   await expect.poll(async () => (await request.get(`${url}/orders/7`)).status()).toBe(404);
 
-  // Địa chỉ đọc từ code, bấm thì tới đúng dòng.
+  // Addresses read from the code, clicking goes to the line.
   await section(page, /^Endpoints/).click();
   const addresses = page.getByRole('list', { name: 'Endpoints the mock answers' });
   await expect(addresses.getByRole('listitem')).toHaveCount(5);
@@ -163,7 +163,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
   await expect(editor(page)).toBeFocused();
 });
 
-test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy tiếp và chỉ đúng dòng', async ({
+test('editing code changes the next call; broken code keeps the old one running and points at the line', async ({
   openApp,
   workspace,
   request,
@@ -187,7 +187,7 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await button(page, /^Go to line \d+/).click();
   await expect(editor(page)).toBeFocused();
 
-  // Sửa bằng editor bên ngoài.
+  // Editing with an external editor.
   const file = join(workspace.path, 'mocks/mock-javascript/default.js');
   const good = (await readFile(file, 'utf8')).replace('const x = (;', '');
   await writeFile(file, good.replace('Chào bạn', 'Tạm biệt'));
@@ -195,7 +195,7 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await expect(page.getByText(/^The new code is broken/)).toBeHidden();
   await expect(editor(page)).toContainText('Tạm biệt');
 
-  // Vòng lặp vô tận bị cắt, state còn nguyên.
+  // An endless loop is cut and the state stays.
   await writeFile(
     file,
     [
@@ -211,7 +211,7 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await expect.poll(() => text(request, `${url}/dem`)).toBe('2');
 });
 
-test('code không đọc được file, không gửi được request, không ra ngoài thư mục mock', async ({
+test('code cannot read files, send requests or leave the mock folder', async ({
   openApp,
   workspace,
   request,
@@ -253,7 +253,7 @@ test('code không đọc được file, không gửi được request, không ra
   }
 });
 
-test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa thì hỏi và giữ nguyên được', async ({
+test('when the collection changes unedited code updates itself, edited code asks and can be kept', async ({
   openApp,
   workspace,
   request,
@@ -297,7 +297,7 @@ test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa
   await expect(warned).toBeHidden();
   expect(await readFile(file, 'utf8')).toBe(mine);
 
-  // Lần sau nguồn đổi nữa thì lấy được từng đoạn.
+  // Next time the source changes again, parts can be taken one by one.
   await change('Dũng');
   await expect(warned).toBeVisible();
   await button(page, 'Review differences').click();
@@ -307,7 +307,11 @@ test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa
   await expect(warned).toBeHidden();
 });
 
-test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, workspace, request }) => {
+test('one state per session, still there after reopening the app', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
   await shop(workspace);
   let page = await openApp();
   const url = await build(page, 'Code with data');
@@ -325,7 +329,7 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
     });
     return (await answer.json()).data.map((one: { khach: string }) => one.khach);
   };
-  // Đợi mock đọc cài đặt mới: khi tách phiên, lần gọi không có phiên được đặt cookie.
+  // Waits for the mock to read the new settings: with sessions separated, a call without one gets a cookie.
   await expect
     .poll(async () => (await request.get(`${url}/orders`)).headers()['set-cookie'] ?? '')
     .toContain('pm_mock_session');
@@ -341,7 +345,7 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
   await expect(table).toBeVisible();
   expect((await request.get(`${url}/orders/khong-co`)).status()).toBe(404);
   await button(page, 'Stop').click();
-  // State lúc kết thúc của một lần chạy đã qua xem lại được, và không sửa được.
+  // The final state of a past run can be viewed and not edited.
   await section(page, 'Runs').click();
   await expect(page.getByRole('list', { name: 'Runs' })).toContainText('1 answered 404');
   await button(page, 'View state').click();
@@ -361,7 +365,11 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
   await expect(page.getByText('No state yet')).toBeVisible();
 });
 
-test('dựng mock từ dataset, code hỏi được dataset đó', async ({ openApp, workspace, request }) => {
+test('build a mock from a dataset, and the code can query it', async ({
+  openApp,
+  workspace,
+  request,
+}) => {
   await writeFile(join(workspace.path, 'khach.csv'), 'id,ten\n1,An 🌷\n2,Bình\n');
   await workspace.add({
     kind: 'dataset',
@@ -381,7 +389,7 @@ test('dựng mock từ dataset, code hỏi được dataset đó', async ({ open
   const added = await request.post(`${url}/khach`, { data: { ten: 'Chi' } });
   expect((await added.json()).id).toBe(3);
 
-  // Tên nguồn hiện trong cài đặt của mock, không phải ID.
+  // The source name shown in the mock settings, not the ID.
   await section(page, 'Settings').click();
   await expect(page.getByText(/Generated from Cửa hàng\./)).toBeVisible();
 
@@ -393,7 +401,7 @@ test('dựng mock từ dataset, code hỏi được dataset đó', async ({ open
   );
   await expect.poll(() => text(request, `${url}/?id=1`)).toContain('An 🌷');
 
-  // Hộp "Mock mới" cũng chọn được dataset.
+  // The "New mock" dialog can also pick a dataset.
   await openMocks(page);
   await button(page, 'New mock').click();
   await page.getByRole('radio', { name: 'Data', exact: true }).click();
@@ -402,7 +410,7 @@ test('dựng mock từ dataset, code hỏi được dataset đó', async ({ open
   await expect(button(page, /^Cửa hàng 2, .*running/)).toBeVisible();
 });
 
-test('dòng lệnh sinh, chạy, liệt kê, đọc nhật ký và dừng mock', async ({
+test('the command line generates, runs, lists, reads logs and stops mocks', async ({
   workspace,
   bridge,
   request,
@@ -463,7 +471,7 @@ test('dòng lệnh sinh, chạy, liệt kê, đọc nhật ký và dừng mock',
   expect(JSON.parse((await s1post('list', '--json')).out)).toHaveLength(1);
 });
 
-test('chèn so khớp một request đã lưu, code trả đúng ví dụ của nó', async ({
+test('insert a match against a saved request, and the code returns its example', async ({
   openApp,
   workspace,
   request,
@@ -473,7 +481,7 @@ test('chèn so khớp một request đã lưu, code trả đúng ví dụ của 
   const url = await build(page, 'Simple code');
   await section(page, 'Code').click();
   await editor(page).fill('module.exports = (req, res) => {\n\n};');
-  // Đặt con trỏ vào dòng trống giữa hàm.
+  // Puts the cursor on a blank line inside the function.
   await page.keyboard.press('ArrowUp');
   await button(page, 'Insert').click();
   await page.getByRole('menuitem', { name: 'Match a saved request…' }).click();
@@ -485,7 +493,7 @@ test('chèn so khớp một request đã lưu, code trả đúng ví dụ của 
   await expect.poll(() => text(request, `${url}/orders`)).toContain('An');
 });
 
-test('state nhiều nghìn khóa vẫn mở nhanh, tìm, sửa bằng bàn phím được', async ({
+test('a state of thousands of keys still opens fast, searches and edits by keyboard', async ({
   openApp,
   workspace,
   request,

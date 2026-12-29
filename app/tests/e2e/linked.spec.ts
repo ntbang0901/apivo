@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('dán thành liên kết: bản gốc đổi thì đổi theo, bản gốc bị xóa thì vẫn gửi được', async ({
+test('paste as a link: changes follow the original, and with the original deleted it still sends', async ({
   openApp,
   workspace,
   server,
@@ -26,7 +26,7 @@ test('dán thành liên kết: bản gốc đổi thì đổi theo, bản gốc 
   await copy.dblclick();
   await expect(page.getByRole('button', { name: 'Follows “Danh sách sách”' })).toBeVisible();
 
-  // Sửa vào chỗ đang theo gốc thì được hỏi, và chọn sửa bản gốc.
+  // Editing a part following the original asks, and choose to edit the original.
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('&moi=1');
   await page.getByRole('button', { name: 'The original (1 copy)' }).click();
@@ -38,7 +38,7 @@ test('dán thành liên kết: bản gốc đổi thì đổi theo, bản gốc 
   await send.click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/books?page=1&size=20&moi=1');
 
-  // Sửa riêng ở đây thì bản gốc đứng yên.
+  // Editing separately here leaves the original alone.
   await page
     .getByRole('tab', { name: /^Headers/ })
     .filter({ visible: true })

@@ -57,7 +57,7 @@ async function watchWaiting(page: Page) {
 const mistimed = (waited: Sighting[], start: number, end: number) =>
   waited.filter(({ what, at }) => what !== 'bar' && (at - start < BEFORE || (end > 0 && at > end)));
 
-test('việc xong dưới 200 ms thì chỉ có vạch chạy, việc lâu thì có thêm nút Hủy và thời gian', async ({
+test('work done under 200 ms only shows the progress line, long work adds Cancel and the time', async ({
   openApp,
   page,
   server,
@@ -85,12 +85,12 @@ test('việc xong dưới 200 ms thì chỉ có vạch chạy, việc lâu thì 
   await page.getByRole('combobox', { name: 'URL' }).fill(`${server.url}/slow?ms=1500`);
   await page.keyboard.press('Meta+Enter');
   await expect(page.locator('[data-waiting="bar"]')).toBeVisible();
-  // Response cũ vẫn ở đó trong lúc chờ, cùng nút Hủy và thời gian đang trôi.
+  // The old response stays while waiting, with the Cancel button and the running time.
   await expect(page.getByRole('button', { name: /^Cancel(?! request)/ })).toContainText(' s');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
 });
 
-test('giảm chuyển động thì vẫn biết đang chờ mà không có gì lặp', async ({
+test('with reduced motion you can still tell it is waiting, with nothing looping', async ({
   openApp,
   page,
   server,

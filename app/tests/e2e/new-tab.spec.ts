@@ -1,6 +1,6 @@
 import { expect, test } from './app';
 
-test('nút cộng tạo request ngay trong khung có nút đó, chuột phải mới ra các loại khác', async ({
+test('the plus button creates a request in its own pane; right click shows other kinds', async ({
   openApp,
 }) => {
   const page = await openApp();

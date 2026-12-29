@@ -6,7 +6,7 @@ import {
 } from '../../src/state/blank';
 import { expect, test } from './app';
 
-test('request và folder tên rỗng thấy được và mở được ở cây, tab, lịch sử', async ({
+test('requests and folders with empty names are visible and openable in tree, tabs and history', async ({
   openApp,
   workspace,
   server,
@@ -43,7 +43,7 @@ test('request và folder tên rỗng thấy được và mở được ở cây,
   expect(doc.name).toBe('');
 });
 
-test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạy, kết quả chạy và chỗ tìm', async ({
+test('empty names still read in the authorization pane, run configuration, run results and search', async ({
   openApp,
   workspace,
   server,
@@ -83,7 +83,10 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
   await expect(page.getByTitle('Untitled › Untitled › Untitled')).toBeVisible();
 });
 
-test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh bên', async ({ openApp, workspace }) => {
+test('an environment with an empty name still shows in the picker and sidebar', async ({
+  openApp,
+  workspace,
+}) => {
   await workspace.add({ kind: 'environment', ...blankEnvironment('') });
   const page = await openApp();
   await page.getByRole('button', { name: /^Environment:/ }).click();
@@ -98,7 +101,7 @@ test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh
   ).toBeVisible();
 });
 
-test('câu hỏi về thứ tên rỗng vẫn nói rõ đó là thứ chưa đặt tên', async ({
+test('questions about an unnamed thing still say it is unnamed', async ({
   openApp,
   workspace,
   server,
@@ -127,7 +130,7 @@ test('câu hỏi về thứ tên rỗng vẫn nói rõ đó là thứ chưa đ�
   await expect(leaving).toBeVisible();
 });
 
-test('biến toàn cục mang đúng tên của nó ở trang chủ', async ({ openApp }) => {
+test('global variables carry their proper name on the home page', async ({ openApp }) => {
   const page = await openApp();
   await page.getByRole('contentinfo').getByRole('button', { name: 'Globals' }).click();
   await expect(page.getByRole('tab', { name: 'Globals' })).toBeVisible();

@@ -1,7 +1,7 @@
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-test('console cho thấy script in gì, hỏng ở đâu và request đi thế nào', async ({
+test('the console shows what scripts print, where they failed and how the request went', async ({
   openApp,
   workspace,
   server,

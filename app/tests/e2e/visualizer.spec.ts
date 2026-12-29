@@ -17,7 +17,7 @@ const tab = (page: Page, list: string, name: RegExp) =>
 const inside = (page: Page) =>
   page.locator('iframe[title="Visualizer page"]').filter({ visible: true }).contentFrame();
 
-/** Request có script sau khi nhận, mở sẵn và đã gửi một lần. */
+/** A request with a post-response script, open and sent once. */
 async function open(
   openApp: () => Promise<Page>,
   workspace: TestWorkspace,
@@ -59,7 +59,7 @@ pm.getData((error, data) => {
 });
 </script>`;
 
-test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng và lưu thành file', async ({
+test('build a table with pm.visualizer, open a link outside, open its own tab and save to file', async ({
   openApp,
   server,
   workspace,
@@ -68,7 +68,7 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
 }) => {
   server.files.set('/books', BOOKS);
   const script = `pm.visualizer.set(${JSON.stringify(table)}, pm.response.json());`;
-  // Thư viện ngoài qua https, trả lời ngay trong test nên không cần mạng.
+  // External libraries over https answered inside the test, so no network is needed.
   await page.context().route('https://cdn.example.test/**', (route) =>
     route.request().url().endsWith('.js')
       ? route.fulfill({
@@ -96,7 +96,7 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
     .toEqual(['https://example.com/sach']);
-  // Link của biểu đồ D3 nằm trong SVG.
+  // The D3 chart's link is inside SVG.
   await inside(page).getByText('Cột một').click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
@@ -115,7 +115,7 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect(saved.getByRole('cell', { name: 'Tắt đèn' })).toBeVisible();
   await saved.close();
 
-  // Lời báo ở góc dưới đang đè lên nút. Để chuột chỗ khác cho chúng tự tắt.
+  // The corner message is covering the button. Move the mouse away so it closes itself.
   await page.mouse.move(2, 2);
   const notices = page.getByRole('region', { name: 'Notifications' });
   await expect(notices.getByRole('button', { name: 'Close' })).toHaveCount(0, { timeout: 10_000 });
@@ -124,7 +124,7 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
 });
 
-test('chạy lại test thì trang đang mở đổi theo script mới', async ({
+test('rerunning tests changes the open page to the new script', async ({
   openApp,
   server,
   workspace,
@@ -155,7 +155,7 @@ test('chạy lại test thì trang đang mở đổi theo script mới', async (
   expect(server.received).toHaveLength(1);
 });
 
-/** Mỗi hàm có sẵn một dòng, cùng một hàm người dùng gửi kèm. */
+/** One line per built-in function, plus one function the user sends. */
 const helpers = `
 <ul>
 <li>{{#if (and (eq n 7) (gt n 3) (not (lt n 3)))}}so được{{/if}}</li>
@@ -170,7 +170,7 @@ const helpers = `
 <li>trường trùng tên hàm: {{length}} {{date}}</li>
 </ul>`;
 
-test('hàm có sẵn và hàm gửi kèm của mẫu Handlebars chạy đúng', async ({
+test('built-in helpers and sent helpers of a Handlebars template run right', async ({
   openApp,
   server,
   workspace,
@@ -205,7 +205,7 @@ test('hàm có sẵn và hàm gửi kèm của mẫu Handlebars chạy đúng', 
   ]);
 });
 
-/** Mọi cách trang có thể thử để ra khỏi khung của nó. */
+/** Every way the page could try to leave its frame. */
 const probe = `
 <ul></ul>
 <form action="{{{server}}}/form"><button>Gửi form</button></form>
@@ -253,7 +253,7 @@ document.getElementById('rewrite').onclick = () => {
 })();
 </script>`;
 
-test('trang hiển thị không ra được khỏi khung của nó', async ({ openApp, server, workspace }) => {
+test('the displayed page cannot get out of its frame', async ({ openApp, server, workspace }) => {
   server.files.set('/books', BOOKS);
   const script = `pm.visualizer.set(${JSON.stringify(probe)}, { server: ${JSON.stringify(server.url)} });`;
   const page = await open(openApp, workspace, `${server.url}/books`, script);
@@ -286,7 +286,7 @@ test('trang hiển thị không ra được khỏi khung của nó', async ({ op
   await inside(page).getByRole('button', { name: 'Đi chỗ khác' }).click();
   await page.getByRole('button', { name: 'Reload page' }).click();
   await inside(page).getByRole('button', { name: 'Tự viết lại trang' }).click();
-  // Chờ đủ lâu cho một request lọt ra kịp tới server.
+  // Waits long enough for a leaking request to reach the server.
   await page.waitForTimeout(1000);
   expect(server.received.map(({ path }) => path)).toEqual(['/books']);
   expect(page.url()).toBe(address);
@@ -294,7 +294,7 @@ test('trang hiển thị không ra được khỏi khung của nó', async ({ op
   expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
 });
 
-test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng thì chỉ ra dòng', async ({
+test('render a response as a table in one press, and a broken template points at the line', async ({
   openApp,
   server,
   workspace,
@@ -312,7 +312,7 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await expect(inside(page).getByRole('cell', { name: '70000' })).toBeVisible();
   expect(server.received).toHaveLength(1);
 
-  // Đoạn mẫu trong menu "Chèn mẫu" chạy được như nó viết.
+  // The snippet in the "Insert snippet" menu runs as written.
   await tab(page, 'Request sections', /Scripts/).click();
   await tab(page, 'When to run', /Post-response/).click();
   const editor = page.locator('.cm-content').filter({ visible: true }).first();

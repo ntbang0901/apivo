@@ -36,7 +36,7 @@ async function send(page: Page, name: string) {
   await expect(page.getByText('200 OK', { exact: true }).filter(shown)).toBeVisible();
 }
 
-/** Mọi chữ trong các file của workspace. */
+/** All the text in the workspace's files. */
 async function filesOf(folder: string): Promise<string> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile());
@@ -44,7 +44,7 @@ async function filesOf(folder: string): Promise<string> {
   return (await Promise.all(texts)).join('\n');
 }
 
-test('lưu response làm ví dụ, sửa rồi lưu, tải lại vẫn còn, dùng thử thì gửi được', async ({
+test('save a response as an example, edit and save, still there after reload, and Try sends it', async ({
   openApp,
   workspace,
   server,
@@ -94,7 +94,7 @@ test('lưu response làm ví dụ, sửa rồi lưu, tải lại vẫn còn, dù
   });
 });
 
-test('token và cookie trong response không vào file của workspace', async ({
+test('tokens and cookies in the response stay out of workspace files', async ({
   openApp,
   workspace,
   server,
@@ -118,7 +118,7 @@ test('token và cookie trong response không vào file của workspace', async (
   expect(files).not.toContain('s-1');
 });
 
-test('viết ví dụ bằng tay, xem nó ở khung response mà không gửi gì', async ({
+test('write an example by hand and view it in the response pane without sending', async ({
   openApp,
   workspace,
   server,
@@ -150,7 +150,11 @@ test('viết ví dụ bằng tay, xem nó ở khung response mà không gửi g�
   expect(server.received).toHaveLength(0);
 });
 
-test('kết quả tìm trong ví dụ mở đúng ô của ví dụ', async ({ openApp, workspace, server }) => {
+test('a search result in an example opens the right field', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   await shop(workspace, server.url, 'Tồn kho', 'stock');
   const page = await openApp();
   await send(page, 'Tồn kho');
@@ -165,7 +169,7 @@ test('kết quả tìm trong ví dụ mở đúng ô của ví dụ', async ({ o
     .toBe('Vừa kiểm kho');
 });
 
-test('đặt mốc, server đổi dữ liệu thì báo khác mấy chỗ, bỏ qua một chỗ thì đếm lại', async ({
+test('set a baseline, the server changes data, differences are counted and recounted after ignoring one', async ({
   openApp,
   workspace,
   server,
@@ -202,7 +206,7 @@ test('đặt mốc, server đổi dữ liệu thì báo khác mấy chỗ, bỏ 
   await expect(button(page, '2 differences from baseline')).toBeVisible();
 });
 
-test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
+test('select two sends in history and compare the responses', async ({
   openApp,
   workspace,
   server,
@@ -220,7 +224,7 @@ test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
   await button(page, 'Compare two responses').click();
   await expect(page.getByRole('heading', { name: '3 differences' })).toBeVisible();
   const list = page.getByRole('list', { name: 'Differences' });
-  // Lần gửi trước nằm bên trái dù trong lịch sử nó ở dưới.
+  // The earlier send is on the left although in history it is below.
   await expect(list).toContainText('"Vừa kiểm kho" became "Đang bán chạy"');
 
   await page.getByRole('radio', { name: 'One column' }).click();
@@ -232,7 +236,7 @@ test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
   await expect(list).toContainText('"Đang bán chạy" became "Vừa kiểm kho"');
 });
 
-test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', async ({
+test('in the tree: duplicate, drag to reorder, delete and undo', async ({
   openApp,
   workspace,
   server,
@@ -264,7 +268,7 @@ test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', a
   await expect.poll(names).toEqual([copy, '200 OK']);
 });
 
-test('request chưa lưu vào collection thì ví dụ đi theo bản nháp, và ⌘Z trả lại chữ vừa sửa', async ({
+test('a request not yet in a collection keeps its examples with the draft, and ⌘Z restores the edit', async ({
   openApp,
   server,
 }) => {
@@ -288,7 +292,7 @@ test('request chưa lưu vào collection thì ví dụ đi theo bản nháp, và
   await expect(body(page)).toContainText('Vừa kiểm kho');
 });
 
-test('bỏ qua một header thì khung so đứng yên ở mục đang xem, bấm phím tiếp được', async ({
+test('ignoring a header keeps the comparison on the viewed section, and keys keep working', async ({
   openApp,
   workspace,
   server,
@@ -322,7 +326,7 @@ test('bỏ qua một header thì khung so đứng yên ở mục đang xem, bấ
   await expect(page.getByRole('heading', { name: 'Both sides match' })).toBeVisible();
 });
 
-test('chép tay file của request thì sửa ví dụ ở bản chép không đụng tới bản gốc', async ({
+test("copying a request's file by hand, editing the copy's example leaves the original alone", async ({
   openApp,
   workspace,
   server,
@@ -352,7 +356,7 @@ test('chép tay file của request thì sửa ví dụ ở bản chép không đ
   expect(await readFile(join(folder, 'ton-kho.yaml'), 'utf8')).toContain('name: Còn hàng');
 });
 
-test('bấm liền nhiều việc với ví dụ thì việc nào cũng xong, không báo file bị sửa', async ({
+test('several example actions in a row all finish, with no report of an edited file', async ({
   openApp,
   workspace,
   server,

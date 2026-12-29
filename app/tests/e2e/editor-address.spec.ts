@@ -1,7 +1,7 @@
 import { blankCollection, blankEnvironment, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy chủ thành biến, header tự thêm', async ({
+test('address and table move together: path segments, host to variable, added headers', async ({
   openApp,
   workspace,
   server,
@@ -29,7 +29,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   const paths = page.getByRole('table', { name: 'Path variables' });
   await expect(paths.getByText('No value yet, :bookId is sent as typed')).toBeAttached();
 
-  // Bấm vào đoạn trong địa chỉ là tới ô giá trị của nó.
+  // Clicking a segment in the address goes to its value field.
   const value = paths.getByRole('combobox', { name: 'Value, row 1' });
   const box = await address.boundingBox();
   const text = await address.inputValue();
@@ -49,7 +49,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   await expect(page.getByText('Sends to')).toBeVisible();
   await expect(page.getByTitle(`${server.url}/books/42?lang=vi`)).toBeVisible();
 
-  // Máy chủ viết cứng đổi thành biến, hoàn tác giữ chữ gõ thêm sau đó.
+  // A hardcoded host becomes a variable, and undo keeps what was typed after.
   const offer = page.getByRole('button', { name: 'Replace host with {{shop}}' });
   await offer.click();
   await expect(address).toHaveValue('{{shop}}/books/:bookId?lang=vi');

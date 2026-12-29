@@ -13,7 +13,7 @@ export const appInfo: AppInfo = {
   logFile: '/may/logs/s1post.log',
 };
 
-/** Cài đặt như lúc app vừa cài xong. */
+/** Settings as just installed. */
 export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => ({
   theme: 'system',
   fixedTheme: '',
@@ -96,14 +96,11 @@ export interface Item {
   id: string;
   doc: Doc;
   parent?: string;
-  /** Đang mở trong một tab. */
+  /** Open in a tab. */
   open?: boolean;
 }
 
-/**
- * Đặt sẵn cây, phần tử đang mở và cài đặt, như khi app vừa khởi động xong. Phần tử cha phải đứng
- * trước phần tử con.
- */
+/** Presets tree, open item and settings, as when the app just started. Parents must come before children. */
 export function fillWorld(items: Item[] = [], settings: Partial<AppSettings> = {}): void {
   const nodes = Object.fromEntries(items.map((item) => [item.id, nodeFor(item)]));
   for (const { id, parent } of items) {

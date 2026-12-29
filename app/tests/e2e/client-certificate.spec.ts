@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 import { selfSigned, startSelfSigned } from './secure';
 
-test('mục Mạng cho biết chứng chỉ client nào đã gửi và nó có gì đáng ngờ', async ({
+test('the Network section says which client certificate was sent and what is suspicious about it', async ({
   openApp,
   bridge,
   workspace,
@@ -25,7 +25,7 @@ test('mục Mạng cho biết chứng chỉ client nào đã gửi và nó có g
   await expect(page.getByText('CN=May cua toi').first()).toBeVisible();
   await expect(page.getByText(/Expires soon/).first()).toBeVisible();
 
-  // Console kể cùng chuyện đó, và không ở đâu có khóa riêng.
+  // The console tells the same story, and nowhere is the private key.
   await page.getByRole('button', { name: /^Console/ }).click();
   const log = page.getByRole('log', { name: 'Console' });
   await log.getByText('GET').last().click();

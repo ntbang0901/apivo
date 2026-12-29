@@ -1,6 +1,6 @@
 /**
- * Soát bố cục ngay trong trang: không gì tràn khỏi khung của nó, không hai thứ bấm được đè nhau, không
- * chữ nào cụt mà thiếu dấu ba chấm, trang không cuộn ngang. Trả về mô tả từng chỗ sai.
+ * Checks layout in the page: nothing overflows its box, no two clickable things overlap, no text is cut
+ * without an ellipsis, the page does not scroll sideways. Returns a description of each fault.
  */
 export function probeLayout(): string[] {
   const found = new Set<string>();
@@ -13,7 +13,7 @@ export function probeLayout(): string[] {
     const box = element.getBoundingClientRect();
     return box.width > 0 && box.height > 0 && element.checkVisibility({ visibilityProperty: true });
   };
-  /** Phần thật sự thấy được, sau khi trừ đi những gì các cấp trên cắt mất. */
+  /** The really visible part, after subtracting what ancestors clip. */
   const seen = (element: Element) => {
     let { left, right, top, bottom } = element.getBoundingClientRect();
     for (let at = element.parentElement; at; at = at.parentElement) {
@@ -25,7 +25,7 @@ export function probeLayout(): string[] {
     }
     return { left, right, top, bottom };
   };
-  /** Cha gần nhất tự cắt hoặc tự cuộn theo chiều ngang, dưới khung. */
+  /** The nearest ancestor clipping or scrolling horizontally, below the pane. */
   const clipper = (element: Element, pane: Element) => {
     for (let at = element.parentElement; at && at !== pane; at = at.parentElement) {
       if (getComputedStyle(at).overflowX !== 'visible') return at;
@@ -45,7 +45,7 @@ export function probeLayout(): string[] {
     }
     const all = [...pane.querySelectorAll('button, input, textarea, span, h2, h3, svg, label, p')];
     for (const element of all) {
-      // Chữ trong trình soạn tự cuộn lấy, hàng tab cũng vậy.
+      // Editor text scrolls itself, and so does the tab row.
       if (element.closest('.cm-editor, [data-tab-list], .sr-only, [role="tree"]')) continue;
       if (!isShown(element) || clipper(element, pane)) continue;
       const box = element.getBoundingClientRect();
@@ -68,7 +68,7 @@ export function probeLayout(): string[] {
     for (const [at, first] of pressable.entries()) {
       for (const other of pressable.slice(at + 1)) {
         if (first.contains(other) || other.contains(first)) continue;
-        // Tab cuộn khuất khỏi danh sách nằm dưới các nút là chuyện thường, nên chỉ xét phần thấy được.
+        // A tab scrolled out of the list under buttons is normal, so only judge the visible part.
         const [a, b] = [seen(first), seen(other)];
         const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);

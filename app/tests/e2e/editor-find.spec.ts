@@ -2,7 +2,7 @@ import { expect, test } from './app';
 
 const BODY = '{\n  "name": "name one",\n  "Name": "two",\n  "list": ["name"]\n}';
 
-test('tìm và thay trong body bằng bàn phím, lọc riêng tên trường, hoàn tác một lần', async ({
+test('find and replace in the body by keyboard, filtering field names, undone in one step', async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -45,14 +45,14 @@ test('tìm và thay trong body bằng bàn phím, lọc riêng tên trường, h
   await expect(body).toContainText('"name": "name one"');
   await expect(body).toContainText('"Name": "two"');
 
-  // Biểu thức viết sai thì nói vì sao thay vì không tìm gì.
+  // A badly written expression says why instead of finding nothing.
   await page.keyboard.press('Meta+f');
   await input.fill('na(');
   await page.keyboard.press('Meta+Alt+r');
   await expect(find.getByRole('status')).toHaveText('Bad expression');
 });
 
-test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trường, chọn hết, không có ô thay', async ({
+test("the response uses the same find box: the body's search text, field names only, select all, no replace box", async ({
   openApp,
   server,
 }) => {
@@ -69,7 +69,8 @@ test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trườ
   await body.click();
   await page.keyboard.press('Meta+f');
   await page.keyboard.type('sach');
-  // Chỗ đang đứng nằm trong một `{{biến}}`: chữ vẫn phải đọc được, không bị nền của biến che.
+  // The current match inside a `{{variable}}`: the text must stay readable, not covered by the variable's
+  // background.
   const inside = body.locator(
     '.cm-searchMatch-selected [data-variable], [data-variable] .cm-searchMatch-selected',
   );
@@ -88,7 +89,7 @@ test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trườ
   await response.locator('.cm-content').click();
   await page.keyboard.press('Meta+f');
   const find = page.getByRole('search', { name: 'Search the body' });
-  // Chữ vừa tìm ở request còn đó.
+  // The text just searched in the request is still there.
   await expect(find.getByRole('textbox', { name: 'Text to find' })).toBeFocused();
   await expect(find.getByRole('textbox', { name: 'Text to find' })).toHaveValue('sach');
   const status = find.getByRole('status');

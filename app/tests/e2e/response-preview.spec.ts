@@ -4,7 +4,7 @@ import { expect, test } from './app';
 const body = (page: Page) =>
   page.getByRole('textbox', { name: 'Response body' }).filter({ visible: true });
 
-/** `arrives`: response rất lớn thì nhận xong mới có mã trạng thái, và việc đó đúng là lâu. */
+/** `arrives`: a very large response only has a status code once fully received, and that does take long. */
 async function get(page: Page, url: string, arrives = 5000) {
   await page.keyboard.press('Meta+t');
   await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toBeFocused();
@@ -14,7 +14,7 @@ async function get(page: Page, url: string, arrives = 5000) {
   await expect(status).toBeVisible({ timeout: arrives });
 }
 
-/** Chọn cách đọc body trong menu ở viên đầu hàng thứ hai. */
+/** Chooses how to read the body in the menu at the first pill of the second row. */
 async function readAs(page: Page, name: string) {
   await page
     .getByRole('button', { name: /^(JSON|XML|HTML|Server-Sent Events|Plain text)/ })
@@ -22,7 +22,7 @@ async function readAs(page: Page, name: string) {
   await page.getByRole('menuitem', { name, exact: true }).click();
 }
 
-test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở một ô', async ({
+test('CSV shows as a table: sort, filter, scroll to the last row and open a cell', async ({
   openApp,
   server,
 }) => {
@@ -54,7 +54,7 @@ test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở
   await expect(page.getByRole('dialog', { name: 'khách' })).toContainText('🦗');
 });
 
-test('JSON có danh sách object xem được thành bảng', async ({ openApp, server }) => {
+test('JSON with a list of objects can be viewed as a table', async ({ openApp, server }) => {
   const page = await openApp();
   await get(page, `${server.url}/books`);
   await page.getByRole('button', { name: 'Table' }).click();
@@ -68,7 +68,7 @@ test('JSON có danh sách object xem được thành bảng', async ({ openApp, 
   await expect(dialog.getByText('"Tô Hoài"')).toBeVisible();
 });
 
-test('server-sent events hiện thành danh sách, lọc theo loại và mở chi tiết', async ({
+test('server-sent events show as a list, filtered by type, with details', async ({
   openApp,
   server,
 }) => {
@@ -87,7 +87,7 @@ test('server-sent events hiện thành danh sách, lọc theo loại và mở ch
   await expect(body(page)).toContainText('data: dòng hai');
 });
 
-test('ảnh SVG chỉ được vẽ, trang HTML không chạy được script', async ({ openApp, server }) => {
+test('SVG images are only drawn, HTML pages run no scripts', async ({ openApp, server }) => {
   const page = await openApp();
   await get(page, `${server.url}/logo.svg`);
   await expect(body(page)).toContainText('<circle');
@@ -105,7 +105,7 @@ test('ảnh SVG chỉ được vẽ, trang HTML không chạy được script', 
   expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
 });
 
-test('nội dung không phải chữ hiện từng byte, MsgPack đọc được như JSON', async ({
+test('non-text content shows byte by byte, MsgPack reads like JSON', async ({
   openApp,
   server,
 }) => {
@@ -121,7 +121,7 @@ test('nội dung không phải chữ hiện từng byte, MsgPack đọc được
   await expect(body(page)).toHaveText(/\{\s*"id": 42,\s*"ok": true\s*\}/);
 });
 
-test('bảng và sự kiện dùng được bằng bàn phím, CSV chỉ có tiêu đề nói rõ là chưa có dòng', async ({
+test('tables and events work by keyboard, and a header-only CSV says there are no rows', async ({
   openApp,
   server,
 }) => {
@@ -130,13 +130,13 @@ test('bảng và sự kiện dùng được bằng bàn phím, CSV chỉ có ti�
   const grid = page.getByRole('grid', { name: 'Table' });
   await grid.focus();
   await page.keyboard.press('End');
-  // Mở ngay khi trang chứa dòng cuối có thể chưa về.
+  // On opening, the page holding the last lines may not have arrived.
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'mã' }).getByText('DH5000')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(grid).toBeFocused();
   await expect(page.getByRole('gridcell', { selected: true })).toHaveText('DH5000');
-  // Không để test ghi đè bộ nhớ tạm của người đang dùng máy.
+  // Tests must not overwrite the clipboard of whoever is using the machine.
   const copied = await page.evaluateHandle(() => {
     const texts: string[] = [];
     navigator.clipboard.writeText = async (text) => void texts.push(text);

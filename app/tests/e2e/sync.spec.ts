@@ -7,7 +7,7 @@ import { test as base, expect, openSection } from './app';
 import { type Bridge, startBridge } from './bridge';
 import { type SyncServer, startSyncServer } from './syncServer';
 
-/** Một máy: phần ruột riêng, workspace riêng, cửa sổ riêng. */
+/** One machine: its own engine, workspace and window. */
 interface Machine {
   page: Page;
   bridge: Bridge;
@@ -35,7 +35,7 @@ async function machine(bridge: Bridge, page: Page, path: string): Promise<Machin
 }
 
 const test = base.extend<{ sync: SyncServer }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the first parameter to be an object
   sync: async ({}, use) => {
     const server = await startSyncServer();
     await use(server);
@@ -60,10 +60,10 @@ async function openPanel(page: Page) {
   await expect(panel(page)).toBeVisible();
 }
 
-/** Khung Đồng bộ là một tab của thanh bên, nên muốn thấy cây thì quay về tab Mục trước. */
+/** The Sync pane is a sidebar tab, so to see the tree go back to the Items tab first. */
 async function showCollections(page: Page) {
   const items = page.getByRole('button', { name: 'Items', exact: true });
-  // Bấm lại tab đang chọn là đóng thanh bên.
+  // Pressing the selected tab again closes the sidebar.
   if ((await items.getAttribute('aria-pressed')) !== 'true') await items.click();
   await openSection(page, 'Collections');
 }
@@ -71,7 +71,7 @@ async function showCollections(page: Page) {
 const request = (name: string, url: string): Doc =>
   ({ kind: 'request', name, method: 'GET', url }) as Doc;
 
-/** Một collection "Cửa hàng 📚" có hai request. */
+/** A collection "Cửa hàng 📚" with two requests. */
 async function shop(who: Machine) {
   const collection = await who.add({ kind: 'collection', name: 'Cửa hàng 📚' } as Doc);
   const first = await who.add(request('Danh sách sách', 'https://a.test/sach'), {
@@ -90,7 +90,7 @@ async function change(who: Machine, id: string, part: Partial<Record<string, unk
 
 const url = async (who: Machine, id: string) => ((await read(who, id)) as { url: string }).url;
 
-/** Máy một đã đưa workspace lên, máy hai đã tải về. */
+/** Machine one uploaded the workspace, machine two downloaded it. */
 async function pair(
   { bridge, page, workspace }: { bridge: Bridge; page: Page; workspace: { path: string } },
   sync: SyncServer,
@@ -191,7 +191,7 @@ second(
     await tree(page, /Danh sách sách/).dblclick();
     await page.getByRole('combobox', { name: 'URL' }).fill('https://a.test/sach-moi');
     await page.keyboard.press('ControlOrMeta+s');
-    // Không ai bấm gì ở máy kia.
+    // Nobody presses anything on the other machine.
     await expect(address).toHaveValue('https://a.test/sach-moi', { timeout: 20_000 });
     expect(await url(an, first)).toBe('https://a.test/sach-moi');
   },
@@ -221,16 +221,16 @@ second(
   },
 );
 
-/** Chỉ còn gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm. */
+/** Only sends when the test says, so the order of two machines' sends does not depend on their speed. */
 async function byHand(...machines: Machine[]) {
   for (const who of machines) {
     await who.call('sync.setMode', { mode: 'manual' });
-    // Đợi xong lượt nền có khi đang chạy dở.
+    // Waits for a background round possibly still running.
     await who.call('sync.now');
   }
 }
 
-/** Hai máy cùng đổi địa chỉ, máy hai gửi sau nên câu hỏi sinh ở đó. */
+/** Both machines change the address, machine two sends later so the question arises there. */
 async function clash(an: Machine, binh: Machine, id: string, round: number) {
   await change(an, id, { url: `https://an.test/${round}` });
   await change(binh, id, { url: `https://binh.test/${round}` });
@@ -316,7 +316,7 @@ second(
     await page.keyboard.press('Enter');
     await expect(dialog).not.toContainText('1 of 2');
     await expect(keep).toBeFocused();
-    // Đổi ý ngay trong hộp: quay về đúng mục vừa chọn, phím vẫn ở nút chính.
+    // Changing your mind right in the dialog: back to the item just chosen, keys on the primary button.
     await dialog.getByRole('button', { name: 'Undo' }).click();
     await expect(dialog).toContainText('1 of 2');
     await expect(keep).toBeFocused();
@@ -349,12 +349,12 @@ second(
       .click();
     const dialog = questionDialog(page);
     const place = (name: string) => dialog.getByRole('radiogroup', { name });
-    // Bản đang dùng là của máy kia, vì nó gửi sau.
+    // The version in use is the other machine's, since it sent later.
     await expect(place('URL').getByRole('radio').first()).toBeChecked();
     const result = dialog.getByRole('region', { name: 'Merge result' });
     await expect(result).toContainText('0 of 2');
 
-    // Chỉ dùng phím: tới chỗ thứ hai, mũi tên đổi bản, rồi về nút chính.
+    // By keys only: go to the second place, arrows switch version, then back to the primary button.
     await place('Headers › X-Trace').getByRole('radio').first().focus();
     const footer = dialog.getByRole('button', { name: 'Use merge result' });
     const before = await footer.boundingBox();
@@ -461,19 +461,19 @@ second(
   },
 );
 
-/** Bao nhiêu file trong thư mục đã mang `text`. */
+/** How many files in the folder carry `text`. */
 async function carrying(folder: string, text: string): Promise<number> {
   let found = 0;
   for (const entry of await readdir(folder, { recursive: true })) {
     if (!entry.endsWith('.yaml')) continue;
-    // File có thể vừa được đổi tên giữa lúc liệt kê và lúc đọc.
+    // A file can be renamed between listing and reading.
     const body = await readFile(join(folder, entry), 'utf8').catch(() => '');
     if (body.includes(text)) found += 1;
   }
   return found;
 }
 
-test('app bị giết giữa lúc nhận 200 file thì mở lại không hỏi về thứ chẳng ai gõ', async ({
+test('an app killed while receiving 200 files reopens without asking about things nobody typed', async ({
   bridge,
   page,
   workspace,
@@ -515,7 +515,7 @@ test('app bị giết giữa lúc nhận 200 file thì mở lại không hỏi v
     .toBeGreaterThan(0);
   await binh.kill();
   await receiving;
-  // Không giết được giữa lúc ghi thì bài này không thử được gì.
+  // If it cannot be killed mid-write this test proves nothing.
   expect(await carrying(path, 'moi.test')).toBeLessThan(200);
 
   binh = await startBridge(home);
@@ -576,7 +576,7 @@ second(
     await an.call('monitor.remove', { id: monitor.id });
     await rm(join(an.path, 'proto/shop.proto'));
     await an.call('sync.now');
-    // Khung hẹp thì dòng xuống hàng: cắt đuôi là mất đúng chữ nói chuyện gì đã xảy ra.
+    // In a narrow pane a row wraps: cutting the tail loses exactly the words saying what happened.
     const line = panel(binh.page).getByText(`${nightly} was deleted`);
     await expect(line).toBeVisible();
     await binh.page.setViewportSize({ width: 880, height: 640 });

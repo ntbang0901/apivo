@@ -4,21 +4,21 @@ import { exampleOf } from '../examples';
 import { expect, openTool, test } from './app';
 import { fillSample } from './sample';
 
-/** Hàng đầu của response: khung hẹp thì các mục gom thành một nút, rộng thì là hàng tab. */
+/** The first response row: narrow panes gather sections into one button, wide ones show a tab row. */
 const head = (page: Page) => page.locator('[data-response-row="head"]').filter({ visible: true });
 const folded = (page: Page, name = '') =>
   head(page).getByRole('button', { name: new RegExp(`^Response section: ${name}`) });
 
 async function openSection(page: Page, name: string) {
   const tab = head(page).getByRole('tab', { name: new RegExp(`^${name}`) });
-  // Vừa gửi xong thì hàng mục chưa có, phải đợi nó ra dạng nào đã.
+  // Right after sending there is no section row yet; wait for it to take shape.
   await expect(tab.or(folded(page)).first()).toBeVisible();
   if (await tab.isVisible()) return tab.click();
   await folded(page).click();
   await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
 }
 
-test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, bấm ra nền mới đóng', async ({
+test('double clicking the opening button keeps the dialog; clicking the backdrop closes it', async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -33,10 +33,10 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
   await expect(dialog).toHaveCount(0);
 });
 
-test.describe('cửa sổ 880 px phóng 150%', () => {
+test.describe('an 880 px window at 150%', () => {
   test.use({ viewport: { width: 880, height: 700 } });
 
-  test('tới được mọi mục của response bằng chuột và bàn phím', async ({
+  test('every response section is reachable by mouse and keyboard', async ({
     openApp,
     workspace,
     server,
@@ -70,10 +70,14 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
   });
 });
 
-test.describe('cửa sổ nhỏ nhất phóng 150%', () => {
+test.describe('the smallest window at 150%', () => {
   test.use({ viewport: { width: 880, height: 600 } });
 
-  test('khung response rất thấp vẫn cuộn tới được body', async ({ openApp, workspace, server }) => {
+  test('a very short response pane can still scroll to the body', async ({
+    openApp,
+    workspace,
+    server,
+  }) => {
     await fillSample(workspace, server.url);
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
@@ -93,10 +97,10 @@ test.describe('cửa sổ nhỏ nhất phóng 150%', () => {
   });
 });
 
-test.describe('cửa sổ phóng 150%', () => {
+test.describe('a window at 150%', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('khung response thấp: đổi mục và cuộn body thì hàng tên mục đứng yên', async ({
+  test('in a short response pane, switching section and scrolling the body keeps the section row still', async ({
     openApp,
     workspace,
     server,
@@ -117,7 +121,7 @@ test.describe('cửa sổ phóng 150%', () => {
       page.getByRole('button', { name: 'JSON' }).filter({ visible: true }),
     ).toBeVisible();
     expect(await place()).toEqual(before);
-    // Body chưa hiện chữ thì chưa có gì để cuộn, bánh xe sẽ đẩy cả khung.
+    // Before the body shows text there is nothing to scroll; the wheel would push the whole pane.
     const lines = page.getByRole('region', { name: 'Response body' }).locator('.cm-line');
     await expect(lines.first()).toHaveText(/\S/);
     await page.mouse.move((before?.x ?? 0) + 60, (before?.y ?? 0) + 70);
@@ -127,10 +131,13 @@ test.describe('cửa sổ phóng 150%', () => {
   });
 });
 
-test.describe('thông báo ở cửa sổ hẹp', () => {
+test.describe('notices in a narrow window', () => {
   test.use({ viewport: { width: 880, height: 700 } });
 
-  test('lời báo đang hiện không che nút chính của hộp thoại', async ({ openApp, workspace }) => {
+  test("a showing message does not cover a dialog's primary button", async ({
+    openApp,
+    workspace,
+  }) => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
@@ -152,10 +159,13 @@ test.describe('thông báo ở cửa sổ hẹp', () => {
   });
 });
 
-test.describe('thông báo dài ở cửa sổ thấp', () => {
+test.describe('a long notice in a short window', () => {
   test.use({ viewport: { width: 880, height: 600 } });
 
-  test('lời báo nhiều dòng không che nút đóng ở góc hộp thoại', async ({ openApp, workspace }) => {
+  test("a multiline message does not cover the dialog's corner close button", async ({
+    openApp,
+    workspace,
+  }) => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
@@ -173,7 +183,7 @@ test.describe('thông báo dài ở cửa sổ thấp', () => {
   });
 });
 
-test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới thấy', async ({
+test('a password typed directly in the authorization pane is masked until the eye is pressed', async ({
   openApp,
   workspace,
 }) => {
@@ -203,7 +213,7 @@ test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới
   expect(await masked()).toBe('');
 });
 
-test('khóa riêng gõ thẳng trong khung nhiều dòng cũng bị che tới khi bấm hiện', async ({
+test('a private key typed into a multiline box is also masked until revealed', async ({
   openApp,
   workspace,
 }) => {
@@ -215,7 +225,7 @@ test('khóa riêng gõ thẳng trong khung nhiều dòng cũng bị che tới kh
   await page.getByRole('treeitem', { name: /Ký/ }).dblclick();
   await page.getByRole('tab', { name: 'Authorization' }).click();
   const field = page.getByRole('textbox', { name: 'Private key' });
-  /** Những chữ đang đọc được trên màn hình. */
+  /** The text readable on screen. */
   const readable = () =>
     field.evaluate((content) => {
       const words = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
@@ -235,7 +245,9 @@ test('khóa riêng gõ thẳng trong khung nhiều dòng cũng bị che tới kh
   await expect.poll(readable).toBe('dong-mot{{duoi}} dong-hai them');
 });
 
-test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung hẹp', async ({ openApp }) => {
+test('the settings page does not scroll sideways despite long paths and a narrow pane', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.setViewportSize({ width: 960, height: 640 });
   await page.keyboard.press('Meta+Comma');
@@ -255,7 +267,7 @@ test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung h
   }
 });
 
-test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng biến không trống', async ({
+test('a long .env file: open all notes above then scroll; the variable table is not blank', async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -270,7 +282,7 @@ test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng
   await dialog.getByRole('button', { name: /^Show (\d+ )?more/ }).click();
   const table = dialog.getByRole('table', { name: 'Variables in the file' });
   await table.hover();
-  // Tên biến đang nằm ở giữa khung cuộn sau khi kéo tới nửa danh sách.
+  // The variable name in the middle of the scroll box after dragging to half the list.
   const middle = () =>
     table.evaluate(async (element) => {
       const scroll = element.closest('[data-scroll]') as HTMLElement;
@@ -286,7 +298,7 @@ test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng
   await expect.poll(middle).toBeGreaterThan(0);
 });
 
-test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng chữ vừa sửa', async ({
+test('edit an unsaved request then duplicate: the copy sends exactly what was edited', async ({
   openApp,
   workspace,
   server,

@@ -3,8 +3,8 @@ import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 
 /*
- * Rê thật, bấm giữ thật, đi Tab thật rồi đọc màu đã tính: mỗi trạng thái đúng biến của theme đang mặc,
- * khác các trạng thái kia, và không đổi cỡ.
+ * Really hovers, presses and tabs, then reads computed colors: each state uses the right variable of the
+ * theme, differs from the others and does not change size.
  */
 
 const THEMES = ['ember-dark', 'ember-light', 'high-contrast-dark'] as const;
@@ -19,7 +19,7 @@ interface Look {
   box: string;
 }
 
-/** Màu viết kiểu gì (`#hex`, `color-mix`, `color(srgb …)`) cũng quy về bốn số, để so được với nhau. */
+/** Colors however written (`#hex`, `color-mix`, `color(srgb …)`) reduce to four numbers for comparison. */
 const look = (target: Locator): Promise<Look> =>
   target.evaluate((element) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
@@ -47,7 +47,7 @@ const look = (target: Locator): Promise<Look> =>
     };
   });
 
-/** Giá trị của một biến theme, hay của một phép trộn từ các biến, quy về bốn số như trên. */
+/** The value of a theme variable, or of a mix of variables, reduced to four numbers as above. */
 const colorOf = (page: Page, value: string): Promise<string> =>
   page.evaluate((value) => {
     const probe = document.body.appendChild(document.createElement('div'));
@@ -76,7 +76,7 @@ async function hovered(page: Page, target: Locator): Promise<Look> {
   return seen;
 }
 
-/** Giữ chuột rồi kéo ra ngoài mới thả, để không thành một cú bấm. */
+/** Holds the mouse and drags outside before releasing, so it is not a click. */
 async function pressed(page: Page, target: Locator): Promise<Look> {
   await target.hover();
   await page.mouse.down();
@@ -86,7 +86,7 @@ async function pressed(page: Page, target: Locator): Promise<Look> {
   return seen;
 }
 
-/** Đi Tab thật tới phần tử: đứng ở nó, tiến một bước rồi lùi lại. */
+/** Really tabs to the element: stand on it, go one step on and back. */
 async function tabbed(page: Page, target: Locator): Promise<Look> {
   await target.focus();
   await page.keyboard.press('Alt+Tab');
@@ -97,7 +97,7 @@ async function tabbed(page: Page, target: Locator): Promise<Look> {
   return seen;
 }
 
-/** Các trạng thái phải khác nhau từng đôi một, và không trạng thái nào đổi cỡ. */
+/** States must differ pairwise, and none may change size. */
 function distinct(name: string, states: Record<string, Look>) {
   const all = Object.entries(states);
   for (const [at, [first, a]] of all.entries()) {
@@ -155,7 +155,7 @@ for (const theme of THEMES) {
   test.describe(theme, () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-    test('nút chính, nút phụ, nút icon và nút ở hai thanh', async ({
+    test('primary, secondary and icon buttons, and buttons on both bars', async ({
       openApp,
       workspace,
       page,
@@ -193,7 +193,7 @@ for (const theme of THEMES) {
         [icon['bấm giữ'], token('selected')],
       ]);
 
-      // Đang mở thì biểu tượng tô đặc, nền lúc nghỉ vẫn trong.
+      // Open, the icon is filled, while the resting background stays transparent.
       const side = page.getByRole('contentinfo').getByRole('button', { name: 'Sidebar' });
       await expect(side).toHaveAttribute('aria-pressed', 'true');
       const toggle = { nghỉ: await look(side), rê: await hovered(page, side) };
@@ -211,12 +211,16 @@ for (const theme of THEMES) {
         'bàn phím': await tabbed(page, search),
       });
 
-      // Bấm bằng chuột thì không để lại vòng.
+      // Clicking with the mouse leaves no ring.
       await gear.click();
       expect.soft((await look(gear)).ring).toBe('không');
     });
 
-    test('tab, hàng biểu tượng, đầu mục và dòng cây', async ({ openApp, workspace, page }) => {
+    test('tabs, the icon row, section headers and tree rows', async ({
+      openApp,
+      workspace,
+      page,
+    }) => {
       await fill(workspace, theme);
       await open(page, openApp);
       const tabs = page.getByRole('tablist').first().getByRole('tab');
@@ -241,7 +245,7 @@ for (const theme of THEMES) {
         [await hovered(page, env), token('selected')],
         [await hovered(page, variables), token('selected')],
       ]);
-      // Hai nửa có vòng riêng, Tab dừng hai lần.
+      // The two halves have their own rings and Tab stops twice.
       await ringed(page, 'nửa chọn environments', await tabbed(page, env));
       await ringed(page, 'nửa variables', await tabbed(page, variables));
 
@@ -264,7 +268,7 @@ for (const theme of THEMES) {
       const head = page.getByTestId('sidebar').getByRole('button', { name: 'Environments' });
       await ringed(page, 'đầu mục', await tabbed(page, head));
 
-      // Chọn dòng A, rê dòng B, rê A, rồi đi phím: bốn hình khác nhau.
+      // Select row A, hover row B, hover A, then move by key: four different looks.
       const row = (name: string) => page.getByRole('treeitem', { name: new RegExp(name) });
       const tree = page.getByRole('tree');
       await row('Một').click();
@@ -290,7 +294,7 @@ for (const theme of THEMES) {
         .soft(keyed.ground, 'line có phím: không đổi nền')
         .toBe(await colorOf(page, token('selected')));
 
-      // Nút trong dòng hiện ra khi rê mà tên không nhảy.
+      // A button inside a row appears on hover without the name jumping.
       await tree.blur();
       const name = row('Ba').locator('[class*=name]');
       const before = await name.boundingBox();
@@ -299,7 +303,7 @@ for (const theme of THEMES) {
       expect.soft(await name.boundingBox()).toEqual(before);
     });
 
-    test('menu, ô tích, công tắc, ô nhập, vạch chia và dòng ở trang chủ', async ({
+    test('menus, checkboxes, switches, inputs, dividers and home page rows', async ({
       openApp,
       workspace,
       page,
@@ -322,7 +326,7 @@ for (const theme of THEMES) {
         [danger, token('danger-fill')],
       ]);
       expect.soft(danger.ink).toBe(await colorOf(page, token('on-danger-fill')));
-      // Đi phím tới cùng ra màu như rê.
+      // Moving by key gives the same color as hovering.
       await away(page);
       await plain.focus();
       await grounds(page, 'line menu đi phím', [[await look(plain), token('hover')]]);

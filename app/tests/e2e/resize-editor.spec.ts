@@ -30,7 +30,7 @@ async function fill({ add }: TestWorkspace) {
   );
 }
 
-/** Những chỗ hỏng trong khung soạn đang hiện: tràn ra ngoài, đè nhau, chữ bị cắt cụt. */
+/** Faults in the editor shown: overflow, overlap, cut off text. */
 const wrongIn = (page: Page) =>
   page.evaluate(() => {
     const shown = [...document.querySelectorAll<HTMLElement>('[data-item-editor]')].filter(
@@ -47,7 +47,7 @@ const wrongIn = (page: Page) =>
         }
         return false;
       };
-      /** Phần thật sự thấy được: thứ đã cuộn khuất thì nằm dưới khung khác cũng không sao. */
+      /** The really visible part: what has scrolled away may sit under another box. */
       const visible = (el: Element) => {
         let { left, right, top, bottom } = el.getBoundingClientRect();
         for (let at = el.parentElement; at && at !== root; at = at.parentElement) {
@@ -92,16 +92,16 @@ const wrongIn = (page: Page) =>
           if (wide > 2 && high > 2) wrong.push(`đè nhau: ${name(one)} và ${name(other)}`);
         }
       }
-      // Khung cuộn được mà phải cuộn ngang, hay khung cắt mất chữ mà không có dấu ba chấm.
+      // A scroll box needing sideways scrolling, or one cutting text without an ellipsis.
       for (const el of root.querySelectorAll<HTMLElement>('*')) {
         const style = getComputedStyle(el);
         if (style.overflowX === 'visible' || el.scrollWidth <= el.clientWidth + 1) continue;
-        // Ô gõ tự cuộn theo con trỏ, và khung mã có thanh cuộn của nó.
+        // Inputs scroll with the cursor, and code editors have their own scroll bars.
         if (el.closest('.cm-editor, [aria-hidden="true"], .sr-only')) continue;
-        // Thước ẩn để đo của hàng mục rộng hơn khung là đúng ý.
+        // The hidden measuring ruler of the section row is wider than the pane on purpose.
         if (el.matches('input, textarea') || el.querySelector(':scope > [aria-hidden="true"]'))
           continue;
-        // Vùng bấm của vạch chia rộng hơn nét kẻ vài điểm, không thấy được.
+        // The divider's hit area is a few points wider than the line, invisible.
         if (el.querySelector(':scope > [role="separator"]')) continue;
         if (style.textOverflow === 'ellipsis' || !el.clientWidth) continue;
         wrong.push(`cuộn ngang: ${name(el)} ${el.scrollWidth}>${el.clientWidth}`);
@@ -112,7 +112,7 @@ const wrongIn = (page: Page) =>
     return shown.flatMap(inside);
   });
 
-/** Mọi mục của hàng, kể cả những mục đang nằm trong nút "…". */
+/** Every section of the row, including those in the "…" button. */
 async function eachSection(page: Page, visit: (name: string) => Promise<void>) {
   const bar = page.getByRole('tablist', { name: /Request sections|Các mục của request/ });
   const more = page.getByRole('button', { name: /^(More sections|Mục khác)$/ });
@@ -159,7 +159,7 @@ for (const language of ['en', 'vi'] as const) {
       await page.setViewportSize({ width, height: 800 });
       await eachSection(page, (section) => check(`${section}, ${width}`));
     }
-    // Request trống, rồi mở khung phải để khung soạn hẹp thêm.
+    // A blank request, then open the right panel to narrow the editor further.
     await page.setViewportSize({ width: 1440, height: 800 });
     await page.keyboard.press('Meta+t');
     await page.keyboard.press('Meta+Alt+c');
@@ -171,7 +171,7 @@ for (const language of ['en', 'vi'] as const) {
   });
 }
 
-test('kéo vạch chia hết cỡ hai chiều thì cả hai nửa vẫn đủ chỗ dùng', async ({
+test('dragging the divider fully both ways leaves both halves enough to use', async ({
   openApp,
   workspace,
 }) => {
@@ -195,8 +195,8 @@ test('kéo vạch chia hết cỡ hai chiều thì cả hai nửa vẫn đủ ch
       await page.mouse.move(box.x + 200, to, { steps: 10 });
       await page.mouse.up();
       await expect.poll(() => height(half)).toBeGreaterThanOrEqual(least - 1);
-      // Response co tới đúng mức thấp nhất. Nửa request thì response còn có thể có mức cao nhất, giữ
-      // cho nó nhiều chỗ hơn, nên chỉ kiểm mức dưới.
+      // The response shrinks to exactly the minimum. The request half may leave the response a maximum
+      // keeping it more room, so only check the floor.
       if (half === 'response') {
         expect(await height(half), `${half} ở cửa sổ cao ${window}`).toBeLessThan(least + 8);
       }
@@ -204,7 +204,7 @@ test('kéo vạch chia hết cỡ hai chiều thì cả hai nửa vẫn đủ ch
   }
 });
 
-/** Những bố cục khác ngoài mặc định: response nằm bên phải, phóng chữ, đổi chỗ, tập trung. */
+/** Layouts other than default: response on the right, large text, swapped sides, focus mode. */
 const LAYOUTS = [
   {
     name: 'response bên phải',
@@ -227,7 +227,7 @@ for (const layout of LAYOUTS) {
       await bridge.call('state.set', { key: layout.memory, value: true, app: true });
     }
     const page = await openApp();
-    // Chế độ tập trung giấu cây, nên mở request bằng bảng lệnh.
+    // Focus mode hides the tree, so open the request with the command palette.
     await page.keyboard.press('Meta+k');
     await page.keyboard.type('Full');
     await page.keyboard.press('Enter');
@@ -244,7 +244,7 @@ for (const layout of LAYOUTS) {
   });
 }
 
-test('khung soạn vẫn lành khi chia đôi thành hai khung tab', async ({ openApp, workspace }) => {
+test('the editor stays sound when split into two tab groups', async ({ openApp, workspace }) => {
   test.setTimeout(120_000);
   await fill(workspace);
   const page = await openApp();
@@ -259,7 +259,7 @@ test('khung soạn vẫn lành khi chia đôi thành hai khung tab', async ({ op
     await page.setViewportSize({ width, height: 800 });
     await page.waitForTimeout(200);
     for (const one of await wrongIn(page)) wrong.add(`${one} (${width})`);
-    // Ô địa chỉ còn đủ chỗ đọc được vài chục chữ, không bị ô method chiếm hết.
+    // The address bar still has room for a few dozen characters, not all taken by the method box.
     for (const url of await page.getByRole('combobox', { name: 'URL' }).all()) {
       const size = (await url.boundingBox())?.width ?? 0;
       if (size < 90) wrong.add(`ô địa chỉ còn ${Math.round(size)} (${width})`);

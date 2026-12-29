@@ -3,11 +3,11 @@ import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
 
-/** Một lần bắt tay server đã nhận. */
+/** One handshake the server received. */
 export interface Visit {
   path: string;
   headers: IncomingMessage['headers'];
-  /** Mã đóng client gửi, khi nó có gửi. */
+  /** The close code the client sent, when it sent one. */
   closedWith?: number;
 }
 
@@ -23,7 +23,7 @@ const CLOSE = 8;
 const PING = 9;
 const PONG = 10;
 
-/** Một frame từ server, không che mask. */
+/** A frame from the server, unmasked. */
 function frame(kind: number, payload: Buffer): Buffer {
   const size = payload.length;
   const long = size < 126 ? 0 : size < 65536 ? 2 : 8;
@@ -42,7 +42,7 @@ const closing = (code: number, reason = '') => {
   return frame(CLOSE, payload);
 };
 
-/** Đọc frame của client, ghép những tin bị chia khúc. */
+/** Reads client frames, joining fragmented messages. */
 function reader(onMessage: (kind: number, payload: Buffer) => void) {
   let held = Buffer.alloc(0);
   let parts: Buffer[] = [];
@@ -76,7 +76,7 @@ function reader(onMessage: (kind: number, payload: Buffer) => void) {
   };
 }
 
-/** Lời chào đồng ý, hoặc kèm subprotocol đầu tiên client xin. */
+/** The accepting handshake, or with the first subprotocol the client asked for. */
 function accept(request: IncomingMessage, socket: Duplex, protocol?: string): void {
   const key = request.headers['sec-websocket-key'] ?? '';
   const proof = createHash('sha1')
@@ -98,13 +98,13 @@ function refuse(socket: Duplex, head: string, body = ''): void {
   );
 }
 
-/** Tin thứ `at` của đợt dồn dập, độn cho đủ `size` byte. Tin `needle` mang chữ để tìm. */
+/** Message `at` of the flood, padded to `size` bytes. The `needle` message carries the text to find. */
 const flooded = (at: number, size: number, needle: number) => {
   const text = at === needle ? `tin ${at} Đà Lạt mùa thu` : `tin ${at}`;
   return Buffer.from(text.padEnd(size, '.'));
 };
 
-/** Gửi từng đợt, đợi bên kia đọc kịp. */
+/** Sends in batches, waiting for the other side to keep up. */
 function flood(socket: Duplex, count: number, size: number, needle: number): void {
   let at = 0;
   const next = () => {
@@ -119,7 +119,7 @@ function flood(socket: Duplex, count: number, size: number, needle: number): voi
   next();
 }
 
-/** Server WebSocket viết tay, mỗi đường dẫn là một cách cư xử. */
+/** A hand-written WebSocket server, each path behaving its own way. */
 export async function startSocketServer(): Promise<SocketServer> {
   const visits: Visit[] = [];
   const open = new Set<Duplex>();
@@ -139,7 +139,7 @@ export async function startSocketServer(): Promise<SocketServer> {
     }
     if (pathname === '/redirect') return refuse(socket, '302 Found\r\nLocation: /echo');
     if (pathname === '/silent') return;
-    // Phiên làm việc hết hạn: lần đầu nối được rồi bị cắt, từ lần sau thì bị từ chối.
+    // An expired session: the first connection succeeds then is cut, later ones are refused.
     if (pathname === '/expired' && visits.filter(({ path }) => path === pathname).length > 1) {
       return refuse(socket, '401 Unauthorized', '{"lỗi":"phiên hết hạn"}');
     }
@@ -150,7 +150,7 @@ export async function startSocketServer(): Promise<SocketServer> {
     socket.on(
       'data',
       reader((kind, payload) => {
-        // Server lì: không đáp gì, kể cả lời chào đóng.
+        // A stubborn server: answers nothing, not even the close.
         if (pathname === '/stubborn') return;
         if (kind === CLOSE) {
           visit.closedWith = payload.length >= 2 ? payload.readUInt16BE(0) : 1005;
@@ -176,7 +176,7 @@ export async function startSocketServer(): Promise<SocketServer> {
       send(BINARY, Buffer.from([0, 1, 2, 253, 254, 255]));
       send(TEXT, '');
       send(TEXT, JSON.stringify({ dài: 'á'.repeat(2_500_000) }));
-      // Frame chữ mà không phải UTF-8, client đúng chuẩn phải ngắt và nói ra.
+      // A text frame that is not UTF-8; a conforming client must disconnect and say so.
       socket.write(frame(TEXT, Buffer.from([0xff, 0xfe])));
     }
   });

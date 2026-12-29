@@ -39,7 +39,7 @@ async function fillShop({ add, call }: TestWorkspace, server: string): Promise<s
 
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
 
-/** Trả lời hộp hỏi đường dẫn, thứ thay cho hộp lưu file khi app chạy trong trình duyệt. */
+/** Answers the path dialog, which replaces the save file dialog when the app runs in a browser. */
 async function givePath(page: Page, path: string): Promise<void> {
   const field = page.getByRole('textbox', { name: 'Full path' });
   await field.fill(path);
@@ -59,7 +59,7 @@ async function importFile(page: Page, path: string): Promise<void> {
   await givePath(page, path);
 }
 
-test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại thành bản sao và gửi được', async ({
+test('export a collection in two clicks without secrets, import it as a copy and send', async ({
   openApp,
   workspace,
   bridge,
@@ -85,7 +85,7 @@ test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại
   await page.getByRole('radio', { name: 'Make a copy', exact: true }).check();
   await page.getByRole('button', { name: 'Import 1 collection' }).click();
   await expect(tree(page, /Cửa hàng/)).toHaveCount(2);
-  // Chỉ mở bản sao, để request gửi đi chắc chắn là của bản vừa nhập.
+  // Opens only the copy, so the sent request is surely from the import.
   await tree(page, /Cửa hàng 😀 \(/).press('ArrowRight');
   await tree(page, /^Đơn/).press('ArrowRight');
   await tree(page, /Xem đơn/).dblclick();
@@ -94,7 +94,7 @@ test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại
   expect(server.received.at(-1)?.path).toBe('/echo');
 });
 
-test('bật ghi cả giá trị bí mật thì nút đổi chữ và file có giá trị', async ({
+test('turning on writing secret values changes the button and the file holds values', async ({
   openApp,
   workspace,
   bridge,
@@ -113,7 +113,7 @@ test('bật ghi cả giá trị bí mật thì nút đổi chữ và file có gi
   expect(await readFile(file, 'utf8')).toContain(SECRET);
 });
 
-test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace mới thì đủ số phần tử', async ({
+test('export everything from Settings then import into a new workspace with the same item count', async ({
   openApp,
   workspace,
   bridge,
@@ -147,7 +147,12 @@ test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace
   }
 });
 
-test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, workspace, bridge, server }) => {
+test('export .http files, import them back and send', async ({
+  openApp,
+  workspace,
+  bridge,
+  server,
+}) => {
   const formats = await workspace.call('import.formats');
   test.skip(!formats.some(({ id }) => id === 'http-file'), 'app chưa có phần đọc file .http');
   await fillShop(workspace, server.url);
@@ -175,7 +180,7 @@ test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, w
   expect(server.received.at(-1)?.path).toBe('/echo');
 });
 
-test('đổi định dạng thì danh sách file đổi theo, một file chữ thì sao chép được', async ({
+test('changing format changes the file list, and a text file can be copied', async ({
   openApp,
   workspace,
   server,
@@ -192,7 +197,7 @@ test('đổi định dạng thì danh sách file đổi theo, một file chữ t
   await expect(dialog.getByRole('button', { name: 'Copy' })).toBeHidden();
 });
 
-test('xuất được mà không chạm chuột', async ({ openApp, workspace, bridge, server }) => {
+test('exporting without touching the mouse', async ({ openApp, workspace, bridge, server }) => {
   await fillShop(workspace, server.url);
   const page = await openApp();
   await tree(page, /Cửa hàng/).dblclick();
@@ -208,7 +213,7 @@ test('xuất được mà không chạm chuột', async ({ openApp, workspace, b
   expect(await readFile(file, 'utf8')).toContain('{{host}}/echo');
 });
 
-test('chỗ viết thẳng mật khẩu nằm trong ví dụ thì dẫn tới đúng ví dụ đó', async ({
+test('a literal password in an example leads to exactly that example', async ({
   openApp,
   workspace,
 }) => {
@@ -254,7 +259,7 @@ test('chỗ viết thẳng mật khẩu nằm trong ví dụ thì dẫn tới đ
   await expect(page.getByRole('tab', { name: /Khi có khóa/, selected: true })).toBeVisible();
 });
 
-test('chọn nhiều collection rồi xuất một lần thì mỗi collection một file', async ({
+test('select several collections and export once, one file each', async ({
   openApp,
   workspace,
   server,
@@ -270,7 +275,7 @@ test('chọn nhiều collection rồi xuất một lần thì mỗi collection m
   await expect(dialog.getByText('Cửa hàng 😀.postman_collection.json')).toBeVisible();
 });
 
-test('xuất một môi trường từ menu của nó, giá trị bí mật ở lại máy', async ({
+test('export one environment from its menu, secret values staying on the machine', async ({
   openApp,
   workspace,
   bridge,
@@ -313,7 +318,7 @@ test('xuất một môi trường từ menu của nó, giá trị bí mật ở 
   ]);
 });
 
-test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác để nhập lại', async ({
+test('export global variables from the menu then drag the file into another workspace to import', async ({
   openApp,
   workspace,
   bridge,
@@ -348,7 +353,7 @@ test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác �
 
   const path = join(bridge.folder, 'noi-khac');
   const { id } = await bridge.call('workspace.create', { path, name: 'Nơi khác' });
-  // Đường dẫn mở cửa sổ mới cho một workspace, như khi mở thêm cửa sổ.
+  // The path opening a new window for a workspace, as when opening another window.
   await page.goto('about:blank');
   await page.goto(`${bridge.url}&workspace=${encodeURIComponent(path)}`);
   await expect(page.getByRole('button', { name: /Nơi khác/ }).first()).toBeVisible();
@@ -374,7 +379,7 @@ async function dropFile(page: Page, name: string, content: string): Promise<void
   await place.dispatchEvent('drop', { dataTransfer: data });
 }
 
-/** Nhập file vào một workspace trống rồi so số phần tử với workspace gốc. */
+/** Imports files into an empty workspace then compares item counts with the original. */
 async function expectSameCounts(bridge: Bridge, path: string, name: string): Promise<void> {
   const { id } = await bridge.call('workspace.create', {
     path: join(bridge.folder, `moi-${name}`),

@@ -13,7 +13,7 @@ async function collections({ add }: TestWorkspace) {
   }
 }
 
-test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, bỏ ghim thì về chỗ cũ', async ({
+test('pin a collection with the star: first even after reopening, unpinned back to its place', async ({
   openApp,
   workspace,
 }) => {
@@ -23,7 +23,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
   await roots(page).filter({ hasText: 'Vận chuyển' }).hover();
   await page.getByRole('button', { name: 'Star Vận chuyển' }).click();
   await expect.poll(names).toEqual(['Vận chuyển', 'Orders', 'Kho']);
-  // Bấm sao không mở hay gập collection.
+  // Pressing the star does not open or collapse the collection.
   await expect(roots(page).filter({ hasText: 'Vận chuyển' })).toHaveAttribute(
     'aria-expanded',
     'false',
@@ -31,7 +31,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
 
   page = await openApp();
   await expect.poll(names).toEqual(['Vận chuyển', 'Orders', 'Kho']);
-  // Đang lọc mà ghim thì dòng không mất.
+  // Pinning while filtering does not lose the row.
   const filter = page.getByRole('searchbox', { name: 'Filter by name, URL, method, tag' });
   await filter.fill('kho');
   await roots(page).first().hover();
@@ -46,7 +46,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
   await expect.poll(names).toEqual(['Orders', 'Kho', 'Vận chuyển']);
 });
 
-test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang lọc thì ghi số dòng khớp', async ({
+test('collapsible sections can be open together, remembered across launches, showing match counts while filtering', async ({
   openApp,
   workspace,
   server,
@@ -62,7 +62,7 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
 
   page = await openApp();
   await expect(head(page, 'Environments')).toHaveAttribute('aria-expanded', 'true');
-  // Bàn phím: trái là gập, phải là mở, xuống là vào danh sách.
+  // Keyboard: left collapses, right expands, down enters the list.
   await head(page, 'Environments').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(head(page, 'Environments')).toHaveAttribute('aria-expanded', 'false');
@@ -73,7 +73,7 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
   await expect(page.getByRole('tree')).toBeFocused();
 });
 
-test('mục Thùng rác và Các lần chạy đi thẳng tới trang của chúng', async ({ openApp }) => {
+test('the Trash and Runs sections go straight to their pages', async ({ openApp }) => {
   const page = await openApp();
   await head(page, 'Trash').click();
   await expect(page.getByRole('tab', { name: 'Trash' })).toBeVisible();
@@ -81,7 +81,7 @@ test('mục Thùng rác và Các lần chạy đi thẳng tới trang của chú
   await expect(page.getByRole('tab', { name: 'Runs' })).toBeVisible();
 });
 
-test('tab của request chưa đặt tên ghi phần cuối địa chỉ, rê hay Tab tới thì thấy đủ', async ({
+test("an unnamed request's tab shows the end of the address, the whole on hover or Tab", async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -92,7 +92,7 @@ test('tab của request chưa đặt tên ghi phần cuối địa chỉ, rê ha
     await address.fill(`https://a.example${path}`);
   }
   await expect(tabs.locator('[data-tail] bdi')).toHaveText(['orders/12', 'books/12']);
-  // Tên đọc lên vẫn đủ đường dẫn.
+  // The spoken name still has the whole path.
   await expect(page.getByRole('tab', { name: /\/orders\/12/ })).toBeVisible();
 
   await address.fill('https://a.example/books/add');
@@ -107,7 +107,7 @@ test('tab của request chưa đặt tên ghi phần cuối địa chỉ, rê ha
   await expect(page.getByText('GET https://a.example/orders/12')).toBeVisible();
 });
 
-test('request đã đặt tên thì tab giữ tên', async ({ openApp, workspace }) => {
+test('a named request keeps its name on the tab', async ({ openApp, workspace }) => {
   const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   await workspace.add(
     { kind: 'request', ...blankRequest({ name: 'Tồn kho', url: '/stock/all' }) },
@@ -120,7 +120,7 @@ test('request đã đặt tên thì tab giữ tên', async ({ openApp, workspace
   await expect(page.locator('[data-tab] [data-tail]')).toHaveCount(0);
 });
 
-test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc trả lại giá trị cũ', async ({
+test('the Variables panel: missing variables first, edit on the row, Esc restores the old value', async ({
   openApp,
   workspace,
   server,
@@ -160,7 +160,7 @@ test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc t
   await input.press('Enter');
   await expect(used.getByText('1 needs a value')).toHaveCount(0);
   await expect(used.locator('[data-lacking]')).toHaveCount(0);
-  // Nhóm bên dưới đổi theo ngay.
+  // The group below changes at once.
   await expect(
     page.getByRole('region', { name: 'Giỏ' }).getByRole('button', { name: /coupon/ }),
   ).toContainText('GIAM10');
@@ -169,7 +169,7 @@ test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc t
   await expect(used).toHaveCount(0);
 });
 
-test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, Enter lưu còn ⇧Enter xuống dòng', async ({
+test('the Variables panel: a multiline value keeps every line, Enter saves and Shift+Enter breaks the line', async ({
   openApp,
   workspace,
 }) => {
@@ -207,7 +207,7 @@ test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, 
     .toBe('một\nhai\nbax\ny');
 });
 
-test('khung Biến: số biến cần giá trị đếm cả mục trong két chưa có', async ({
+test('the Variables panel: the count of variables needing values includes missing vault items', async ({
   openApp,
   workspace,
 }) => {
@@ -223,11 +223,11 @@ test('khung Biến: số biến cần giá trị đếm cả mục trong két ch
   const used = page.getByRole('region', { name: 'Used by this request' });
   await expect(used.locator('[data-lacking]')).toHaveCount(2);
   await expect(used.getByText('2 need a value')).toBeVisible();
-  // Chưa có biến toàn cục nào thì vẫn thấy chỗ của chúng và cách thêm.
+  // With no global variables yet their place and how to add still show.
   await expect(page.getByRole('region', { name: 'Globals' })).toBeVisible();
 });
 
-test('khung Biến hẹp nhất, chữ tiếng Anh: tên khung vẫn đủ chữ', async ({
+test('the narrowest Variables panel in English: the panel title keeps all its text', async ({
   openApp,
   workspace,
   page,

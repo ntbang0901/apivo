@@ -6,12 +6,12 @@ import type { Doc, Spot } from '../../src/engine/api';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 
-/** Khóa giả được ghép lúc chạy, vì bộ quét của máy chặn khóa viết thẳng trong mã nguồn. */
+/** Fake keys are assembled at run time, since the machine's scanner blocks keys written in source. */
 const KEY = `ghp_${'q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2X'}`;
 
 async function everyFile(folder: string): Promise<string> {
   const entries = await readdir(folder, { withFileTypes: true, recursive: true });
-  // File tạm của lần đang ghi có thể biến mất trước khi kịp đọc.
+  // A temporary file of a write can vanish before it is read.
   const files = entries.filter(
     (one) => one.isFile() && !one.parentPath.includes('.git') && !one.name.endsWith('.tmp'),
   );
@@ -49,7 +49,7 @@ const notice = (page: Page) =>
 const scanned = (page: Page) =>
   page.waitForResponse((reply) => Boolean(reply.request().postData()?.includes('scan.check')));
 
-test('dán khóa vào header rồi lưu thì được nhắc, cất vào biến và vẫn gửi được', async ({
+test('pasting a key into a header and saving warns; store it in a variable and it still sends', async ({
   openApp,
   workspace,
   server,
@@ -78,7 +78,7 @@ test('dán khóa vào header rồi lưu thì được nhắc, cất vào biến 
   await expect.poll(() => server.received.at(-1)?.headers.authorization).toBe(`token ${KEY}`);
 });
 
-test('đã nói không phải bí mật thì mở lại app cũng không bị nhắc', async ({
+test('once said not a secret, reopening the app does not warn again', async ({
   openApp,
   workspace,
   server,
@@ -107,7 +107,7 @@ test('đã nói không phải bí mật thì mở lại app cũng không bị nh
   await expect(notice(page)).toHaveCount(0);
 });
 
-test('ở mức chặn thì file không đổi cho tới khi xử lý, chữ đang gõ vẫn còn', async ({
+test('in block mode the file does not change until handled, and typed text stays', async ({
   openApp,
   workspace,
   server,
@@ -134,7 +134,7 @@ test('ở mức chặn thì file không đổi cho tới khi xử lý, chữ đa
   expect(await everyFile(workspace.path)).not.toContain(KEY);
 });
 
-/** Mọi thứ app tự giữ trên máy: cơ sở dữ liệu và nhật ký. Kho bí mật nằm ở đây thì đã mã hóa. */
+/** Everything the app keeps on the machine: database and log. The secret store here is encrypted. */
 async function appData(folder: string): Promise<string> {
   const entries = await readdir(folder, { withFileTypes: true, recursive: true });
   const files = entries.filter((one) => one.isFile());
@@ -158,7 +158,7 @@ async function addKeys(
   }
 }
 
-test('quét mọi workspace, gom theo giá trị và cất một lượt', async ({
+test('scan every workspace, group by value and store at once', async ({
   openApp,
   workspace,
   bridge,
@@ -209,7 +209,7 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
   expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });
 
-test('mục sắp commit còn khóa thì khung Git nói trước, cất xong commit không có khóa', async ({
+test('items about to be committed holding keys: the Git panel says first, and after storing the commit has none', async ({
   openApp,
   workspace,
   server,
@@ -243,7 +243,7 @@ test('mục sắp commit còn khóa thì khung Git nói trước, cất xong com
   expect(git('log', '-p', '--all')).not.toContain(KEY);
 });
 
-test('khóa đã từng commit thì phải thu hồi, dù file hiện giờ đã sạch', async ({
+test('a key once committed must be revoked, although the file is clean now', async ({
   openApp,
   workspace,
   bridge,
@@ -283,7 +283,7 @@ test('khóa đã từng commit thì phải thu hồi, dù file hiện giờ đã
   expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });
 
-test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đúng ô và cất được', async ({
+test('keys in SQL and in mocks are warned about too, opening the right field and storing', async ({
   openApp,
   workspace,
 }) => {
@@ -331,7 +331,7 @@ test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đ�
   await page.keyboard.press('Escape');
   await notice.getByRole('button', { name: 'Move to a secret variable' }).click();
 
-  // Địa chỉ trong mock không điền biến, nên chỗ đó phải được nói ra chứ không lặng lẽ thay hỏng.
+  // Mock addresses do not substitute variables, so that has to be said rather than silently replaced wrongly.
   await expect(
     page.getByText(/1 place could not be replaced, for example in “Cổng giả”/),
   ).toBeVisible();

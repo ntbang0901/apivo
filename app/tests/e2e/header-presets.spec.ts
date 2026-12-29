@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-test('lưu ba header thành mẫu rồi chèn vào request khác, gửi đi đúng', async ({
+test('save three headers as a preset, insert into another request, and it sends right', async ({
   openApp,
   server,
   workspace,
@@ -52,7 +52,7 @@ test('lưu ba header thành mẫu rồi chèn vào request khác, gửi đi đú
   const sent = server.received.at(-1)?.headers;
   expect(sent?.['accept-language']).toBe('vi');
   expect(sent?.['x-cua-hang']).toBe('sach-cu');
-  // Giá trị của biến đi trên dây, mẫu thì vẫn giữ tên biến.
+  // The variable's value travels on the wire, while the preset keeps the variable name.
   expect(Buffer.from(String(sent?.['x-kenh']), 'latin1').toString()).toBe('web bán lẻ');
   expect(manifest()).toContain('{{kenh}}');
 });

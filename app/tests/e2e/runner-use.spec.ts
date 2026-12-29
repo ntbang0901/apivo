@@ -5,7 +5,7 @@ import { blankConfig } from '../../src/features/runner/config';
 import { blankCollection, blankEnvironment, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 
-/** Những cách dùng phần chạy collection mà đi thẳng một mạch thì không gặp. */
+/** Ways of using collection runs that going straight through does not meet. */
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
@@ -23,7 +23,7 @@ const put = ({ add }: TestWorkspace, parent: string, name: string, url: string, 
     { parent },
   );
 
-/** Chọn collection trong cây rồi mở phần chạy bằng phím. */
+/** Selects the collection in the tree then opens the run setup by key. */
 async function openSetup(page: Page): Promise<void> {
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Meta+Shift+R');
@@ -36,7 +36,11 @@ async function openList(page: Page): Promise<void> {
   await page.getByRole('option', { name: /Show collection runs/ }).click();
 }
 
-test('bấm đúp nút chạy thì vẫn chỉ chạy một lần', async ({ openApp, workspace, server }) => {
+test('double clicking the run button still runs only once', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   const id = await shop(workspace);
   await put(workspace, id, 'A', `${server.url}/books`);
   const page = await openApp();
@@ -52,7 +56,7 @@ test('bấm đúp nút chạy thì vẫn chỉ chạy một lần', async ({ ope
   expect(await count()).toBe(2);
 });
 
-test('chạy, tới chỗ hỏng, chạy lại đúng dòng đó mà không cần chuột', async ({
+test('run, reach a failure, rerun that row without the mouse', async ({
   openApp,
   workspace,
   server,
@@ -84,7 +88,7 @@ test('chạy, tới chỗ hỏng, chạy lại đúng dòng đó mà không cầ
   await expect(page.getByRole('tab', { name: 'B', selected: true })).toBeVisible();
 });
 
-test('mở phần chạy từ menu thì con trỏ bàn phím vào danh sách request', async ({
+test('opening the run setup from the menu puts focus in the request list', async ({
   openApp,
   workspace,
   server,
@@ -98,7 +102,7 @@ test('mở phần chạy từ menu thì con trỏ bàn phím vào danh sách req
   await expect(page.getByRole('listbox', { name: 'Requests to run' })).toBeFocused();
 });
 
-test('chạy lại dùng môi trường của lần đó, dù app đã sang môi trường khác', async ({
+test("rerunning uses that run's environment although the app moved to another", async ({
   openApp,
   workspace,
   server,
@@ -128,7 +132,7 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   const paths = () => server.received.map(({ path }) => path);
   await expect.poll(paths).toEqual(['/thu', '/thu']);
 
-  // Muốn sang môi trường mới thì chạy từ phần cấu hình, và phần so sánh nói rõ là khác chỗ.
+  // To move to the new environment run from the configuration, and the comparison says clearly they differ.
   await expect(again(page)).toBeVisible();
   await page.getByRole('radio', { name: 'Setup' }).click();
   await button(page, 'Run 1 request').click();
@@ -136,7 +140,7 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   await expect(summary(page)).toContainText('in the Try environment');
 });
 
-test('lần đang chạy thì không mời xóa, dừng rồi mới xóa được', async ({
+test('a running run offers no delete; stop it then delete', async ({
   openApp,
   workspace,
   server,
@@ -162,7 +166,7 @@ test('lần đang chạy thì không mời xóa, dừng rồi mới xóa đượ
   await expect(run).toHaveCount(0);
 });
 
-/** Thả một file vào giữa cửa sổ, như khi kéo nó từ ngoài vào. */
+/** Drops a file in the middle of the window, as when dragging from outside. */
 const drop = (page: Page, name: string, text: string) =>
   page.evaluate(
     ([name, text]) => {
@@ -177,7 +181,7 @@ const drop = (page: Page, name: string, text: string) =>
     [name, text],
   );
 
-test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì vào hộp nhập', async ({
+test('dragging a result file into the run page opens it; other files go to the import box', async ({
   openApp,
   workspace,
   server,
@@ -202,7 +206,11 @@ test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì
   await expect(page.getByRole('dialog')).toContainText('Cũ');
 });
 
-test('số gõ quá tay được giữ trong khoảng chạy được', async ({ openApp, workspace, server }) => {
+test('an overtyped number is kept within the runnable range', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   const id = await shop(workspace);
   await put(workspace, id, 'A', `${server.url}/books`);
   const page = await openApp();
@@ -215,7 +223,7 @@ test('số gõ quá tay được giữ trong khoảng chạy được', async ({
   await expect(again(page)).toBeVisible();
 });
 
-test('tên rất dài không đẩy số liệu ra ngoài', async ({ openApp, workspace, server }) => {
+test('a very long name does not push figures out', async ({ openApp, workspace, server }) => {
   const id = await workspace.add({ kind: 'collection', ...blankCollection('Kho dài '.repeat(30)) });
   await put(workspace, id, 'Tên rất dài '.repeat(20), `${server.url}/books`);
   const page = await openApp();
@@ -228,7 +236,7 @@ test('tên rất dài không đẩy số liệu ra ngoài', async ({ openApp, wo
   expect((await icon.locator('svg').first().boundingBox())?.width).toBe(14);
 });
 
-test('F8 cuộn dòng hỏng vào hẳn trong khung, cửa sổ hẹp vẫn đủ nút', async ({
+test('F8 scrolls the failed row fully into view, and a narrow window keeps every button', async ({
   openApp,
   workspace,
   server,
@@ -257,7 +265,7 @@ test('F8 cuộn dòng hỏng vào hẳn trong khung, cửa sổ hẹp vẫn đ�
   expect(await detail.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
 });
 
-test('bấm Dừng, đóng chi tiết hay xóa thì con trỏ bàn phím vẫn ở danh sách', async ({
+test('pressing Stop, closing details or deleting keeps focus on the list', async ({
   openApp,
   workspace,
   server,
@@ -288,7 +296,7 @@ test('bấm Dừng, đóng chi tiết hay xóa thì con trỏ bàn phím vẫn �
   await expect(list).toBeFocused();
 });
 
-test('mốc dưới biểu đồ thời gian nằm ở cuối khoảng của nó', async ({
+test('the mark under the time chart sits at the end of its interval', async ({
   openApp,
   workspace,
   server,

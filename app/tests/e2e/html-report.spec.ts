@@ -8,14 +8,14 @@ import { type Bridge, commandLine } from './bridge';
 
 const script = (...exec: string[]) => [{ listen: 'test', script: { exec } }];
 
-/** Chạy collection bằng dòng lệnh rồi mở báo cáo HTML như người dùng bấm đúp vào file. */
+/** Runs a collection from the command line then opens the HTML report as a user double-clicking the file. */
 async function openReport(page: Page, { folder }: Bridge, item: unknown[], flags: string[] = []) {
   const info = {
     name: 'Cửa hàng',
     schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
   };
   await writeFile(join(folder, 'cua-hang.json'), JSON.stringify({ info, item }));
-  // Server giả chạy cùng tiến trình với test, nên không được chờ dòng lệnh theo kiểu chặn.
+  // The fake server runs in the test process, so the command line must not be awaited blocking.
   const { code, stderr } = await new Promise<{ code: unknown; stderr: string }>((done) => {
     execFile(
       commandLine,
@@ -24,12 +24,12 @@ async function openReport(page: Page, { folder }: Bridge, item: unknown[], flags
       (error, _, stderr) => done({ code: error?.code ?? 0, stderr }),
     );
   });
-  // Test hỏng thì mã thoát là 1, báo cáo vẫn được ghi.
+  // A failed test exits with code 1, and the report is still written.
   expect([0, 1], stderr).toContain(code);
   await page.goto(pathToFileURL(join(folder, 'bao-cao.html')).href);
 }
 
-test('báo cáo HTML lọc được theo kết quả, vòng chạy và chữ, mở ra thấy đủ hai chiều', async ({
+test('the HTML report filters by result, iteration and text, and shows both directions when opened', async ({
   page,
   bridge,
   server,
@@ -81,7 +81,7 @@ test('báo cáo HTML lọc được theo kết quả, vòng chạy và chữ, m�
   await expect(rows).toContainText('Danh sách sách');
 });
 
-test('báo cáo HTML dài thì hiện dần, hết thì nút hiện thêm biến mất', async ({
+test('a long HTML report reveals gradually, and the show more button disappears at the end', async ({
   page,
   bridge,
   server,

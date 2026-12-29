@@ -10,7 +10,7 @@ export const tab = (page: Page, name: RegExp) =>
 export const code = (page: Page, text: string) =>
   expect(page.getByText(text, { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-/** Tạo collection có một request gRPC, mở app rồi mở request đó. */
+/** Creates a collection with one gRPC request, opens the app and the request. */
 export async function openSaved(
   { workspace, openApp }: { workspace: TestWorkspace; openApp: () => Promise<Page> },
   change: Parameters<typeof blankGrpc>[0] & { name: string },
@@ -29,7 +29,7 @@ export async function chooseMethod(page: Page, name: string): Promise<void> {
   await page.getByRole('option', { name: new RegExp(`^${name}`) }).click();
 }
 
-/** Gõ đường dẫn vào hộp thoại thay cho hộp chọn file của máy. */
+/** Types the path into a dialog instead of the machine's file picker. */
 export async function pickPath(page: Page, path: string): Promise<void> {
   const field = page.getByRole('textbox', { name: 'Full path' });
   await expect(field).toBeFocused();

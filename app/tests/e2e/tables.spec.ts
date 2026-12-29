@@ -8,7 +8,7 @@ import { fillSample } from './sample';
 const asText = (page: Page, table: string) =>
   page.getByRole('textbox', { name: `${table} as text` });
 
-test('sửa param dưới dạng chữ: thêm dòng và tắt dòng mà không mất chữ nào', async ({
+test('edit params as text: add and disable rows without losing any text', async ({
   openApp,
   workspace,
   server,
@@ -31,7 +31,7 @@ test('sửa param dưới dạng chữ: thêm dòng và tắt dòng mà không m
   await expect(page.getByRole('combobox', { name: 'Name, row 5' })).toHaveText('off');
 });
 
-test('form-data có cả chữ lẫn file soạn được dưới dạng chữ rồi gửi đúng', async ({
+test('form-data with text and files can be written as text and sends right', async ({
   openApp,
   workspace,
   server,

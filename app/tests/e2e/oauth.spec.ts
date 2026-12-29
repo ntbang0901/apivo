@@ -7,7 +7,7 @@ import { test as base, expect, type TestWorkspace } from './app';
 import { CLIENT, type Provider, startProvider } from './provider';
 
 const test = base.extend<{ provider: Provider }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the first parameter to be an object
   provider: async ({}, use) => {
     const provider = await startProvider();
     await use(provider);
@@ -27,7 +27,7 @@ const oauth = ({ url }: Provider, grant: string, more: Partial<AuthDoc> = {}): A
     ...more,
   }) as AuthDoc;
 
-/** Một collection đặt sẵn xác thực, bên trong có request gọi API cần token. */
+/** A collection with authorization preset, holding a request calling an API that needs a token. */
 async function addShop({ add }: TestWorkspace, provider: Provider, auth: AuthDoc | null) {
   const parent = await add({ kind: 'collection', ...blankCollection('Cửa hàng'), auth });
   const request = blankRequest({ name: 'Tôi là ai', url: `${provider.url}/me` });
@@ -53,13 +53,13 @@ async function choose(page: Page, label: string, option: string) {
   await page.getByRole('option', { name: option }).first().click();
 }
 
-/** Mọi file dưới `folder` có chứa một trong các chữ này. */
+/** Every file under `folder` containing one of these words. */
 async function filesWith(folder: string, words: string[]): Promise<string[]> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const paths = entries.filter((one) => one.isFile()).map((one) => join(one.parentPath, one.name));
   const found = await Promise.all(
     paths.map(async (path) => {
-      // File tạm lúc app đang ghi có thể biến mất trước khi kịp đọc.
+      // A temporary file of the app being written can vanish before it is read.
       const content = await readFile(path).catch(() => '');
       return words.some((word) => content.includes(word)) ? path : '';
     }),
@@ -67,7 +67,7 @@ async function filesWith(folder: string, words: string[]): Promise<string[]> {
   return found.filter(Boolean);
 }
 
-test('dán địa chỉ .well-known, đăng nhập trên trình duyệt rồi gửi với đúng token', async ({
+test('paste a .well-known address, sign in in the browser, then send with the right token', async ({
   openApp,
   workspace,
   provider,
@@ -85,10 +85,10 @@ test('dán địa chỉ .well-known, đăng nhập trên trình duyệt rồi g�
   await expect(page.getByText('Missing Client ID')).toBeVisible();
   await expect(button(page, 'Get token')).toBeDisabled();
   await field(page, 'Client ID').fill(CLIENT.id);
-  // Cổng cố định có thể đang bận khi nhiều test chạy cùng lúc.
+  // A fixed port may be busy when many tests run at once.
   await field(page, 'Callback URL').fill('');
 
-  // Gửi khi chưa có token: đăng nhập ngay từ chỗ báo lỗi, xong là request được gửi lại.
+  // Sending with no token: sign in right at the error, then the request is sent again.
   await button(page, 'Send').click();
   await button(page, 'Sign in and send again').click();
   await expect(ok(page)).toBeVisible();
@@ -103,7 +103,7 @@ test('dán địa chỉ .well-known, đăng nhập trên trình duyệt rồi g�
   expect(await filesWith(bridge.folder, provider.issued)).toEqual([]);
 });
 
-test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lúc chỉ làm mới một lần', async ({
+test('an expiring token refreshes itself, and twenty requests at once refresh only once', async ({
   openApp,
   workspace,
   provider,
@@ -141,7 +141,7 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
   ).toBeVisible();
 });
 
-test('nhà cung cấp từ chối thì lời báo giữ nguyên lý do, sửa xong lấy được ngay', async ({
+test('a provider refusal keeps its reason, and after fixing it works at once', async ({
   openApp,
   workspace,
   provider,
@@ -159,7 +159,7 @@ test('nhà cung cấp từ chối thì lời báo giữ nguyên lý do, sửa xo
   await expect(card.getByRole('alert')).toContainText('invalid_client');
   await expect(card.getByRole('alert')).toContainText('client secret is wrong');
 
-  // Chưa lấy token mà gửi luôn thì app tự lấy, không cần bấm gì thêm.
+  // Sending without fetching a token, the app fetches it with nothing else to press.
   await field(page, 'Client secret').fill(CLIENT.secret);
   await button(page, 'Send').click();
   await expect(ok(page)).toBeVisible();
@@ -167,7 +167,12 @@ test('nhà cung cấp từ chối thì lời báo giữ nguyên lý do, sửa xo
   await expect(button(page, 'Get new token')).toBeVisible();
 });
 
-test('cửa sổ hẹp: lý do hỏng cuộn vào tầm mắt', async ({ openApp, workspace, provider, page }) => {
+test('narrow window: the failure reason scrolls into view', async ({
+  openApp,
+  workspace,
+  provider,
+  page,
+}) => {
   await page.setViewportSize({ width: 880, height: 660 });
   const { parent } = await addShop(workspace, provider, null);
   const wrong = oauth(provider, 'client_credentials', { clientSecret: 'sai' });
@@ -179,7 +184,7 @@ test('cửa sổ hẹp: lý do hỏng cuộn vào tầm mắt', async ({ openApp
   await expect(page.getByText(/invalid_client/).last()).toBeInViewport({ ratio: 1 });
 });
 
-test('callback ở nơi khác: dán địa chỉ, sai state thì bị từ chối và vẫn chờ tiếp', async ({
+test('callback elsewhere: paste the address; a wrong state is rejected and it keeps waiting', async ({
   openApp,
   workspace,
   provider,
@@ -214,7 +219,7 @@ test('callback ở nơi khác: dán địa chỉ, sai state thì bị từ chố
   await expect(ok(page)).toBeVisible();
 });
 
-test('mã thiết bị: hiện mã, tự hỏi tới khi được cho phép, hủy thì thôi hỏi', async ({
+test('device code: show the code, poll until allowed, and stop polling on cancel', async ({
   openApp,
   workspace,
   provider,
@@ -239,7 +244,7 @@ test('mã thiết bị: hiện mã, tự hỏi tới khi được cho phép, h�
   await expect(button(page, 'Get new token')).toBeVisible();
 });
 
-test('lấy token từ request đăng nhập: bấm chọn chỗ có token, gặp 401 thì tự đăng nhập lại', async ({
+test('take the token from a sign-in request: click where it is, and a 401 signs in again by itself', async ({
   openApp,
   workspace,
   provider,
@@ -278,7 +283,7 @@ test('lấy token từ request đăng nhập: bấm chọn chỗ có token, gặ
   await expect(ok(page)).toBeVisible();
 });
 
-test('danh sách token: xem bên trong, giá trị bị che tới khi bấm, xóa phải hỏi', async ({
+test('the token list: view inside, values masked until pressed, deleting asks', async ({
   openApp,
   workspace,
   provider,

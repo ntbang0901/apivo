@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const greet: RequestListener = (_, response) =>
   response.writeHead(200, { 'content-type': 'application/json' }).end('{"an_toan":true}');
 
-/** Tạo mới mỗi lần để không khóa nào nằm trong mã nguồn. */
+/** Created anew each time so no key sits in the source. */
 export function selfSigned(folder: string, file: string, name: string, days: number) {
   const key = join(folder, `${file}.key`);
   const cert = join(folder, `${file}.crt`);
@@ -22,8 +22,8 @@ export function selfSigned(folder: string, file: string, name: string, days: num
 }
 
 /**
- * Server HTTPS dùng chứng chỉ tự ký. `asksClient` thì hỏi chứng chỉ client mà không đòi. Lời xin mở
- * WebSocket được chuyển nguyên vẹn tới cổng `sockets`.
+ * An HTTPS server with a self-signed certificate. `asksClient` asks for a client certificate without
+ * requiring it. WebSocket upgrades are passed intact to port `sockets`.
  */
 export async function startSelfSigned(
   folder: string,
@@ -48,7 +48,7 @@ export async function startSelfSigned(
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return {
     url: `https://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    /** File PEM để người thử khai là CA tin thêm. */
+    /** The PEM file for the tester to declare as an additional trusted CA. */
     cert,
     stop: () => {
       server.close();

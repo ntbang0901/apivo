@@ -19,7 +19,7 @@ interface Report {
   failure: string | null;
   page?: string;
   titles?: string;
-  /** Tab đang mở lúc xong. */
+  /** The tab open at the end. */
   tab?: string;
   menu: { title: string; items: string[] }[];
 }
@@ -30,24 +30,24 @@ interface Place {
 }
 
 export interface Data {
-  /** Thư mục chứa mọi thứ của test này. */
+  /** The folder holding everything of this test. */
   folder: string;
-  /** Workspace mở lần trước. */
+  /** The workspace opened last time. */
   shop: Place;
   depot: Place;
-  /** ID của collection “Phiếu nhập” trong `depot`. */
+  /** ID of collection "Phiếu nhập" in `depot`. */
   receipts: string;
-  /** ID theo tên của các phần tử trong `shop`. */
+  /** IDs by name of the items in `shop`. */
   items: Record<string, string>;
   server: string;
   openBridge(): Promise<Bridge>;
-  /** Chạy cửa sổ thật mà không hiện nó ra, với đoạn thử này. */
+  /** Runs the real window without showing it, with this probe. */
   run<Found>(script: string, given?: object, launch?: Launch): Promise<Report & Found>;
 }
 
 interface Launch {
   args?: string[];
-  /** Nhờ macOS mở app cùng những thứ này, như khi bấm link hay thả thư mục lên biểu tượng của app. */
+  /** Asks macOS to open the app with these, as when clicking a link or dropping a folder on the app icon. */
   opened?: string[];
 }
 
@@ -56,10 +56,10 @@ const run = promisify(execFile);
 const LAUNCH_SERVICES =
   '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 
-/** Một app chạy ngầm: không có biểu tượng ở Dock và không giành cửa sổ với người đang dùng máy. */
+/** A background app: no Dock icon and no fighting the user's windows. */
 async function makeBundle(folder: string): Promise<string> {
   const bundle = join(folder, 's1post thử.app');
-  // Chép đè lên file vừa chạy thì macOS vẫn nhớ chữ ký của bản cũ và lúc được lúc không chịu mở.
+  // Overwriting a file that just ran, macOS remembers the old signature and sometimes refuses to open it.
   await rm(bundle, { recursive: true, force: true });
   const info = join(bundle, 'Contents/Info.plist');
   await mkdir(join(bundle, 'Contents/MacOS'), { recursive: true });
@@ -78,7 +78,9 @@ async function makeBundle(folder: string): Promise<string> {
   return bundle;
 }
 
-/** Mở qua macOS rồi đợi app tắt. Xong thì macOS phải quên app này, nếu không nó giữ luôn các link. */
+/**
+ * Opens through macOS then waits for the app to quit. Then macOS must forget the app, or it keeps the links.
+ */
 async function openWith(bundle: string, things: string[], env: Record<string, string>) {
   const values = Object.entries(env).flatMap(([name, value]) => ['--env', `${name}=${value}`]);
   try {
@@ -91,7 +93,7 @@ async function openWith(bundle: string, things: string[], env: Record<string, st
 }
 
 export const test = base.extend<{ data: Data }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright bắt buộc viết như vậy
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires this form
   data: async ({}, use) => {
     const folder = await mkdtemp(join(tmpdir(), 's1post-native-'));
     const server = await startServer();
@@ -106,7 +108,7 @@ export const test = base.extend<{ data: Data }>({
     const doc = { kind: 'collection' as const, ...blankCollection('Phiếu nhập') };
     const receipts = await bridge.call('item.create', { doc, place: {} }, depot.id);
     await bridge.call('state.set', { key: 'lastWorkspace', value: shop.path, app: true });
-    // Đoạn thử tìm theo chữ, mà app mặc định nói tiếng của máy đang chạy test.
+    // The probe finds by text, while the app speaks the language of the machine running the test.
     const settings = await bridge.call('settings.get');
     await bridge.call('settings.set', { settings: { ...settings, language: 'vi' } });
     await fillSample(

@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('mở request mới là gõ được địa chỉ ngay, gửi rồi lưu vào collection', async ({
+test('a new request takes an address at once; send then save into a collection', async ({
   openApp,
   workspace,
   server,

@@ -16,7 +16,7 @@ const SCRIPT = [
   "console.log('gọi tiếp /v1/authors');",
 ].join('\n');
 
-/** Hai request, trong đó `/v1/` nằm ở địa chỉ, body, script và ví dụ. */
+/** Two requests with `/v1/` in address, body, scripts and examples. */
 async function fillOld({ add }: TestWorkspace, server: string) {
   const collection = await add({ kind: 'collection', ...blankCollection('Kho sách') });
   const books = await add(
@@ -65,7 +65,7 @@ async function fillOld({ add }: TestWorkspace, server: string) {
   return { collection, books, authors };
 }
 
-test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay hết rồi hoàn tác', async ({
+test('find a piece of address everywhere, open the right line, replace all then undo', async ({
   openApp,
   workspace,
   server,
@@ -110,7 +110,7 @@ test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay h�
   });
 });
 
-test('thay trong request đang sửa thì chỉ đổi bản đang sửa', async ({
+test('replacing in a request being edited only changes the edit', async ({
   openApp,
   workspace,
   server,
@@ -138,7 +138,7 @@ test('thay trong request đang sửa thì chỉ đổi bản đang sửa', async
   });
 });
 
-test('giá trị bí mật không bao giờ là kết quả', async ({ openApp, workspace, server }) => {
+test('secret values are never results', async ({ openApp, workspace, server }) => {
   const { login } = await fillSample(workspace, server.url);
   const { doc, revision } = await workspace.call('item.read', { id: login });
   await workspace.call('item.save', {
@@ -157,7 +157,7 @@ test('giá trị bí mật không bao giờ là kết quả', async ({ openApp, 
   await expect(page.getByText('khoa-ghi-thang')).toHaveCount(0);
 });
 
-test('tìm trong một folder, mở từ menu của cây, đi trong danh sách bằng phím', async ({
+test('search within a folder, opened from the tree menu, moving through the list by key', async ({
   openApp,
   workspace,
   server,
@@ -179,7 +179,7 @@ test('tìm trong một folder, mở từ menu của cây, đi trong danh sách b
   await expect(page.getByText('Only in Sách')).toHaveCount(0);
 });
 
-test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu trong ô', async ({
+test('opens the right place including tags, attached files and lines deep in a field', async ({
   openApp,
   workspace: { add },
 }) => {
@@ -232,7 +232,7 @@ test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu tr
   await isFlashing(page.getByTitle('ảnh/khóa tệp.png'));
 });
 
-test('thay hết chỉ bằng bàn phím, sửa tiếp rồi mới hoàn tác thì chữ mới còn nguyên', async ({
+test('replace all by keyboard, edit more, then undo keeps the new text', async ({
   openApp,
   workspace,
   server,

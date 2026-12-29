@@ -10,7 +10,7 @@ import { type Bridge, commandLine, startBridge } from './bridge';
 const SLOW = 1500;
 const MINUTE = 60_000;
 
-/** Server đổi được mã trả về, và trả chậm ở `/cham`. */
+/** A server whose status code can be changed, answering slowly at `/cham`. */
 async function monitored() {
   const state = { status: 200, received: [] as string[] };
   const server = createServer((request, response) => {
@@ -37,7 +37,7 @@ interface Ran {
   err: string;
 }
 
-/** Dòng lệnh đã build, dùng chung thư mục dữ liệu với app đang mở. */
+/** The built command line, sharing the data folder with the open app. */
 function s1post({ folder }: Bridge, args: string[]) {
   const env = {
     ...process.env,
@@ -47,7 +47,7 @@ function s1post({ folder }: Bridge, args: string[]) {
     S1POST_BACKGROUND: join(folder, 'nen'),
   };
   let child: ChildProcess | undefined;
-  // Server giả chạy cùng tiến trình với test, nên không được chờ dòng lệnh theo kiểu chặn.
+  // The fake server runs in the test process, so the command line must not be awaited blocking.
   const done = new Promise<Ran>((finish) => {
     child = execFile(commandLine, ['monitor', ...args], { env }, (error, out, err) =>
       finish({ code: error ? Number(error.code ?? -1) : 0, out, err }),
@@ -82,11 +82,11 @@ async function shop(bridge: Bridge, url: string, slow = false) {
   return { id, path, collection, add, monitor };
 }
 
-/** Mốc phút kế tiếp, lố một giây. */
+/** The next minute mark, one second past. */
 const nextMinute = (more = 0) =>
   String((Math.floor(Date.now() / MINUTE) + 1 + more) * MINUTE + 1000);
 
-test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy nền bằng dòng lệnh', async () => {
+test('create, run, review, pause, delete, restore and turn on background runs from the command line', async () => {
   const bridge = await startBridge();
   const server = await monitored();
   try {
@@ -97,7 +97,7 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
     expect(created.out).toContain('Result: passed. 1 request');
     const listed = await s1post(bridge, ['list', ...at]);
     expect(listed.out).toContain('Orders');
-    // App đang mở thấy đúng monitor vừa tạo bằng dòng lệnh, và lượt của nó.
+    // The open app sees the monitor just created from the command line, and its round.
     const seen = async () => {
       const all = await bridge.call('monitor.list', undefined, id);
       return all.map((one) => [one.name, one.health]);
@@ -123,7 +123,7 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
     expect(JSON.parse(back.out)).toHaveLength(2);
 
     const on = await s1post(bridge, ['background', 'on', '--json']);
-    // Không có hệ điều hành nào gọi lại, nên lệnh nói thật là chưa chạy.
+    // No operating system calls back, so the command says truthfully that nothing ran.
     expect(on.code, on.err).toBe(1);
     const status = JSON.parse(on.out);
     expect(status).toMatchObject({ supported: true, on: true, running: false });
@@ -143,7 +143,7 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
   }
 });
 
-test('lượt chạy nền không đụng lần chạy đang dở của app, và app biết ngay', async () => {
+test("a background round does not disturb the app's running run, and the app learns at once", async () => {
   const bridge = await startBridge(undefined, { flags: ['--no-clock'] });
   const server = await monitored();
   const closed = new AbortController();
@@ -185,7 +185,7 @@ test('lượt chạy nền không đụng lần chạy đang dở của app, và
   }
 });
 
-test('app đang giữ giờ thì tiến trình nền không chạy gì', async () => {
+test('while the app holds the schedule the background process runs nothing', async () => {
   const bridge = await startBridge();
   const server = await monitored();
   try {
@@ -203,7 +203,7 @@ test('app đang giữ giờ thì tiến trình nền không chạy gì', async (
   }
 });
 
-test('tiến trình nền bị giết giữa chừng thì lần gọi sau vẫn chạy được', async () => {
+test('a background process killed midway still lets the next call run', async () => {
   const bridge = await startBridge(undefined, { flags: ['--no-clock'] });
   const server = await monitored();
   try {

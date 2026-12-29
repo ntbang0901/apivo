@@ -3,8 +3,8 @@ import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 
 /*
- * Rê thật, bấm giữ thật, đi phím thật trên khung response rồi đọc màu đã tính: mỗi trạng thái đúng
- * biến của theme đang mặc, khác các trạng thái kia, và không đổi cỡ.
+ * Really hovers, presses and moves by keyboard on the response pane, then reads computed colors: each state
+ * uses the right variable of the theme, differs from the others and does not change size.
  */
 
 const THEMES = ['ember-dark', 'ember-light', 'high-contrast-dark'] as const;
@@ -17,7 +17,7 @@ interface Look {
   box: string;
 }
 
-/** Màu viết kiểu gì (`#hex`, `color-mix`…) cũng quy về bốn số, để so được với nhau. */
+/** Colors however written (`#hex`, `color-mix`…) reduce to four numbers for comparison. */
 const look = (target: Locator): Promise<Look> =>
   target.evaluate((element) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
@@ -43,7 +43,7 @@ const look = (target: Locator): Promise<Look> =>
     };
   });
 
-/** Giá trị của một biến theme, hay của một phép trộn từ các biến, quy về bốn số như trên. */
+/** The value of a theme variable, or of a mix of variables, reduced to four numbers as above. */
 const colorOf = (page: Page, value: string): Promise<string> =>
   page.evaluate((value) => {
     const probe = document.body.appendChild(document.createElement('div'));
@@ -67,7 +67,7 @@ async function hovered(page: Page, target: Locator) {
   return seen;
 }
 
-/** Giữ chuột rồi kéo ra ngoài mới thả, để không thành một cú bấm. */
+/** Holds the mouse and drags outside before releasing, so it is not a click. */
 async function pressed(page: Page, target: Locator) {
   await target.hover();
   await page.mouse.down();
@@ -77,7 +77,7 @@ async function pressed(page: Page, target: Locator) {
   return seen;
 }
 
-/** Đi phím thật tới phần tử: đứng ở nó, tiến một bước rồi lùi lại. */
+/** Really moves to the element by key: stand on it, go one step on and back. */
 async function tabbed(page: Page, target: Locator) {
   await target.focus();
   await page.keyboard.press('Alt+Tab');
@@ -85,17 +85,17 @@ async function tabbed(page: Page, target: Locator) {
   await expect(target).toBeFocused();
   const seen = await look(target);
   await target.blur();
-  // Thẻ hay lời nhắc mở theo phím không được che phần tử đo sau đó.
+  // A card or tooltip opened by key must not cover the element measured next.
   await page.keyboard.press('Escape');
   return seen;
 }
 
-/** Nền từng trạng thái, `''` là trong suốt. */
+/** Each state's background, `''` being transparent. */
 type Grounds = { rest: string; hover: string; press: string };
 
 /**
- * Bốn trạng thái của một phần tử: đúng nền, khác nhau từng đôi, không đổi cỡ, chỉ phím mới có vòng.
- * `twins` là cặp trạng thái cố ý giống nhau.
+ * An element's four states: right backgrounds, pairwise different, no size change, ring only by keyboard.
+ * `twins` are states deliberately alike.
  */
 async function check(page: Page, name: string, target: Locator, grounds: Grounds, twins = '') {
   await away(page);
@@ -148,7 +148,7 @@ for (const theme of THEMES) {
     test.setTimeout(90_000);
     await fill(workspace, server.url, theme);
     const page = await openApp();
-    // Màu đổi trong 120 ms, đo giữa chừng là sai.
+    // Colors change over 120 ms; measuring midway is wrong.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('treeitem', { name: /Kho/ }).click();
     await page.getByRole('treeitem', { name: /Sách/ }).dblclick();
@@ -160,7 +160,7 @@ for (const theme of THEMES) {
 
     const headers = tabs.getByRole('tab', { name: /Headers/ });
     const body = tabs.getByRole('tab', { name: /Body/ });
-    // Bấm giữ một mục là chọn nó ngay, nên đo mục đang chọn trước.
+    // Pressing a section selects it at once, so measure the selected one first.
     const chosen = { rest: CHOSEN, hover: SELECTED, press: SELECTED };
     await check(page, 'mục đang chọn', body, chosen, 'hover press');
     await check(page, 'thời gian', button(/ms$/), { rest: '', hover: HOVER, press: SELECTED });
@@ -179,7 +179,7 @@ for (const theme of THEMES) {
       hover: 'var(--button-hover)',
       press: 'color-mix(in srgb, var(--button) 60%, var(--surface))',
     });
-    // Mở bằng chuột thì nhấn giữ đã mở menu.
+    // Opened by mouse, pressing already opened the menu.
     await page.keyboard.press('Escape');
 
     const table = button('Table');
@@ -195,7 +195,7 @@ for (const theme of THEMES) {
 
     await check(page, 'mục không chọn', headers, { rest: '', hover: HOVER, press: SELECTED });
 
-    // Bấm chuột vào chữ thì không có vòng, đi phím tới thì có.
+    // Clicking text shows no ring, reaching it by key does.
     await body.click();
     const text = pane.getByRole('region', { name: 'Response body' });
     const ring = () => text.evaluate((element) => getComputedStyle(element).boxShadow);

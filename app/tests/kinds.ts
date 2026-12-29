@@ -2,7 +2,7 @@ import type { Doc, RequestDoc, WebSocketDoc } from '@/engine/api';
 import type { ItemKind } from '@/shell/registry';
 import { blankSettings } from '@/state/blank';
 
-/** Một file WebSocket như phần ruột đọc ra. */
+/** A WebSocket file as the engine reads it. */
 export const socket = (change: Partial<WebSocketDoc> = {}): Doc & { kind: 'websocket' } => ({
   kind: 'websocket',
   name: 'Request mới',
@@ -25,7 +25,7 @@ export const socket = (change: Partial<WebSocketDoc> = {}): Doc & { kind: 'webso
   ...change,
 });
 
-/** Một loại mục đã soạn được, để thử những gì khung cửa sổ làm với loại mới. */
+/** An item kind already editable, to test what the window frame does with a new kind. */
 export const fakeSocketKind = (calls: string[] = []): ItemKind => ({
   kind: 'websocket',
   title: () => 'WebSocket',

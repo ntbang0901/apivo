@@ -11,7 +11,7 @@ const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
 
-/** Mở một request mới, gửi tới địa chỉ này và chờ có kết quả. */
+/** Opens a new request, sends to this address and waits for a result. */
 async function get(page: Page, url: string) {
   await page.keyboard.press('Meta+t');
   await expect(address(page)).toBeFocused();
@@ -20,7 +20,10 @@ async function get(page: Page, url: string) {
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
 }
 
-test('tìm chữ trong cả body, kể cả phần chưa cuộn tới', async ({ openApp, server }) => {
+test('find text across the whole body, including parts not scrolled to', async ({
+  openApp,
+  server,
+}) => {
   const page = await openApp();
   await get(page, `${server.url}/books`);
   await body(page).click();
@@ -52,7 +55,7 @@ test('tìm chữ trong cả body, kể cả phần chưa cuộn tới', async ({
   await expect(body(page)).toBeFocused();
 });
 
-test('lọc bằng JSONPath có gợi ý, đổi sang jq, viết sai thì kết quả cũ còn nguyên rồi bỏ lọc', async ({
+test('filter by JSONPath with suggestions, switch to jq, a bad expression keeps the old result, then clear the filter', async ({
   openApp,
   server,
 }) => {
@@ -92,7 +95,7 @@ test('lọc bằng JSONPath có gợi ý, đổi sang jq, viết sai thì kết 
   await expect(body(page)).toHaveText('1494000');
 });
 
-test('XPath lọc được XML có không gian tên mặc định và trang HTML', async ({ openApp, server }) => {
+test('XPath filters XML with a default namespace and HTML pages', async ({ openApp, server }) => {
   const page = await openApp();
   await get(page, `${server.url}/feed.xml`);
   await expect(body(page)).toContainText('<price>45000</price>');
@@ -111,7 +114,7 @@ test('XPath lọc được XML có không gian tên mặc định và trang HTML
   await expect(body(page)).toHaveText('Số đỏTắt đèn');
 });
 
-test('lưu một giá trị vào biến bí mật rồi dùng ở request khác', async ({
+test('store a value into a secret variable then use it in another request', async ({
   openApp,
   workspace,
   server,
@@ -150,7 +153,7 @@ test('lưu một giá trị vào biến bí mật rồi dùng ở request khác'
     .toBe('abc123');
 });
 
-test('mở link thành request mới: header chỉ đi theo khi người dùng muốn và cùng máy chủ', async ({
+test('open a link as a new request: headers go along only when wanted and on the same server', async ({
   openApp,
   bridge,
   workspace,
@@ -199,7 +202,7 @@ test('mở link thành request mới: header chỉ đi theo khi người dùng m
   await expect(page.getByRole('checkbox', { name: /X-Client/ })).not.toBeChecked();
 });
 
-test('thêm dòng kiểm tra từ một giá trị, chạy được ngay và hoàn tác được', async ({
+test('add a check row from a value, runs at once and can be undone', async ({
   openApp,
   server,
 }) => {
@@ -220,7 +223,7 @@ test('thêm dòng kiểm tra từ một giá trị, chạy được ngay và ho�
   await expect(response.getByRole('tab', { name: 'Test results', exact: true })).toBeVisible();
 });
 
-test('lưu ra file: body gốc, bản đang lọc và cả response kèm header', async ({
+test('save to file: raw body, filtered view and the whole response with headers', async ({
   openApp,
   bridge,
   server,
@@ -254,7 +257,7 @@ test('lưu ra file: body gốc, bản đang lọc và cả response kèm header'
   expect(await save('Filtered result…', 'báo cáo-loc.json', at('loc.json'))).toBe('3');
 });
 
-test('chữ ở bộ mã Windows-1258 đọc đúng tiếng Việt, đổi bộ mã được và app nhớ', async ({
+test('Windows-1258 text reads as proper Vietnamese, the encoding can be changed and is remembered', async ({
   openApp,
   server,
 }) => {
@@ -270,7 +273,7 @@ test('chữ ở bộ mã Windows-1258 đọc đúng tiếng Việt, đổi bộ 
   await expect(page.getByRole('button', { name: /windows-1252/ })).toBeVisible();
 });
 
-test('gửi lại khi đang mở ô tìm thì con trỏ ở yên ô địa chỉ, gọi ô nào thì ô đó nhận con trỏ', async ({
+test('resending with the find box open keeps focus in the address bar; the box you call takes focus', async ({
   openApp,
   server,
 }) => {
@@ -298,7 +301,7 @@ test('gửi lại khi đang mở ô tìm thì con trỏ ở yên ô địa chỉ
   await expect(address(page)).toBeFocused();
 });
 
-test('chỉ dùng bàn phím vẫn mở được link và làm việc với giá trị dưới con trỏ', async ({
+test('by keyboard alone you can still open links and act on the value under the cursor', async ({
   openApp,
   server,
 }) => {
@@ -320,7 +323,7 @@ test('chỉ dùng bàn phím vẫn mở được link và làm việc với giá
   await expect(address(page)).toHaveText(`${server.url}/echo?page=2`);
 });
 
-test('giá trị không có đường dẫn thì chép và lưu được, còn việc cần đường dẫn không hiện ra', async ({
+test('a value with no path can be copied and saved, while path actions do not appear', async ({
   openApp,
   server,
 }) => {
@@ -350,7 +353,7 @@ test('giá trị không có đường dẫn thì chép và lưu được, còn v
   await check();
 });
 
-test('cửa sổ nhỏ mở cả ô lọc lẫn ô tìm thì không nút nào tràn ra ngoài và vẫn đọc được chữ', async ({
+test('a small window with both filter and find boxes overflows no button and the text stays readable', async ({
   openApp,
   server,
 }) => {

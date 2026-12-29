@@ -49,11 +49,11 @@ const reply = (response: ServerResponse, status: number, value: unknown) =>
 export const TOKEN = 'hvs-token-gia-cua-thu';
 
 export interface FakeVault extends Fake {
-  /** Secret KV 2 theo đường dẫn, sửa được giữa chừng. */
+  /** KV 2 secrets by path, editable midway. */
   secrets: Map<string, Record<string, string>>;
-  /** Số lượt đọc nội dung secret. */
+  /** The number of secret content reads. */
   reads(): number;
-  /** Trả 503 cho mọi lượt đọc. */
+  /** Returns 503 for every read. */
   seal(): void;
   /**
    * The sign-in page stands still, as if the user had typed nothing. Calling the returned function and
@@ -62,7 +62,9 @@ export interface FakeVault extends Fake {
   holdLogin(): () => void;
 }
 
-/** Vault giả: KV 2 ở `secret/`, token cố định, và đăng nhập OIDC tự đưa về địa chỉ callback. */
+/**
+ * A fake Vault: KV 2 at `secret/`, a fixed token, and an OIDC sign-in redirecting to the callback by itself.
+ */
 export async function startVault(): Promise<FakeVault> {
   const secrets = new Map<string, Record<string, string>>();
   let isSealed = false;
@@ -134,7 +136,7 @@ export async function startVault(): Promise<FakeVault> {
   });
 }
 
-/** Server đích chỉ nhận đúng mật khẩu đang dùng, như sau khi mật khẩu vừa được đổi. */
+/** The target server only accepts the password in use, as right after a password change. */
 export async function startTarget(wanted: () => string): Promise<Fake> {
   return serve((request, _, response) => {
     const isRight = request.headers['x-khoa'] === wanted();
@@ -147,7 +149,7 @@ export const AWS_SECRET = 'khoa-bi-mat-cua-thu';
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const mac = (key: Buffer | string, text: string) => createHmac('sha256', key).update(text).digest();
 
-/** Tính lại chữ ký SigV4 bằng `node:crypto`, độc lập với phần ký của app. */
+/** Recomputes the SigV4 signature with `node:crypto`, independent of the app's signing. */
 function isSigned(request: Received, secretKey: string): boolean {
   const found =
     /^AWS4-HMAC-SHA256 Credential=[^/]+\/(\d+)\/([^/]+)\/([^/]+)\/aws4_request, SignedHeaders=([^,]+), Signature=([0-9a-f]+)$/.exec(
@@ -172,11 +174,11 @@ function isSigned(request: Received, secretKey: string): boolean {
 }
 
 export interface FakeAws extends Fake {
-  /** Tên các việc đã được gọi, theo thứ tự. */
+  /** Names of the actions called, in order. */
   actions(): string[];
 }
 
-/** AWS giả: STS trả XML, Secrets Manager trả JSON, sai chữ ký là từ chối. */
+/** A fake AWS: STS answers XML, Secrets Manager JSON, a wrong signature is refused. */
 export async function startAws(secret: Record<string, string>): Promise<FakeAws> {
   const keys = new Map([['AKTHU', AWS_SECRET]]);
   const actions: string[] = [];
@@ -211,7 +213,7 @@ export async function startAws(secret: Record<string, string>): Promise<FakeAws>
   return Object.assign(aws, { actions: () => [...actions] });
 }
 
-/** Lệnh `op` giả trong thư mục nhà giả, cùng `.profile` đưa thư mục đó vào `PATH`. */
+/** A fake `op` command in the fake home, with a `.profile` putting that folder on `PATH`. */
 export async function writeOp(bridgeFolder: string, script: string): Promise<void> {
   const home = join(bridgeFolder, 'nha');
   const bin = join(home, '.local/bin');

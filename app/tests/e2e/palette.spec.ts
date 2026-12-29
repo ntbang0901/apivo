@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('gõ không dấu ra đúng request, gửi luôn hoặc mở cạnh bên', async ({
+test('typing without accents finds the right request; send at once or open beside', async ({
   openApp,
   workspace,
   server,
@@ -32,7 +32,7 @@ test('gõ không dấu ra đúng request, gửi luôn hoặc mở cạnh bên', 
   await expect(page.getByRole('option', { name: /books\/:id/ })).toHaveCount(3);
 });
 
-test('dán địa chỉ thì tạo request, không khớp gì thì tìm trong cả workspace', async ({
+test('pasting an address creates a request; with no match it searches the whole workspace', async ({
   openApp,
   workspace,
   server,
@@ -56,7 +56,11 @@ test('dán địa chỉ thì tạo request, không khớp gì thì tìm trong c�
   await expect(page.getByText('1 match in 1 item')).toBeVisible();
 });
 
-test('đổi môi trường và tới thẳng một dòng cài đặt', async ({ openApp, workspace, server }) => {
+test('switch environment and go straight to one setting row', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
 

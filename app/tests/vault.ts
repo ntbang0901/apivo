@@ -37,7 +37,7 @@ const failure = (code: ErrorCode, message: string) =>
 
 type Answers = Parameters<typeof fakeEngine>[0];
 
-/** Két giả: khóa thì không đưa giá trị, và báo tin mỗi khi đổi như phần ruột thật. */
+/** A fake vault: locked it gives no values, and reports changes like the real engine. */
 export function fakeVault(
   start: VaultItemView[],
   state: Partial<VaultState> = {},

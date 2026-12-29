@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from './app';
 
-test('lần đầu mở app: tạo workspace, tạo collection, rồi mở lại vẫn thấy', async ({
+test('first run: create a workspace and a collection, still there after reopening', async ({
   bridge,
   page,
 }) => {

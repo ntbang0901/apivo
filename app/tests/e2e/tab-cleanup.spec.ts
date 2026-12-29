@@ -8,7 +8,7 @@ const tabs = (page: Page) => page.getByRole('tablist').first().getByRole('tab');
 const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 
-/** Ba request trong một collection, một cái nằm riêng trong folder. Mở mỗi cái một tab. */
+/** Three requests in a collection, one alone in a folder. Each opened in a tab. */
 async function openThree({ add, call }: TestWorkspace, openApp: () => Promise<Page>) {
   const settings = await call('settings.get', {});
   await call('settings.set', { settings: { ...settings, previewTabs: false } });
@@ -33,7 +33,7 @@ async function openThree({ add, call }: TestWorkspace, openApp: () => Promise<Pa
   return { page, ids };
 }
 
-/** Gõ thêm vào địa chỉ của request đang mở trong tab mang tên này. */
+/** Types more into the address of the request open in the tab of this name. */
 async function type(page: Page, name: string, text: string) {
   await tabs(page).filter({ hasText: name }).click();
   await address(page).click();
@@ -45,7 +45,7 @@ async function type(page: Page, name: string, text: string) {
 const search = (page: Page) => page.getByRole('dialog', { name: 'Search tabs' });
 const arrow = (page: Page) => page.getByRole('button', { name: 'Search tabs' }).first();
 
-test('tích hai tab rồi bỏ, ⌘Z ở hàng tab trả lại đúng thứ tự và chữ đang gõ', async ({
+test('check two tabs and discard; ⌘Z on the tab row restores order and typed text', async ({
   openApp,
   workspace,
 }) => {
@@ -61,7 +61,7 @@ test('tích hai tab rồi bỏ, ⌘Z ở hàng tab trả lại đúng thứ tự
     'true',
   );
   await card.getByRole('option', { name: /items/ }).click();
-  // Đổi chữ tìm không làm mất dấu tích.
+  // Changing the search text keeps the checks.
   await card.getByRole('combobox').fill('refund');
   await card.getByRole('option', { name: /refund/ }).click();
   await card.getByRole('combobox').fill('');
@@ -78,7 +78,7 @@ test('tích hai tab rồi bỏ, ⌘Z ở hàng tab trả lại đúng thứ tự
   await expect(address(page)).toContainText('/items?a=1');
 });
 
-test('lưu ba tab bằng bàn phím, một tab lỗi thì hai tab kia vẫn lưu', async ({
+test('save three tabs by keyboard; one failing still saves the other two', async ({
   openApp,
   workspace,
 }) => {
@@ -89,7 +89,7 @@ test('lưu ba tab bằng bàn phím, một tab lỗi thì hai tab kia vẫn lưu
   try {
     await page.keyboard.press('Meta+Shift+a');
     const card = search(page);
-    // Danh sách xếp tab vừa xem lên đầu; tích cả ba bằng mũi tên và phím cách.
+    // The list puts the last viewed tab first; check all three with arrows and Space.
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowUp');
     for (let at = 0; at < 3; at++) {
@@ -109,7 +109,7 @@ test('lưu ba tab bằng bàn phím, một tab lỗi thì hai tab kia vẫn lưu
   }
 });
 
-test('request mới chưa có chỗ thì hỏi chỗ một lần cho cả nhóm', async ({ openApp }) => {
+test('new requests with no place are asked for one once for the group', async ({ openApp }) => {
   const page = await openApp();
   for (const path of ['/mot', '/hai']) {
     await page.keyboard.press('Meta+t');
@@ -128,12 +128,12 @@ test('request mới chưa có chỗ thì hỏi chỗ một lần cho cả nhóm'
   await expect(page.getByTitle(/unsaved tabs?/)).toHaveCount(0);
 });
 
-test('file đổi trên đĩa trong lúc tab đã đóng thì hoàn tác không ghi đè bản mới', async ({
+test('a file changed on disk after its tab closed: undo does not overwrite the new version', async ({
   openApp,
   workspace,
 }) => {
   const { page, ids } = await openThree(workspace, openApp);
-  // Cả hai bên cùng sửa đường dẫn, nên không ghép được.
+  // Both sides edit the path, so they cannot merge.
   await type(page, 'items', '-cua-toi');
   await page.keyboard.press('Meta+w');
   await page.getByRole('dialog').getByRole('button', { name: "Don't save" }).click();
@@ -155,7 +155,7 @@ test('file đổi trên đĩa trong lúc tab đã đóng thì hoàn tác không 
   expect(await readFile(file, 'utf8')).toContain('tren-dia');
 });
 
-/** Folder đầu tiên có file mô tả của nó chứa dòng này. */
+/** The first folder whose description file holds this line. */
 async function folderWith(root: string, line: string): Promise<string> {
   const entries = await readdir(root, { withFileTypes: true, recursive: true });
   for (const entry of entries) {
@@ -166,7 +166,7 @@ async function folderWith(root: string, line: string): Promise<string> {
   throw new Error(`không thấy folder có ${line}`);
 }
 
-test('Delete trên một tab thì đóng tab đó, phím vẫn ở hàng tab', async ({ openApp, workspace }) => {
+test('Delete on a tab closes it, keys staying on the tab row', async ({ openApp, workspace }) => {
   const { page } = await openThree(workspace, openApp);
   await tabs(page).filter({ hasText: 'coupons' }).focus();
   await page.keyboard.press('Delete');

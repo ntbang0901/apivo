@@ -13,7 +13,7 @@ const test = base.extend<{ portal: AwsPortal }>({
   },
 });
 
-test('chọn profile AWS SSO, đăng nhập ngay chỗ báo lỗi rồi request được ký bằng khóa tạm', async ({
+test('choose an AWS SSO profile, sign in right at the error, then the request is signed with temporary keys', async ({
   openApp,
   workspace,
   bridge,
@@ -57,12 +57,12 @@ test('chọn profile AWS SSO, đăng nhập ngay chỗ báo lỗi rồi request 
   for (const secret of portal.issued) expect(written).not.toContain(secret);
 });
 
-/** Nội dung mọi file dưới `folder`, trừ thư mục con tên `skipped`. */
+/** The content of every file under `folder`, except the subfolder named `skipped`. */
 async function everything(folder: string, skipped?: string): Promise<string> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const own = entries.map((one) => (one.isFile() ? join(one.parentPath, one.name) : ''));
   const files = own.filter((path) => path && !(skipped && path.startsWith(join(folder, skipped))));
-  // File tạm lúc app đang ghi có thể biến mất trước khi kịp đọc.
+  // A temporary file of the app being written can vanish before it is read.
   const contents = await Promise.all(files.map((path) => readFile(path, 'latin1').catch(() => '')));
   return Buffer.from(contents.join('\n'), 'latin1').toString();
 }

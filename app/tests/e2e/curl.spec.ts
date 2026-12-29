@@ -6,7 +6,7 @@ const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const tabs = (page: Page) => page.getByRole('tablist').first().getByRole('tab');
 
-/** Dán thẳng vào ô, không đi qua bộ nhớ tạm của máy đang chạy test. */
+/** Pastes straight into the field, not through the clipboard of the machine running tests. */
 async function paste(input: Locator, text: string): Promise<void> {
   await input.focus();
   await input.evaluate((element: HTMLTextAreaElement, text) => {
@@ -17,7 +17,7 @@ async function paste(input: Locator, text: string): Promise<void> {
   }, text);
 }
 
-test('dán lệnh cURL nhiều dòng vào request mới rồi gửi, server nhận đúng', async ({
+test('paste a multiline cURL command into a new request and send; the server receives it right', async ({
   openApp,
   server,
 }) => {
@@ -53,13 +53,13 @@ test('dán lệnh cURL nhiều dòng vào request mới rồi gửi, server nh�
   expect(utf8('x-rong')).toBe('');
 });
 
-test('dán lệnh cURL rồi hoàn tác thì ô lại trống', async ({ openApp }) => {
+test('pasting a cURL command then undoing empties the field', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await paste(address(page), 'curl -X DELETE https://a.test/books/1');
   await expect(address(page)).toHaveValue('https://a.test/books/1');
   await expect(address(page)).toBeFocused();
-  // Chữ gõ thêm được hoàn tác trước, rồi mới tới lần dán.
+  // Text typed after is undone first, then the paste.
   await page.keyboard.type('2');
   await expect(address(page)).toHaveValue('https://a.test/books/12');
   await page.keyboard.press('Meta+z');
@@ -69,7 +69,7 @@ test('dán lệnh cURL rồi hoàn tác thì ô lại trống', async ({ openApp
   await expect(page.getByRole('button', { name: 'Method: GET' })).toBeVisible();
 });
 
-test('dán lệnh cURL vào request đang có nội dung thì mở tab mới, request cũ còn nguyên', async ({
+test('pasting a cURL command into a request with content opens a new tab, keeping the old one', async ({
   openApp,
   workspace,
   server,
@@ -86,7 +86,7 @@ test('dán lệnh cURL vào request đang có nội dung thì mở tab mới, re
   await expect(address(page)).toHaveValue(`${server.url}/echo`);
   await page.keyboard.press('Enter');
   await expect.poll(() => server.received.at(-1)?.body).toBe('t%C3%AAn=B%C6%B0%E1%BB%9Fi');
-  // Collection có token, nhưng lệnh không có thì app không tự thêm vào.
+  // The collection has a token, but the command has none, so the app must not add it.
   await expect(page.getByText(/Not using the auth of API cửa hàng/)).toBeVisible();
 
   await tabs(page).filter({ hasText: 'Đăng nhập' }).click();
@@ -98,7 +98,9 @@ test('dán lệnh cURL vào request đang có nội dung thì mở tab mới, re
   await expect(address(page)).toHaveValue('{{host}}/login');
 });
 
-test('dán nhiều lệnh thì mỗi lệnh một tab, lệnh hỏng thì vẫn dán như chữ', async ({ openApp }) => {
+test('pasting several commands gives each a tab, broken ones still paste as text', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await paste(
@@ -115,7 +117,9 @@ test('dán nhiều lệnh thì mỗi lệnh một tab, lệnh hỏng thì vẫn 
   await expect(address(page)).toHaveValue("curl 'https://a.test/quên-đóng");
 });
 
-test('dán quá nhiều lệnh thì đưa hết vào một collection bằng hộp Nhập', async ({ openApp }) => {
+test('pasting too many commands puts them all into a collection through the Import dialog', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   const commands = Array.from({ length: 11 }, (_, at) => `curl https://a.test/don/${at + 1}`);
@@ -130,7 +134,9 @@ test('dán quá nhiều lệnh thì đưa hết vào một collection bằng h�
   await expect(page.getByRole('treeitem', { name: /don\/11/ })).toBeVisible();
 });
 
-test('đổi tab ngay sau khi dán lệnh hỏng thì chữ không rơi vào tab khác', async ({ openApp }) => {
+test('switching tabs right after a broken paste does not drop the text into another tab', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await address(page).fill('https://a.test/giữ-nguyên');

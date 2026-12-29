@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('nháp còn nguyên sau khi đóng tab, rồi kéo vào folder là thành request thật', async ({
+test('a draft survives closing its tab, and dragged into a folder becomes a real request', async ({
   openApp,
   workspace,
   server,
@@ -19,7 +19,7 @@ test('nháp còn nguyên sau khi đóng tab, rồi kéo vào folder là thành r
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('tab')).toHaveCount(0);
 
-  // Tắt rồi mở lại app thì nháp vẫn còn, kể cả khi tab của nó đã đóng.
+  // Closing and reopening the app keeps the draft, even with its tab closed.
   await page.waitForTimeout(700);
   await page.reload();
   await row('/books').click();
@@ -39,7 +39,7 @@ test('nháp còn nguyên sau khi đóng tab, rồi kéo vào folder là thành r
   await expect.poll(async () => (await saved()).length).toBe(0);
 });
 
-test('xóa nháp thì lấy lại được', async ({ openApp, workspace, server }) => {
+test('a deleted draft can be recovered', async ({ openApp, workspace, server }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.keyboard.press('Meta+t');
@@ -54,7 +54,7 @@ test('xóa nháp thì lấy lại được', async ({ openApp, workspace, server
   await expect(row).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'URL' })).toHaveText('https://a.test/xoa-nham');
 });
-test('gõ thêm sau khi kéo nháp vào folder, rồi hoàn tác thì chữ vừa gõ vẫn còn', async ({
+test('typing after dragging a draft into a folder then undoing keeps what was typed', async ({
   openApp,
   workspace,
   server,
@@ -75,7 +75,7 @@ test('gõ thêm sau khi kéo nháp vào folder, rồi hoàn tác thì chữ vừ
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(row(/Drafts/)).toContainText('1');
   await expect(address).toHaveText('https://a.test/nhap/go-them');
-  // Tên vẫn là tên gợi ý, nên đổi theo URL như trước khi có chỗ trong cây.
+  // The name is still the suggested one, so it follows the URL as before getting a place in the tree.
   await expect(row('/nhap/go-them')).toBeVisible();
 });
 

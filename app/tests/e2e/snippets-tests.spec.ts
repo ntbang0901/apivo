@@ -13,7 +13,7 @@ const RECIPES = [
   'JSON matches a schema',
 ];
 
-test('mọi mẫu kiểm tra chèn từ danh sách đều chạy được và đạt', async ({
+test('every check snippet inserted from the list runs and passes', async ({
   openApp,
   server,
   workspace,

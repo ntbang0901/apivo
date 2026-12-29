@@ -10,7 +10,7 @@ const PROTO = join(import.meta.dirname, '../../../crates/testkit/grpc');
 const FILES = ['api/shop.proto', 'api/shared/money.proto', 'vendor/common/page.proto'];
 const OUTSIDE_HINT = 'other machines do not have this file';
 
-/** Chép bộ file mẫu ra một thư mục nằm ngoài workspace. */
+/** Copies the sample files into a folder outside the workspace. */
 async function protos(folder: string): Promise<string> {
   const source = join(folder, 'protos');
   for (const file of FILES) {
@@ -37,7 +37,7 @@ async function add(page: Page, button: string, path: string, how: string): Promi
   await outside.getByRole('button', { name: how }).click();
 }
 
-test('dùng thư mục tại chỗ, rồi đặt cho cả collection và hoàn tác', async ({
+test('use a folder in place, then set it for the whole collection and undo', async ({
   openApp,
   workspace,
   bridge,
@@ -65,7 +65,7 @@ test('dùng thư mục tại chỗ, rồi đặt cho cả collection và hoàn t
   server.stop();
 });
 
-test('chép đè file đã sửa thì hỏi trước, thôi thì giữ nguyên bản đang có', async ({
+test('overwriting an edited file asks first; declining keeps the current one', async ({
   openApp,
   workspace,
   bridge,
@@ -92,7 +92,7 @@ test('chép đè file đã sửa thì hỏi trước, thôi thì giữ nguyên b
   await expect.poll(() => readFile(copy, 'utf8')).toContain('rpc Repeat(Order)');
 });
 
-test('kéo file .proto vào thì chép vào workspace', async ({ openApp, workspace }) => {
+test('dragging in a .proto file copies it into the workspace', async ({ openApp, workspace }) => {
   const page = await openSaved({ workspace, openApp }, { name: 'Kéo thả', url: '127.0.0.1:1' });
   await openDefinition(page);
   const data = await page.evaluateHandle(() => {
@@ -107,7 +107,7 @@ test('kéo file .proto vào thì chép vào workspace', async ({ openApp, worksp
   await expect(page.getByRole('option', { name: /^Lay/ })).toBeVisible();
 });
 
-/** Nơi đăng file định nghĩa, các file nó import nằm cùng chỗ. */
+/** Where the definition files are posted, with the files they import beside them. */
 async function publish(folder: string) {
   const paths = new Map(FILES.map((file) => [`/${file.replace('vendor/', 'api/')}`, file]));
   return startSelfSigned(folder, {
@@ -119,7 +119,7 @@ async function publish(folder: string) {
   });
 }
 
-test('thêm link https: chứng chỉ lạ thì báo lỗi, tin CA rồi tải lại thì có method', async ({
+test('adding an https link: an unknown certificate is an error; trust the CA, reload, and the methods appear', async ({
   openApp,
   workspace,
   bridge,

@@ -20,7 +20,9 @@ async function set({ call }: TestWorkspace, more: object) {
   await call('settings.set', { settings: { ...settings, ...more } });
 }
 
-test('ô tìm đứng giữa cửa sổ, có nút đèn của macOS hay không cũng vậy', async ({ openApp }) => {
+test('the search box is centered in the window, with or without the macOS window buttons', async ({
+  openApp,
+}) => {
   const page = await openApp();
   const palette = page.locator('[data-tour="palette"]');
   for (const width of [1512, 1100, 900]) {
@@ -35,7 +37,9 @@ test('ô tìm đứng giữa cửa sổ, có nút đèn của macOS hay không c
   }
 });
 
-test('hàng biểu tượng cách đều và không tràn khi thanh bên hẹp nhất', async ({ openApp }) => {
+test('the icon row is evenly spaced and does not overflow at the narrowest sidebar', async ({
+  openApp,
+}) => {
   const page = await openApp();
   const items = rail(page).getByRole('button');
   const lefts = async () => {
@@ -61,7 +65,7 @@ test('hàng biểu tượng cách đều và không tràn khi thanh bên hẹp n
   expect(last.x + last.width).toBeLessThanOrEqual(200);
 });
 
-test('mục trống mà thấp thì vẫn đọc được từ dòng đầu, nút cuộn tới được', async ({
+test('a short empty section still reads from the first line, and its button can be scrolled to', async ({
   openApp,
   page,
 }) => {
@@ -83,7 +87,7 @@ test('mục trống mà thấp thì vẫn đọc được từ dòng đầu, nú
   }
 });
 
-test('ẩn hết các mục thì có lời chỉ cách lấy lại', async ({ openApp }) => {
+test('with every section hidden there is a hint on getting them back', async ({ openApp }) => {
   const page = await openApp();
   const heads = sidebar(page).locator('[data-section] header');
   await expect(heads).not.toHaveCount(0);
@@ -99,7 +103,7 @@ test('ẩn hết các mục thì có lời chỉ cách lấy lại', async ({ op
   await expect(sidebar(page).getByRole('button', { name: 'Environments' })).toBeVisible();
 });
 
-test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng của tab đang mở', async ({
+test("with the keyboard elsewhere the selected tree row is fainter than the open tab's row", async ({
   openApp,
   workspace,
 }) => {
@@ -126,7 +130,7 @@ test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng
   await expect.poll(async () => (await ground('Hai')) === (await ground('Một'))).toBe(true);
 });
 
-test('tab xếp nhiều hàng: hàng đang thấy thẳng với các nút, đổi chỗ hai bên vẫn không cuộn ngang', async ({
+test('tabs in several rows: the visible row lines up with the buttons, and swapping sides scrolls nothing sideways', async ({
   openApp,
   workspace,
   server,

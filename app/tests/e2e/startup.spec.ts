@@ -9,8 +9,8 @@ import type { Bridge } from './bridge';
 const run = promisify(execFile);
 
 /**
- * Một workspace mà đọc mãi không xong, như ổ mạng đang ngủ: file biến toàn cục là một ống chưa có ai
- * ghi vào.
+ * A workspace that never finishes reading, like a sleeping network drive: the global variables file is a pipe
+ * nobody writes to.
  */
 async function stuckWorkspace(bridge: Bridge) {
   const path = join(bridge.folder, 'o-mang');
@@ -27,7 +27,7 @@ const boot = (page: Page) => page.locator('#boot');
 const background = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 
-test('mở lâu thì thấy màn khởi động đúng nền tối, nói đang mở gì và có lối ra', async ({
+test('a long open shows the boot screen on the right dark background, says what is opening and offers a way out', async ({
   bridge,
   page,
   workspace,
@@ -38,11 +38,11 @@ test('mở lâu thì thấy màn khởi động đúng nền tối, nói đang m
   const stuck = await stuckWorkspace(bridge);
   await page.goto(bridge.url);
   await expect(boot(page)).toBeVisible();
-  // Mở lâu thì tên đã biến thành dấu, và trình đọc màn hình chỉ nghe tên đúng một lần.
+  // On a long open the name has turned into the mark, and screen readers hear the name exactly once.
   await expect(boot(page).locator('[data-part="landed"]')).toHaveAttribute('display', 'inline');
   await expect(page.getByRole('img', { name: 'apivo' })).toHaveCount(1);
   await expect(page.getByRole('status').filter({ hasText: 'Opening o-mang…' })).toBeVisible();
-  // Cài đặt đọc được sau khi trang chạy, nên lần tải sau nền tối có ngay từ lần vẽ đầu.
+  // Settings are read after the page runs, so the next load has the dark background from the first paint.
   await page.reload();
   await expect.poll(() => background(page)).toBe('rgb(38, 38, 38)');
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('ember-dark');
@@ -55,14 +55,14 @@ test('mở lâu thì thấy màn khởi động đúng nền tối, nói đang m
   const switcher = page.getByRole('button', { name: /^Switch workspace, / });
   await expect(switcher).toHaveAccessibleName('Switch workspace, Cửa hàng sách is open');
 
-  // Câu trả lời tới muộn không được kéo người dùng khỏi chỗ đang làm.
+  // A late answer must not pull the user away from what they are doing.
   await stuck.answer();
   await page.waitForTimeout(500);
   await expect(switcher).toHaveAccessibleName('Switch workspace, Cửa hàng sách is open');
   expect(workspace.id).toBeTruthy();
 });
 
-test('phần ruột hỏng thì có câu lỗi và thử lại được', async ({ bridge, page, workspace }) => {
+test('a broken engine shows an error and can be retried', async ({ bridge, page, workspace }) => {
   await page.route('**/rpc', (route) => route.abort());
   await page.goto(bridge.url);
   await expect(page.getByText("The app couldn't start")).toBeVisible();

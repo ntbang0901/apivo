@@ -27,7 +27,7 @@ async function openPage(page: Page, name: 'All workspaces' | 'Workspace settings
   await page.getByRole('button', { name }).click();
 }
 
-test('tạo từ mẫu rồi gửi được request ngay', async ({ bridge, server, page }) => {
+test('create from a template then send at once', async ({ bridge, server, page }) => {
   await page.goto(bridge.url);
   await page.getByRole('button', { name: 'Create workspace' }).click();
   await page.getByRole('radio', { name: 'API project' }).click();
@@ -48,7 +48,7 @@ test('tạo từ mẫu rồi gửi được request ngay', async ({ bridge, serv
   await expect.poll(() => server.received.length).toBe(1);
 });
 
-test('đổi qua lại hai workspace đang gõ dở, không mất gì', async ({
+test('switching between two half-typed workspaces loses nothing', async ({
   bridge,
   workspace,
   openApp,
@@ -75,7 +75,7 @@ test('đổi qua lại hai workspace đang gõ dở, không mất gì', async ({
   await expect(address(page)).toHaveText('https://b.test/ghi-chú');
 });
 
-test('hai workspace từ cùng một mẫu không lẫn response và giá trị biến của nhau', async ({
+test('two workspaces from one template do not mix responses and variable values', async ({
   bridge,
   server,
   page,
@@ -111,7 +111,7 @@ test('hai workspace từ cùng một mẫu không lẫn response và giá trị 
   await expect(status.first()).toBeVisible();
 });
 
-test('lưu trữ thì biến khỏi các danh sách, và tìm lại được', async ({ bridge, openApp }) => {
+test('archiving removes it from lists, and it can be found again', async ({ bridge, openApp }) => {
   const path = join(bridge.folder, 'cu');
   await bridge.call('workspace.create', { path, name: 'Dự án cũ' });
   const page = await openApp();
@@ -132,7 +132,7 @@ test('lưu trữ thì biến khỏi các danh sách, và tìm lại được', a
   await expect(table.getByRole('button', { name: 'Dự án cũ', exact: true })).toBeVisible();
 });
 
-test('đặt màu riêng, tải lại vẫn còn, và mỗi nền có một bản màu đọc được', async ({
+test('set a custom color, still there after reload, readable on every background', async ({
   bridge,
   workspace,
   openApp,
@@ -157,12 +157,12 @@ test('đặt màu riêng, tải lại vẫn còn, và mỗi nền có một bả
   const settings = await bridge.call('settings.get');
   await bridge.call('settings.set', { settings: { ...settings, theme: 'dark' } });
   await expect.poll(accent).not.toBe(light);
-  // Màu được chọn quá tối cho nền tối, nên nút phải sáng hơn chính màu đó.
+  // The chosen color is too dark for a dark background, so the button must be lighter than the color.
   const swatch = page.getByRole('radio', { name: 'Teal' });
   await expect(swatch).toHaveAttribute('aria-checked', 'true');
 });
 
-test('hai cửa sổ cùng workspace: lưu ở một bên thì bên kia thấy, tab không lẫn', async ({
+test('two windows on one workspace: saving in one is seen in the other without mixing tabs', async ({
   workspace,
   openApp,
   context,
@@ -197,7 +197,7 @@ test('hai cửa sổ cùng workspace: lưu ở một bên thì bên kia thấy, 
   await expect(address(other)).toHaveText('https://a.test/chỉ-ở-đây');
 });
 
-test('thư mục bị dời đi thì báo rõ, tìm lại là làm tiếp được', async ({
+test('a moved folder is reported clearly and finding it continues the work', async ({
   bridge,
   workspace,
   openApp,
@@ -219,7 +219,7 @@ test('thư mục bị dời đi thì báo rõ, tìm lại là làm tiếp đư�
   expect(known?.path).toBe(join(away, 'kho'));
 });
 
-test('xóa workspace trong repo code chỉ lấy đi file của app', async ({
+test("deleting a workspace inside a code repository only takes the app's files", async ({
   bridge,
   workspace,
   openApp,
@@ -240,7 +240,7 @@ test('xóa workspace trong repo code chỉ lấy đi file của app', async ({
   expect(await bridge.call('workspace.list')).toEqual([]);
 });
 
-test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ bridge, page }) => {
+test('clone a repository from Git then open the workspace inside', async ({ bridge, page }) => {
   const repo = join(bridge.folder, 'kho.git');
   await bridge.call('workspace.create', { path: join(repo, 'api'), name: 'API trong repo' });
   const git = (...args: string[]) =>
@@ -267,7 +267,7 @@ test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ 
   expect(paths).toContain(join(bridge.folder, 'nha/s1post/kho/api'));
 });
 
-test('cửa sổ hẹp vẫn đủ nút, không phải kéo ngang', async ({ page, openApp }) => {
+test('a narrow window keeps every button without sideways scrolling', async ({ page, openApp }) => {
   await page.setViewportSize({ width: 880, height: 700 });
   await openApp();
   await openPage(page, 'Workspace settings');
@@ -283,7 +283,7 @@ test('cửa sổ hẹp vẫn đủ nút, không phải kéo ngang', async ({ pag
   expect(Math.abs((await middle(title)) - (await middle(create)))).toBeLessThan(4);
 });
 
-test('mở app ở một repo chưa có workspace thì hỏi rồi tạo ngay trong đó', async ({
+test('opening the app in a repository with no workspace asks, then creates one inside', async ({
   bridge,
   page,
 }) => {
@@ -296,7 +296,7 @@ test('mở app ở một repo chưa có workspace thì hỏi rồi tạo ngay tr
   expect(await readFile(join(repo, 'README.md'), 'utf8')).toBe('Cửa hàng');
 });
 
-test('lấy collection từ workspace khác, hoàn tác được', async ({ bridge, openApp }) => {
+test('take a collection from another workspace, with undo', async ({ bridge, openApp }) => {
   const path = join(bridge.folder, 'nguon');
   const { id } = await bridge.call('workspace.create', { path, name: 'Nguồn' });
   const place = {};

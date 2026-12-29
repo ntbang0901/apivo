@@ -8,12 +8,12 @@ import type { Api, Language } from '../../src/engine/api';
 const root = join(import.meta.dirname, '../..');
 const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/s1post-bridge');
 
-/** Dòng lệnh build cùng lượt với phần ruột. */
+/** The command line built in the same round as the engine. */
 export const commandLine = join(dirname(program), 's1post');
 
-/** Phần ruột thật, chạy với thư mục dữ liệu riêng của từng test. */
+/** The real engine, running with its own data folder per test. */
 export interface Bridge {
-  /** Địa chỉ mở app, đã kèm mã vào cửa. */
+  /** The address opening the app, access token included. */
   url: string;
   folder: string;
   call<M extends keyof Api>(
@@ -22,13 +22,13 @@ export interface Bridge {
     workspace?: string,
   ): Promise<Api[M]['result']>;
   stop(): Promise<void>;
-  /** Giết ngang, như máy tắt hay app sập: không kịp ghi nốt gì. */
+  /** Kills it outright, like a power cut or crash: nothing more gets written. */
   kill(): Promise<void>;
 }
 
 /**
- * Có `kept` thì dùng thư mục đó và để nó lại sau khi tắt. `firstRun` để nguyên máy mới tinh, còn mặc định
- * thì phần giới thiệu được coi như đã xem, để không chắn các test khác.
+ * With `kept` use that folder and leave it after stopping. `firstRun` keeps a brand new machine; by default
+ * the introduction counts as seen, to not block other tests.
  */
 export async function startBridge(
   kept?: string,
@@ -57,20 +57,20 @@ export async function startBridge(
     ],
     {
       stdio: ['pipe', 'pipe', 'inherit'],
-      // Test không bao giờ được đụng tới thư mục nhà hay thùng rác thật của máy.
+      // Tests must never touch the machine's real home folder or trash.
       env: {
         ...process.env,
         HOME: join(folder, 'nha'),
-        // Linux và Windows chỉ chỗ app cất cấu hình bằng biến riêng.
+        // Linux and Windows point at where the app keeps config with their own variables.
         XDG_CONFIG_HOME: join(folder, 'nha/.config'),
         APPDATA: join(folder, 'nha/AppData/Roaming'),
         S1POST_TRASH: join(folder, 'thung-rac'),
-        // Chạy nền không được cài vào `launchctl`, `systemctl` hay `crontab` thật.
+        // Background runs must not install into the real `launchctl`, `systemctl` or `crontab`.
         S1POST_BACKGROUND: join(folder, 'nen'),
       },
     },
   );
-  // Nghe từ đầu: bị ngắt giữa chừng thì phần ruột nhận Ctrl C và tắt trước khi `stop` được gọi.
+  // Listen from the start: interrupted midway, the engine receives Ctrl C and stops before `stop` is called.
   const ended = new Promise((done) => child.once('exit', done));
   const url = await new Promise<string>((done, fail) => {
     child.once('error', fail);
@@ -102,7 +102,7 @@ export async function startBridge(
       if (!kept) await rm(folder, { recursive: true, force: true });
     },
   };
-  // App mặc định tiếng Anh, còn các test tìm phần tử theo chữ tiếng Việt.
+  // The app defaults to English, and tests find elements by English text.
   await bridge.call('settings.change', {
     change: {
       ...(language && { language }),

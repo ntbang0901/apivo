@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('khung thông tin: file ở đâu, ai sửa, nhận gì từ trên và đi tới đó', async ({
+test('the info panel: where the file is, who edited it, what it inherits, and going there', async ({
   openApp,
   server,
   workspace,

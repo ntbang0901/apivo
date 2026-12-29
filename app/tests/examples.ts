@@ -1,6 +1,6 @@
 import type { ExampleDoc } from '@/engine/api';
 
-/** Ví dụ 200 với body JSON ngắn. */
+/** A 200 example with a short JSON body. */
 export const exampleOf = (id: string, some: Partial<ExampleDoc> = {}): ExampleDoc => ({
   id,
   name: id,

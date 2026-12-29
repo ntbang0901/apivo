@@ -48,7 +48,7 @@ async function paste(page: Page, text: string): Promise<void> {
   await input.fill(text);
 }
 
-test('nhập đặc tả từ địa chỉ web, điền token rồi gửi được request', async ({
+test('import a spec from a web address, fill the token and send a request', async ({
   openApp,
   workspace,
   server,
@@ -97,7 +97,11 @@ test('nhập đặc tả từ địa chỉ web, điền token rồi gửi đư�
   expect((await Promise.all(texts)).join('\n')).not.toContain('ve-vao-cua');
 });
 
-test('nhập thư mục đặc tả gồm nhiều file nhắc tới nhau', async ({ openApp, bridge, server }) => {
+test('import a spec folder of several files referring to each other', async ({
+  openApp,
+  bridge,
+  server,
+}) => {
   const folder = join(bridge.folder, 'dac-ta');
   const files = {
     'openapi.yaml': `openapi: 3.0.3
@@ -129,7 +133,7 @@ paths:
   expect(JSON.parse(server.received.at(-1)?.body ?? '')).toEqual({ cha: 'Kệ số 1' });
 });
 
-test('một chỗ hỏng trong đặc tả thì báo đúng dòng, phần còn lại vẫn nhập', async ({
+test('one broken spot in a spec is reported at its line, and the rest still imports', async ({
   openApp,
   server,
 }) => {

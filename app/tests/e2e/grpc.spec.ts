@@ -28,7 +28,7 @@ async function newGrpc(page: Page): Promise<void> {
   await expect(address(page)).toBeFocused();
 }
 
-test('dán địa chỉ, chọn method, soạn bằng gợi ý, gọi, lưu rồi mở lại khi server đã tắt', async ({
+test('paste an address, choose a method, compose with suggestions, call, save and reopen with the server off', async ({
   openApp,
   workspace,
 }) => {
@@ -75,7 +75,7 @@ test('dán địa chỉ, chọn method, soạn bằng gợi ý, gọi, lưu rồ
   await expect(page.getByRole('option')).toHaveCount(7);
 });
 
-test('server không bật reflection: chọn file .proto, chỉ thư mục còn thiếu rồi gọi được', async ({
+test('a server without reflection: choose the .proto file, point only at the missing folder and call', async ({
   openApp,
   workspace,
   bridge,
@@ -97,12 +97,12 @@ test('server không bật reflection: chọn file .proto, chỉ thư mục còn 
   await page.getByRole('button', { name: 'Add file…' }).click();
   await pickPath(page, join(source, 'api/shop.proto'));
   await page.getByRole('button', { name: 'Copy into workspace' }).click();
-  // Nút làm tiếp phải thấy ngay, không nằm dưới mép khung.
+  // The next step must be visible at once, not below the pane edge.
   const choose = page.getByRole('button', {
     name: 'Choose the folder that contains common/page.proto',
   });
   await expect(choose).toBeInViewport({ ratio: 1 });
-  // File import nằm ngay cạnh file được chọn thì đã được chép theo, chỉ còn file ở nhánh khác.
+  // An import file right beside the chosen one was copied along, leaving only files in other folders.
   await expect(page.getByRole('list', { name: 'Problems in the definition' })).not.toContainText(
     'shared/money.proto',
   );
@@ -116,7 +116,7 @@ test('server không bật reflection: chọn file .proto, chỉ thư mục còn 
   await page.keyboard.press('Meta+Enter');
   await code(page, '0 OK');
 
-  // Sửa file ở app khác rồi quay lại thì danh sách method theo file mới.
+  // Editing the file in another app then returning lists methods from the new file.
   const copy = await findFile(workspace.path, 'shop.proto');
   const text = await readFile(copy, 'utf8');
   await writeFile(copy, text.replace('rpc Echo(Order)', 'rpc Repeat(Order)'));
@@ -137,7 +137,7 @@ async function send(page: Page, text: string): Promise<void> {
   await page.getByRole('button', { name: 'Send message' }).filter({ visible: true }).click();
 }
 
-test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, kết thúc và xem trailer', async ({
+test('bidirectional stream: send three messages, filter, search, delete and restore, end and view trailers', async ({
   openApp,
   workspace,
 }) => {
@@ -147,7 +147,7 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   await invoke(page);
   await expect(methodBox(page)).toContainText('bidirectional');
   for (const name of ['Một', 'Hai', 'Ba']) await send(page, `{"customer_name": "${name}"}`);
-  // Bấm nút gửi không lấy con trỏ khỏi khung soạn.
+  // Pressing send does not take focus from the editor.
   await expect(editor(page)).toBeFocused();
   await expect.poll(() => server.of('Chat')[0]?.messages.length).toBe(3);
   await expect(messages(page).getByRole('option', { name: /Received/ })).toHaveCount(3);
@@ -169,7 +169,7 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   await page.getByRole('button', { name: 'Finish sending' }).click();
   await code(page, '0 OK');
   await shows(page, 'Server closed: 0 OK');
-  // Dòng nói việc của kết nối không phải tin, nên không ghi cỡ.
+  // A line saying what the connection did is not a message, so it has no size.
   await expect(messages(page).getByRole('option', { name: /Server closed/ })).not.toContainText(
     /\d B$/,
   );
@@ -186,7 +186,7 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   server.stop();
 });
 
-test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi nhiều tin cho server', async ({
+test('composed messages: rename, reorder, delete by key, then send several to the server', async ({
   openApp,
   workspace,
 }) => {
@@ -201,18 +201,18 @@ test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi
     ],
   };
   const page = await openSaved({ workspace, openApp }, collect);
-  // Mở request đã lưu chưa hỏi server; hỏi ở đây để biết method nhận nhiều tin.
+  // Opening a saved request does not ask the server; ask here to learn the method takes many messages.
   await page.getByRole('button', { name: 'Load the definition' }).click();
   await expect(methodBox(page)).toContainText('client streaming');
   const list = page.getByRole('list', { name: 'Composed messages' });
   const named = (name: string) => list.getByRole('button', { name, exact: true });
 
-  // Bấm chuột rồi dùng phím ngay, không phải Tab tới lại.
+  // Click then use keys at once, without tabbing back.
   await named('Hai').click();
   await page.keyboard.press('F2');
   await page.getByRole('textbox', { name: 'New name' }).fill('Đơn gấp 🚚');
   await page.keyboard.press('Enter');
-  // Con trỏ ở lại trên tin, và đi theo tin khi đổi chỗ.
+  // Focus stays on the message and follows it when reordered.
   const first = list.getByRole('listitem').first();
   await page.keyboard.press('Alt+ArrowUp');
   await expect(first).toContainText('Đơn gấp');
@@ -237,7 +237,7 @@ test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi
   server.stop();
 });
 
-test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử lại đúng cách', async ({
+test('past the deadline sent messages are kept; with wrong TLS a button retries the right way', async ({
   openApp,
   workspace,
   bridge,
@@ -288,7 +288,7 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   secure.stop();
 });
 
-test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin vừa xác nhận môi trường thật', async ({
+test('before calling: one dialog both asks a question in the message and confirms the production environment', async ({
   openApp,
   workspace,
 }) => {
@@ -328,7 +328,7 @@ test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin v
   expect(server.of('Echo')).toHaveLength(1);
   expect(server.of('Echo')[0]?.messages[0]?.includes('Lan')).toBe(true);
 
-  // Request gRPC chưa chạy script và chưa cho request khác lấy giá trị, nên không mời làm hai việc đó.
+  // gRPC requests do not run scripts or offer values to other requests yet, so do not offer those.
   const answered = page.getByRole('textbox', { name: 'Response body' });
   await answered.getByText('"customer_name"').click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Copy value' })).toBeVisible();
@@ -337,7 +337,7 @@ test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin v
   server.stop();
 });
 
-test('collection chỉ có request gRPC thì trang chạy không nói là trống', async ({
+test('a collection of only gRPC requests does not say it is empty on the run page', async ({
   openApp,
   workspace,
 }) => {
@@ -364,7 +364,7 @@ async function leaksIn(folder: string): Promise<string[]> {
   return leaks;
 }
 
-test('mục của két đi tới server, không nằm lại trong file, console hay màn hình', async ({
+test('vault items reach the server and stay out of files, console and screen', async ({
   openApp,
   workspace,
   bridge,
@@ -412,7 +412,10 @@ test('mục của két đi tới server, không nằm lại trong file, console 
   server.stop();
 });
 
-test('hai mươi nghìn tin vẫn cuộn, tìm và gõ mượt', async ({ openApp, workspace }) => {
+test('twenty thousand messages still scroll, search and type smoothly', async ({
+  openApp,
+  workspace,
+}) => {
   test.setTimeout(90_000);
   const server = await startGrpc();
   const page = await openSaved(
@@ -452,7 +455,7 @@ test('hai mươi nghìn tin vẫn cuộn, tìm và gõ mượt', async ({ openAp
   server.stop();
 });
 
-/** Khoảng cách dài nhất giữa hai khung hình trong lúc `act` chạy. */
+/** The longest gap between two frames while `act` runs. */
 async function frames(page: Page, over: Locator, act: () => Promise<void>): Promise<number> {
   await over.click();
   await page.evaluate(() => {

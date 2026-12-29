@@ -17,13 +17,13 @@ async function send(page: Page, times: number, received: () => number) {
   await expect.poll(received).toBe(times);
 }
 
-/** Bấm phải vào chữ trong body response. */
+/** Right-clicks the text of the response body. */
 const rightClickBody = (page: Page, text: string | RegExp): Promise<void> =>
   page.locator('.cm-content').filter({ visible: true }).last().getByText(text).click({
     button: 'right',
   });
 
-test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏng, và kiểm tra ở folder', async ({
+test('check a value from the response, see it pass then fail, and check on a folder', async ({
   openApp,
   server,
   workspace,
@@ -44,7 +44,7 @@ test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏ
   await tree(page, /Sách/).click();
   await page.keyboard.press('ArrowRight');
 
-  // Kiểm tra đặt ở folder.
+  // A check placed on a folder.
   await tree(page, /Sách/).dblclick();
   await tab(page, 'Folder sections', /Checks/).click();
   await page.getByRole('button', { name: 'Status code 200' }).click();
@@ -80,7 +80,7 @@ test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏ
   await expect(results(page)).toContainText('got 50000');
   await expect(page.getByRole('button', { name: 'Sách, Checks table' })).toBeVisible();
 
-  // Đổi thành script vẫn đạt.
+  // Converted to a script it still passes.
   server.files.set('/gia', price(45000));
   await page.getByRole('button', { name: 'Turn into a script…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Turn into a script' });
@@ -93,7 +93,7 @@ test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏ
   await expect(tab(page, 'Response sections', /Test results/)).toContainText('2/2');
 });
 
-test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào file', async ({
+test('build a check set from the response, edit by keyboard and save to file', async ({
   openApp,
   server,
   workspace,
@@ -133,14 +133,14 @@ test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào
     .toEqual(['status 200', 'header application/json', 'json integer', 'json array', 'status 201']);
 });
 
-test('dòng có tên bị che vẫn hiện kết quả, và script lỗi thì bảng nói vì sao chưa chạy', async ({
+test('a masked-name row still shows its result, and with a failed script the table says why it did not run', async ({
   openApp,
   server,
   workspace,
 }) => {
   server.files.set('/gia', price(45000));
   const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
-  // Chữ giống mật khẩu nằm trong tên test nên tên đó bị che trong kết quả.
+  // Text looking like a password is in the test name, so the name is masked in results.
   const secret = 'password=hunter2-rat-kin';
   const row = {
     check: 'body',
@@ -179,7 +179,7 @@ test('dòng có tên bị che vẫn hiện kết quả, và script lỗi thì b�
   await expect(page.getByRole('img', { name: 'Passed' })).toHaveCount(0);
 });
 
-test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, kết quả chạy hiện được trang hiển thị', async ({
+test('the command line and collection runs use the same check table, and run results can be visualized', async ({
   openApp,
   server,
   workspace,
@@ -201,7 +201,7 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
     { parent: collection },
   );
 
-  // Server giả chạy cùng tiến trình với test, nên không được chờ dòng lệnh theo kiểu chặn.
+  // The fake server runs in the test process, so the command line must not be awaited blocking.
   const printed = await new Promise<{ code: unknown; stdout: string }>((done) => {
     execFile(
       commandLine,
@@ -229,7 +229,7 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
   ).toHaveText('Số đỏ');
 });
 
-test('request theo bản gốc nói bảng Kiểm tra lấy của ai trước khi sửa', async ({
+test('a linked request says whose Checks table it takes before editing', async ({
   openApp,
   server,
   workspace,

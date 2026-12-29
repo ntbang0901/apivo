@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-/** Giá trị mà theme đang mặc đặt cho một biểu thức màu, theo đúng dạng trình duyệt đọc lại. */
+/** The value the theme being worn gives a color expression, as the browser reads it back. */
 const themed = (page: Page, color: string) =>
   page.evaluate((value) => {
     const probe = document.body.appendChild(document.createElement('div'));
@@ -31,7 +31,7 @@ async function press(page: Page, el: Locator) {
   await el.hover();
   await page.mouse.down();
   const found = await look(el);
-  // Nhả ở ngoài thì không thành cú bấm.
+  // Releasing outside does not make a click.
   await page.mouse.move(2, 2);
   await page.mouse.up();
   return found;
@@ -68,7 +68,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     const color = (value: string) => themed(page, value);
     const bar = page.getByRole('tablist', { name: 'Request sections' });
 
-    // Hàng mục: rê, bấm giữ, đang chọn, chọn mà rê; chữ không đậm lên nên bề ngang giữ nguyên.
+    // The section row: hover, press, selected, selected and hovered; text does not get bolder so width stays.
     const other = bar.getByRole('tab', { name: /^Body/ });
     const rest = await look(other);
     await other.hover();
@@ -77,7 +77,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     const pressed = await press(page, other);
     expect(pressed.background).toBe(await color('var(--selected)'));
     const chosen = bar.getByRole('tab', { name: /^Params/ });
-    // Bấm giữ đã chuyển con trỏ sang Body, nên chọn lại Params.
+    // Pressing already moved focus to Body, so select Params again.
     await chosen.click();
     await page.mouse.move(2, 2);
     const selected = await look(chosen);
@@ -91,7 +91,8 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     expect([now.weight, now.size]).toEqual([rest.weight, rest.size]);
     await chosen.click();
 
-    // Ô địa chỉ: đang gõ thì viền highlight 1 px; ô method có viền riêng và hộp không sáng cùng.
+    // The address box: a 1 px highlight border while typing; the method box has its own border and the box
+    // does not light with it.
     const box = page.locator('[data-address]');
     const address = page.getByRole('combobox', { name: 'URL' });
     const idle = await look(box);
@@ -115,7 +116,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     expect((await look(method)).outline).toBe(`2px ${await color('var(--highlight)')}`);
     expect((await look(box)).border).toBe(idle.border);
 
-    // Nút Hủy rộng đúng bằng Gửi cộng mũi tên.
+    // The Cancel button is exactly as wide as Send plus the arrow.
     const send = page.getByRole('button', { name: 'Send', exact: true });
     const more = page.getByRole('button', { name: 'Other ways to send' });
     const wide =
@@ -127,7 +128,8 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     expect((await cancel.boundingBox())?.width).toBeCloseTo(wide, 0);
     await cancel.click();
 
-    // Bảng: dòng rê, ô đang gõ, dòng tắt, nút chỉ hiện khi rê hay đang đứng trong dòng.
+    // The table: hovered row, field being typed, disabled row, buttons showing only on hover or within the
+    // row.
     const table = page.getByRole('table', { name: 'Params' });
     const name = table.getByRole('combobox', { name: 'Name, row 1' });
     const row = table.locator('[data-row="0"]');
@@ -149,7 +151,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     await page.mouse.move(2, 2);
     await expect(remove).toHaveCSS('opacity', '1');
 
-    // Vạch chia cột đi được bằng phím, có vòng, và nháy đúp về cỡ gốc.
+    // The column divider moves by key, has a ring, and double click restores the width.
     const resizer = table.getByRole('separator', { name: 'Width of column Key' });
     const column = table.getByRole('columnheader', { name: /^Key/ });
     const width = async () => (await column.boundingBox())?.width ?? 0;
@@ -163,7 +165,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
   });
 }
 
-test('biến trong ô địa chỉ: rê thì mờ rồi mở thẻ, thiếu giá trị thì tô lỗi, Tab tới được', async ({
+test('variables in the address bar: hover dims then opens the card, missing values are colored as errors, Tab reaches them', async ({
   openApp,
   workspace,
 }) => {
@@ -201,7 +203,7 @@ test('biến trong ô địa chỉ: rê thì mờ rồi mở thẻ, thiếu giá
   await page.keyboard.press('Alt+Tab');
   const stop = page.getByRole('button', { name: 'Open variable host' });
   await expect(stop).toBeFocused();
-  // Vòng nằm đúng trên chữ của biến.
+  // The ring is exactly on the variable's text.
   const [ring, chip] = [await stop.boundingBox(), await known.boundingBox()];
   expect(Math.abs((ring?.x ?? 0) - (chip?.x ?? 99))).toBeLessThan(2);
   expect(Math.abs((ring?.width ?? 0) - (chip?.width ?? 99))).toBeLessThan(2);

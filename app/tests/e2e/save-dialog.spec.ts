@@ -11,7 +11,7 @@ const open = async (page: Page) => {
   return dialog;
 };
 
-test('đi vào từng folder để chọn chỗ lưu, lùi ra bằng đường dẫn, và viết luôn mô tả', async ({
+test('go into folders to choose where to save, back out by the path, and write a description at once', async ({
   openApp,
   workspace,
 }) => {
@@ -38,7 +38,7 @@ test('đi vào từng folder để chọn chỗ lưu, lùi ra bằng đường d
   await expect(save).toBeEnabled();
   await dialog.getByRole('button', { name: 'Đơn hàng' }).click();
   await expect(path.locator('[aria-current]')).toHaveText('Đơn hàng');
-  // Request đứng đó cho biết trong này đã có gì, nhưng không phải chỗ để lưu.
+  // Requests are there to show what is inside, not a place to save.
   await expect(dialog.getByText('Đặt đơn')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Đặt đơn' })).toHaveCount(0);
   expect((await dialog.boundingBox())?.height).toBe(height);
@@ -61,7 +61,10 @@ test('đi vào từng folder để chọn chỗ lưu, lùi ra bằng đường d
   expect(doc).toMatchObject({ description: 'Danh sách **sách**' });
 });
 
-test('chọn chỗ lưu chỉ bằng bàn phím, tìm ra cả folder nằm sâu', async ({ openApp, workspace }) => {
+test('choose where to save by keyboard only, finding deep folders', async ({
+  openApp,
+  workspace,
+}) => {
   const shop = await workspace.add({ kind: 'collection', ...blankCollection('Cửa hàng') });
   const orders = await workspace.add(
     { kind: 'folder', ...blankFolder('Đơn hàng') },
@@ -93,7 +96,7 @@ test('chọn chỗ lưu chỉ bằng bàn phím, tìm ra cả folder nằm sâu'
   await expect(current).toHaveCount(0);
 });
 
-test('chưa có collection nào thì tạo ngay trong hộp', async ({ openApp }) => {
+test('with no collection yet, create one in the dialog', async ({ openApp }) => {
   const page = await openApp();
   const dialog = await open(page);
   await dialog.getByRole('button', { name: 'Create collection' }).click();

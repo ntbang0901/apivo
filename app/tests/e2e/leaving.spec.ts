@@ -1,6 +1,6 @@
 import { expect, test } from './app';
 
-test('gõ xong đóng trang ngay thì chữ và tab vẫn còn', async ({ openApp }) => {
+test('closing the page right after typing keeps the text and the tab', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();

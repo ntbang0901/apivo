@@ -4,13 +4,13 @@ import { afterEach } from 'vitest';
 
 afterEach(cleanup);
 
-// jsdom không dựng trang nên thiếu các hàm đo đạc này.
+// jsdom lays nothing out, so these measuring functions are missing.
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
-// Danh sách ảo chỉ vẽ những dòng vừa khung, nên khung phải có chiều cao.
+// Virtual lists only draw rows fitting the box, so the box needs a height.
 Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
   configurable: true,
   get: () => 600,

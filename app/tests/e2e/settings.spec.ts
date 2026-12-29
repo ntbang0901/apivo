@@ -2,7 +2,9 @@ import { join } from 'node:path';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn giữ', async ({ openApp }) => {
+test('changing appearance and language takes effect at once and survives reopening', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
@@ -19,9 +21,11 @@ test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn 
   await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
 });
 
-test.describe('máy dùng tiếng Việt', () => {
+test.describe('a machine in Vietnamese', () => {
   test.use({ language: '', locale: 'vi-VN' });
-  test('app mới cài vẫn nói tiếng Anh, chọn tiếng Việt thì đổi ngay', async ({ openApp }) => {
+  test('a freshly installed app still speaks English; choosing Vietnamese switches at once', async ({
+    openApp,
+  }) => {
     const page = await openApp();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await page.keyboard.press('Meta+Comma');
@@ -30,7 +34,7 @@ test.describe('máy dùng tiếng Việt', () => {
   });
 });
 
-test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', async ({ openApp }) => {
+test('search settings, see changed entries, reset to default', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   const search = page.getByRole('searchbox', { name: 'Search settings' });
@@ -49,7 +53,7 @@ test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', asy
   await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
 });
 
-test('ngoặc và dấu nháy tự đóng riêng từng thứ, xem thử thấy ngay', async ({ openApp }) => {
+test('brackets and quotes auto close separately, previewed at once', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   await page.getByRole('button', { name: 'Editor' }).click();
@@ -67,7 +71,7 @@ test('ngoặc và dấu nháy tự đóng riêng từng thứ, xem thử thấy 
   await expect(editor).toHaveText('[""');
 });
 
-test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trước rồi nhập', async ({
+test('take settings to another machine: export to a file, reset, preview then import', async ({
   openApp,
   bridge,
 }) => {
@@ -103,7 +107,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
 });
 
-test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫn làm được', async ({
+test('preset keymaps work at once, and with shortcuts off the mouse still works', async ({
   openApp,
   workspace,
   server,
@@ -126,7 +130,7 @@ test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫ
   await expect(filter).toBeVisible();
 });
 
-test('cửa sổ hẹp, chữ to, khung dưới đang mở: vẫn cuộn tới được mọi cài đặt', async ({
+test('narrow window, large text, bottom panel open: every setting is still reachable', async ({
   openApp,
   workspace,
 }) => {

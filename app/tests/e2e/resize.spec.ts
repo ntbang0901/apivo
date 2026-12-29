@@ -14,7 +14,7 @@ const settle = (page: Page) =>
 const toggle = (page: Page, name: string) =>
   page.getByRole('contentinfo').getByRole('button', { name, exact: true });
 
-/** Bật hoặc tắt một khung bằng nút ở thanh dưới. */
+/** Toggles a panel with its status bar button. */
 async function show(page: Page, name: string, on: boolean) {
   const button = toggle(page, name);
   if (((await button.getAttribute('aria-pressed')) === 'true') !== on) await button.click();
@@ -46,8 +46,8 @@ async function open(
 }
 
 /**
- * Mở lần lượt từng mục của request, soát sau mỗi lần. Chạy cả vòng ngay trong trang, vì đi về từng
- * bước thì cả bộ mất nhiều phút.
+ * Opens each request section in turn, checking after each. The whole loop runs in the page, since going back
+ * and forth step by step takes minutes.
  */
 async function sweep(page: Page, state: string, wrong: Map<string, string>) {
   const found = await page.evaluate(async () => {
@@ -63,7 +63,7 @@ async function sweep(page: Page, state: string, wrong: Map<string, string>) {
         ?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [];
     const probe = (window as unknown as { probeLayout: () => string[] }).probeLayout;
     const all: [string, number][] = [];
-    // Mục không vừa thì gom vào nút ba chấm, nên đếm lại sau mỗi lần mở.
+    // Sections that do not fit go into the ellipsis button, so count again after each opening.
     for (let at = 0; at === 0 || at < tabs().length; at++) {
       tabs()[at]?.click();
       await frame();
@@ -130,7 +130,7 @@ async function drag(page: Page, label: string, dx: number, dy: number) {
   await settle(page);
 }
 
-test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp rồi rộng lại', async ({
+test('drag dividers fully both ways, arrows, Enter, and a window narrowed then widened', async ({
   openApp,
   workspace,
   server,
@@ -170,7 +170,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await page.keyboard.press('Enter');
   await expect.poll(() => height(page, 'response')).toBe(300);
 
-  // Chật thì khung phải co rồi nổi, rộng ra lại thì về đúng cỡ đã chọn.
+  // Tight, the right panel shrinks then floats; widening returns the chosen size.
   await page.setViewportSize({ width: 940, height: 800 });
   await expect.poll(() => width(page, 'side-panel')).toBe(240);
   await expect.poll(() => width(page, 'sidebar')).toBe(260);
@@ -184,7 +184,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await page.locator('[data-floating="right"] aside').getByRole('heading', { level: 2 }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('aside')).toHaveCount(0);
-  // Phím còn ở nút vừa mở khung thì Esc cũng đóng được nó.
+  // With focus still on the button that opened the panel, Esc closes it too.
   await toggle(page, 'Right panel').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-floating="right"] aside')).toBeVisible();
@@ -195,7 +195,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await expect.poll(() => width(page, 'side-panel')).toBe(340);
   await expect.poll(() => width(page, 'sidebar')).toBe(279);
 
-  // Đổi cỡ liên tục không làm khung nào lệch.
+  // Resizing repeatedly leaves no panel off.
   for (let step = 0; step < 30; step++) {
     await page.setViewportSize({ width: 680 + ((step * 137) % 900), height: 800 });
   }
@@ -203,7 +203,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await expect.poll(() => page.evaluate(probeLayout)).toEqual([]);
 });
 
-test('chia đôi khung, đổi chỗ hai bên, chế độ tập trung, chữ 150% ở cửa sổ 880', async ({
+test('split panes, swapped sides, focus mode, 150% text at an 880 window', async ({
   openApp,
   workspace,
   server,

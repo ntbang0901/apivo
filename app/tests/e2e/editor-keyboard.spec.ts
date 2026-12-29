@@ -2,7 +2,9 @@ import type { Page } from '@playwright/test';
 import { blankBody, blankCollection, blankField, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 
-/** Nút vừa bấm biến mất ngay sau đó, nên con trỏ phải có chỗ mới thay vì rơi về thân trang. */
+/**
+ * The pressed button vanishes right after, so focus needs a new place instead of falling to the page body.
+ */
 async function open(
   page: Page,
   workspace: TestWorkspace,
@@ -22,7 +24,7 @@ async function open(
 const section = (page: Page, name: RegExp) =>
   page.getByRole('tablist', { name: 'Request sections' }).getByRole('tab', { name });
 
-test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên, còn tên, còn con trỏ', async ({
+test('turning an added header off and on with Space: the row stays, keeping name and focus', async ({
   openApp,
   workspace,
   page,
@@ -49,7 +51,7 @@ test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên
   await expect(added.getByRole('checkbox', { name: 'Turn off User-Agent' })).toBeFocused();
 });
 
-test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ sang đúng chỗ kế tiếp', async ({
+test('fix, replace host, delete row, switch to raw JSON: focus goes to the right next place', async ({
   openApp,
   workspace,
   page,
@@ -87,7 +89,7 @@ test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ
   await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue('{{shop}}/x');
 });
 
-test('mở khung mã lúc chưa có địa chỉ rồi gõ địa chỉ thì con trỏ ở yên trong ô', async ({
+test('opening the code pane with no address then typing one keeps focus in the field', async ({
   openApp,
   page,
 }) => {
@@ -101,7 +103,7 @@ test('mở khung mã lúc chưa có địa chỉ rồi gõ địa chỉ thì con
   await expect(address).toBeFocused();
 });
 
-test('đổi giữa bảng và dạng chữ, bỏ lời nhắc, mở ô thay: con trỏ không rơi mất', async ({
+test('switching table and text, dismissing hints, opening replace: focus is not lost', async ({
   openApp,
   workspace,
   page,
@@ -136,14 +138,14 @@ test('đổi giữa bảng và dạng chữ, bỏ lời nhắc, mở ô thay: co
   await page.keyboard.press('Meta+f');
   await expect(find).toBeFocused();
 
-  // Khung soạn thấp thì hàng cuối của ô tìm vẫn cuộn tới được.
+  // In a short editor the last row of the find box is still reachable by scrolling.
   await page.setViewportSize({ width: 1000, height: 560 });
   const last = page.getByRole('radio', { name: 'Everything' });
   await last.focus();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
-test('đổi ngôn ngữ raw là một bước hoàn tác, còn cả sau khi sang mục khác', async ({
+test('changing the raw language is one undo step, even after visiting another section', async ({
   openApp,
   workspace,
   page,
@@ -182,6 +184,6 @@ test('đổi ngôn ngữ raw là một bước hoàn tác, còn cả sau khi san
   await body.click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.press('Delete');
-  // Lời nhắc của JSON không được ở lại khi đã sang ngôn ngữ khác.
+  // The JSON hint must not stay after switching to another language.
   await expect(page.locator('.cm-placeholder')).toHaveCount(0);
 });

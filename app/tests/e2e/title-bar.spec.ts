@@ -1,8 +1,8 @@
 import { expect, test } from './app';
 
-test('mọi chỗ trống trên thanh tiêu đề đều kéo được cửa sổ', async ({ openApp }) => {
+test('every empty spot of the title bar drags the window', async ({ openApp }) => {
   const page = await openApp();
-  // Cùng cách tính với đoạn mã kéo cửa sổ của Tauri.
+  // The same computation as Tauri's window drag snippet.
   const stuck = await page.evaluate(() => {
     const bar = document.querySelector('header[data-tauri-drag-region]') as HTMLElement;
     const box = bar.getBoundingClientRect();

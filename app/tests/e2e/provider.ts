@@ -4,27 +4,27 @@ import type { AddressInfo } from 'node:net';
 
 export const CLIENT = { id: 'cua-hang-sach', secret: 'mat-khau-cua-app' };
 
-/** Nhà cung cấp OAuth 2.0 chạy ngay trong test, làm đúng các bước của chuẩn. */
+/** An OAuth 2.0 provider running in the test, doing the standard steps properly. */
 export interface Provider {
   url: string;
-  /** Các request đã nhận, theo thứ tự. */
+  /** The requests received, in order. */
   received: {
     path: string;
     query: URLSearchParams;
     form: URLSearchParams;
     authorization: string;
   }[];
-  /** Những lần xin token, theo `grant_type`. */
+  /** Token requests, by `grant_type`. */
   grants(): string[];
-  /** Trang đăng nhập đứng yên chờ người dùng, thay vì chuyển về ngay như khi đã có phiên. */
+  /** The sign-in page waits for the user instead of redirecting at once as with a session. */
   asksPerson: boolean;
-  /** Token mới sống bao nhiêu giây. */
+  /** How many seconds a new token lives. */
   expiresIn: number;
-  /** Bấm "Cho phép" ở trang nhập mã thiết bị. */
+  /** Presses "Allow" on the device code page. */
   approveDevice(): void;
-  /** Mọi token đã phát, để tìm xem có lọt ra đâu không. */
+  /** Every token handed out, to search for leaks. */
   issued: string[];
-  /** Cấp mã như khi người dùng bấm đăng nhập, cho test tự làm trình duyệt. */
+  /** Issues a code as when the user presses sign in, letting the test act as the browser. */
   codeFor(query: URLSearchParams): string;
   stop(): Promise<void>;
 }
@@ -41,7 +41,7 @@ export async function startProvider(): Promise<Provider> {
   const issue = (hasUser: boolean, scope: string | null) => {
     round += 1;
     const now = Math.floor(Date.now() / 1000);
-    // Dựng lúc chạy vì máy quét khóa chặn mọi JWT viết sẵn trong mã nguồn.
+    // Built at run time, since the key scanner blocks any JWT written in source.
     const access = [
       encode({ alg: 'none', typ: 'JWT' }),
       encode({
@@ -98,7 +98,7 @@ export async function startProvider(): Promise<Provider> {
     const [id = '', secret = ''] = basic.includes(':')
       ? basic.split(':').map(decodeURIComponent)
       : [form.get('client_id') ?? '', form.get('client_secret') ?? ''];
-    // Ứng dụng trên máy người dùng không giữ được bí mật nên không gửi, lúc đó PKCE thay cho nó.
+    // Apps on users' machines cannot keep a secret so send none; PKCE takes its place.
     return id === CLIENT.id && (secret === CLIENT.secret || secret === '');
   };
 
@@ -126,7 +126,7 @@ export async function startProvider(): Promise<Provider> {
         return json(response, 200, issue(true, asked.get('scope')));
       }
       case 'refresh_token':
-        // Refresh token chỉ dùng được một lần, như nhiều nhà cung cấp đang làm.
+        // A refresh token works once, as many providers now do.
         if (!refreshes.delete(form.get('refresh_token') ?? '')) {
           return refuse('invalid_grant', 'Refresh token đã dùng');
         }

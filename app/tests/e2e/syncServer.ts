@@ -10,16 +10,16 @@ import { commandLine } from './bridge';
 
 const program = join(dirname(commandLine), 's1post-server');
 
-/** `s1post-server` thật trên một thư mục tạm. */
+/** The real `s1post-server` on a temporary folder. */
 export interface SyncServer {
   invite: string;
   login: string;
   password: string;
   start(): Promise<void>;
   stop(): Promise<void>;
-  /** Chép kho lại, để sau đó chép đè lên. Server phải đang tắt. */
+  /** Copies the repository to copy it back later. The server must be off. */
   keepCopy(): Promise<() => Promise<void>>;
-  /** Đổi sang một chứng chỉ khác, như server bị dựng lại hoặc có người đứng giữa. */
+  /** Switches to another certificate, as when the server is rebuilt or someone stands in between. */
   changeCertificate(): Promise<void>;
   remove(): Promise<void>;
 }

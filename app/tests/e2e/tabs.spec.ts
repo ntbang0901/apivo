@@ -3,7 +3,7 @@ import { blankCollection, blankFolder, blankRequest } from '../../src/state/blan
 import { expect, type TestWorkspace, test } from './app';
 import { fillSample } from './sample';
 
-test('bấm một lần mở tab tạm, sửa rồi thì tab được giữ, đóng thì hỏi lưu', async ({
+test('one click opens a temporary tab, editing keeps it, closing asks to save', async ({
   openApp,
   workspace,
   server,
@@ -41,7 +41,7 @@ const tabs = (page: Page) => page.getByRole('tablist').first().getByRole('tab');
 const selected = (page: Page) => page.getByRole('tab', { selected: true }).first();
 const row = (page: Page, name: string) => page.getByRole('treeitem', { name });
 
-/** Mở mỗi request trong một tab riêng, như người dùng đã tắt chế độ mở tạm. */
+/** Opens each request in its own tab, as a user who turned temporary tabs off. */
 async function openMany(
   { add, call }: TestWorkspace,
   openApp: () => Promise<Page>,
@@ -63,13 +63,13 @@ async function openMany(
   return page;
 }
 
-test('25 tab: tìm đúng tab, ghim, đóng hết trừ tab ghim, mở lại tab vừa đóng', async ({
+test('25 tabs: find the right one, pin, close all but pinned, reopen a closed one', async ({
   openApp,
   workspace,
 }) => {
   const names = Array.from({ length: 25 }, (_, index) => `Trang ${index + 10}`);
   const page = await openMany(workspace, openApp, names);
-  // Tab đang xem ở tận cuối hàng mà vẫn nhìn thấy.
+  // The tab viewed is at the end of the row and still visible.
   await expect(selected(page)).toHaveText(/Trang 34/);
   await expect(selected(page)).toBeInViewport({ ratio: 0.9 });
 
@@ -99,7 +99,7 @@ test('25 tab: tìm đúng tab, ghim, đóng hết trừ tab ghim, mở lại tab
   await expect(selected(page)).toHaveText(/Trang 12/);
 });
 
-test('Ctrl+Tab đi theo thứ tự vừa xem, giữ phím thì đi tiếp', async ({ openApp, workspace }) => {
+test('Ctrl+Tab goes by last viewed, holding the key walks on', async ({ openApp, workspace }) => {
   const page = await openMany(workspace, openApp, ['A1', 'B2', 'C3']);
   await page.keyboard.press('Control+Tab');
   await expect(selected(page)).toHaveText(/B2/);
@@ -113,7 +113,7 @@ test('Ctrl+Tab đi theo thứ tự vừa xem, giữ phím thì đi tiếp', asyn
   await expect(selected(page)).toHaveText(/A1/);
 });
 
-test('hai tab trùng tên thì mang thêm tên folder; bản nhân đôi đóng tab rồi vẫn còn trong Nháp', async ({
+test('two tabs of one name carry the folder name; a duplicate closed stays in Drafts', async ({
   openApp,
   workspace,
 }) => {
@@ -140,7 +140,7 @@ test('hai tab trùng tên thì mang thêm tên folder; bản nhân đôi đóng 
   await expect(row(page, 'Xem (copy)')).toBeVisible();
 });
 
-test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy tiếp', async ({
+test('without asking on close the draft is kept, and reopening the tab shows it', async ({
   openApp,
   workspace,
 }) => {
@@ -157,7 +157,7 @@ test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy 
   await expect(selected(page)).toHaveText(/dang-do/);
 });
 
-test('tab đang xem luôn trong tầm mắt, tên dài không che cả cửa sổ', async ({
+test('the viewed tab is always in view, and a long name does not cover the window', async ({
   openApp,
   workspace,
 }) => {
@@ -181,7 +181,7 @@ test('tab đang xem luôn trong tầm mắt, tên dài không che cả cửa s�
   expect((await about.boundingBox())?.height).toBeLessThan(90);
 });
 
-test('lui và tới giữa những tab đã xem, mở lại app thì bắt đầu lại', async ({
+test('back and forward between viewed tabs, starting over after reopening the app', async ({
   openApp,
   workspace,
 }) => {

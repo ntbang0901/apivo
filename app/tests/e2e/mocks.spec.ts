@@ -27,7 +27,7 @@ const answer = (id: string, status: number, body: string, name: string) =>
     },
   });
 
-/** Collection "Đơn hàng": một request có hai ví dụ, địa chỉ thật nằm ở biến baseUrl. */
+/** Collection "Đơn hàng": one request with two examples, the real address in variable baseUrl. */
 async function orders({ add }: TestWorkspace, url: string) {
   const collection = await add({
     kind: 'collection',
@@ -45,7 +45,7 @@ async function orders({ add }: TestWorkspace, url: string) {
   return { collection, request: id };
 }
 
-/** URL đang hiện trên trang mock. */
+/** The URL showing on the mock page. */
 const urlOn = (page: Page) =>
   page
     .locator('code')
@@ -53,7 +53,7 @@ const urlOn = (page: Page) =>
     .filter(shown)
     .first();
 
-/** Dựng mock bằng một mục trong menu của collection, rồi đọc URL đang hiện trên trang. */
+/** Builds a mock from the collection menu, then reads the URL showing on the page. */
 async function build(page: Page, collection: string): Promise<string> {
   await tree(page, collection).first().click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Build mock', exact: true }).click();
@@ -64,7 +64,7 @@ async function build(page: Page, collection: string): Promise<string> {
 const statusOf = async (request: APIRequestContext, url: string, headers = {}) =>
   (await request.get(url, { headers, maxRedirects: 0 })).status();
 
-test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì mock đổi theo, đường sai thì nói gần nhất', async ({
+test('from a collection to a callable URL; editing an example and saving changes the mock, a wrong path suggests the closest', async ({
   openApp,
   workspace,
   server,
@@ -87,7 +87,7 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   await tree(page, /Còn hàng/).dblclick();
   const body = page.getByRole('textbox', { name: 'Response body of the example' }).filter(shown);
   await body.fill('{"trangThai":"giao trong ngày"}');
-  // Sửa mà chưa lưu thì mock chưa đổi, trang mock phải nói ra.
+  // Unsaved edits have not changed the mock, and the mock page must say so.
   await tabOf(page, /Đơn hàng/)
     .last()
     .click();
@@ -108,13 +108,13 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   const line = page.getByRole('option', { name: /\/orders\/1\/items/ });
   await line.click();
   await expect(page.getByText(/Closest is/).first()).toBeVisible();
-  // Dòng đang chọn phải khác nền, không thì không biết chi tiết bên phải là của lời gọi nào.
+  // The selected row needs a different background, or the details on the right could be any call's.
   await expect(line).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await button(page, 'Save as example').click();
   await expect.poll(() => statusOf(request, `${url}/orders/1/items`)).toBe(200);
 });
 
-test('kịch bản ghim ví dụ, đổi khi đang chạy, và chỉ lỗi vài lần đầu', async ({
+test('a scenario pins examples, switches while running, and fails only the first few times', async ({
   openApp,
   workspace,
   server,
@@ -149,12 +149,12 @@ test('kịch bản ghim ví dụ, đổi khi đang chạy, và chỉ lỗi vài 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Meta+s');
   await expect(button(page, 'Stop')).toBeVisible();
-  // Đếm lại từ đầu với lần chạy mới.
+  // Counts again from the start with a new run.
   await button(page, 'Stop').click();
   await button(page, 'Run').click();
   await page.getByRole('menuitem', { name: 'Run on this machine' }).click();
   await expect(button(page, 'Stop')).toBeVisible();
-  // Cổng của lần chạy mới có thể khác khi cổng cũ đang bận.
+  // A new run's port may differ when the old one is busy.
   const again = (await urlOn(page).innerText()).trim();
   const statuses = [];
   for (let turn = 0; turn < 3; turn += 1) {
@@ -163,7 +163,7 @@ test('kịch bản ghim ví dụ, đổi khi đang chạy, và chỉ lỗi vài 
   expect(statuses).toEqual([503, 503, 200]);
 });
 
-test('môi trường trỏ vào mock giữ nguyên giá trị cũ, response nói mock đã trả', async ({
+test('an environment pointing at the mock keeps the old values, and the response says the mock answered', async ({
   openApp,
   workspace,
   server,
@@ -197,7 +197,7 @@ test('môi trường trỏ vào mock giữ nguyên giá trị cũ, response nói
   expect(JSON.stringify(kept)).toContain(server.url);
 });
 
-test('chạy collection với mock thì server thật không bị gọi, dòng lệnh cho cùng kết quả', async ({
+test('running a collection against a mock never calls the real server, and the command line agrees', async ({
   openApp,
   workspace,
   server,
@@ -231,7 +231,7 @@ test('chạy collection với mock thì server thật không bị gọi, dòng l
   expect(server.received).toHaveLength(0);
 });
 
-test('trang web ở địa chỉ khác đọc được mock, kể cả khi ví dụ lưu từ server thật', async ({
+test('a web page at another address can read the mock, even when the example was saved from a real server', async ({
   openApp,
   workspace,
   server,
@@ -270,7 +270,7 @@ test('trang web ở địa chỉ khác đọc được mock, kể cả khi ví d
   expect(read.mark).toMatch(/^\d+-\d+$/);
 });
 
-/** Mọi chữ trong các file của một thư mục, kể cả SQLite. */
+/** All text in the files of a folder, SQLite included. */
 async function everything(folder: string): Promise<string> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile());
@@ -280,7 +280,7 @@ async function everything(folder: string): Promise<string> {
   return (await Promise.all(texts)).join('\n');
 }
 
-test('biến bí mật không lọt ra, và đóng app mở lại vẫn còn log với các lần chạy', async ({
+test('secret variables do not leak, and reopening the app keeps the log and runs', async ({
   openApp,
   workspace,
   request,
@@ -324,7 +324,7 @@ test('biến bí mật không lọt ra, và đóng app mở lại vẫn còn log
   await page.getByRole('option', { name: /\/login/ }).click();
   await expect(page.getByText('Request received')).toBeVisible();
   expect(await page.content()).not.toContain(secret);
-  // Chỉ hiện khi người dùng bấm, và không ghi thêm gì xuống đĩa.
+  // Shown only when pressed, and writes nothing more to disk.
   await button(page, 'Show hidden values').click();
   await expect(page.getByText(`Bearer ${secret}`)).toBeVisible();
   await button(page, 'Hide them').click();
@@ -345,7 +345,7 @@ test('biến bí mật không lọt ra, và đóng app mở lại vẫn còn log
   expect(await everything(join(bridge.folder, 'data', 'running'))).not.toContain(secret);
 });
 
-test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một mock', async ({
+test('pasting JSON gives a mock, and three sends in history become one mock', async ({
   openApp,
   workspace,
   server,
@@ -363,12 +363,12 @@ test('dán JSON là có mock, và ba lần gửi trong lịch sử thành một 
   await page.getByRole('textbox', { name: 'Path' }).fill('/khach/:id');
   await page.getByRole('textbox', { name: 'JSON to return' }).fill('{"ten":"An 🌷"}');
   await button(page, 'Build and run').click();
-  // Trước khi mock chạy, trang hiện cổng trong file, có thể đang do chương trình khác giữ.
+  // Before the mock runs, the page shows the port in the file, possibly held by another program.
   const running = page.getByText('Running', { exact: true }).filter(shown).first();
   await expect(running).toBeVisible();
   const url = (await urlOn(page).innerText()).trim();
   expect(await (await request.get(`${url}/khach/7`)).json()).toEqual({ ten: 'An 🌷' });
-  // Nút của dòng không mang nền xám mặc định của trình duyệt, chữ cổng mới đọc được.
+  // The row button does not carry the browser's default gray background, so the new port text is readable.
   await expect(
     page.getByRole('list', { name: 'Mock', exact: true }).getByRole('button', { name: /running/ }),
   ).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

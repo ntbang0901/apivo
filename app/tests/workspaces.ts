@@ -30,7 +30,7 @@ export const opened = (id: string, change: Partial<WorkspaceInfo> = {}): Workspa
   ...change,
 });
 
-/** Những workspace máy này đã biết. Cái đầu đang mở. */
+/** The workspaces this machine knows. The first is open. */
 export function fillKnown(list: KnownWorkspace[], change: Partial<WorkspaceInfo> = {}): void {
   const [first] = list;
   useKnown.setState({ list });
@@ -43,7 +43,7 @@ export function fillKnown(list: KnownWorkspace[], change: Partial<WorkspaceInfo>
   });
 }
 
-/** Sang workspace khác theo đúng thứ tự của app: rời chỗ cũ, nạp cây và nháp, rồi mới báo đã mở. */
+/** Switches workspace in the app's order: leave the old place, load tree and drafts, then report opened. */
 export function moveTo(id: string, items: Item[] = []): void {
   useSession.setState({ phase: 'starting', workspace: null });
   enterWorkspace(id);

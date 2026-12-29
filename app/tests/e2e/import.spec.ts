@@ -5,7 +5,7 @@ import { expect, type TestWorkspace, test } from './app';
 import { localEnvironment, shopCollection, zip } from './postman';
 import { fillSample } from './sample';
 
-/** Mọi chữ trong workspace, để chắc giá trị bí mật không nằm ở file nào. */
+/** All text in the workspace, to be sure secret values are in no file. */
 async function everyFile({ path }: TestWorkspace): Promise<string> {
   const entries = await readdir(path, { recursive: true, withFileTypes: true });
   const texts = entries
@@ -14,7 +14,7 @@ async function everyFile({ path }: TestWorkspace): Promise<string> {
   return (await Promise.all(texts)).join('\n');
 }
 
-/** Trả lời hộp hỏi đường dẫn, thứ thay cho hộp chọn file khi app chạy trong trình duyệt. */
+/** Answers the path dialog, which replaces the file picker when the app runs in a browser. */
 async function givePath(page: Page, path: string): Promise<void> {
   await page.getByRole('textbox', { name: 'Full path' }).fill(path);
   await page.keyboard.press('Enter');
@@ -42,7 +42,7 @@ async function dropFiles(page: Page, files: Record<string, string>): Promise<voi
 
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
 
-test('nhập collection của Postman rồi gửi được request trong đó', async ({
+test('import a Postman collection and send a request in it', async ({
   openApp,
   workspace,
   bridge,
@@ -72,7 +72,7 @@ test('nhập collection của Postman rồi gửi được request trong đó', 
   expect(texts).not.toContain('gia-tri-that');
 });
 
-test('lần đầu mở app: chuyển từ Postman sang rồi gửi được request', async ({
+test('first run of the app: move from Postman and send a request', async ({
   bridge,
   server,
   page,
@@ -95,7 +95,7 @@ test('lần đầu mở app: chuyển từ Postman sang rồi gửi được req
   await expect(page.getByText('200 OK')).toBeVisible();
 });
 
-test('nhập lại collection đã có: thay bản cũ, rồi hoàn tác', async ({
+test('importing an existing collection again: replace it, then undo', async ({
   openApp,
   bridge,
   server,
@@ -121,7 +121,7 @@ test('nhập lại collection đã có: thay bản cũ, rồi hoàn tác', async
   await expect(tree(page, /Cửa hàng mới/)).toBeHidden();
 });
 
-test('nhập cả bản sao lưu ZIP của Postman từ trang cài đặt', async ({
+test('import a whole Postman ZIP backup from the settings page', async ({
   openApp,
   workspace,
   bridge,
@@ -152,7 +152,11 @@ test('nhập cả bản sao lưu ZIP của Postman từ trang cài đặt', asyn
   expect(environments).toHaveLength(1);
 });
 
-test('nhập file .env, rồi cập nhật khi file đổi', async ({ openApp, workspace, bridge }) => {
+test('import a .env file, then update when the file changes', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
   const file = join(bridge.folder, 'thu.env');
   await writeFile(file, 'HOST=http://a.vn\nAPI_KEY=khoa-dau\n');
   const page = await openApp();
@@ -167,7 +171,7 @@ test('nhập file .env, rồi cập nhật khi file đổi', async ({ openApp, w
   await writeFile(file, 'HOST=http://b.vn\nAPI_KEY=khoa-sau\nMOI=1\n');
   await expect(page.getByText('The environment “thu” still has the old values.')).toBeVisible();
   await page.getByRole('contentinfo').getByRole('button', { name: 'thu.env has changed' }).click();
-  // Lời báo ở góc cũng mang tên này, nên chọn đúng hộp có danh sách chỗ khác.
+  // The corner message carries this name too, so pick the dialog with the list of differences.
   const difference = page
     .getByRole('dialog', { name: 'thu.env has changed' })
     .filter({ has: page.getByText('MOI') });
@@ -183,7 +187,7 @@ test('nhập file .env, rồi cập nhật khi file đổi', async ({ openApp, w
   for (const value of ['a.vn', 'b.vn', 'khoa-dau', 'khoa-sau']) expect(texts).not.toContain(value);
 });
 
-test('thả nhiều file một lúc: file hỏng báo rõ dòng, file khác vẫn nhập', async ({
+test('drop several files at once: broken ones name the line, the others still import', async ({
   openApp,
   server,
 }) => {
@@ -200,7 +204,7 @@ test('thả nhiều file một lúc: file hỏng báo rõ dòng, file khác vẫ
   await expect(tree(page, /Cửa hàng 😀/)).toBeVisible();
 });
 
-test('dán nội dung ở bất cứ đâu trong hộp nhập là xem trước luôn', async ({ openApp, server }) => {
+test('pasting content anywhere in the import box previews at once', async ({ openApp, server }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+o');
   const input = page.getByRole('textbox', { name: /Or paste/ });
@@ -214,7 +218,7 @@ test('dán nội dung ở bất cứ đâu trong hộp nhập là xem trước l
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
-test('nhập vào trong một collection đang có thì thành folder ở đó', async ({
+test('importing into an existing collection makes it a folder there', async ({
   openApp,
   workspace,
   server,
@@ -228,7 +232,7 @@ test('nhập vào trong một collection đang có thì thành folder ở đó',
     .getByRole('textbox', { name: /Or paste/ })
     .fill(JSON.stringify(shopCollection(server.url)));
   await page.getByRole('button', { name: 'Import 1 collection' }).click();
-  // Biến `host` đã có ở collection chứa nó, nên giá trị cũ được giữ và người dùng được báo.
+  // Variable `host` already exists in the containing collection, so the old value is kept and the user told.
   await expect(page.getByText('already has this variable')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   const { nodes } = await workspace.call('workspace.tree');
@@ -236,7 +240,12 @@ test('nhập vào trong một collection đang có thì thành folder ở đó',
   expect(children?.at(-1)).toMatchObject({ kind: 'folder', name: 'Cửa hàng 😀' });
 });
 
-test('chọn file rồi nhập mà chỉ dùng bàn phím', async ({ openApp, bridge, server, workspace }) => {
+test('choose a file and import by keyboard only', async ({
+  openApp,
+  bridge,
+  server,
+  workspace,
+}) => {
   const folder = join(bridge.folder, 'du-lieu');
   await mkdir(folder);
   await writeFile(join(folder, 'a.json'), JSON.stringify(shopCollection(server.url)));
@@ -245,7 +254,7 @@ test('chọn file rồi nhập mà chỉ dùng bàn phím', async ({ openApp, br
   await page.keyboard.press('Meta+o');
   await expect(page.getByRole('textbox', { name: /Or paste/ })).toBeFocused();
   await page.keyboard.type(folder);
-  // Gõ dở một đường dẫn thì chưa đọc gì, vì nó có thể là cả ổ đĩa.
+  // A half-typed path reads nothing yet, since it could be a whole drive.
   await expect(page.getByRole('button', { name: 'Read', exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
   const list = page.getByRole('listbox', { name: 'Files to import' });

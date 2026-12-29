@@ -15,7 +15,7 @@ async function sendNew(page: Page, url: string) {
   await page.keyboard.press('Meta+Enter');
 }
 
-test('server dùng chứng chỉ tự ký: bấm một nút là gửi lại được', async ({ openApp, bridge }) => {
+test('a self-signed server: one button sends again', async ({ openApp, bridge }) => {
   const secure = await startSelfSigned(bridge.folder);
   const page = await openApp();
   await sendNew(page, secure.url);
@@ -30,7 +30,7 @@ test('server dùng chứng chỉ tự ký: bấm một nút là gửi lại đư
   secure.stop();
 });
 
-test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ openApp, server }) => {
+test('a missing variable can be declared at once and sent again', async ({ openApp, server }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/echo?ten={{ten_sach}}`);
   await button(page, 'Set ten_sach').click();
@@ -42,7 +42,7 @@ test('biến còn thiếu khai báo được ngay rồi gửi lại', async ({ o
   await expect(button(page, 'Set ten_sach')).toHaveCount(0);
 });
 
-test('thẻ trạng thái dùng được chỉ bằng bàn phím và không che chỗ vừa mở', async ({
+test('the status card works by keyboard alone and does not cover what it opens', async ({
   openApp,
   server,
 }) => {
@@ -64,7 +64,7 @@ test('thẻ trạng thái dùng được chỉ bằng bàn phím và không che 
   await expect(status).toBeFocused();
 });
 
-test('token còn thiếu khai báo xong dùng được mà không nằm trong file nào', async ({
+test('a missing token declared becomes usable without being in any file', async ({
   openApp,
   server,
   bridge,
@@ -87,7 +87,7 @@ test('token còn thiếu khai báo xong dùng được mà không nằm trong fi
   }
 });
 
-test('phép kiểm tra hỏng dẫn tới đúng dòng script, header tìm được', async ({
+test('a failed assertion leads to the script line, and headers can be searched', async ({
   openApp,
   workspace,
   server,
@@ -116,7 +116,7 @@ test('phép kiểm tra hỏng dẫn tới đúng dòng script, header tìm đư�
   await expect(script.locator('.cm-content')).toBeFocused();
 });
 
-test('console 5.000 dòng vẫn mượt và không lộ bí mật trong URL', async ({
+test('a 5,000 line console stays smooth and leaks no secret in URLs', async ({
   openApp,
   workspace,
   server,
@@ -178,7 +178,7 @@ test('console 5.000 dòng vẫn mượt và không lộ bí mật trong URL', as
   await expect(log).toContainText(secret);
 });
 
-test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác về như cũ', async ({
+test('select part of a JSON and format exactly that part, undo restores', async ({
   openApp,
   workspace,
   server,
@@ -214,7 +214,7 @@ test('chọn một phần JSON rồi làm đẹp đúng phần đó, hoàn tác 
   expect(await lines()).toEqual(text.split('\n'));
 });
 
-test('body XML làm đẹp được', async ({ openApp, workspace, server }) => {
+test('an XML body can be formatted', async ({ openApp, workspace, server }) => {
   const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   const body = { ...blankBody(), type: 'xml' as const, text: '<kho><sách tên="Bưởi"/></kho>' };
   const request = blankRequest({ name: 'Add', method: 'POST', url: server.url, body });
@@ -228,7 +228,7 @@ test('body XML làm đẹp được', async ({ openApp, workspace, server }) => 
   await expect(lines).toHaveText(['<kho>', '  <sách tên="Bưởi"/>', '</kho>']);
 });
 
-test('lưu giá trị vào biến của môi trường rồi xóa response, phím hoàn tác làm ngược từng việc', async ({
+test('save a value into an environment variable then clear the response; the undo key reverses each', async ({
   openApp,
   workspace,
   server,
@@ -251,7 +251,7 @@ test('lưu giá trị vào biến của môi trường rồi xóa response, phí
   await page.getByRole('menuitem', { name: 'price', exact: true }).click();
   await expect(page.getByText('Saved to {{price}}')).toBeVisible();
   expect(await coupon()).toBe('Số đỏ');
-  // Menu đóng xong thì tiêu điểm về lại nút đã mở nó.
+  // Once the menu closes focus returns to the button that opened it.
   await expect(pane.getByRole('button', { name: 'Save to variable' })).toBeFocused();
   await page.keyboard.press('Meta+z');
   await expect.poll(coupon).toBe(before);
@@ -259,14 +259,14 @@ test('lưu giá trị vào biến của môi trường rồi xóa response, phí
   await pane.getByRole('button', { name: 'More actions for the response' }).click();
   await page.getByRole('menuitem', { name: 'Clear this response' }).click();
   await expect(pane.getByRole('button', { name: /^200/ })).toHaveCount(0);
-  // Lần gửi trước hiện ra ngay thì nội dung vừa xóa vẫn còn trên màn hình.
+  // Showing the previous send at once would leave the just cleared content on screen.
   await expect(pane.getByRole('button', { name: /^Send \+ / })).toHaveCount(3);
   await expect(pane.getByText('Số đỏ')).toHaveCount(0);
   await page.keyboard.press('Meta+z');
   await expect(pane.getByRole('button', { name: /^200/ })).toBeVisible();
 });
 
-test('nút vừa bấm biến mất cùng nội dung cũ thì con trỏ vẫn ở khung response', async ({
+test('when the pressed button vanishes with the old content, focus stays in the response pane', async ({
   openApp,
   workspace,
   server,
@@ -307,7 +307,7 @@ test('nút vừa bấm biến mất cùng nội dung cũ thì con trỏ vẫn �
   await expect(body).toBeFocused();
 });
 
-test('đi qua nhiều lượt với địa chỉ dài thì thẻ nào cũng nằm gọn, tên các test thẳng cột', async ({
+test('across several round trips with long addresses every card fits and test names line up', async ({
   openApp,
   server,
   workspace,

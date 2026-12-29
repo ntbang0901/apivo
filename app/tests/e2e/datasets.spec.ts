@@ -8,11 +8,13 @@ import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
 import { commandLine } from './bridge';
 
-/** Dataset: file thành bảng, hỏi bằng SQL, làm dữ liệu cho lần chạy, đọc từ script và dòng lệnh. */
+/**
+ * Datasets: files become tables, queried with SQL, used as run data, read from scripts and the command line.
+ */
 
 const SHEETS = join(import.meta.dirname, '../../../crates/dataset/tests/data/sales.xlsx');
 
-/** windows-1258 ghi dấu thanh thành byte riêng đứng sau nguyên âm. */
+/** windows-1258 writes tone marks as separate bytes after the vowel. */
 const VIETNAMESE: Record<string, number> = {
   đ: 0xf0,
   Đ: 0xd0,
@@ -51,7 +53,7 @@ const sql = (page: Page) =>
 const part = (page: Page, name: string | RegExp) =>
   page.locator('nav').getByRole('button', { name, exact: typeof name === 'string' });
 
-/** Thả file từ ngoài vào cửa sổ, như kéo từ trình quản lý file. */
+/** Drops a file from outside into the window, like dragging from a file manager. */
 async function drop(page: Page, name: string, bytes: number[]): Promise<void> {
   const data = await page.evaluateHandle(
     ([name, bytes]) => {
@@ -72,7 +74,7 @@ async function run(page: Page, query: string): Promise<void> {
   await button(page, 'Run').click();
 }
 
-/** Dataset mẫu 100 khách, có view `London customers`. */
+/** A sample dataset of 100 customers, with the view `London customers`. */
 async function sample({ call }: TestWorkspace): Promise<string> {
   return (await call('dataset.sample', {})).id;
 }
@@ -82,7 +84,7 @@ async function read(workspace: TestWorkspace, id: string) {
   return { ...item, doc: item.doc as DatasetDoc & { kind: 'dataset' } };
 }
 
-/** Dataset có một nguồn lấy từ file trong `datasets/files`. */
+/** A dataset with one source from a file in `datasets/files`. */
 async function dataset(
   workspace: TestWorkspace,
   name: string,
@@ -103,12 +105,12 @@ async function dataset(
 }
 
 async function openDataset(page: Page, name: string): Promise<void> {
-  // Bấm lại đầu mục đang mở là gập mục.
+  // Pressing an open section's header again collapses it.
   if ((await rail(page).getAttribute('aria-expanded')) !== 'true') await rail(page).click();
   await page.getByRole('button', { name, exact: true }).first().click();
 }
 
-test('kéo CSV windows-1258 vào, ghép với một sheet Excel, xếp, lọc rồi xuất ra', async ({
+test('drag in a windows-1258 CSV, join an Excel sheet, sort, filter and export', async ({
   openApp,
   workspace,
 }) => {
@@ -157,7 +159,7 @@ test('kéo CSV windows-1258 vào, ghép với một sheet Excel, xếp, lọc r�
   expect(written.slice(0, 3)).toEqual(['mã,tên,tien', '007,Nguyễn Hà,1500', '008,Trần Bình,2.5']);
 });
 
-test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã chọn, cả khi chạy bốn vòng một lúc', async ({
+test('one view row per iteration, running out rows the chosen way, even four iterations at once', async ({
   openApp,
   workspace,
   server,
@@ -201,7 +203,7 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   await page.getByRole('option', { name: 'ba khach / All rows', exact: true }).click();
   await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('5');
 
-  /** Mã khách mà mỗi vòng đã gửi, theo thứ tự vòng. */
+  /** The customer codes each iteration sent, in iteration order. */
   const sent = async (mode: string, button_: Locator, laps: number) => {
     await page.getByRole('combobox', { name: 'More iterations than rows' }).click();
     await page.getByRole('option', { name: mode }).click();
@@ -234,7 +236,7 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   expect(looped).toEqual(Array.from({ length: 12 }, (_, at) => ['007', '008', '009'][at % 3]));
 });
 
-test('script sau response hỏi dataset bằng giá trị của response, cả khi gửi một request', async ({
+test('a post-response script queries a dataset with values from the response, even for a single send', async ({
   openApp,
   workspace,
   server,
@@ -296,7 +298,7 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
   await expect(page.getByText(/request failed/)).toHaveCount(0);
 });
 
-test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều thấy ngay', async ({
+test('an edited or missing data file, broken YAML and a renamed source all show at once', async ({
   openApp,
   workspace,
 }) => {
@@ -335,7 +337,7 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   await expect(grid(page)).toContainText('Cục tẩy');
 });
 
-test('thay file của một nguồn đang đọc tốt, file ở ngoài được chép vào workspace', async ({
+test('replacing the file of a working source copies an outside file into the workspace', async ({
   openApp,
   workspace,
 }) => {
@@ -355,7 +357,7 @@ test('thay file của một nguồn đang đọc tốt, file ở ngoài được
   expect((await read(workspace, id)).doc.sources[0]?.path).toBe('datasets/files/kho moi.csv');
 });
 
-test('câu sửa dữ liệu bị từ chối, còn giá trị của biến chỉ là giá trị', async ({
+test('a data-changing query is refused, and variable values are only values', async ({
   openApp,
   workspace,
 }) => {
@@ -386,14 +388,14 @@ test('câu sửa dữ liệu bị từ chối, còn giá trị của biến ch�
   await expect(grid(page).getByRole('gridcell')).toHaveText(['2']);
 });
 
-/** CSV của `count` khách, dòng nào cũng khác nhau. */
+/** A CSV of `count` customers, every row different. */
 const many = (count: number) =>
   `ma,ten,thanh_pho,diem,ghi_chu\n${Array.from(
     { length: count },
     (_, at) => `${at + 1},Khách ${at + 1},Huế,${at % 100},"dòng số ${at + 1} của file lớn"`,
   ).join('\n')}\n`;
 
-test('file 200.000 dòng hiện ngay, cuộn được tới dòng cuối, và hủy được khi đang nạp', async ({
+test('a 200,000 row file shows at once, scrolls to the last row, and can be cancelled while loading', async ({
   openApp,
   workspace,
 }) => {
@@ -435,7 +437,7 @@ test('file 200.000 dòng hiện ngay, cuộn được tới dòng cuối, và h�
   await expect(cell('Khách 1')).toBeVisible({ timeout: 60_000 });
 });
 
-test('dòng lệnh làm được như app, và lệnh cho CI ra đúng kết quả đó', async ({
+test('the command line does what the app does, and the CI command gives the same result', async ({
   openApp,
   workspace,
   bridge,
@@ -550,7 +552,7 @@ test('dòng lệnh làm được như app, và lệnh cho CI ra đúng kết qu�
   expect(sent()).toEqual(fromApp);
 });
 
-test('xóa dataset thì tab YAML đóng theo, còn chữ đang gõ thì giữ lại cho tới khi hoàn tác', async ({
+test('deleting a dataset closes its YAML tab, keeping typed text until undone', async ({
   openApp,
   workspace,
 }) => {
@@ -584,7 +586,7 @@ test('xóa dataset thì tab YAML đóng theo, còn chữ đang gõ thì giữ l�
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 });
 
-test('đổi tên view từ danh sách bên trái, tên trùng thì không cho', async ({
+test('rename a view from the left list, refusing a duplicate name', async ({
   openApp,
   workspace,
 }) => {
@@ -605,7 +607,7 @@ test('đổi tên view từ danh sách bên trái, tên trùng thì không cho',
   expect((await read(workspace, id)).doc.views.map((view) => view.name)).toEqual(['toàn bộ kho']);
 });
 
-test('chỉ dùng bàn phím vẫn viết được câu, lưu thành view và chép được từ bảng', async ({
+test('by keyboard alone you can write a query, save it as a view and copy from the table', async ({
   openApp,
   workspace,
 }) => {

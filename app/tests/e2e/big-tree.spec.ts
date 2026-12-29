@@ -4,7 +4,7 @@ import { expect, test } from './app';
 
 const METHODS = ['GET', 'POST', 'PUT', 'DELETE'];
 
-/** 5.000 request trong 300 folder, chia cho năm collection. */
+/** 5,000 requests in 300 folders, across five collections. */
 function bigCollection(number: number): ItemTree {
   const one = (id: string, doc: ItemTree['doc'], children: ItemTree[] = []): ItemTree => ({
     id: `${number}-${id}`,
@@ -28,7 +28,10 @@ function bigCollection(number: number): ItemTree {
   return one('c', { kind: 'collection', ...blankCollection(`API lớn ${number}`) }, folders);
 }
 
-test('cây 5.000 request vẫn lọc, cuộn và mở hết trong chớp mắt', async ({ openApp, workspace }) => {
+test('a 5,000 request tree still filters, scrolls and expands in a blink', async ({
+  openApp,
+  workspace,
+}) => {
   test.setTimeout(120_000);
   for (let number = 1; number <= 5; number++) {
     await workspace.call('item.insert', { tree: bigCollection(number), place: {} });
@@ -43,7 +46,7 @@ test('cây 5.000 request vẫn lọc, cuộn và mở hết trong chớp mắt',
 
   const filter = page.getByRole('searchbox', { name: /Filter by name/ });
   await filter.click();
-  // Đo ngay trong trang, từ lúc phím tới tới khung hình kế tiếp, tức là lúc mắt thấy kết quả.
+  // Measured in the page, from the key arriving to the next frame, when the eye sees the result.
   await filter.evaluate((input) => {
     const times: number[] = [];
     Object.assign(window, { filterTimes: times });

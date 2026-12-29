@@ -1,7 +1,7 @@
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, openTool, test } from './app';
 
-test('script đọc cookie của trang khác phải hỏi, cho luôn thì thôi hỏi tới khi bị thu hồi', async ({
+test("a script reading another site's cookie must ask; allowing always stops asking until revoked", async ({
   openApp,
   server,
   workspace,
@@ -30,7 +30,7 @@ pm.test('đọc được', () => pm.expect(phien).to.be.a('string'));`;
   const results = page.getByRole('tab', { name: /^Test results/ }).filter({ visible: true });
   await page.keyboard.press('Meta+Enter');
   await expect(ask).toContainText('read the cookies of 127.0.0.1');
-  // Enter lỡ tay không được cho phép gì.
+  // An accidental Enter must not allow anything.
   await expect(ask.getByRole('button', { name: 'Deny' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(results).toHaveText(/script error/);

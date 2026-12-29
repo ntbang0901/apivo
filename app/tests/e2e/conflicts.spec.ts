@@ -7,7 +7,7 @@ import { fillSample } from './sample';
 const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 
-/** Mở "Đăng nhập", gõ thêm vào URL, rồi có người sửa file của nó ở ngoài app. */
+/** Opens "Đăng nhập", types more into the URL, then someone edits its file outside the app. */
 async function setUp(page: Page, workspace: TestWorkspace, id: string) {
   const { path } = await workspace.call('item.read', { id });
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
@@ -24,7 +24,7 @@ async function setUp(page: Page, workspace: TestWorkspace, id: string) {
 
 const edited = (text: string) => text.replace('/login', '/login/cua-file');
 
-test('sửa hai chỗ khác nhau thì tự ghép, không mất bên nào', async ({
+test('edits in two different places merge by themselves, losing neither', async ({
   openApp,
   workspace,
   server,
@@ -40,7 +40,7 @@ test('sửa hai chỗ khác nhau thì tự ghép, không mất bên nào', async
   expect(await readFile(path, 'utf8')).toContain('Ghi ở ngoài app');
 });
 
-test('sửa cùng một chỗ thì cho xem hai bản, giữ bản nào thì file có đúng bản đó', async ({
+test('edits in the same place show both versions, and the file holds exactly the one kept', async ({
   openApp,
   workspace,
   server,
@@ -64,7 +64,7 @@ test('sửa cùng một chỗ thì cho xem hai bản, giữ bản nào thì file
   await expect(page.getByRole('button', { name: 'Compare and choose' })).toHaveCount(0);
 });
 
-test('lấy bản trong file thì vẫn hoàn tác được', async ({ openApp, workspace, server }) => {
+test("taking the file's version can still be undone", async ({ openApp, workspace, server }) => {
   const { login } = await fillSample(workspace, server.url);
   const page = await openApp();
   const { rewrite } = await setUp(page, workspace, login);
@@ -76,7 +76,7 @@ test('lấy bản trong file thì vẫn hoàn tác được', async ({ openApp, 
   await expect(address(page)).toHaveText('{{host}}/login/cua-toi');
 });
 
-test('giữ cả hai: bản của tôi thành request mới ở ngay cạnh', async ({
+test('keeping both: mine becomes a new request right beside', async ({
   openApp,
   workspace,
   server,
@@ -92,7 +92,7 @@ test('giữ cả hai: bản của tôi thành request mới ở ngay cạnh', as
   expect(await url()).toBe('{{host}}/login/cua-file');
 });
 
-test('cùng một request mở ở hai cửa sổ: lưu bên này thì bên kia ghép vào', async ({
+test('one request open in two windows: saving in one merges into the other', async ({
   openApp,
   workspace,
   server,
@@ -120,7 +120,7 @@ test('cùng một request mở ở hai cửa sổ: lưu bên này thì bên kia 
   await expect(second.getByRole('button', { name: 'Method: PUT' })).toBeVisible();
 });
 
-test('file đổi tiếp trong lúc đang chọn thì xem lại bản mới, không lấy nhầm bản cũ', async ({
+test('the file changing again while choosing shows the new version, not the old by mistake', async ({
   openApp,
   workspace,
   server,
@@ -139,7 +139,7 @@ test('file đổi tiếp trong lúc đang chọn thì xem lại bản mới, kh�
   await expect(address(page)).toHaveText('{{host}}/login/ban-moi-nhat');
 });
 
-test('file bị xóa trong lúc đang chọn thì chữ của tôi còn nguyên và lưu lại được', async ({
+test('the file deleted while choosing keeps my text and can save it again', async ({
   openApp,
   workspace,
   server,

@@ -9,7 +9,7 @@ const theme = (id: string) => JSON.parse(readFileSync(join(themes, `${id}.json`)
 
 const worn = (page: Page) => page.locator('html');
 const wears = (page: Page, id: string) => expect(worn(page)).toHaveAttribute('data-theme', id);
-/** Biến CSS đang có hiệu lực trên trang. */
+/** The CSS variables in effect on the page. */
 const color = (page: Page, name: string) =>
   page.evaluate(
     (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim(),
@@ -23,7 +23,7 @@ async function openThemes(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Theme', exact: true })).toBeVisible();
 }
 
-test('rê tới là xem thử cả app, rời ra là về, bấm mới đổi và mở lại vẫn giữ', async ({
+test('hovering previews the whole app, leaving restores, only clicking changes, kept after reopening', async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -46,7 +46,9 @@ test('rê tới là xem thử cả app, rời ra là về, bấm mới đổi v�
   await wears(page, 'nord');
 });
 
-test('theo máy thì mỗi bên một theme, máy đổi sáng tối là app đổi ngay', async ({ openApp }) => {
+test('following the machine each side has a theme, applied as soon as the machine switches', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await openThemes(page);
   await card(page, 'Alucard').click();
@@ -67,7 +69,7 @@ test('theo máy thì mỗi bên một theme, máy đổi sáng tối là app đ�
   await wears(page, 'alucard');
 });
 
-test('mở lại app không lóe theme khác, kể cả khi phần ruột trả lời chậm', async ({
+test('reopening does not flash another theme, even with a slow engine', async ({
   openApp,
   bridge,
   page,
@@ -93,7 +95,7 @@ test('mở lại app không lóe theme khác, kể cả khi phần ruột trả 
     await route.continue();
   });
   await page.reload();
-  // Phần ruột chưa trả lời gì mà trang đã mặc đúng theme.
+  // The engine has answered nothing and the page already wears the right theme.
   await wears(page, 'dracula');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(33, 34, 44)');
   release();
@@ -104,7 +106,7 @@ test('mở lại app không lóe theme khác, kể cả khi phần ruột trả 
   expect(new Set(seen)).toEqual(new Set(['dracula']));
 });
 
-test('hai cửa sổ cùng đổi theme', async ({ openApp, bridge, context }) => {
+test('two windows changing theme at once', async ({ openApp, bridge, context }) => {
   const page = await openApp();
   const other = await context.newPage();
   await other.goto(bridge.url);
@@ -118,7 +120,7 @@ test('hai cửa sổ cùng đổi theme', async ({ openApp, bridge, context }) =
   await wears(other, 'ember-light');
 });
 
-test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc là thôi', async ({
+test('typing a theme name in the palette shows it, Enter uses it, Esc cancels', async ({
   openApp,
   bridge,
 }) => {
@@ -139,7 +141,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await wears(page, 'morning-mist');
   await expect.poll(async () => (await bridge.call('settings.get')).dayTheme).toBe('morning-mist');
 
-  // Theme tối trong lúc máy đang sáng: dùng ngay được, và nói rõ là đã thôi theo máy.
+  // A dark theme while the machine is light: usable at once, saying it stopped following the machine.
   await page.keyboard.press('Meta+k');
   await search.fill('theme dracula');
   await page.keyboard.press('Enter');
@@ -149,7 +151,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await wears(page, 'morning-mist');
 });
 
-test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp }) => {
+test('walk the grid by keyboard; only Enter changes', async ({ openApp }) => {
   const page = await openApp();
   await openThemes(page);
   await page.getByRole('radio', { name: 'Single theme' }).click();
@@ -176,7 +178,7 @@ test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp
   await wears(page, 'indigo-cloth');
 });
 
-test('màu của workspace thắng theme, rời màu đó ra là về màu của theme', async ({
+test('the workspace color beats the theme; leaving it returns the theme color', async ({
   openApp,
   workspace,
   server,
@@ -207,7 +209,7 @@ test('màu của workspace thắng theme, rời màu đó ra là về màu của
     .toBe(theme('ember-dark').colors['accent-fill']);
 });
 
-test('bật tăng tương phản của hệ điều hành thì viền đậm lên theo màu của theme', async ({
+test("with the system's increased contrast borders darken in the theme's colors", async ({
   openApp,
   bridge,
 }) => {
@@ -220,7 +222,7 @@ test('bật tăng tương phản của hệ điều hành thì viền đậm lê
   expect(await color(page, 'border')).toBe(moreContrast.border);
 });
 
-test('chọn theme bằng bảng lệnh thì không lóe theme cũ, và con trỏ quay về lưới không đổi theme lại', async ({
+test('choosing a theme from the palette does not flash the old one, and focus back on the grid does not change it again', async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -253,7 +255,7 @@ test('chọn theme bằng bảng lệnh thì không lóe theme cũ, và con tr�
   expect((await seen.jsonValue()).filter((name) => name !== 'dracula')).toEqual([]);
 });
 
-test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng tối là app vẫn đổi', async ({
+test('chosen by key with the mouse still on a card, a machine light or dark change still applies', async ({
   openApp,
 }) => {
   const page = await openApp();
@@ -266,7 +268,7 @@ test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng
   await wears(page, 'ember-dark');
 });
 
-test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) => {
+test('searching settings shows the right part of the theme page', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   const search = page.getByRole('searchbox', { name: 'Search settings' });
@@ -280,13 +282,13 @@ test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) 
   await expect(card(page, 'High Contrast Dark')).toBeHidden();
 });
 
-test('chuột nằm yên trên một thẻ thì theme chọn bằng bảng lệnh không bị thẻ đó đè', async ({
+test('with the mouse resting on a card, a theme chosen in the palette is not overridden by it', async ({
   openApp,
 }) => {
   const page = await openApp();
   await openThemes(page);
   await page.getByRole('radio', { name: 'Single theme' }).click();
-  // Bảng lệnh đang mở thì lưới không còn trong cây trợ năng, nên tìm thẻ bằng CSS.
+  // With the palette open the grid is not in the accessibility tree, so find cards by CSS.
   const nord = page.locator('[role="radio"][data-theme="nord"]');
   await nord.hover();
   await wears(page, 'nord');
@@ -302,7 +304,7 @@ test('chuột nằm yên trên một thẻ thì theme chọn bằng bảng lện
   await search.fill('theme dracula');
   await expect(nord).toHaveAttribute('data-mouse', 'away');
   await page.keyboard.press('Enter');
-  // Bảng lệnh đóng thì trình duyệt tự báo chuột lại nằm trên thẻ, dù không ai động tới chuột.
+  // When the palette closes the browser reports the mouse on the card again, although nobody touched it.
   await expect(nord).toHaveAttribute('data-mouse', 'back');
   await expect(card(page, 'Dracula')).toBeChecked();
   await wears(page, 'dracula');

@@ -19,7 +19,7 @@ async function sendNew(page: Page, url: string) {
   await expect(ok(page)).toBeVisible();
 }
 
-test('đăng nhập nhận cookie, sửa trong kho rồi gửi thì server nhận giá trị mới', async ({
+test('signing in receives a cookie; edited in the store and sent, the server receives the new value', async ({
   openApp,
   server,
 }) => {
@@ -51,7 +51,7 @@ test('đăng nhập nhận cookie, sửa trong kho rồi gửi thì server nhậ
   expect(sent).toEqual(['phien=s-moi', 'theme=dark']);
 });
 
-test('xóa một cookie, xóa cả kho, rồi hoàn tác', async ({ openApp, server }) => {
+test('delete one cookie, delete the whole store, then undo', async ({ openApp, server }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/login`);
   await openTool(page, 'Cookie jar');
@@ -70,7 +70,7 @@ test('xóa một cookie, xóa cả kho, rồi hoàn tác', async ({ openApp, ser
   await expect(row(page, 'session').getByRole('checkbox', { name: /HttpOnly/ })).toBeChecked();
 });
 
-test('chuyển workspace thì không còn nút hoàn tác việc của workspace cũ', async ({
+test("switching workspaces removes the undo of the old workspace's action", async ({
   openApp,
   bridge,
   server,
@@ -89,7 +89,7 @@ test('chuyển workspace thì không còn nút hoàn tác việc của workspace
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 });
 
-test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
+test('paste, add, import and export cookies', async ({ openApp, bridge }) => {
   const page = await openApp();
   await openTool(page, 'Cookie jar');
   await page.getByRole('button', { name: 'Add cookie' }).click();
@@ -125,7 +125,7 @@ test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
   await expect(page.getByRole('listbox', { name: 'Domain' }).getByRole('option')).toHaveCount(1);
 });
 
-test('từ response tới đúng tên miền trong kho', async ({ openApp, server }) => {
+test('from the response to exactly that domain in the store', async ({ openApp, server }) => {
   const page = await openApp();
   await openTool(page, 'Cookie jar');
   await sendNew(page, `${server.url}/login`);

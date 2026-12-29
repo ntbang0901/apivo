@@ -9,7 +9,7 @@ import { expect, type TestWorkspace, test } from './app';
 import type { Bridge } from './bridge';
 import { startSelfSigned } from './secure';
 
-/** Những gì một lần chạy cần tới người dùng: câu hỏi, két, môi trường thật. */
+/** What one run needs from the user: questions, vault, production environment. */
 
 const VALUE = 'gia-tri/rat+bi mat=2026';
 const PASSWORD = 'mat khau dai';
@@ -49,7 +49,7 @@ async function openSetup(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('region', { name: 'Requests to run' })).toBeVisible();
 }
 
-/** Két có mật khẩu và đang khóa, như sau khi mở lại máy. */
+/** A vault with a password, locked, as after restarting the machine. */
 async function lockedVault(bridge: Bridge, domains: string[] = []): Promise<void> {
   await bridge.call('vault.add', { name: 'Khóa', value: VALUE, domains });
   await bridge.call('vault.setPassword', { password: PASSWORD });
@@ -75,7 +75,7 @@ async function filesContaining(folder: string, text: string): Promise<string[]> 
   return found;
 }
 
-test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, chạy lại thì điền sẵn câu cũ', async ({
+test('three iterations two threads: the question and the vault are each asked once, and rerunning prefills the old answer', async ({
   openApp,
   workspace,
   bridge,
@@ -131,11 +131,11 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
     const path = join(workspace.path, `ket-qua.${format}`);
     await workspace.call('run.export', { run: latest.id, format, path });
   }
-  // Mã OTP không phải ô che, nên nằm trong request đã gửi là đúng. Giá trị trong két thì không.
+  // The OTP code is not a masked field, so it rightly appears in the sent request. Vault values do not.
   expect(await filesContaining(bridge.folder, VALUE)).toEqual([]);
 });
 
-test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi đúng một lần, ngay lúc cần', async ({
+test('a sign-in request in another collection with a question: three iterations ask exactly once, when needed', async ({
   openApp,
   workspace,
   server,
@@ -171,7 +171,7 @@ test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi 
   expect(sent.map(({ headers }) => headers.authorization)).toEqual(Array(3).fill('Bearer tk-1'));
 });
 
-test('môi trường thật: thôi ở hộp xác nhận thì server không nhận gì', async ({
+test('production environment: declining the confirmation sends the server nothing', async ({
   openApp,
   workspace,
   server,
@@ -198,7 +198,7 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
   expect(await workspace.call('run.list')).toHaveLength(0);
 });
 
-test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đó đạt', async ({
+test('the vault blocks an unlisted host: allow right on the error row and it passes', async ({
   openApp,
   workspace,
   bridge,
@@ -223,7 +223,7 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   expect(server.received).toHaveLength(0);
 
   await results(page).getByRole('option').first().click();
-  // Phép kiểm tra vẫn chạy dù request không đi, nên phải nói vì sao nó hỏng.
+  // Assertions still run although the request did not go, so it has to say why they failed.
   await expect(detail(page)).toContainText('any test that needs a response failed with it');
   const { host } = new URL(server.url);
   await expect(detail(page).getByRole('button', { name: 'Open in the vault' })).toBeVisible();
@@ -236,7 +236,7 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   expect(item?.domains).toEqual(['api.example.com', host]);
 });
 
-test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì dòng đó mời mở khóa rồi chạy lại', async ({
+test('a script meets a locked vault: set the question aside with Escape; without unlocking the row offers to unlock and rerun', async ({
   openApp,
   workspace,
   bridge,
@@ -275,7 +275,7 @@ test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì 
   expect(await page.content()).not.toContain(VALUE);
 });
 
-test('lệnh cho CI chạy được bằng s1post thật với đúng những biến môi trường nó kể', async ({
+test('the CI command runs with the real s1post and exactly the environment variables it lists', async ({
   openApp,
   workspace,
   bridge,
@@ -328,7 +328,7 @@ test('lệnh cho CI chạy được bằng s1post thật với đúng những bi
   expect(sentValue(got?.headers['x-khoa'])).toBe(VALUE);
 });
 
-test('script viết sai thì mở dòng đó là thấy ngay lỗi của script', async ({
+test('a broken script shows its error as soon as the row opens', async ({
   openApp,
   workspace,
   server,
@@ -348,7 +348,7 @@ test('script viết sai thì mở dòng đó là thấy ngay lỗi của script'
   await expect(detail(page)).toContainText('chưa có mã đơn');
 });
 
-test('chứng chỉ sắp hết hạn của server có trong trang tổng kết', async ({
+test("the server's expiring certificate is on the summary page", async ({
   openApp,
   workspace,
   bridge,

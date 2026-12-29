@@ -19,7 +19,7 @@ const envelope = (body: string) =>
 
 const ORDER = { status: 'mới', orderId: 41, customer: 'an' };
 
-/** Server của hệ thống cũ: phát WSDL kèm schema tách riêng, và trả lời SOAP lẫn JSON. */
+/** A legacy system's server: serves WSDL with a separate schema, and answers SOAP and JSON. */
 async function startShop() {
   const calls: Call[] = [];
   const files = new Map<string, string>();
@@ -59,7 +59,7 @@ async function startShop() {
 }
 
 const withShop = test.extend<{ shop: Awaited<ReturnType<typeof startShop>> }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the first parameter to be an object
   shop: async ({}, use) => {
     const shop = await startShop();
     await use(shop);
@@ -67,7 +67,7 @@ const withShop = test.extend<{ shop: Awaited<ReturnType<typeof startShop>> }>({
   },
 });
 
-/** Mọi chữ trong workspace, để chắc mật khẩu của project cũ không nằm ở file nào. */
+/** All text in the workspace, to be sure the old project's passwords are in no file. */
 async function everyFile({ path }: TestWorkspace): Promise<string> {
   const entries = await readdir(path, { recursive: true, withFileTypes: true });
   const texts = entries
@@ -79,7 +79,7 @@ async function everyFile({ path }: TestWorkspace): Promise<string> {
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
 const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview import' });
 
-/** Mỗi tab đã mở giữ khung response của nó, nên chỉ lấy phần đang hiện. */
+/** Each opened tab keeps its response pane, so take only the visible one. */
 const shown = (found: Locator) => found.filter({ visible: true });
 
 async function paste(page: Page, text: string): Promise<void> {
@@ -99,16 +99,16 @@ async function pick(page: Page, path: string): Promise<void> {
 
 async function confirmImport(page: Page): Promise<void> {
   await preview(page).getByRole('button', { name: 'Import 1 collection' }).click();
-  // Có chỗ cần xem lại thì app liệt kê chúng trước khi trả lại cây.
+  // With things to review the app lists them before returning the tree.
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 }
 
-/** Mở lần lượt các folder trên cây. */
+/** Opens each folder in the tree in turn. */
 async function unfold(page: Page, ...names: RegExp[]): Promise<void> {
   for (const name of names) {
     const item = tree(page, name).first();
     await expect(item).toBeVisible();
-    // Collection vừa nhập đã mở sẵn, bấm nữa là đóng lại.
+    // A just imported collection is already open; clicking again closes it.
     if ((await item.getAttribute('aria-expanded')) !== 'true') await item.click();
   }
 }
@@ -145,7 +145,7 @@ withShop('dán địa chỉ WSDL, nhập rồi gửi được lời gọi SOAP',
     'content-type': 'text/xml; charset=utf-8',
   });
   expect(call?.body).toContain('<soapenv:Body>');
-  // Response về một dòng, khung xem xếp lại mỗi phần tử một dòng.
+  // The response is one line; the viewer lays each element on its own line.
   const body = page.getByRole('textbox', { name: 'Response body' });
   await expect(body.getByText('<con>12</con>')).toBeVisible();
 });

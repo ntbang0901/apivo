@@ -2,7 +2,7 @@ import { type AddressInfo, createServer } from 'node:net';
 import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 
-/** Nhận kết nối rồi im lặng, nên lời chào TLS không bao giờ xong. */
+/** Accepts then stays silent, so the TLS handshake never finishes. */
 async function silentMachine() {
   const server = createServer(() => {});
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -20,7 +20,9 @@ const address = (page: Page) => page.locator('[data-address]').filter({ visible:
 const cancel = (page: Page) =>
   page.getByRole('button', { name: /^Cancel(?! request)/ }).filter({ visible: true });
 
-test('chưa nối được thì nói là đang kết nối tới đâu, không nói là đã gửi', async ({ openApp }) => {
+test('before connecting it says what it is connecting to, not that it was sent', async ({
+  openApp,
+}) => {
   const machine = await silentMachine();
   const page = await openApp();
   await send(page, `https://127.0.0.1:${machine.port}/v1/chat`);
@@ -33,14 +35,17 @@ test('chưa nối được thì nói là đang kết nối tới đâu, không n
   machine.stop();
 });
 
-test('nối được rồi thì nói là đang chờ trả lời', async ({ openApp, server }) => {
+test('once connected it says it is waiting for an answer', async ({ openApp, server }) => {
   const page = await openApp();
   await send(page, `${server.url}/slow?ms=1500`);
   await expect(page.getByText('Sent. Waiting for the server…')).toBeVisible();
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
 });
 
-test('đồng hồ chạy mà ô địa chỉ và nút Hủy không đổi bề rộng', async ({ openApp, server }) => {
+test('the clock runs while the address bar and Cancel button keep their width', async ({
+  openApp,
+  server,
+}) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await page.keyboard.type(`${server.url}/slow?ms=30000`);
@@ -60,7 +65,7 @@ test('đồng hồ chạy mà ô địa chỉ và nút Hủy không đổi bề 
       return all.find((one) => one.textContent?.startsWith('Cancel'))?.getBoundingClientRect()
         .width;
     };
-    // Qua cả lúc tròn giây lẫn lúc từ một chữ số sang hai chữ số.
+    // Passes both a whole second and the step from one digit to two.
     const end = performance.now() + 12_500;
     while (performance.now() < end) {
       seen.add(`${width('[data-address]')} ${button()?.toFixed(2)}`);
@@ -70,7 +75,7 @@ test('đồng hồ chạy mà ô địa chỉ và nút Hủy không đổi bề 
   });
   expect(widths).toHaveLength(1);
   await expect(cancel(page)).toContainText(/1\d s$/);
-  // Trình duyệt làm tròn theo 1/64 px, nên hai lần đo có thể lệch chừng đó.
+  // The browser rounds to 1/64 px, so two measurements can differ by that.
   expect((await address(page).boundingBox())?.width).toBeCloseTo(before?.width ?? 0, 1);
   await cancel(page).click();
 });

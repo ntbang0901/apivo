@@ -17,7 +17,7 @@ async function openTree(page: Page) {
   await page.getByRole('treeitem', { name: 'Sách' }).click();
 }
 
-/** Mở request trong cây rồi gửi, và đợi tới khi có mã trạng thái. */
+/** Opens the request in the tree, sends, and waits for a status code. */
 async function send(page: Page, name: string, result = '200 OK') {
   await page.getByRole('treeitem', { name: new RegExp(name) }).click();
   await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue(name);
@@ -33,7 +33,7 @@ async function sendNew(page: Page, url: string, result: string) {
   await expect(status(page, result)).toBeVisible();
 }
 
-test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc gửi rồi gửi lại', async ({
+test('search sends without typing accents, reopen exactly as sent, and resend', async ({
   openApp,
   workspace,
   server,
@@ -60,7 +60,7 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await expect(sent(page, /./)).toHaveCount(1);
   await sent(page, /echo/).click();
   await expect(address(page)).toHaveText(`${server.url}/echo?ma=42`);
-  // Đúng lần mới nhất và không có gì phải cảnh báo, nên chỉ ghi giờ trên hàng đầu.
+  // The latest one with nothing to warn about only records the time on the first row.
   await expect(page.getByText(/^Sent .*today/)).toBeVisible();
   await expect(page.getByText(/You're viewing the send at/)).toHaveCount(0);
 
@@ -73,7 +73,7 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await expect(page.getByText(/You're viewing the send at/)).toHaveCount(0);
 });
 
-test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa rồi mới thành nháp', async ({
+test('browsing unsaved sends leaves no drafts, editing makes one', async ({
   openApp,
   workspace,
   server,
@@ -104,7 +104,7 @@ test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa r�
   await expect(page.getByRole('treeitem', { name: /echo/ })).toBeVisible();
 });
 
-test('chọn ba lần gửi rồi lưu vào collection, theo đúng thứ tự đã gửi', async ({
+test('select three sends and save into a collection, in the order sent', async ({
   openApp,
   workspace,
   server,
@@ -135,7 +135,7 @@ test('chọn ba lần gửi rồi lưu vào collection, theo đúng thứ tự �
   await expect.poll(added).toEqual([]);
 });
 
-test('xem lần gửi cũ của một request, về bản mới nhất, khôi phục rồi hoàn tác', async ({
+test('view an older send of a request, go back to latest, restore and undo', async ({
   openApp,
   workspace,
   server,
@@ -175,7 +175,7 @@ test('xem lần gửi cũ của một request, về bản mới nhất, khôi ph
   await expect(address(page)).toHaveText(`${server.url}/books/99`);
 });
 
-test('mở lại app vẫn xem được kết quả lần trước; xóa một lần gửi rồi hoàn tác', async ({
+test('reopening the app still shows last results; delete a send and undo', async ({
   openApp,
   workspace,
   server,
@@ -184,11 +184,11 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   const page = await openApp();
   await openTree(page);
   await send(page, 'Đăng nhập');
-  // Tab và khung đang mở được ghi trễ một chút.
+  // Open tabs and panels are recorded a little late.
   await page.waitForTimeout(600);
   await page.reload();
   await expect(page.getByText(/Last send,/)).toBeVisible();
-  // Chỉ để đọc lướt: chữ của body đã thấy, mà chưa có response nào đang xem.
+  // For skimming only: the body text is seen, with no response being viewed.
   const last = page.getByRole('region', { name: 'Body of the last send' });
   await expect(last).toContainText('"token": "abc123"');
   await expect(page.getByRole('tablist', { name: 'Response sections' })).toHaveCount(0);
@@ -204,7 +204,7 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   await expect(sent(page, /Đăng nhập/)).toBeVisible();
 });
 
-test('kéo một lần gửi qua biểu tượng Collections rồi thả vào folder', async ({
+test('drag a send over the Collections icon and drop it into a folder', async ({
   openApp,
   workspace,
   server,
@@ -231,7 +231,7 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   expect(nodes[nodes[books]?.children.at(-1) ?? '']?.name).toBe('/login');
 });
 
-test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó không tự mở', async ({
+test('dragging across an icon and on does not open that section', async ({
   openApp,
   workspace,
   server,
@@ -249,7 +249,7 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   await page.mouse.move(icon.x + 2, middle);
   await page.mouse.move(icon.x + icon.width / 2, middle, { steps: 3 });
   await page.mouse.move(icon.x + 300, middle + 200, { steps: 3 });
-  // Lâu hơn thời gian phải giữ yên trên biểu tượng.
+  // Longer than the time to hold still over the icon.
   await page.waitForTimeout(700);
   await page.mouse.up();
   await expect(rail.getByRole('button', { name: 'History' })).toHaveAttribute(
@@ -258,7 +258,7 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   );
 });
 
-test('gửi rồi lưu thẳng response thành file bằng phím tắt', async ({
+test('send then save the response to a file by shortcut', async ({
   openApp,
   workspace,
   server,

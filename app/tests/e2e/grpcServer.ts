@@ -9,7 +9,7 @@ import type { AddressInfo } from 'node:net';
 import fixtures from './grpc/fixtures.json' with { type: 'json' };
 import { selfSigned } from './secure';
 
-/** Một lời gọi server đã nhận. */
+/** One call the server received. */
 export interface GrpcCall {
   path: string;
   headers: Record<string, unknown>;
@@ -20,13 +20,13 @@ export interface GrpcCall {
 
 interface Setup {
   reflection?: boolean;
-  /** Thư mục để tạo chứng chỉ tự ký, mới mỗi lần để không khóa nào nằm trong mã nguồn. */
+  /** The folder for self-signed certificates, new each time so no key sits in the source. */
   tlsIn?: string;
 }
 
 const REFLECTION = /^\/grpc\.reflection\.v1(alpha)?\./;
 
-/** Server gRPC của `crates/testkit/grpc/api/shop.proto`, chỉ hiểu protobuf đủ cho test. */
+/** The gRPC server of `crates/testkit/grpc/api/shop.proto`, understanding just enough protobuf for tests. */
 export async function startGrpc({ reflection = true, tlsIn }: Setup = {}) {
   const calls: GrpcCall[] = [];
   const server = tlsIn ? createSecureServer(certified(tlsIn)) : createServer();
@@ -101,7 +101,7 @@ function serve(stream: ServerHttp2Stream, call: GrpcCall, reflection: boolean): 
       if (method === 'Wait' || method === 'Collect') continue;
       answer();
       if (isReflection) {
-        // Trường 7 là `list_services`; câu hỏi nào khác cũng trả mọi file một lượt.
+        // Field 7 is `list_services`; any other question returns every file at once.
         const listed = message[0] === 0x3a;
         send(stream, Buffer.from(listed ? fixtures.services : fixtures.files, 'base64'));
       } else if (method === 'Spread') {
@@ -115,14 +115,15 @@ function serve(stream: ServerHttp2Stream, call: GrpcCall, reflection: boolean): 
     call.finished = true;
     if (method === 'Wait' || stream.destroyed) return;
     answer();
-    // Thật ra phải gộp các đơn; trả đơn cuối là đủ để thấy server đã đợi gửi xong mới trả lời.
+    // Really the orders should be combined; returning the last is enough to see the server waited for sending
+    // to finish.
     const last = call.messages.at(-1);
     if (method === 'Collect' && last) send(stream, last);
     stream.end();
   });
 }
 
-/** Từ chối ngay: trạng thái nằm trong header, không có body. */
+/** Refuses at once: the status is in the headers, with no body. */
 function refuse(stream: ServerHttp2Stream, status: Record<string, string>): void {
   stream.respond(
     { ':status': 200, 'content-type': 'application/grpc', ...status },
@@ -136,7 +137,10 @@ function send(stream: ServerHttp2Stream, message: Buffer): void {
   stream.write(Buffer.concat([head, message]));
 }
 
-/** Gửi lại đơn `cash` lần, mỗi lần một mã. Trường ghi sau đè trường trước, nên chỉ cần nối thêm. */
+/**
+ * Sends the order `cash` times, each with another code. A later field overrides an earlier one, so appending
+ * suffices.
+ */
 function spread(stream: ServerHttp2Stream, order: Buffer): void {
   for (let id = 1; id <= cash(order); id++) {
     send(stream, Buffer.concat([order, Buffer.from([0x08, ...varint(id)])]));
@@ -147,7 +151,7 @@ function varint(value: number): number[] {
   return value < 128 ? [value] : [(value % 128) | 128, ...varint(Math.floor(value / 128))];
 }
 
-/** Trường số 12 của `Order`. */
+/** Field number 12 of `Order`. */
 function cash(order: Buffer): number {
   let at = 0;
   const read = () => {

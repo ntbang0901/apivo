@@ -8,7 +8,7 @@ import { type Bridge, startBridge } from './bridge';
 import { startServer } from './server';
 
 const VALUE = 'gia-tri/rat+bi mat=2026';
-/** Những dạng mà giá trị có thể lọt ra ngoài. */
+/** The forms a value could leak in. */
 const FORMS = [
   VALUE,
   encodeURIComponent(VALUE),
@@ -16,7 +16,7 @@ const FORMS = [
   Buffer.from(`:${VALUE}`).toString('base64'),
 ];
 
-/** File nào trong thư mục còn đọc ra được giá trị. */
+/** Which files in the folder still reveal the value. */
 async function leaksIn(folder: string): Promise<string[]> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile());
@@ -39,7 +39,7 @@ const vaultButton = (page: Page) =>
 const keep = (bridge: Bridge, name: string, domains: string[] = [], value = VALUE) =>
   bridge.call('vault.add', { name, value, domains });
 
-/** Gõ đường dẫn vào hộp thoại thay cho hộp chọn file của máy. */
+/** Types the path into a dialog instead of the machine's file picker. */
 async function pickPath(page: Page, path: string) {
   const field = page.getByRole('textbox', { name: 'Full path' });
   await expect(field).toBeFocused();
@@ -63,7 +63,7 @@ async function openRequest(page: Page) {
   await expect(visible(page, 'textbox', 'Request name')).toHaveValue('Tạo đơn');
 }
 
-test('thêm một mục rồi dùng trong header: server nhận đúng, còn app không để lộ ở đâu', async ({
+test('add an item and use it in a header: the server gets it right and the app reveals it nowhere', async ({
   openApp,
   workspace,
   bridge,
@@ -116,7 +116,7 @@ test('thêm một mục rồi dùng trong header: server nhận đúng, còn app
   expect(await leaksIn(bridge.folder)).toEqual([]);
 });
 
-test('chỉ gửi tới những máy đã ghi, và chuyển hướng sang máy khác thì không mang theo', async ({
+test('only sent to listed hosts, and a redirect to another host carries nothing', async ({
   openApp,
   workspace,
   bridge,
@@ -162,7 +162,7 @@ test('chỉ gửi tới những máy đã ghi, và chuyển hướng sang máy k
   }
 });
 
-test('script phải hỏi mới được dùng két, cho phép rồi vẫn thu hồi lại được', async ({
+test('a script must ask to use the vault, and permission can be revoked', async ({
   openApp,
   workspace,
   bridge,
@@ -213,7 +213,7 @@ test('script phải hỏi mới được dùng két, cho phép rồi vẫn thu h
   await expect(status(page)).toBeVisible();
 });
 
-test('đặt mật khẩu, khóa két, gửi thì được hỏi mật khẩu rồi request tự đi tiếp', async ({
+test('set a password, lock the vault, send: asked the password then the request goes on', async ({
   openApp,
   workspace,
   bridge,
@@ -261,7 +261,7 @@ test('đặt mật khẩu, khóa két, gửi thì được hỏi mật khẩu r�
   expect(server.received.at(-1)?.headers['x-khoa']).toBe('gia-tri-sau-khoa');
 });
 
-test('xuất két ra file có mã hóa rồi nhập vào một máy khác', async ({
+test('export the vault to an encrypted file and import it on another machine', async ({
   openApp,
   workspace: _,
   bridge,
@@ -315,7 +315,7 @@ test('xuất két ra file có mã hóa rồi nhập vào một máy khác', asyn
   }
 });
 
-test('cất token đang gõ vào két, thêm mục còn thiếu, đều ngay tại ô nhập', async ({
+test('store the token being typed into the vault and add a missing item, right at the input', async ({
   openApp,
   workspace,
   bridge,
@@ -381,7 +381,7 @@ test('cất token đang gõ vào két, thêm mục còn thiếu, đều ngay t�
   ]);
 });
 
-test('cất vào két chuỗi viết sẵn trong script, và giá trị đọc được trong response', async ({
+test('store a literal from a script into the vault, and the value read from the response', async ({
   openApp,
   workspace,
   bridge,
@@ -429,7 +429,7 @@ test('cất vào két chuỗi viết sẵn trong script, và giá trị đọc �
   expect(items.map(({ name }) => name).toSorted()).toEqual(['Khóa script', 'token']);
 });
 
-test('bôi chọn chữ trong ô thì có nút tạo biến và nút cất vào két', async ({
+test('selecting text in a field offers creating a variable and storing to the vault', async ({
   openApp,
   workspace,
   server,
@@ -456,7 +456,7 @@ test('bôi chọn chữ trong ô thì có nút tạo biến và nút cất vào 
   await expect(header).toHaveValue('Khoa {{duôi}}');
 });
 
-test('biến lấy từ két nằm trong biểu thức vẫn mở được thẻ để xem và thêm giá trị', async ({
+test('a vault variable inside an expression still opens its card to view and add the value', async ({
   openApp,
   workspace,
   server,
@@ -483,7 +483,7 @@ test('biến lấy từ két nằm trong biểu thức vẫn mở được thẻ
   expect(server.received.at(-1)?.headers['x-khoa']).toBe(Buffer.from('mo-khoa').toString('base64'));
 });
 
-test('biến môi trường lấy từ két, và console chỉ hiện giá trị khi được bảo', async ({
+test('environment variables from the vault, and the console shows values only when told', async ({
   openApp,
   workspace,
   bridge,

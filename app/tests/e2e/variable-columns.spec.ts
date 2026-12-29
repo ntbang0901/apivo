@@ -2,14 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './app';
 
-/** Toàn bộ chữ trong các file của workspace. */
+/** All text in the workspace files. */
 const filesOf = (folder: string) =>
   readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
     .join('\n');
 
-test('giá trị Current được gửi đi, file giữ Initial cho tới khi Persist all', async ({
+test('Current values are sent while the file keeps Initial until Persist all', async ({
   openApp,
   workspace,
   server,
@@ -47,7 +47,7 @@ test('giá trị Current được gửi đi, file giữ Initial cho tới khi Pe
   await page.getByLabel('Secret value, row 3').fill('rat-kin');
   await current(1).click();
 
-  // Bấm đúp mở tab thì cây gập lại, bấm thêm một lần để mở ra.
+  // A double click opening the tab folds the tree, so click once more to open.
   await tree.getByRole('treeitem', { name: 'Cửa hàng', exact: true }).click();
   await tree.getByRole('treeitem', { name: /Xem sách/ }).click();
   await page.getByRole('button', { name: 'Send', exact: true }).click();

@@ -11,14 +11,14 @@ const row = (page: Page, name: string | RegExp) =>
   page.getByRole('listbox', { name: 'Results by request' }).getByRole('option', { name });
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
-/** Dòng lệnh được build ra cùng chỗ với phần ruột. */
+/** The command line is built in the same place as the engine. */
 const program = join(
   dirname(process.env.S1POST_BRIDGE_BIN ?? join(import.meta.dirname, '../../../target/debug/x')),
   's1post',
 );
 const ended = (page: Page) => expect(button(page, 'Rerun')).toBeVisible({ timeout: 20_000 });
 
-/** Test này hỏng ở đúng dòng thứ hai của file dữ liệu. */
+/** This test fails at exactly the second data row. */
 const STRICT = "pm.test('Tên không quá dài', () => pm.expect(ten.length).to.be.below(9));";
 const script = (check: string) => `const ten = pm.iterationData.get('ten');\n${check}`;
 
@@ -45,7 +45,7 @@ async function fillShop({ add, path }: TestWorkspace, server: string) {
   return { shop, find };
 }
 
-/** Ô chọn file là của hệ điều hành, nên đặt sẵn cấu hình như lần trước người dùng đã chọn. */
+/** The file picker is the system's, so preset the configuration as the user last chose. */
 const prepare = ({ call }: TestWorkspace, id: string, change: Parameters<typeof blankConfig>[0]) =>
   call('state.set', {
     key: `run ${id}`,
@@ -59,7 +59,7 @@ async function openSetup(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('region', { name: 'Requests to run' })).toBeVisible();
 }
 
-test('ba vòng từ file CSV: thấy đúng dòng hỏng, sửa test rồi chạy lại riêng nó thì đạt', async ({
+test('three iterations from a CSV: see the failing row, fix the test and rerun just it', async ({
   openApp,
   workspace,
   server,
@@ -85,7 +85,7 @@ test('ba vòng từ file CSV: thấy đúng dòng hỏng, sửa test rồi chạ
 
   await page.getByRole('tab', { name: 'Run Kho sách' }).click();
   await button(page, 'Rerun 1 failed').click();
-  // Chạy đọc nội dung trong file, nên phải lưu test vừa sửa trước.
+  // The run reads the file's content, so just edited tests must be saved first.
   await page.getByRole('dialog').getByRole('button', { name: 'Save and continue' }).click();
   await expect(page.getByText('1/1 request')).toBeVisible();
   await expect(row(page, 'Passed, Tìm sách, 200')).toBeVisible();
@@ -97,7 +97,7 @@ test('ba vòng từ file CSV: thấy đúng dòng hỏng, sửa test rồi chạ
   expect(sent).toHaveLength(4);
 });
 
-test('dừng giữa chừng thì phần đã chạy vẫn xem được, đóng mở lại app vẫn còn', async ({
+test('stopped midway, what ran stays viewable, still there after reopening the app', async ({
   openApp,
   workspace,
   server,
@@ -116,7 +116,7 @@ test('dừng giữa chừng thì phần đã chạy vẫn xem được, đóng m
   await button(page, 'Run 2 requests').click();
   await expect(row(page, /Passed, Nhanh/)).toBeVisible();
   await expect(page.getByText('Running Đợi lâu')).toBeVisible();
-  // Đóng tab khi còn đang chạy thì hỏi, để chạy nền thì thanh trạng thái vẫn cho thấy.
+  // Closing the tab while running asks, and running in the background still shows in the status bar.
   await page.keyboard.press('Meta+w');
   await page.getByRole('dialog').getByRole('button', { name: 'Keep running' }).click();
   await page
@@ -135,7 +135,7 @@ test('dừng giữa chừng thì phần đã chạy vẫn xem được, đóng m
   await expect(row(page, /Passed, Nhanh/)).toBeVisible();
 });
 
-test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc vẫn đúng dữ liệu từng vòng', async ({
+test("picking a tag runs only tagged requests, and four iterations at once keep each one's data", async ({
   openApp,
   workspace,
   server,
@@ -155,7 +155,7 @@ test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc 
   await prepare(workspace, shop, { data: 'nhieu.csv', threads: 4 });
   const page = await openApp();
   await openSetup(page, 'Kho sách');
-  // Khung bao ngoài đã vẽ vòng tiêu điểm, ô gõ bên trong không vẽ thêm vòng thứ hai.
+  // The outer box already draws the focus ring; the inner input does not draw a second one.
   const tag = page.getByRole('textbox', { name: 'Add tag' }).filter({ visible: true });
   await tag.focus();
   await expect(tag).toHaveCSS('outline-style', 'none');
@@ -175,7 +175,7 @@ test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc 
   expect(paths).toEqual(names.map((name) => `/echo?ten=${name}`).toSorted());
 });
 
-test('lưu cách chạy vào collection, lệnh cho CI chạy ra cùng kết quả', async ({
+test('save a run into the collection, and the CI command gives the same result', async ({
   bridge,
   openApp,
   workspace,
@@ -199,10 +199,10 @@ test('lưu cách chạy vào collection, lệnh cho CI chạy ra cùng kết qu�
   const run = promisify(execFile)(
     '/bin/sh',
     ['-c', `s1post() { "${program}" "$@"; }; ${command} --report json=${report}`],
-    // Không có dòng này thì lệnh mở kho thật trong thư mục nhà của người chạy test.
+    // Without this line the command would open the real vault in the home folder of whoever runs the test.
     { cwd: workspace.path, env: { ...process.env, S1POST_DATA: join(bridge.folder, 'data') } },
   );
-  // Có test hỏng thì dòng lệnh phải thoát với mã khác 0, không thì CI không biết.
+  // With failed tests the command line must exit non-zero, or CI does not know.
   await expect(run).rejects.toMatchObject({ code: 1 });
   await page.keyboard.press('Escape');
 
@@ -214,7 +214,7 @@ test('lưu cách chạy vào collection, lệnh cho CI chạy ra cùng kết qu�
   expect(result.stats.assertions).toMatchObject({ total: 3, failed: 1 });
 });
 
-test('xuất rồi mở lại: JUnit có đúng phép hỏng, JSON nhập lại thành một lần chạy', async ({
+test('export and reopen: JUnit has the right failure, JSON imports back as a run', async ({
   openApp,
   workspace,
   server,
@@ -250,7 +250,7 @@ test('xuất rồi mở lại: JUnit có đúng phép hỏng, JSON nhập lại 
   await expect(runs).toHaveCount(2);
 });
 
-test('sửa test rồi chạy lại với response cũ, không gửi lại request', async ({
+test('fix a test and rerun it on the old response without sending again', async ({
   openApp,
   workspace,
   server,
@@ -275,7 +275,7 @@ test('sửa test rồi chạy lại với response cũ, không gửi lại reque
   expect(server.received).toHaveLength(1);
 });
 
-test('đổi thứ tự bằng phím và bằng cách kéo, chạy nhiều mục đang chọn, chạy ngay như lần trước', async ({
+test('reorder by keys and drag, run several selected items, run now as last time', async ({
   openApp,
   workspace,
   server,
@@ -309,7 +309,7 @@ test('đổi thứ tự bằng phím và bằng cách kéo, chạy nhiều mục
   await ended(page);
   expect(paths()).toEqual(['c', 'b', 'a']);
 
-  // Lần trước chạy theo thứ tự nào thì "Chạy ngay" theo đúng thứ tự đó.
+  // "Run now" follows the order of the previous run.
   await page.getByRole('treeitem', { name: 'Một' }).dblclick();
   await button(page, 'Run').click({ modifiers: ['Alt'] });
   await expect(page.getByText('3/3 request')).toBeVisible();
@@ -321,6 +321,6 @@ test('đổi thứ tự bằng phím và bằng cách kéo, chạy nhiều mục
   await page.keyboard.press('Meta+Shift+R');
   await button(page, 'Run 4 requests').click();
   await ended(page);
-  // Collection đứng trước trong cây thì chạy trước, và chỗ vừa xếp lại khi chạy riêng Một không lẫn sang.
+  // The collection earlier in the tree runs first, and reordering while running Một alone does not leak.
   expect(paths()).toEqual(['a', 'b', 'c', 'd']);
 });

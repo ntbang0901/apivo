@@ -1,6 +1,6 @@
 import { expect, test } from './app';
 
-test('gõ JSON: tự đóng, báo sai khi đã rời chỗ gõ, sửa một chạm, làm đẹp, hoàn tác sau khi đổi mục', async ({
+test('typing JSON: auto close, errors once left, one-click fix, format, undo after switching sections', async ({
   openApp,
   server,
 }) => {
@@ -17,20 +17,21 @@ test('gõ JSON: tự đóng, báo sai khi đã rời chỗ gõ, sửa một ch�
   await expect(page.getByRole('button', { name: 'Format' })).toBeDisabled();
 
   await body.click();
-  // Ngoặc và nháy tự đóng, Enter giữa hai ngoặc mở khối.
+  // Brackets and quotes close themselves, and Enter between brackets opens a block.
   await page.keyboard.type('{');
   await page.keyboard.press('Enter');
   await page.keyboard.type('"a": 1');
   await page.keyboard.press('Enter');
   await page.keyboard.type('"b": "bưởi');
   await expect(lines).toHaveText(['{', '  "a": 1', '  "b": "bưởi"', '}']);
-  // Con trỏ vẫn ở dòng đang gõ thì dòng trên thiếu dấu phẩy được báo, vì đã rời dòng đó.
+  // With the cursor still on the line being typed, the line above missing a comma is reported, since it was
+  // left.
   await expect(page.getByText('Line 2: A comma is missing')).toBeVisible();
   await page.getByRole('button', { name: 'Fix it' }).click();
   await expect(lines.nth(1)).toHaveText('  "a": 1,');
   await expect(page.getByText(/Line 2:/)).toHaveCount(0);
 
-  // Mod+Enter là gửi, không chèn dòng.
+  // Mod+Enter sends, inserting no line.
   const before = server.received.length;
   await body.click();
   await page.keyboard.press('Meta+Enter');

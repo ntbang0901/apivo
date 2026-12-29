@@ -1,7 +1,7 @@
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('hai request đặt cạnh nhau, sửa và gửi từng bên', async ({ openApp, workspace, server }) => {
+test('two requests side by side, edit and send each', async ({ openApp, workspace, server }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
@@ -17,12 +17,12 @@ test('hai request đặt cạnh nhau, sửa và gửi từng bên', async ({ ope
   await expect(address(1)).toHaveText('{{host}}/login');
   await expect(page.getByRole('tablist', { name: 'Tabs, pane 2' })).toBeVisible();
 
-  // Phím gửi phải theo đúng khung vừa bấm vào, dù không đổi tab nào.
+  // The send key must follow the pane just clicked, even without changing tabs.
   await address(1).click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('?ben=phai');
   await page.keyboard.press('Meta+Enter');
-  // Khung hẹp nên các mục gom lại, mã trạng thái thì vẫn thấy.
+  // The pane is narrow so sections collapse, while the status code still shows.
   await expect(pane(1).getByRole('button', { name: /^200/ })).toBeVisible();
   await expect(pane(0).getByRole('button', { name: 'Send + Save as example' })).toBeVisible();
 

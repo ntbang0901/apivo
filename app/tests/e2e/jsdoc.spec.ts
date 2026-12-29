@@ -13,7 +13,7 @@ const SHARED = `tien = {
   },
 };`;
 
-test('hàm khai ở collection có gợi ý, tài liệu khi gõ tham số và khi rê chuột, và gọi được thật', async ({
+test('functions declared on a collection are suggested, documented while typing arguments and on hover, and really callable', async ({
   openApp,
   server,
   workspace,
@@ -36,7 +36,7 @@ test('hàm khai ở collection có gợi ý, tài liệu khi gõ tham số và k
   await page.keyboard.type("pm.test('tổng', () => pm.expect(tien.");
   await expect(page.getByRole('option', { name: /cong/ })).toBeVisible();
   await expect(page.locator('.cm-completionInfo')).toContainText('Cộng phí vào giá.');
-  // Có chữ trong trang chưa đủ: khung từng bị ép còn một ô vuông bé.
+  // Having text in the page is not enough: the pane was once squeezed into a tiny square.
   const shown = await page.locator('.cm-completionInfo').boundingBox();
   expect(shown?.width).toBeGreaterThan(150);
   await page.getByRole('option', { name: /cong/ }).click();

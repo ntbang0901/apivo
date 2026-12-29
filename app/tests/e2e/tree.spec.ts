@@ -3,7 +3,7 @@ import { blankCollection, blankFolder } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('đổi tên, nhân đôi, xóa rồi lấy lại, chỉ bằng bàn phím', async ({
+test('rename, duplicate, delete and restore by keyboard only', async ({
   openApp,
   workspace,
   server,
@@ -29,7 +29,7 @@ test('đổi tên, nhân đôi, xóa rồi lấy lại, chỉ bằng bàn phím'
   await expect(row('Vào cửa')).toHaveCount(2);
 });
 
-test('kéo một request sang folder khác', async ({ openApp, workspace, server }) => {
+test('drag a request to another folder', async ({ openApp, workspace, server }) => {
   const { books, login } = await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
@@ -41,7 +41,7 @@ test('kéo một request sang folder khác', async ({ openApp, workspace, server
     .toBe(books);
 });
 
-/** Ghi lại mỗi lần cây đổi hình, để thấy cả những khung hình chỉ lóe lên. */
+/** Records every shape change of the tree, to see frames that only flash. */
 const record = (page: Page) =>
   page.evaluate(() => {
     const frames: string[] = [];
@@ -64,7 +64,7 @@ const record = (page: Page) =>
 const recorded = (page: Page) =>
   page.evaluate(() => (window as unknown as { frames: string[] }).frames);
 
-test('thêm vào folder đang đóng thì nó mở ra ngay, không chớp qua hình nào khác', async ({
+test('adding into a closed folder opens it at once, flashing no other shape', async ({
   openApp,
   workspace: { add },
 }) => {

@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 
-/** Ghi ở từng khung hình: chỗ đứng của từng mục, body có chữ hay không, và vạch chạy có hiện hay không. */
+/**
+ * Records every frame: each section's position, whether the body has text, and whether the progress line
+ * shows.
+ */
 const watch = (page: Page) =>
   page.evaluate(() => {
     const frames: { tabs: string; hasText: boolean; hasBar: boolean }[] = [];
@@ -33,7 +36,7 @@ const address = (page: Page) => page.getByRole('combobox', { name: 'URL' });
 const tab = (page: Page, name: RegExp) =>
   page.getByRole('tablist', { name: 'Response sections' }).getByRole('tab', { name });
 
-test('gửi lại thì hàng mục đứng yên, body không lúc nào trống, và vạch chạy hiện dù server trả lời ngay', async ({
+test('resending keeps the section row still and the body never empty, and the progress line shows even for instant replies', async ({
   openApp,
   server,
 }) => {
@@ -53,7 +56,7 @@ test('gửi lại thì hàng mục đứng yên, body không lúc nào trống, 
   expect(seen.filter(({ hasText }) => !hasText)).toEqual([]);
 });
 
-test('đang nhận thì vẫn đủ các mục ở đúng chỗ cũ, mục chưa có gì thì chưa mở được', async ({
+test('while receiving every section stays in place, and empty ones cannot be opened yet', async ({
   openApp,
   server,
 }) => {

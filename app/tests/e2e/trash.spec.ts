@@ -3,7 +3,7 @@ import { blankCollection } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-test('xóa collection, tìm trong thùng rác, xem bên trong rồi khôi phục đúng chỗ', async ({
+test('delete a collection, find it in the trash, look inside and restore it in place', async ({
   openApp,
   workspace,
   server,
@@ -44,7 +44,7 @@ test('xóa collection, tìm trong thùng rác, xem bên trong rồi khôi phục
   expect(await workspace.call('trash.list', {})).toEqual([]);
 });
 
-test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở workspace khác', async ({
+test('with the old folder gone it asks for another place, even in another workspace', async ({
   openApp,
   workspace,
   server,
@@ -86,7 +86,7 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
     expect.arrayContaining(['Bring back', 'Thêm sách']),
   );
 });
-test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openApp, workspace, server }) => {
+test('restore a deleted thing by keyboard only', async ({ openApp, workspace, server }) => {
   const { login, books } = await fillSample(workspace, server.url);
   await workspace.call('item.remove', { ids: [login] });
   await workspace.call('item.remove', { ids: [books] });
@@ -97,7 +97,7 @@ test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openA
   await expect(page.getByRole('listbox', { name: 'Trash' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Shift+F10');
-  // Menu hiện ra trước khi nhận phím, bấm sớm thì mũi tên rơi vào danh sách phía sau.
+  // The menu shows before taking keys; pressing early sends arrows to the list behind.
   await expect(page.getByRole('menu')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');

@@ -10,7 +10,7 @@ import { startSelfSigned } from './secure';
 import { type SocketServer, startSocketServer } from './socketServer';
 
 const test = base.extend<{ sockets: SocketServer }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the first parameter to be an object
   sockets: async ({}, use) => {
     const sockets = await startSocketServer();
     await use(sockets);
@@ -29,7 +29,7 @@ const composer = (page: Page) =>
 const shown = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
-/** Một collection chứa các WebSocket, mỗi cái tên theo đường dẫn nó gọi. */
+/** A collection of WebSockets, each named after the path it calls. */
 async function fill(workspace: TestWorkspace, list: Record<string, Partial<WebSocketDoc>>) {
   const collection = await workspace.add({
     kind: 'collection',
@@ -54,14 +54,14 @@ async function openSocket(page: Page, name: string) {
   ).toHaveValue(name);
 }
 
-/** Sang workspace khác bằng danh sách ở thanh trên. */
+/** Switches workspace with the list on the top bar. */
 async function switchTo(page: Page, from: string, to: string) {
   await page.getByRole('button', { name: from }).first().click();
   await page.getByText(to, { exact: true }).first().click();
   await expect(page.getByRole('button', { name: to }).first()).toBeVisible();
 }
 
-test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn nối được', async ({
+test('paste an address, connect, send with a variable, save, and reconnect after reopening', async ({
   openApp,
   workspace,
   sockets,
@@ -95,7 +95,7 @@ test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('treeitem', { name: /Kênh mới/ })).toBeVisible();
-  // Lưu xong thì tab mang ID của file, phiên đang nối phải đi theo.
+  // Once saved the tab carries the file's ID, and the connected session has to follow.
   await expect(status(page)).toContainText('Connected');
   await expect(messages(page).getByRole('option')).toHaveCount(3);
   await shown(page, 'Disconnect').click();
@@ -109,7 +109,7 @@ test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn
   await expect.poll(() => sockets.visits.length).toBe(2);
 });
 
-test('bắt tay mang token thừa hưởng, header đã gõ, cookie và subprotocol', async ({
+test('the handshake carries the inherited token, typed headers, cookies and subprotocol', async ({
   openApp,
   workspace,
   sockets,
@@ -168,7 +168,7 @@ test('bắt tay mang token thừa hưởng, header đã gõ, cookie và subproto
   });
 });
 
-test('server từ chối, im lặng hay chuyển hướng đều nói đúng chuyện đã xảy ra', async ({
+test('a refusing, silent or redirecting server each says what happened', async ({
   openApp,
   workspace,
   sockets,
@@ -220,7 +220,7 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   await expect(said('server returned 302, redirecting to /echo')).toBeVisible();
 });
 
-test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng bình thường thì không nối lại', async ({
+test('a dropped connection retries the right number of times, Stop stops, a normal close does not retry', async ({
   openApp,
   workspace,
   sockets,
@@ -264,11 +264,7 @@ test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng 
   expect(visits('/close')).toBe(1);
 });
 
-test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
-  openApp,
-  workspace,
-  sockets,
-}) => {
+test('binary, empty, 5 MB and invalid UTF-8 messages', async ({ openApp, workspace, sockets }) => {
   await fill(workspace, { 'Đủ kiểu': { url: `${sockets.url}/odd` } });
   const page = await openApp();
   await openSocket(page, 'Đủ kiểu');
@@ -284,7 +280,7 @@ test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
   await expect(shown(page, 'Connect')).toBeVisible();
 });
 
-test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async ({
+test('closing the tab disconnects; reloading keeps the session', async ({
   openApp,
   workspace,
   sockets,
@@ -309,7 +305,7 @@ test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async
   await expect.poll(() => sockets.visits[0]?.closedWith).toBe(1000);
 });
 
-test('sang workspace khác thì ngắt, dù cửa sổ khác còn mở workspace này', async ({
+test('switching workspaces disconnects, even with another window on this one', async ({
   openApp,
   workspace,
   sockets,
@@ -328,7 +324,7 @@ test('sang workspace khác thì ngắt, dù cửa sổ khác còn mở workspace
   await expect(status(page)).toHaveCount(0);
 });
 
-test('token đăng nhập hết hạn lúc nối lại thì nói server từ chối', async ({
+test('a token expired at reconnect says the server refused', async ({
   openApp,
   workspace,
   sockets,
@@ -350,7 +346,7 @@ test('token đăng nhập hết hạn lúc nối lại thì nói server từ ch�
   expect(sockets.visits).toHaveLength(2);
 });
 
-test('nháp còn nguyên khi mở lại app, và nối được từ nháp', async ({
+test('a draft survives reopening the app and can connect', async ({
   openApp,
   workspace,
   sockets,
@@ -369,7 +365,7 @@ test('nháp còn nguyên khi mở lại app, và nối được từ nháp', asy
   await expect(messages(page).getByRole('option').first()).toContainText('nháp đây');
 });
 
-test('file bị sửa ở ngoài khi đang nối: ghép được thì ghép, trùng chỗ thì cho chọn', async ({
+test('the file edited outside while connected: merge when possible, choose when clashing', async ({
   openApp,
   workspace,
   sockets,
@@ -403,7 +399,7 @@ test('file bị sửa ở ngoài khi đang nối: ghép được thì ghép, tr�
   expect(sockets.visits).toHaveLength(1);
 });
 
-test('phóng chữ to trên cửa sổ hẹp thì tin đã lưu và khung soạn không đè lên nhau', async ({
+test('large text in a narrow window: saved messages and the editor do not overlap', async ({
   openApp,
   workspace,
   sockets,
@@ -419,7 +415,7 @@ test('phóng chữ to trên cửa sổ hẹp thì tin đã lưu và khung soạn
   await openSocket(page, 'Vọng lại');
   const button = page.getByRole('button', { name: /^Đăng ký kênh giá/ });
   await expect(button).toBeInViewport();
-  // Đủ rộng thì hai phần đứng cạnh nhau, không thì xếp chồng; kiểu nào cũng không được đè lên nhau.
+  // Wide enough the two parts stand side by side, otherwise stacked; either way they must not overlap.
   const [kept, editor] = [await button.boundingBox(), await composer(page).boundingBox()];
   if (!kept || !editor) throw new Error('chưa thấy tin đã lưu hay khung soạn');
   const isAbove = kept.y + kept.height <= editor.y;
@@ -427,7 +423,7 @@ test('phóng chữ to trên cửa sổ hẹp thì tin đã lưu và khung soạn
   expect(isAbove || isBeside).toBe(true);
 });
 
-test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối lại ngay', async ({
+test('a self-signed certificate is said clearly, with skipping the check and reconnecting at once', async ({
   openApp,
   workspace,
   sockets,
@@ -451,7 +447,7 @@ test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối 
   secure.stop();
 });
 
-test('server không chào lại thì nói đang ngắt, rồi vẫn ngắt', async ({
+test('a server not answering the close says it is disconnecting, then disconnects anyway', async ({
   openApp,
   workspace,
   sockets,
@@ -466,7 +462,7 @@ test('server không chào lại thì nói đang ngắt, rồi vẫn ngắt', asy
   await expect(status(page)).toContainText('Disconnected', { timeout: 10_000 });
 });
 
-test('câu hỏi trong địa chỉ chỉ hỏi lúc nối, tin gửi sau dùng lại câu trả lời', async ({
+test('a prompt in the address is only asked on connecting; later messages reuse the answer', async ({
   openApp,
   workspace,
   sockets,
@@ -484,7 +480,7 @@ test('câu hỏi trong địa chỉ chỉ hỏi lúc nối, tin gửi sau dùng 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('biến bí mật trong địa chỉ được che ở mọi chỗ hiện địa chỉ', async ({
+test('secret variables in the address are masked everywhere the address shows', async ({
   openApp,
   workspace,
   sockets,
@@ -508,7 +504,7 @@ test('biến bí mật trong địa chỉ được che ở mọi chỗ hiện đ
   await expect(page.locator('body')).not.toContainText(token);
 });
 
-test('giá trị trong két chỉ tới máy được phép, và không nằm ở file nào', async ({
+test('vault values only reach allowed hosts and are in no file', async ({
   openApp,
   workspace,
   sockets,
@@ -538,7 +534,7 @@ test('giá trị trong két chỉ tới máy được phép, và không nằm �
   }
 });
 
-test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin mới nhất và tìm ra tin cần', async ({
+test('flooded with 120,000 messages the window still responds, keeps the newest 100,000 and finds the wanted one', async ({
   openApp,
   workspace,
   sockets,
@@ -559,7 +555,7 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
   const start = Date.now();
   await shown(page, 'Connect').click();
 
-  // Đang dồn tin mà đổi mục vẫn phải ăn ngay.
+  // Changing section during a flood must still respond at once.
   const worst: number[] = [];
   const count = page.getByText(/^[\d,]+ messages$/);
   while (!(await count.textContent().catch(() => ''))?.startsWith('100,000')) {
@@ -582,7 +578,7 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
     element.scrollTop = element.scrollHeight / 2;
   });
   const top = list.getByRole('option').nth(12);
-  // Đợi đúng dòng ở giữa: ngay sau khi cuộn, danh sách còn là những dòng cuối.
+  // Waits for a row in the middle: right after scrolling the list still has the last rows.
   await expect(top).toHaveText(/tin [67]\d{4}/);
   const kept = await top.textContent();
   await composer(page).click();
@@ -598,7 +594,7 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
   await expect(list.getByRole('option')).toContainText('tin 115000 Đà Lạt mùa thu');
 });
 
-test('ping, ngắt với mã và lý do, lưu tin nhị phân ra file đúng từng byte', async ({
+test('ping, close with code and reason, save a binary message to file byte for byte', async ({
   openApp,
   workspace,
   sockets,
@@ -642,7 +638,7 @@ test('ping, ngắt với mã và lý do, lưu tin nhị phân ra file đúng t�
   await expect(status(page)).toContainText('Disconnected');
 });
 
-test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng bàn phím, cả ở cửa sổ hẹp', async ({
+test('compose, save a message, rename, send and connect all by keyboard, in a narrow window too', async ({
   page,
   openApp,
   workspace,

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-test('tạo collection từ mẫu, điền địa chỉ là gửi được ngay', async ({
+test('create a collection from a template, fill the address and send at once', async ({
   openApp,
   workspace: _,
   server,
@@ -27,7 +27,7 @@ test('tạo collection từ mẫu, điền địa chỉ là gửi được ngay'
   expect(server.received.at(-1)).toMatchObject({ method: 'GET', path: '/books' });
 });
 
-test('lưu collection làm mẫu thì bỏ lại giá trị bí mật, rồi xóa mẫu đó', async ({
+test('saving a collection as a template leaves secret values out; then delete the template', async ({
   openApp,
   workspace,
   bridge,

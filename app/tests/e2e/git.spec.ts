@@ -10,7 +10,7 @@ import type { Bridge } from './bridge';
 const IDENTITY =
   '[user]\n\tname = Người Thử\n\temail = thu@example.test\n[init]\n\tdefaultBranch = main\n';
 
-/** Phần ruột chạy với HOME giả, nên git của nó và của test đọc cùng một file cấu hình. */
+/** The engine runs with a fake HOME, so its git and the test's read one config file. */
 async function gitIn(bridge: Bridge) {
   const home = join(bridge.folder, 'nha');
   await mkdir(home, { recursive: true });
@@ -24,7 +24,7 @@ async function gitIn(bridge: Bridge) {
     });
 }
 
-/** Một workspace ở `path`, có một collection và một request. */
+/** A workspace at `path`, with one collection and one request. */
 async function workspaceAt(bridge: Bridge, path: string, server: string) {
   const { id } = await bridge.call('workspace.create', { path, name: 'Kho đơn hàng' });
   await bridge.call('state.set', { key: 'lastWorkspace', value: path, app: true });
@@ -50,7 +50,7 @@ async function commitAll(page: Page, message: string) {
   await expect(page.getByText('No changes', { exact: true })).toBeVisible();
 }
 
-test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy file của workspace', async ({
+test("a workspace inside a code repository: changes by item, commit only takes the workspace's files", async ({
   openApp,
   workspace: _,
   server,
@@ -92,7 +92,7 @@ test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy
   expect(git(repo, 'status', '--porcelain')).toBe('A  ghi-chu.txt\n M main.py\n');
 });
 
-test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần thì chọn từng trường', async ({
+test('two machines edit one request: different parts merge, the same part is chosen field by field', async ({
   openApp,
   workspace: _,
   server,
@@ -153,7 +153,7 @@ test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần t
   expect(git(here, 'status', '--porcelain')).toBe('');
 });
 
-test('không có Git vẫn xem lại lịch sử, đưa về bản đầu rồi gửi đúng body cũ', async ({
+test('without Git you can still view history, restore the first version and send the old body', async ({
   openApp,
   workspace,
   server,
@@ -186,7 +186,7 @@ test('không có Git vẫn xem lại lịch sử, đưa về bản đầu rồi 
   await page.getByRole('menuitem', { name: 'Change history' }).click();
   const versions = page.getByRole('button', { name: /Body: content changed/ });
   await expect(versions).toHaveCount(1);
-  // Ba lần lưu liền nhau gộp thành một bản, đứng trên bản lúc tạo.
+  // Three saves in a row merge into one version, on top of the creation.
   await page
     .getByRole('complementary')
     .getByRole('listitem')
@@ -203,7 +203,7 @@ test('không có Git vẫn xem lại lịch sử, đưa về bản đầu rồi 
   await expect.poll(() => server.received.at(-1)?.body).toBe('bản một');
 });
 
-test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ chưa lưu qua được lần tải lại', async ({
+test('create a data file beside the workspace by keyboard alone, unsaved text surviving a reload', async ({
   openApp,
   workspace,
   bridge,
@@ -227,7 +227,7 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
 
   await page.keyboard.type('ten,diem');
   await expect(page.getByText('Unsaved').first()).toBeVisible();
-  // Chữ được soát rồi mới nhớ lại, và chỗ nhớ ghi trễ một nhịp.
+  // Text is checked before being remembered, and remembering writes a tick late.
   await expect
     .poll(async () => JSON.stringify(await workspace.call('state.all')))
     .toContain('ten,diem');
@@ -239,7 +239,7 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
   expect(await readFile(join(workspace.path, 'du-lieu/khách hàng.csv'), 'utf8')).toBe('ten,diem');
 });
 
-test('file YAML hỏng hiện ở Vấn đề, sửa ngay trong app là dùng lại được', async ({
+test('a broken YAML file shows in Problems, and fixed in the app it works again', async ({
   openApp,
   workspace,
   server,

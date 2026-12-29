@@ -13,7 +13,7 @@ interface Api {
   stop(): void;
 }
 
-/** Server trả đúng những gì script trong file mẫu chờ đợi, theo đường dẫn. */
+/** The server answers exactly what the sample scripts expect, by path. */
 async function serve(replies: Record<string, unknown>): Promise<Api> {
   const received: Api['received'] = [];
   const server = createServer((request, response) => {
@@ -34,7 +34,7 @@ async function serve(replies: Record<string, unknown>): Promise<Api> {
   };
 }
 
-/** Chép file mẫu vào `to`, thay địa chỉ giả bằng địa chỉ server thử. */
+/** Copies the sample files into `to`, replacing the fake address with the test server's. */
 async function copyFixtures(names: string[], to: string, url: string): Promise<void> {
   await mkdir(to, { recursive: true });
   for (const name of names) {
@@ -69,7 +69,7 @@ async function importFolder(page: Page, path: string): Promise<void> {
 }
 
 async function chooseEnvironment(page: Page, name: string): Promise<void> {
-  // Môi trường vừa nhập có thể đã được ghim làm mặc định của collection.
+  // The just imported environment may already be pinned as the collection's default.
   const current = page.getByRole('button', { name: `Environment: ${name}` });
   if (await current.isVisible()) return;
   await page.keyboard.press('Meta+e');
@@ -78,7 +78,7 @@ async function chooseEnvironment(page: Page, name: string): Promise<void> {
   await expect(picker).toBeHidden();
 }
 
-/** Mở từng bậc trong cây, bậc cuối là request cần gửi. */
+/** Opens each level of the tree, the last being the request to send. */
 async function openRequest(page: Page, path: RegExp[]): Promise<void> {
   const item = (name: RegExp) => page.getByRole('treeitem', { name }).first();
   for (const folder of path.slice(0, -1)) {
@@ -107,9 +107,9 @@ interface Case {
   login: RegExp[];
   request: RegExp[];
   replies: Record<string, unknown>;
-  /** Số phép kiểm tra của request được gửi sau khi đăng nhập. */
+  /** The number of checks of the request sent after signing in. */
   passed: number;
-  /** Header mà request đó phải mang tới server. */
+  /** The header that request must carry to the server. */
   headers: Record<string, string>;
   secrets: string[];
 }
@@ -204,7 +204,7 @@ for (const one of CASES) {
     await send(page);
     await expectPassed(page, one.passed);
 
-    // Node đọc byte của header theo latin1, còn app gửi UTF-8.
+    // Node reads header bytes as latin1, while the app sends UTF-8.
     const sent = Object.entries(api.received.at(-1)?.headers ?? {}).map(([name, value]) => [
       name,
       Buffer.from(String(value), 'latin1').toString(),
@@ -216,7 +216,7 @@ for (const one of CASES) {
   });
 }
 
-test('file HAR có token: nhập xong không file nào trong workspace chứa nó', async ({
+test('a HAR file with tokens: after importing no workspace file holds them', async ({
   openApp,
   workspace,
   bridge,
@@ -237,8 +237,8 @@ test('file HAR có token: nhập xong không file nào trong workspace chứa n�
   }
 });
 
-test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, bridge }) => {
-  // HOME của phần ruột là thư mục giả, nên chỗ mặc định nằm trong đó.
+test('find Insomnia data on the machine and import it', async ({ openApp, bridge }) => {
+  // The engine's HOME is a fake folder, so default places are inside it.
   const base = process.platform === 'darwin' ? 'Library/Application Support' : '.config';
   const data = join(bridge.folder, 'nha', base, 'Insomnia');
   await cp(join(fixtures, 'insomnia/data'), data, { recursive: true });
@@ -253,7 +253,10 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await expect(page.getByRole('treeitem', { name: /Trên máy/ })).toBeVisible();
 });
 
-test('cửa sổ thấp vẫn đọc được trọn lý do một file bị hỏng', async ({ openApp, bridge }) => {
+test('a short window still shows the whole reason a file is broken', async ({
+  openApp,
+  bridge,
+}) => {
   const folder = join(bridge.folder, 'ban-ghi');
   await copyFixtures(['har/shop.har'], folder, 'https://shop.test');
   await writeFile(join(folder, 'hong.har'), '{"log":{"entries":[{"request":');
@@ -265,7 +268,7 @@ test('cửa sổ thấp vẫn đọc được trọn lý do một file bị hỏ
   await page.getByText('hong.har').click();
   const reason = page.getByText('On line 1, column 30');
   await reason.waitFor();
-  // Chữ bị khung cắt mất vẫn có kích thước, nên phải hỏi đúng điểm đó đang vẽ gì.
+  // Text cut off by its box still has a size, so ask what is drawn at that very point.
   const isDrawn = await reason.evaluate((element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
     return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));

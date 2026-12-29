@@ -9,7 +9,7 @@ const selected = (page: Page, name: string) =>
     'true',
   );
 
-test('phím số mở từng mục của phần soạn, thêm Shift là của response', async ({
+test("number keys open each editor section, with Shift the response's", async ({
   openApp,
   server,
 }) => {
@@ -32,7 +32,11 @@ test('phím số mở từng mục của phần soạn, thêm Shift là của re
   expect(last).toBe('true');
 });
 
-test('đóng ngay không hỏi, mở lại vẫn còn chữ chưa lưu', async ({ openApp, workspace, server }) => {
+test('closes at once without asking, and reopening still has unsaved text', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
@@ -48,7 +52,11 @@ test('đóng ngay không hỏi, mở lại vẫn còn chữ chưa lưu', async (
   await expect(address).toContainText('/dang-sua');
 });
 
-test('chép cURL và mở bảng phím tắt chỉ bằng phím', async ({ openApp, workspace, server }) => {
+test('copy cURL and open the shortcut sheet by keys only', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.evaluate(() => {
@@ -66,7 +74,7 @@ test('chép cURL và mở bảng phím tắt chỉ bằng phím', async ({ openA
   await selected(page, 'Settings');
 });
 
-test('chép thông tin chẩn đoán từ bảng lệnh, không kèm địa chỉ đã gửi', async ({
+test('copy diagnostics from the command palette without sent addresses', async ({
   openApp,
   server,
 }) => {
@@ -92,7 +100,7 @@ test('chép thông tin chẩn đoán từ bảng lệnh, không kèm địa ch�
   expect(copied[0]).not.toContain(server.url);
 });
 
-test('nhảy qua lại giữa request và response, cả khi một nửa đang cất', async ({
+test('jump between request and response, even with one half hidden', async ({
   openApp,
   server,
 }) => {
@@ -118,7 +126,11 @@ test('nhảy qua lại giữa request và response, cả khi một nửa đang c
   await expect(half('response')).toHaveCount(1);
 });
 
-test('tạo và đóng tab bằng phím dù con trỏ đang ở đâu', async ({ openApp, workspace, server }) => {
+test('create and close tabs by key wherever the cursor is', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
   const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   const body = { ...blankBody(), type: 'json' as const, text: '{"a":1}' };
   const request = blankRequest({ name: 'Danh sách sách', url: `${server.url}/books`, body });

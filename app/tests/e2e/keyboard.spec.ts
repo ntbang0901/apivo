@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-/** Mở nhãn, đọc nhãn nằm cạnh phần tử cần tới rồi gõ nó, như mắt người dùng làm. */
+/** Opens the labels, reads the one beside the wanted element and types it, as a user's eyes do. */
 async function jumpTo(
   page: Page,
   role: 'button' | 'combobox' | 'textbox' | 'treeitem' | 'tab',
@@ -25,7 +25,10 @@ async function jumpTo(
   await expect(page.locator('[data-jump]')).toHaveCount(0);
 }
 
-test('từ lúc mở app tới lúc gửi xong chỉ dùng bàn phím và nhãn', async ({ openApp, server }) => {
+test('from opening the app to a finished send using only keyboard and labels', async ({
+  openApp,
+  server,
+}) => {
   const page = await openApp();
   await jumpTo(page, 'button', /^Send a request/);
   const address = page.getByRole('combobox', { name: 'URL' });
@@ -42,7 +45,7 @@ test('từ lúc mở app tới lúc gửi xong chỉ dùng bàn phím và nhãn'
   await expect(page.getByText('200 OK')).toBeVisible();
 });
 
-test('nhãn theo đúng chỗ khi chữ to, phím khác thì thôi và trả con trỏ về', async ({
+test('labels follow their places with large text; another key dismisses them and returns focus', async ({
   openApp,
   server,
   workspace,
@@ -65,7 +68,7 @@ test('nhãn theo đúng chỗ khi chữ to, phím khác thì thôi và trả con
   await expect(address).toHaveText('{{host}}/login');
 });
 
-test('hộp thoại đang mở thì nhãn chỉ nằm trong hộp đó', async ({ openApp }) => {
+test('with a dialog open the labels are only inside it', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();
@@ -88,7 +91,7 @@ test('hộp thoại đang mở thì nhãn chỉ nằm trong hộp đó', async (
   await expect(dialog).toHaveCount(0);
 });
 
-test('mở thêm một tab thì chỉ thêm một nhãn, nút đóng đang ẩn không chiếm nhãn nào', async ({
+test('one more tab adds only one label, and hidden close buttons take none', async ({
   openApp,
 }) => {
   const page = await openApp();

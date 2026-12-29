@@ -15,7 +15,7 @@ async function openRequest(page: Page, name: RegExp): Promise<void> {
   await page.getByRole('treeitem', { name }).dblclick();
 }
 
-test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi thêm nó vào môi trường', async ({
+test('type a trial value for an undeclared variable, send, then add it to the environment', async ({
   openApp,
   workspace,
   server,
@@ -58,7 +58,7 @@ test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi th�
   await expect(card.getByText('Máy tôi')).toBeVisible();
 });
 
-test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị đó được gửi đi', async ({
+test('type a value in the variable card and press Send at once: that value is sent', async ({
   openApp,
   workspace,
   server,
@@ -90,7 +90,7 @@ test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị 
   await expect(address(page)).toHaveValue('http://127.0.0.1:8181/login?a=1');
 });
 
-test('cất token chọn trong response vào biến bí mật rồi dùng ở request khác', async ({
+test('store a token picked in the response into a secret variable and use it in another request', async ({
   openApp,
   workspace,
   server,
@@ -128,7 +128,7 @@ test('cất token chọn trong response vào biến bí mật rồi dùng ở re
   expect(list.find(({ name }) => name === 'phiên')).toMatchObject({ secret: true, value: null });
 });
 
-test('chữ đang chọn: mã hóa URL, và tạo biến thay cả những chỗ giống hệt', async ({
+test('selected text: URL encode, and create a variable replacing identical places', async ({
   openApp,
   workspace,
   server,
@@ -157,7 +157,7 @@ test('chữ đang chọn: mã hóa URL, và tạo biến thay cả những chỗ
   await expect(address(page)).toHaveValue('{{host}}/login?a=x&b={{mặt hàng}}&c={{mặt hàng}}');
 });
 
-test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ lịch sử cũng hỏi', async ({
+test('a request with a prompt asks before sending, and resending from history asks too', async ({
   openApp,
   workspace,
   server,
@@ -194,7 +194,7 @@ test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ 
   await expect.poll(() => server.received.at(-1)?.path).toBe('/login?otp=7&kho=SG');
 });
 
-test('môi trường thật: nút Gửi có viền màu, và hỏi lại trước khi gửi POST', async ({
+test('production environment: the Send button has a colored border and asks before a POST', async ({
   openApp,
   workspace,
   server,
@@ -223,7 +223,7 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
   await expect.poll(() => server.received.at(-1)?.method).toBe('POST');
 });
 
-test('lấy token từ response của request đăng nhập, và báo rõ khi chưa có', async ({
+test("take a token from a sign-in request's response, saying clearly when there is none", async ({
   openApp,
   workspace,
   server,
@@ -266,7 +266,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
     .toContain('h=6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b');
 });
 
-test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa lưu, gửi lại đúng, rồi hoàn tác', async ({
+test('rename a variable everywhere it is used, scripts and unsaved text included, resend right, then undo', async ({
   openApp,
   workspace,
   server,
@@ -339,7 +339,7 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
   expect(variables.map((one) => one.name)).toEqual(['host', 'page']);
 });
 
-test('sửa thẳng tên biến bí mật trong bảng rồi đổi theo ở nơi dùng, giá trị vừa nhập lại không mất', async ({
+test('rename a secret variable in the table then update uses, without losing the value just entered', async ({
   openApp,
   workspace,
   server,
@@ -374,7 +374,7 @@ test('sửa thẳng tên biến bí mật trong bảng rồi đổi theo ở nơ
   expect(server.received[0]?.headers.authorization).toBe('Bearer bi-mat-2');
 });
 
-test('khung Biến: gom biến cần điền, đổi môi trường, thêm biến, rồi ghi giá trị vào file chung', async ({
+test('the Variables panel: gather variables to fill, switch environment, add variables, then write values to the shared file', async ({
   openApp,
   workspace,
   server,

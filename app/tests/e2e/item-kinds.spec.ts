@@ -8,7 +8,7 @@ import { fillSample } from './sample';
 
 const NAME = 'Giá trực tiếp 📈';
 
-/** Một file WebSocket nằm cạnh các request của collection mẫu. */
+/** A WebSocket file beside the sample collection's requests. */
 async function fill(workspace: TestWorkspace, server: string) {
   const sample = await fillSample(workspace, server);
   const doc = socket({
@@ -25,7 +25,7 @@ const row = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { 
 const parentOf = async (workspace: TestWorkspace, id: string) =>
   (await workspace.call('workspace.tree', {})).nodes[id]?.parent;
 
-test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy lại như một mục', async ({
+test('a WebSocket file opens, drags, duplicates, deletes and restores like an item', async ({
   openApp,
   workspace,
   server,
@@ -56,7 +56,7 @@ test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy l�
   expect(nodes[collection]?.children).not.toContain(id);
 });
 
-test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebSocket, file loại lạ để yên', async ({
+test('find and replace, variable rename and outside edits all reach the WebSocket file, unknown kinds left alone', async ({
   openApp,
   workspace,
   server,
@@ -68,7 +68,7 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
   const page = await openApp();
   await row(page, /API cửa hàng/).click();
 
-  // File viết bằng loại app chưa biết vẫn được báo là hỏng, và không bị ghi đè.
+  // A file of a kind the app does not know is still reported broken, and not overwritten.
   await row(page, /Broken file/).click();
   await expect(page.getByRole('tabpanel').filter({ visible: true })).toContainText(
     'this app version cannot open the kind "la"',
@@ -99,7 +99,7 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
   await row(page, NAME).click();
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await expect(address).toContainText('{{may}}/bang-gia');
-  // Đang gõ dở một tin thì file bị sửa ở ngoài: cả hai thay đổi đều phải còn.
+  // A message half typed while the file is edited outside: both changes must survive.
   await page.getByRole('textbox', { name: 'Message content' }).fill('đang gõ dở');
   const text = await readFile(path, 'utf8');
   await writeFile(path, text.replace('/bang-gia', '/sua-ngoai-app'));
@@ -108,7 +108,7 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
   expect(await readFile(stranger, 'utf8')).toBe(written);
 });
 
-test('chuyển sang workspace khác, rồi nhập lại từ chính file đó', async ({
+test('switch to another workspace, then import back from that very file', async ({
   openApp,
   workspace,
   server,
@@ -151,7 +151,7 @@ test('chuyển sang workspace khác, rồi nhập lại từ chính file đó', 
     .toBe(1);
 });
 
-test('request HTTP cũ mở ra rồi lưu lại thì file không đổi một byte', async ({
+test('an old HTTP request opened and saved again leaves the file byte for byte', async ({
   openApp,
   workspace,
   server,

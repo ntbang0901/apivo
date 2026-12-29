@@ -1,6 +1,6 @@
 import { expect, test } from './app';
 
-test('⌘N mở menu tạo mới, gõ là tìm, Enter là tạo', async ({ openApp }) => {
+test('⌘N opens the new menu, typing searches, Enter creates', async ({ openApp }) => {
   const page = await openApp();
   const menu = page.getByRole('menu').first();
   await page.keyboard.press('Meta+n');
@@ -29,7 +29,9 @@ test('⌘N mở menu tạo mới, gõ là tìm, Enter là tạo', async ({ openA
   await expect(box).toBeFocused();
 });
 
-test('đi trong menu tạo mới bằng mũi tên, gõ tiếp thì quay lại ô tìm', async ({ openApp }) => {
+test('move in the new menu with arrows; typing goes back to the search box', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.keyboard.press('Meta+n');
   const menu = page.getByRole('menu').first();
@@ -44,7 +46,7 @@ test('đi trong menu tạo mới bằng mũi tên, gõ tiếp thì quay lại ô
   await expect(menu.getByRole('menuitem')).toHaveCount(1);
   await box.fill('');
 
-  // Enter ngay khi vừa mở: vào menu con của Request, Enter nữa là có request HTTP.
+  // Enter right on opening enters the Request submenu; Enter again gives an HTTP request.
   await page.keyboard.press('Enter');
   const http = page.getByRole('menuitem', { name: /HTTP/ });
   await expect(http).toBeFocused();
@@ -53,7 +55,9 @@ test('đi trong menu tạo mới bằng mũi tên, gõ tiếp thì quay lại ô
   await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toBeFocused();
 });
 
-test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất vẫn mở được', async ({ openApp }) => {
+test('hovering an entry then typing still searches, and works with the sidebar hidden', async ({
+  openApp,
+}) => {
   const page = await openApp();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   const menu = page.getByRole('menu').first();
@@ -73,7 +77,9 @@ test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất v�
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
-test('đóng menu tạo mới bằng Esc thì con trỏ về đúng chỗ đang gõ', async ({ openApp }) => {
+test('closing the new menu with Esc returns focus to where you were typing', async ({
+  openApp,
+}) => {
   const page = await openApp();
   const box = page.getByRole('menu').first().getByRole('textbox');
   await page.keyboard.press('Meta+t');
@@ -97,7 +103,7 @@ test('đóng menu tạo mới bằng Esc thì con trỏ về đúng chỗ đang 
   await page.keyboard.type('a.test');
   await expect(address).toHaveValue('https://a.test');
 
-  // Chọn một mục thì con trỏ sang tab mới, không quay về chỗ cũ.
+  // Choosing an entry moves focus to the new tab, not back to the old place.
   await page.keyboard.press('Meta+n');
   await page.keyboard.type('websocket');
   await page.keyboard.press('Enter');

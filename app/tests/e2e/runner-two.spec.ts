@@ -2,7 +2,7 @@ import { blankConfig } from '../../src/features/runner/config';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫn đủ dòng và giữ chỗ đang xem', async ({
+test('moving a scrolled tab to the other pane keeps the result list complete and its position', async ({
   openApp,
   workspace,
   server,
@@ -22,7 +22,7 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
   await page.getByRole('button', { name: 'Run 80 requests' }).click();
   await expect(page.getByText('80/80 request')).toBeVisible();
   const list = page.getByRole('listbox', { name: 'Results by request' });
-  /** Vị trí cuộn và số dòng đang thật sự nằm trong khung nhìn. */
+  /** The scroll position and the number of rows really in view. */
   const seen = () =>
     list.evaluate((box) => {
       const { top, bottom } = box.getBoundingClientRect();
@@ -32,7 +32,7 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
       });
       return { at: box.scrollTop, rows: rows.length };
     });
-  // Khung vừa hiện còn đang xếp chỗ, máy bận thì một lần đặt chỗ cuộn chưa tới được đáy.
+  // A just shown pane is still laying out; on a busy machine one scroll set does not reach the bottom.
   const scrollDown = () =>
     expect(async () => {
       await list.evaluate((box) => {
@@ -47,7 +47,7 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
     expect(await seen()).toEqual(full);
   };
 
-  // Hai khung bằng nhau, mỗi khung còn một tab để không khung nào biến mất khi chuyển.
+  // Two equal panes, each keeping one tab so neither vanishes on moving.
   await page.getByRole('treeitem', { name: 'Hai', exact: true }).dblclick();
   await tab.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Split right' }).click();
@@ -55,17 +55,17 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
   await tab.click();
   await scrollDown();
 
-  // Đang hiện: kéo sang khung kia.
+  // Showing: drag to the other pane.
   await tab.dragTo(page.getByRole('tab', { name: 'Hai' }));
   await stillThere();
 
-  // Đang ẩn sau tab khác lúc khung bị xếp lại.
+  // Hidden behind another tab when the panes are rearranged.
   await page.getByRole('tab', { name: 'Hai' }).click();
   await tab.click();
   await stillThere();
 });
 
-test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết quả không bao giờ trắng', async ({
+test('two runs in two tabs, switching constantly, never show a blank results pane', async ({
   openApp,
   workspace,
   server,
@@ -89,14 +89,14 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
     });
   }
   const page = await openApp();
-  // Kết quả đọc chậm, nên khung của nó dựng ra lúc người dùng đã sang tab khác.
+  // The result reads slowly, so its pane builds after the user moved to another tab.
   await page.route('**/rpc', async (route) => {
     if (route.request().postData()?.includes('"run.rows"')) {
       await new Promise((done) => setTimeout(done, 700));
     }
     await route.continue();
   });
-  // Trang bận 80% thời gian, như máy đang tải nặng.
+  // The page is busy 80% of the time, like a heavily loaded machine.
   await page.evaluate(() => {
     setInterval(() => {
       const start = performance.now();
@@ -111,7 +111,7 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
     await page.getByRole('menuitem', { name: 'Run…' }).click();
     await page.getByRole('tab', { name: new RegExp(`Run ${name}`) }).dblclick();
     await page.getByRole('button', { name: 'Run 30 requests' }).filter({ visible: true }).click();
-    // Rời đi trước khi kết quả kịp đọc xong.
+    // Leaves before the result finishes reading.
     await page.getByRole('treeitem', { name: 'Một', exact: true }).dblclick();
     await page.waitForTimeout(1500);
   }

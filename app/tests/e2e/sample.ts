@@ -8,7 +8,7 @@ import {
 } from '../../src/state/blank';
 import type { TestWorkspace } from './app';
 
-/** Dữ liệu mẫu giống một dự án thật: một collection có folder, vài request và ba môi trường. */
+/** Sample data like a real project: one collection with folders, a few requests and three environments. */
 export async function fillSample({ add, call }: TestWorkspace, server: string) {
   const variable = (name: string, value: string, secret = false) => ({
     name,

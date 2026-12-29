@@ -1,6 +1,6 @@
 import type { HopResponse, HopView, SendReport, TestView } from '@/engine/api';
 
-/** Các mẩu của một lần gửi, đủ mọi trường, để test chỉ viết phần nó quan tâm. */
+/** The pieces of one send, with every field, so a test writes only what it cares about. */
 export const hopResponse = (extra: Partial<HopResponse> = {}): HopResponse => ({
   status: 200,
   reason: 'OK',

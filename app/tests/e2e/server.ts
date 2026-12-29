@@ -5,11 +5,11 @@ import { bodyAt } from './bodies';
 
 export interface TestServer {
   url: string;
-  /** Các request đã nhận, theo thứ tự. */
+  /** The requests received, in order. */
   received: { method: string; path: string; headers: Record<string, unknown>; body: string }[];
-  /** File phục vụ thêm, theo đường dẫn. */
+  /** Extra files to serve, by path. */
   files: Map<string, string>;
-  /** Những đường dẫn đang trả lời dở mà app còn giữ kết nối. */
+  /** Paths answering partway while the app still holds the connection. */
   open: Set<string>;
   stop(): Promise<void>;
 }
@@ -23,7 +23,7 @@ const BOOKS = Array.from({ length: 24 }, (_, index) => ({
   author: { name: ['Tô Hoài', 'Vũ Trọng Phụng', 'Ngô Tất Tố', 'Nam Cao'][index % 4] },
 }));
 
-/** Server HTTP nhỏ để app gửi request thật tới. */
+/** A small HTTP server for the app to send real requests to. */
 export async function startServer(): Promise<TestServer> {
   const received: TestServer['received'] = [];
   const files: TestServer['files'] = new Map();
@@ -67,7 +67,7 @@ async function answer(
   request: IncomingMessage,
   response: ServerResponse,
   body: string,
-  /** Đường dẫn này đã được gọi mấy lần, tính cả lần này. */
+  /** How many times this path was called, this one included. */
   times: number,
 ) {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost');
@@ -77,7 +77,7 @@ async function answer(
     send(status, 'application/json; charset=utf-8', JSON.stringify(value), headers);
 
   switch (pathname) {
-    // Cứ 200 ms đẩy một sự kiện, lâu tới mức test luôn dừng trước khi hết.
+    // Pushes an event every 200 ms, long enough that the test always stops before the end.
     case '/su-kien':
     case '/su-kien-tre':
       if (pathname === '/su-kien-tre') await new Promise((done) => setTimeout(done, 1500));
@@ -87,12 +87,12 @@ async function answer(
           ? `event: giá\nid: ${index}\ndata: {"sach":"Số đỏ","gia":${45000 + index}}\n\n`
           : `data: tin số ${index}\n\n`,
       );
-    // Một sự kiện duy nhất, tới trễ, rồi giữ kết nối và im mãi.
+    // A single event, arriving late, then holding the connection silent forever.
     case '/mot-tin-tre':
       await new Promise((done) => setTimeout(done, 1500));
       response.writeHead(200, { 'content-type': 'text/event-stream' });
       return void response.write('data: tin duy nhất\n\n');
-    // Mỗi dòng một JSON, không bao giờ đóng.
+    // One JSON per line, never closing.
     case '/nhat-ky':
       response.writeHead(200, { 'content-type': 'application/x-ndjson' });
       return drip(response, (index) => `{"dong":${index},"viec":"nhập kho"}\n`);
@@ -106,7 +106,7 @@ async function answer(
         headers: request.headers,
         body,
       });
-    // Lần gọi sau khác lần đầu, để thử so sánh.
+    // The next call differs from the first, to test comparing.
     case '/stock':
       return json(200, {
         checked: times,
@@ -124,7 +124,7 @@ async function answer(
           'set-cookie': ['session=s-1; Path=/; HttpOnly', 'theme=dark; Path=/; Max-Age=3600'],
         },
       );
-    // Đúng như những mẫu kiểm tra chèn sẵn mong đợi.
+    // Exactly what the built-in check snippets expect.
     case '/dung-mau':
       return json(
         200,
@@ -156,7 +156,7 @@ async function answer(
   }
 }
 
-/** Ảnh PNG chuyển màu, để thử xem trước ảnh mà không cần file mẫu. */
+/** A gradient PNG, to test image preview without a sample file. */
 function gradient(width: number, height: number): Buffer {
   const rows = Buffer.alloc(height * (1 + width * 3));
   for (let y = 0; y < height; y++) {

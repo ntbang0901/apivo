@@ -7,14 +7,14 @@ type Answers = {
 };
 
 export interface FakeEngine {
-  /** Các lời gọi đã nhận, theo thứ tự. */
+  /** The calls received, in order. */
   calls: { method: string; params: unknown; workspace: string | null }[];
   paramsOf<M extends keyof Api>(method: M): Api[M]['params'][];
-  /** Báo tin như phần ruột thật. */
+  /** Sends news like the real engine. */
   emit(event: AppEvent): void;
 }
 
-/** Phần ruột giả cho test giao diện. Phương thức không có câu trả lời thì trả về `null`. */
+/** A fake engine for interface tests. Methods without an answer return `null`. */
 export function fakeEngine(answers: Answers = {}): FakeEngine {
   const calls: FakeEngine['calls'] = [];
   connect({

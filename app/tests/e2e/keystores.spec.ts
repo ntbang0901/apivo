@@ -19,7 +19,7 @@ import {
 
 const test = base.extend<{ vault: FakeVault }>({
   bridge: async ({ firstRun }, use) => {
-    // `sh` đọc `.profile` của thư mục nhà giả, nên lệnh `op` giả được tìm thấy như lệnh thật.
+    // `sh` reads `.profile` of the fake home, so the fake `op` command is found like the real one.
     const before = process.env.SHELL;
     process.env.SHELL = '/bin/sh';
     process.env.S1POST_KEYSTORE_STALE_MS = '0';
@@ -29,7 +29,7 @@ const test = base.extend<{ vault: FakeVault }>({
     await use(bridge);
     await bridge.stop();
   },
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the first parameter to be an object
   vault: async ({}, use) => {
     const vault = await startVault();
     await use(vault);
@@ -40,7 +40,7 @@ const test = base.extend<{ vault: FakeVault }>({
 const FIRST = 'mat-khau-thu-nhat/A+1';
 const SECOND = 'mat-khau-thu-hai-B2';
 const THIRD = 'mat-khau-thu-ba-C3';
-/** Trường khác của cùng secret: app không biết để che. */
+/** Another field of the same secret: the app does not know to mask it. */
 const OTHER = 'truong-khac-khong-duoc-ghi';
 
 const visible = (page: Page, role: 'button' | 'combobox' | 'textbox', name: string) =>
@@ -72,7 +72,7 @@ async function openRequest(page: Page) {
   await expect(visible(page, 'textbox', 'Request name')).toHaveValue('Tạo đơn');
 }
 
-/** Kết nối và mục liên kết dựng sẵn qua đúng các lời gọi mà giao diện dùng. */
+/** Connections and linked items built through the very calls the interface uses. */
 async function connect(
   workspace: TestWorkspace,
   config: Config,
@@ -97,7 +97,7 @@ const hashiCorp = (vault: FakeVault, auth: Record<string, unknown>): Config =>
     auth,
   }) as Config;
 
-/** File nào trong thư mục còn đọc ra được một trong các chữ này. */
+/** Which files in the folder still reveal one of these words. */
 async function filesWith(folder: string, words: string[]): Promise<string[]> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
   const paths = entries.filter((one) => one.isFile()).map((one) => join(one.parentPath, one.name));
@@ -118,7 +118,7 @@ async function runAll(workspace: TestWorkspace, collection: string) {
     .not.toBe('running');
 }
 
-test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và không để lại nó ở đâu', async ({
+test('connect Vault with a token, send the new value after a change, and leave it nowhere', async ({
   openApp,
   workspace,
   vault,
@@ -211,7 +211,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   await target.stop();
 });
 
-test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request tự đi', async ({
+test('not signed in, it asks right at send, and signing in lets the request go', async ({
   openApp,
   workspace,
   vault,
@@ -244,7 +244,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   await expect(dialog).toHaveCount(0);
   expect(server.received.at(-1)?.headers['x-khoa']).toBe(FIRST);
 
-  // Tải lại trang: tab còn mở, phiên đăng nhập còn đó.
+  // Reload: the tab stays open and the sign-in session remains.
   await openApp();
   await expect(visible(page, 'textbox', 'Request name')).toHaveValue('Tạo đơn');
   await send(page);
@@ -266,7 +266,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   ).toBeVisible();
 });
 
-test('một lần chạy chỉ đọc secret một lần, và kho chết thì không request nào đi', async ({
+test('one run reads each secret once, and a dead store lets no request go', async ({
   workspace,
   vault,
   server,
@@ -290,7 +290,7 @@ test('một lần chạy chỉ đọc secret một lần, và kho chết thì kh
   expect(vault.reads()).toBe(2);
 });
 
-test('AWS với profile, MFA và role: hỏi mã một lần rồi lấy được', async ({
+test('AWS with profile, MFA and role: asks the code once then fetches', async ({
   openApp,
   workspace,
   bridge,
@@ -342,7 +342,7 @@ test('AWS với profile, MFA và role: hỏi mã một lần rồi lấy đượ
   await aws.stop();
 });
 
-test('lấy qua lệnh op, và nói rõ khi thiếu lệnh hay chưa có tài khoản', async ({
+test('fetch with the op command, saying clearly when the command or account is missing', async ({
   openApp,
   workspace,
   bridge,
@@ -373,7 +373,7 @@ test('lấy qua lệnh op, và nói rõ khi thiếu lệnh hay chưa có tài kh
   expect(server.received).toHaveLength(1);
 });
 
-test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', async ({
+test('bulk add from a folder, then delete the store and undo', async ({
   openApp,
   workspace,
   vault,
@@ -421,7 +421,7 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho công ty');
 });
 
-test('nối kho chỉ bằng bàn phím, và phím không rơi ra ngoài khi hộp đổi bước', async ({
+test('connect a store by keyboard only, and focus does not fall out as the dialog changes steps', async ({
   openApp,
   vault,
 }) => {
@@ -447,7 +447,7 @@ test('nối kho chỉ bằng bàn phím, và phím không rơi ra ngoài khi h�
   await expect(page.getByRole('dialog').getByText('Nothing here')).toBeVisible();
 });
 
-test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', async ({
+test('a bad token is reported by the store and replaced right on that row', async ({
   openApp,
   workspace,
   vault,
@@ -473,7 +473,7 @@ test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', asy
   await expect(page.getByText(/The URL changed, so type the credentials again/)).toBeVisible();
 });
 
-test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đóng khi kho bị xóa', async ({
+test('a sign-in stopped elsewhere is said in the dialog, which closes when the store is deleted', async ({
   openApp,
   workspace,
   vault,
@@ -499,7 +499,7 @@ test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đ
   await expect(dialog).toHaveCount(0);
 });
 
-test('dòng lệnh liên kết, thử và chạy với cùng dữ liệu', async ({
+test('the command line links, tests and runs with the same data', async ({
   workspace,
   vault,
   bridge,

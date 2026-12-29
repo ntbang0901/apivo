@@ -2,7 +2,7 @@ import { expect, test } from './app';
 
 const TYPED = '/?q=a(b)*c%zz';
 
-test('collection dùng cách mã hóa URL cũ, request bên ngoài vẫn gửi theo cách mới', async ({
+test('a collection using legacy URL encoding, while requests outside send the new way', async ({
   openApp,
   workspace,
   server,

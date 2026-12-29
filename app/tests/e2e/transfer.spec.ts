@@ -4,7 +4,7 @@ import { expect, openSection, test } from './app';
 import type { Bridge } from './bridge';
 import { fillSample } from './sample';
 
-/** Workspace thứ hai trên cùng máy, có sẵn một collection trống. */
+/** A second workspace on the same machine, with an empty collection. */
 async function second(bridge: Bridge) {
   const path = join(bridge.folder, 'kho');
   const { id } = await bridge.call('workspace.create', { path, name: 'Kho hàng' });
@@ -17,7 +17,7 @@ async function second(bridge: Bridge) {
   return { id, path, collection: made.id, inside };
 }
 
-test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm thì hoàn tác được', async ({
+test('select three requests and move to another workspace, undoing if moved by mistake', async ({
   openApp,
   workspace,
   server,
@@ -42,7 +42,7 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
   await dialog.getByText('Nhận').click();
-  // Hai môi trường có biến mà các request này dùng, nên được hỏi mang theo.
+  // Two environments hold variables these requests use, so it asks to bring them.
   await expect(dialog.getByRole('checkbox', { name: 'Production' })).toBeChecked();
   await dialog.getByRole('checkbox', { name: 'Production' }).click();
   await expect(dialog.getByText(/Secret values are not copied.*token \(Máy tôi\)/)).toBeVisible();
@@ -56,13 +56,13 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(row('Thêm sách')).toBeVisible();
-  // Hoàn tác đưa về trước rồi mới bỏ ở nơi nhận, nên cây thấy lại chưa phải là đã xong.
+  // Undo brings them back before removing from the destination, so seeing them again is not done yet.
   await expect.poll(() => other.inside(other.collection)).toEqual([]);
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[books]?.children).toHaveLength(5);
 });
 
-test('cắt ở workspace này, dán ở workspace kia, rồi quay về bằng link', async ({
+test('cut in this workspace, paste in the other, then return by link', async ({
   openApp,
   workspace,
   server,
@@ -93,7 +93,7 @@ test('cắt ở workspace này, dán ở workspace kia, rồi quay về bằng l
   await expect(row('Danh sách sách')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('request sang được workspace chưa có collection nào', async ({
+test('a request can move into a workspace with no collection', async ({
   openApp,
   workspace,
   server,
@@ -124,7 +124,7 @@ test('request sang được workspace chưa có collection nào', async ({
     expect.arrayContaining(['Đồ chép về', 'Đăng nhập']),
   );
 });
-test('dán từ workspace khác thì được báo trước là chữ chưa lưu không đi theo', async ({
+test('pasting from another workspace warns first that unsaved text does not come along', async ({
   openApp,
   workspace,
   server,
@@ -155,7 +155,7 @@ test('dán từ workspace khác thì được báo trước là chữ chưa lưu
   expect(await other.inside(other.collection)).toEqual(['Đăng nhập']);
 });
 
-test('chuyển riêng một môi trường thì được hỏi mang theo môi trường gốc của nó', async ({
+test('moving one environment asks to bring its base environment', async ({
   openApp,
   workspace,
   server,

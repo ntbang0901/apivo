@@ -8,7 +8,7 @@ const switcher = (page: Page) => page.getByRole('button', { name: /^Switch works
 const tree = (page: Page) => page.getByRole('tree', { name: 'Collections' });
 const STRIP = 'This is the scratch space. It only lives on this machine.';
 
-test('máy mới: gửi thử ngay, rồi tạo workspace mang theo mọi thứ đã làm', async ({
+test('a new machine: try sending at once, then create a workspace carrying everything done', async ({
   bridge,
   page,
   server,
@@ -76,7 +76,7 @@ test('máy mới: gửi thử ngay, rồi tạo workspace mang theo mọi thứ 
   expect([...empty.collections, ...empty.environments]).toEqual([]);
 });
 
-test('dán lệnh curl ở màn chào thì server nhận đúng, lệnh hỏng thì báo tại chỗ', async ({
+test('pasting curl on the welcome screen sends right; a broken command is reported in place', async ({
   bridge,
   page,
   server,
@@ -98,7 +98,10 @@ test('dán lệnh curl ở màn chào thì server nhận đúng, lệnh hỏng t
   await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
 });
 
-test('khu nháp còn dở thì màn chào có lối quay lại', async ({ bridge, page }) => {
+test('with work left in the scratch area the welcome screen offers the way back', async ({
+  bridge,
+  page,
+}) => {
   await page.goto(bridge.url);
   await expect(quick(page)).toBeFocused();
   const back = page.getByRole('button', { name: /^Scratch space/ });
@@ -113,7 +116,7 @@ test('khu nháp còn dở thì màn chào có lối quay lại', async ({ bridge
   await expect(tree(page).getByRole('treeitem', { name: 'Thử nhanh' })).toBeVisible();
 });
 
-test('chuyển khu nháp sang workspace có sẵn, rồi hoàn tác', async ({
+test('move the scratch area into an existing workspace, then undo', async ({
   bridge,
   openApp,
   workspace,
@@ -158,7 +161,7 @@ test('chuyển khu nháp sang workspace có sẵn, rồi hoàn tác', async ({
   expect(books.collections).toEqual([]);
 });
 
-test('ô để trống mở khu nháp ở ô địa chỉ; khu nháp không dùng Git được và xuất ra file được', async ({
+test('an empty box opens the scratch area at the address bar; the scratch area cannot use Git and can be exported', async ({
   bridge,
   page,
 }) => {
@@ -186,7 +189,7 @@ test('ô để trống mở khu nháp ở ô địa chỉ; khu nháp không dùn
   await expect.poll(async () => (await readFile(target).catch(() => '')).length).toBeGreaterThan(0);
 });
 
-test('tạo workspace ngay trong thư mục đã có file thì tab và chữ chưa lưu vẫn sang theo', async ({
+test('creating a workspace in a folder with files already carries tabs and unsaved text along', async ({
   bridge,
   page,
   server,
@@ -219,7 +222,7 @@ test('tạo workspace ngay trong thư mục đã có file thì tab và chữ ch�
   expect(await readFile(join(folder, 'README.md'), 'utf8')).toBe('mã nguồn');
 });
 
-test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu và câu SQL gõ dở, rồi hoàn tác', async ({
+test('a dataset in the scratch area moves into an existing workspace with its data file and half-written SQL, then undo', async ({
   bridge,
   openApp,
   workspace,

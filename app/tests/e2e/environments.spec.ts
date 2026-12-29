@@ -4,7 +4,7 @@ import { blankCollection, blankEnvironment, blankRequest } from '../../src/state
 import { expect, openSection, test } from './app';
 import { fillSample } from './sample';
 
-test('biến bí mật dùng được khi gửi nhưng không nằm trong file nào của workspace', async ({
+test('secret variables work when sending but are in no workspace file', async ({
   openApp,
   workspace,
   server,
@@ -51,7 +51,7 @@ test('biến bí mật dùng được khi gửi nhưng không nằm trong file n
   expect(texts.join('\n')).not.toContain('gia-tri-rieng');
 });
 
-test('chuyển sang collection có môi trường riêng thì tự đổi, và quay lại được', async ({
+test('moving to a collection with its own environment switches automatically, and can switch back', async ({
   openApp,
   workspace,
   server,
@@ -87,7 +87,7 @@ test('chuyển sang collection có môi trường riêng thì tự đổi, và q
   await expect(picker).toHaveText('Máy tôi');
 });
 
-test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt mặc định, xem thứ tự đè', async ({
+test('the environment picker: search, pin to the open collection, set default, see the override order', async ({
   openApp,
   workspace,
   server,
@@ -122,7 +122,7 @@ test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt 
   await expect.poll(read).toMatchObject({ environments: [local, production] });
 });
 
-test('so sánh môi trường: thấy biến thiếu, điền ngay trong bảng, bí mật không vào file', async ({
+test('comparing environments: see missing variables, fill them in the table, secrets stay out of files', async ({
   openApp,
   workspace,
   server,

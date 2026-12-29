@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-// Cửa sổ hẹp nhất cho phép (880 px) đang phóng 150%.
+// The narrowest allowed window (880 px) at 150%.
 test.use({ viewport: { width: 587, height: 573 } });
 
 const overflow = (box: Locator) => box.evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -13,7 +13,7 @@ const lines = (text: Locator) =>
     return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
   });
 
-test('khung hẹp: nút lọc còn trong tầm với, câu hỏi và method đọc được trọn vẹn', async ({
+test('narrow pane: the filter button stays in reach, the question and method read whole', async ({
   openApp,
   workspace,
   server,
@@ -25,7 +25,7 @@ test('khung hẹp: nút lọc còn trong tầm với, câu hỏi và method đ�
   });
   const page = await openApp();
   const sidebar = page.getByRole('region', { name: 'Collections' });
-  // Cửa sổ hẹp thì thanh bên tự gấp lại, bấm mục của nó mới nằm đè lên.
+  // In a narrow window the sidebar folds itself; pressing its section overlays it.
   const openTree = () => page.getByRole('button', { name: 'Sidebar', exact: true }).click();
   await openTree();
   await expect(page.getByRole('treeitem').first()).toBeVisible();

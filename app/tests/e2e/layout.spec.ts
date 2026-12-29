@@ -20,7 +20,7 @@ async function openList(page: Page) {
   await expect(response(page)).toBeVisible();
 }
 
-test('sắp bố cục, tải lại còn nguyên, đặt lại rồi vẫn hoàn tác được', async ({
+test('arrange the layout, still there after reload, and undo even after resetting', async ({
   openApp,
   workspace,
   server,
@@ -60,7 +60,7 @@ test('sắp bố cục, tải lại còn nguyên, đặt lại rồi vẫn hoàn
   await check();
 });
 
-test('phóng to một nửa, gửi thì response tự hiện, tập trung thì chỉ còn khung đang làm', async ({
+test('maximize one half, sending reveals the response, focus mode leaves only the pane in use', async ({
   openApp,
   workspace,
   server,
@@ -89,7 +89,7 @@ test('phóng to một nửa, gửi thì response tự hiện, tập trung thì c
   await expect(page.getByRole('tree')).toBeVisible();
 });
 
-test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đầu', async ({
+test('resize panels with Alt and the wheel, double click returns to the initial size', async ({
   openApp,
   workspace,
   server,
@@ -119,7 +119,7 @@ test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đ�
   await expect.poll(async () => Math.round((await box(page, '#sidebar')).width)).toBe(279);
 });
 
-test('đang gửi mà phóng to phần soạn thì nó vẫn phóng to, không bị trả lại', async ({
+test('maximizing the editor while sending keeps it maximized', async ({
   openApp,
   workspace,
   server,
@@ -141,7 +141,7 @@ test('đang gửi mà phóng to phần soạn thì nó vẫn phóng to, không b
   await expect(page.getByRole('button', { name: 'Show the response again' })).toBeVisible();
 });
 
-test('cửa sổ nhỏ lại rồi rộng ra thì các khung về đúng cỡ người dùng đã kéo', async ({
+test('shrinking then widening the window returns panels to the sizes the user dragged', async ({
   openApp,
   workspace,
   server,
@@ -182,13 +182,13 @@ test('cửa sổ nhỏ lại rồi rộng ra thì các khung về đúng cỡ ng
   await expect.poll(sizes).toEqual(wanted);
 });
 
-test('xếp các mục trên thanh mà không cần chuột', async ({ openApp }) => {
+test('reorder bar entries without the mouse', async ({ openApp }) => {
   const page = await openApp();
   const rail = page.getByRole('navigation', { name: 'Main sections' });
   const names = () =>
     rail.getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
   const before = await names();
-  // Tab Mục đứng đầu và không xếp lại được.
+  // The Items tab comes first and cannot be reordered.
   await rail.getByRole('button').nth(1).focus();
   await page.keyboard.press('Shift+F10');
   await page.getByRole('menuitem', { name: 'Move later' }).press('Enter');
@@ -203,7 +203,7 @@ test('xếp các mục trên thanh mà không cần chuột', async ({ openApp }
   await expect.poll(names).toEqual([before[0], before[2], ...before.slice(3)]);
 });
 
-test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lên, chọn xong thì cất', async ({
+test('narrow window and large text: the sidebar folds, opening it overlays, choosing puts it away', async ({
   openApp,
   workspace,
   server,
@@ -237,7 +237,7 @@ test('cửa sổ hẹp và chữ to: thanh bên thu lại, mở ra thì đè lê
   await expect(page.getByRole('tree')).toBeVisible();
 });
 
-test('cửa sổ hẹp và chữ to: mọi hộp thoại vẫn nằm gọn trong cửa sổ', async ({
+test('narrow window and large text: every dialog stays inside the window', async ({
   openApp,
   workspace,
 }) => {
@@ -255,7 +255,7 @@ test('cửa sổ hẹp và chữ to: mọi hộp thoại vẫn nằm gọn trong
     await page.keyboard.press(shortcut);
     const dialog = page.getByRole('dialog');
     await expect(dialog, name).toBeVisible();
-    // Đo cả cửa sổ bằng cùng một cách, vì mỗi trình duyệt tính số đo khi phóng to một kiểu.
+    // Measures the whole window the same way, since browsers compute zoomed metrics differently.
     const outside = await dialog.evaluate((box) => {
       const probe = document.body.appendChild(document.createElement('div'));
       probe.style.cssText = 'position: fixed; inset: 0';
@@ -276,7 +276,7 @@ test('cửa sổ hẹp và chữ to: mọi hộp thoại vẫn nằm gọn trong
   }
 });
 
-test('F6 đi vòng qua các vùng, Esc đưa về phần soạn thảo', async ({
+test('F6 cycles through the regions, Esc returns to the editor', async ({
   openApp,
   workspace,
   server,

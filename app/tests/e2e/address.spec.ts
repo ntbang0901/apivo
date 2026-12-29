@@ -6,7 +6,7 @@ const address = (page: Page) =>
   page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const rows = (page: Page) => page.getByRole('option');
 
-test('gõ một phần địa chỉ đã gửi rồi chọn bằng bàn phím, chưa chọn thì Enter vẫn gửi', async ({
+test('type part of a sent address and choose by keyboard; unchosen, Enter still sends', async ({
   openApp,
   workspace,
   server,
@@ -42,7 +42,7 @@ test('gõ một phần địa chỉ đã gửi rồi chọn bằng bàn phím, c
   await expect(rows(page)).toHaveCount(0);
 });
 
-test('chọn request trong collection thì có luôn body, params và biến của nó', async ({
+test('choosing a request in a collection brings its body, params and variables', async ({
   openApp,
   workspace,
   server,

@@ -14,7 +14,7 @@ async function run(page: Page, command: string): Promise<void> {
   await page.keyboard.press('Enter');
 }
 
-test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa sổ là dùng tiếp được', async ({
+test('a broken pane only shows its own error, and reloading the window continues', async ({
   openApp,
   workspace,
   server,
@@ -31,7 +31,7 @@ test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa s�
   await expect(page.getByText('This part ran into an error')).toBeVisible();
   await expect.poll(() => logOf(bridge)).toContain('screen crashed at sidebar:history');
 
-  // Phần soạn request vẫn dùng được như thường.
+  // The request editor still works as usual.
   await page.keyboard.press('Meta+t');
   await page.keyboard.type(`${server.url}/echo`);
   await page.keyboard.press('Enter');
@@ -43,7 +43,7 @@ test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa s�
   await expect(page.getByText('This part ran into an error')).toBeHidden();
 });
 
-test('lỗi không ai đón được báo ra màn hình, và nhật ký không giữ chữ của người dùng', async ({
+test("uncaught errors are shown on screen, and the log keeps none of the user's text", async ({
   openApp,
   bridge,
 }) => {
@@ -54,12 +54,12 @@ test('lỗi không ai đón được báo ra màn hình, và nhật ký không g
   await expect(page.getByText('The app ran into an error').first()).toBeVisible();
   await expect.poll(() => logOf(bridge)).toContain('SyntaxError');
   expect(await logOf(bridge)).not.toContain('mat-khau');
-  // Lời báo lỗi được đọc riêng cho người dùng trình đọc màn hình, nên nút này không tìm được theo vai.
+  // The error message is read separately to screen reader users, so this button cannot be found by role.
   await page.getByText('Show log', { exact: true }).click();
   await expect(page.getByText(join(bridge.folder, 'data/logs/s1post.log')).first()).toBeVisible();
 });
 
-test('tải lại cửa sổ ngay khi vừa gõ thì chữ vẫn còn', async ({ openApp }) => {
+test('reloading right after typing keeps the text', async ({ openApp }) => {
   const page = await openApp();
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await page.keyboard.press('Meta+t');

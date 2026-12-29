@@ -4,7 +4,7 @@ export interface Body {
   headers?: Record<string, string>;
 }
 
-/** Các kiểu nội dung để thử khung xem response. `origin` là địa chỉ mà app đã gọi tới. */
+/** Body kinds to try the response pane. `origin` is the address the app called. */
 export function bodyAt(path: string, params: URLSearchParams, origin: string): Body | null {
   switch (path) {
     case '/links':
@@ -69,7 +69,7 @@ function orders(rows: number): string {
 
 const made = new Map<number, string>();
 
-/** JSON nặng chừng này MB, một dòng duy nhất như server hay gửi. */
+/** JSON this many MB, a single line as servers often send. */
 function large(mb: number): string {
   const known = made.get(mb);
   if (known) return known;
@@ -94,7 +94,7 @@ function noise(mb: number): Buffer {
   return bytes;
 }
 
-/** "Tiếng Việt: Số đỏ" trong bộ mã Windows-1258, dấu thanh là một byte riêng. */
+/** "Tiếng Việt: Số đỏ" in Windows-1258, tone marks being separate bytes. */
 const LEGACY = Buffer.from([
   0x54, 0x69, 0xea, 0xec, 0x6e, 0x67, 0x20, 0x56, 0x69, 0xea, 0xf2, 0x74, 0x3a, 0x20, 0x53, 0xf4,
   0xec, 0x20, 0xf0, 0x6f, 0xd2,

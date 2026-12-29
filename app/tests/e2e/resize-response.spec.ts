@@ -4,10 +4,15 @@ import { exampleOf } from '../examples';
 import { expect, type TestWorkspace, test } from './app';
 
 const WIDTHS = [1800, 1536, 1440, 1280, 1180, 1100, 1000, 960, 880, 760, 640];
-/** Hẹp hơn thế này thì khung response chỉ có khi mở thêm khung phải, do ca bày cửa sổ đo. */
+/**
+ * Narrower than this the response pane only happens with the right panel open too, measured by the window
+ * layout case.
+ */
 const NARROWEST = 260;
 
-/** Request có mọi thứ làm hàng đầu chật: mã dài, cookie, test hỏng, mốc so đã khác. */
+/**
+ * A request with everything crowding the first row: long code, cookies, failed tests, a differing baseline.
+ */
 async function crowded({ add }: TestWorkspace, server: string) {
   const collection = await add({ kind: 'collection', ...blankCollection('Kho sách 📚') });
   const request = blankRequest({
@@ -23,7 +28,7 @@ async function crowded({ add }: TestWorkspace, server: string) {
   await add({ kind: 'request', ...request }, { parent: collection });
 }
 
-/** Những điều phải đúng ở mọi bề ngang. */
+/** What must hold at every width. */
 const problemsOf = (half: Locator) =>
   half.evaluate((pane) => {
     const found: string[] = [];
@@ -80,13 +85,13 @@ async function sweep(page: Page, label: string, halves: () => Locator) {
       for (const one of await problemsOf(half))
         failures.push(`${label} ${width} ${section}: ${one}`);
     });
-    // Mã trạng thái không bao giờ bị bớt.
+    // The status code is never dropped.
     await expect(half.getByRole('button', { name: /^500/ })).toBeVisible();
   }
   return failures;
 }
 
-/** Kéo vạch chia tới sát một mép rồi đo khung thật, không chỉ đọc biến. */
+/** Drags the divider to one edge then measures the real pane, not just the variable. */
 async function dragTo(page: Page, half: Locator, x: number, y: number) {
   const bar = page.getByRole('separator', { name: /request.*response/i });
   const box = await bar.filter({ visible: true }).boundingBox();
@@ -102,7 +107,7 @@ for (const language of ['en', 'vi'] as const) {
   test.describe(language, () => {
     test.use({ language });
 
-    test(`hàng đầu và hàng hai của response vừa ở mọi bề ngang, nằm dưới và nằm bên phải`, async ({
+    test('the first and second response rows fit at every width, below and on the right', async ({
       openApp,
       workspace,
       server,
@@ -139,7 +144,7 @@ for (const language of ['en', 'vi'] as const) {
   });
 }
 
-test('chia đôi khung soạn thì mỗi bên tự gom theo bề ngang của mình', async ({
+test('splitting the editor lets each side collapse by its own width', async ({
   openApp,
   workspace,
   server,
@@ -163,7 +168,7 @@ test('chia đôi khung soạn thì mỗi bên tự gom theo bề ngang của mì
   expect(await sweep(page, 'chia đôi', half)).toEqual([]);
 });
 
-/** Những cách bày cửa sổ làm khung response rộng hẹp khác đi, dù cỡ cửa sổ không đổi. */
+/** Window arrangements making the response pane wider or narrower without changing window size. */
 const ARRANGEMENTS: { name: string; keys: string[] }[] = [
   { name: 'mặc định', keys: [] },
   { name: 'ẩn thanh bên', keys: ['Meta+Backslash'] },
@@ -172,7 +177,7 @@ const ARRANGEMENTS: { name: string; keys: string[] }[] = [
   { name: 'tập trung', keys: ['Meta+Alt+z'] },
 ];
 
-test('bật tắt khung, chế độ tập trung và đổi chỗ hai bên không làm hàng nào tràn', async ({
+test('toggling panels, focus mode and swapping sides overflows no row', async ({
   openApp,
   workspace,
   server,
@@ -216,7 +221,7 @@ test('bật tắt khung, chế độ tập trung và đổi chỗ hai bên khôn
   expect(failures).toEqual([]);
   expect(Math.min(...measured), 'có đo tới khung hẹp nhất').toBeLessThan(230);
 
-  // Nút bị cất vì hẹp vẫn còn trong menu ba chấm.
+  // Buttons hidden for width are still in the ellipsis menu.
   await page.keyboard.press('Meta+Shift+Backslash');
   await page.setViewportSize({ width: 880, height: 800 });
   await half.getByRole('button', { name: 'Text display' }).click();
