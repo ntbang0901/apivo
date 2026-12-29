@@ -141,8 +141,6 @@ One round (`crates/sync`, driven by `crates/service/src/domain/sync`):
 
 Every route states which key it needs when it is built; `apivo-server doors` lists them and `/api/v1/openapi.json` describes them.
 
-Today `setup` creates the owner account, and there is no way yet to add more people.
-
 ## Tests
 
 | Command | What it covers |

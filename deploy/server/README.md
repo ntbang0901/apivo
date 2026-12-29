@@ -20,7 +20,7 @@ docker compose run --rm server setup
 docker compose up -d
 ```
 
-`setup` asks for the address your teammates will use (a public IP such as `203.0.113.5` is enough), your username, and a password of at least 12 characters. It ends with an **invite link** like this:
+`setup` asks for the address your teammates will use (a public IP such as `203.0.113.5` is enough; without a port it gets 8443), your username, and a password of at least 12 characters. It ends with an **invite link** like this:
 
 ```
 apivo://server?at=https://203.0.113.5:8443&cert=sha256:…
@@ -77,10 +77,21 @@ Who can open a workspace is chosen per workspace in the app, under **Sync**: the
 docker compose logs -f                                     # what the server is doing
 docker compose exec server apivo-server invite             # the address and invite link again
 docker compose exec server apivo-server reset-password an  # a forgotten password
-docker compose restart                                     # after editing server.yaml
 ```
 
 The server starts again by itself after a reboot.
+
+### Change the address or another setting
+
+`server.yaml` in the data volume holds the settings, such as `address` or how long history is kept. Edit it, restart, and send your teammates the new invite link if the address changed:
+
+```sh
+docker run --rm -it -v apivo_data:/data alpine vi /data/server.yaml
+docker compose restart
+docker compose exec server apivo-server invite
+```
+
+Leave `listen` as it is: it is the address inside the container.
 
 ### Upgrade
 
@@ -98,7 +109,7 @@ Stop the server first. A copy taken while it runs can miss the latest changes.
 
 ```sh
 docker compose stop
-docker run --rm -v apivo_data:/data:ro -v "$PWD":/backup alpine tar -czf /backup/apivo-data.tar.gz -C /data .
+docker run --rm -v apivo_data:/data:ro -v "$PWD":/backup alpine sh -c 'umask 077 && tar -czf /backup/apivo-data.tar.gz -C /data .'
 docker compose start
 ```
 
