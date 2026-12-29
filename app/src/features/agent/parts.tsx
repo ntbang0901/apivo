@@ -1,42 +1,55 @@
 import { Bot, CircleStop, ScrollText } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
+import { StatusButton } from '@/shell/StatusButton';
 import { nodeOf } from '@/state/tree';
-import { Button, IconButton } from '@/ui/Button';
+import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
+import { Tooltip } from '@/ui/Tooltip';
 import { review } from '../parts/AgentReview';
 import { useAgents, useAgentsOn } from '../parts/agentState';
-import { doing, stopAgents } from './Activity';
 import styles from './agent.module.css';
+import { doing } from './words';
+import { stopAgents, useWorking } from './working';
 
 /** The status bar line while an agent works, with a way to stop it. */
 export function AgentStatus() {
-  const working = useAgents((state) => state.working);
+  const working = useWorking();
   const isOn = useAgentsOn();
-  const one = working[0];
+  const [one, other] = working;
   if (!isOn || !one) return null;
+  const words = other ? t('{count} agents are working', { count: working.length }) : doing(one);
+  const stop = ({ detail, currentTarget }: MouseEvent<HTMLButtonElement>) => {
+    // This button goes away; from the keyboard the next stop is the rest of the bar.
+    if (detail === 0) currentTarget.closest('footer')?.querySelector('button')?.focus();
+    stopAgents(other ? undefined : one.session);
+  };
   return (
-    <span className={styles.status} role="status">
-      <button type="button" className={styles.link} onClick={() => showArea('drawer', 'agent')}>
-        <span className={styles.dot} aria-hidden />
-        <span className={styles.name}>{doing(one)}</span>
-      </button>
-      <IconButton
-        label={t('Stop the agent')}
+    <span className={styles.status}>
+      <StatusButton title={t('Open agent activity')} onClick={() => showArea('drawer', 'agent')}>
+        <span className={styles.dot} data-waiting={one.waiting || undefined} aria-hidden />
+        <span className={styles.name}>{words}</span>
+      </StatusButton>
+      <StatusButton
         icon={CircleStop}
-        size="sm"
-        onClick={() => stopAgents(one.session)}
+        title={other ? t('Stop all agents') : t('Stop the agent')}
+        onClick={stop}
       />
     </span>
   );
 }
 
-/** The dot on a tree row an agent changed, until it is opened. */
+/** The mark on a tree row an agent changed, until it is opened. */
 export function AgentMark({ id }: { id: string }) {
   const isTouched = useAgents((state) => state.touched.includes(id));
   const isOn = useAgentsOn();
   if (!isOn || !isTouched) return null;
-  return <Bot size={12} role="img" aria-label={t('Changed by an agent')} className={styles.mark} />;
+  return (
+    <Tooltip content={t('Changed by an agent')}>
+      <Bot size={12} role="img" aria-label={t('Changed by an agent')} className={styles.mark} />
+    </Tooltip>
+  );
 }
 
 /** Above an open item whose own or inherited script still runs sealed. */

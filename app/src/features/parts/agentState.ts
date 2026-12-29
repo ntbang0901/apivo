@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AgentActivity, AgentScriptView } from '@/engine/api';
-import { call, whileHere } from '@/engine/client';
+import { call, errorMessage, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 import { useSettings } from '@/state/settings';
@@ -11,9 +11,20 @@ interface State extends AgentActivity {
   touched: string[];
   /** Scripts an agent wrote that run sealed until reviewed. */
   scripts: AgentScriptView[];
+  /** `false` until the first answer, so an empty list is not mistaken for nothing done. */
+  isRead: boolean;
+  /** Why the last read failed. */
+  problem: string | null;
 }
 
-const EMPTY: State = { turns: [], working: [], touched: [], scripts: [] };
+const EMPTY: State = {
+  turns: [],
+  working: [],
+  touched: [],
+  scripts: [],
+  isRead: false,
+  problem: null,
+};
 
 /** What agents did and are doing in the open workspace. */
 export const useAgents = create<State>(() => EMPTY);
@@ -23,17 +34,36 @@ export const useAgentsOn = (): boolean =>
 
 export const agentsOn = (): boolean => useSettings.getState().agents?.enabled ?? false;
 
+let latest = 0;
+
+/**
+ * Every call of an agent announces itself twice, so reads overlap. Only the last one asked for counts: an
+ * older answer landing after it would leave a finished call showing as running.
+ */
 export async function readAgents(): Promise<void> {
   if (!useSession.getState().workspace) return;
   const isHere = whileHere();
-  const [activity, touched, scripts] = await Promise.all([
-    call('agent.activity'),
-    call('agent.touched'),
-    call('agent.scripts'),
-  ]).catch(() => [null, null, null] as const);
-  if (!isHere() || !activity) return;
-  useAgents.setState({ ...activity, touched: touched ?? [], scripts: scripts ?? [] });
-  seen();
+  latest += 1;
+  const mine = latest;
+  const isLatest = () => isHere() && mine === latest;
+  try {
+    const [activity, touched, scripts] = await Promise.all([
+      call('agent.activity'),
+      call('agent.touched'),
+      call('agent.scripts'),
+    ]);
+    if (!isLatest() || !activity) return;
+    useAgents.setState({
+      ...activity,
+      touched: touched ?? [],
+      scripts: scripts ?? [],
+      isRead: true,
+      problem: null,
+    });
+    seen();
+  } catch (error) {
+    if (isLatest()) useAgents.setState({ problem: errorMessage(error) });
+  }
 }
 
 /** Opening an item is how its mark goes away. */

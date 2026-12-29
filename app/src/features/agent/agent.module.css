@@ -13,14 +13,15 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .changeHead,
 .turnHead,
 .step,
-.working,
+.now,
 .status,
+.sent,
 .choice {
   display: flex;
   align-items: center;
@@ -28,9 +29,8 @@
   min-width: 0;
 }
 
-.step,
-.choice {
-  flex-wrap: wrap;
+.changeHead {
+  margin-bottom: 4px;
 }
 
 .what {
@@ -43,6 +43,7 @@
 }
 
 .name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -55,20 +56,31 @@
   overflow-wrap: anywhere;
 }
 
+/* The shared `mono` class is a size larger than this note. */
+.program {
+  font-family: var(--font-mono);
+}
+
 /* As tall as its text, so several short changes fit one screen. It must not be squeezed by the
    dialog, which scrolls instead. */
-.compare {
+.compare,
+.whole {
   display: flex;
   flex: none;
   flex-direction: column;
   max-height: min(calc(var(--vh) * 40), 360px);
 }
 
+/* Alone in its dialog, so it takes the room there is. */
+.whole {
+  max-height: calc(var(--vh) * 70);
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 12px;
-  margin: 0 0 12px;
+  gap: 6px 16px;
+  margin: 0;
 }
 
 .facts dt {
@@ -84,11 +96,55 @@
   display: contents;
 }
 
+.said {
+  overflow-wrap: anywhere;
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.address [data-method] {
+  font-weight: 600;
+}
+
+.requests summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  list-style: none;
+  transition:
+    background var(--quick),
+    color var(--quick);
+}
+
+.requests summary::-webkit-details-marker {
+  display: none;
+}
+
+.requests summary:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.requests summary svg {
+  transition: transform var(--quick);
+}
+
+.requests[open] summary svg {
+  transform: rotate(90deg);
+}
+
 .lines {
   max-height: calc(var(--vh) * 30);
   overflow: auto;
-  margin: 8px 0;
-  padding: 0;
+  margin: 4px 0 0;
+  padding: 0 0 0 18px;
   list-style: none;
 }
 
@@ -96,18 +152,47 @@
   display: flex;
   flex-direction: column;
   padding: 4px 0;
-  overflow-wrap: anywhere;
 }
 
 .activity {
-  height: 100%;
-  overflow: auto;
-  padding: 8px 12px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.working {
-  margin: 0 0 8px;
-  padding: 4px 0;
+.now {
+  flex: none;
+  height: 33px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.now .name {
+  flex: 1;
+}
+
+.now [data-idle] {
+  color: var(--text-3);
+}
+
+/* Named so the shared empty state fits itself to a low panel. */
+.turns {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  container: section / size;
+}
+
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 8px;
+  overflow: auto;
+  /* The panel keeps the place itself, since WebKit does not. */
+  overflow-anchor: none;
 }
 
 .dot {
@@ -118,13 +203,33 @@
   background: var(--accent);
 }
 
+/* A ring, so waiting for the user is told apart without color. */
+.dot[data-waiting] {
+  border: 2px solid var(--warn);
+  background: none;
+}
+
 .turn {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
 
+.turn:last-of-type {
+  border-bottom: 0;
+}
+
+.turn:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
 .turnHead {
   min-height: 28px;
+}
+
+.turnHead > svg {
+  flex: none;
+  color: var(--text-2);
 }
 
 .turnHead .name {
@@ -132,44 +237,85 @@
 }
 
 .turnHead time {
-  flex: 1;
+  flex: 1 0 auto;
+}
+
+.turn > .note {
+  padding: 0 0 4px 22px;
+}
+
+.more {
+  margin-left: 14px;
 }
 
 .steps {
-  margin: 4px 0 0;
-  padding: 0 0 0 20px;
+  margin: 0;
+  padding: 0 0 0 14px;
   list-style: none;
 }
 
 .step {
+  flex-wrap: wrap;
+  gap: 0 8px;
   min-height: 28px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+}
+
+.step:hover {
+  background: var(--hover);
+}
+
+.step:hover .what {
+  background: var(--selected);
+}
+
+.sent {
+  flex: 0 1 auto;
+}
+
+.url {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice {
+  flex-wrap: wrap;
+  scroll-margin: 12px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
 }
 
 .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
+  min-height: 24px;
   padding: 0;
   border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
   border-radius: var(--radius-sm);
+  background: none;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .link:hover {
   color: var(--accent);
-}
-
-.link:focus-visible {
-  outline: 2px solid var(--focus);
+  text-decoration: underline;
 }
 
 .status {
-  gap: 4px;
+  flex: 0 1 auto;
+  gap: 0;
+}
+
+.status > button:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 320px;
 }
 

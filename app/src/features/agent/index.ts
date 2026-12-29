@@ -6,10 +6,11 @@ import { toggleView } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import { openSettings } from '@/state/settingsPage';
 import { agentsOn, useAgents, useAgentsOn } from '../parts/agentState';
-import { Activity, stopAgents } from './Activity';
+import { Activity } from './Activity';
 import { AgentAsk } from './AgentAsk';
 import { AgentMark, AgentStatus, SealedNotice } from './parts';
 import { vietnamese } from './vietnamese';
+import { stopAgents } from './working';
 
 askInTurn('agent', ({ about }, reply) =>
   about.type === 'agent' ? createElement(AgentAsk, { about, reply }) : null,
@@ -33,7 +34,8 @@ export const agent: Feature = {
       id: 'agent',
       title: () => t('Agent activity'),
       side: 'left',
-      order: 40,
+      // Last on this side: it comes and goes, and changes width with what the agent does.
+      order: 900,
       component: AgentStatus,
     },
   ],
