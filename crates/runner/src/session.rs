@@ -29,6 +29,7 @@ use crate::{
     reminders::Reminders,
     responses::Fetched,
     saved::SavedRequests,
+    seal::{Guards, Seal},
     settings::RequestSettings,
     vault::{Carried, HostGuard, Released, Vault, VaultSecret},
 };
@@ -122,6 +123,7 @@ pub(crate) struct Session {
     pub stop_on_error: bool,
     pub preview: bool,
     pub vault: Option<Arc<dyn Vault>>,
+    pub seal: Option<Arc<dyn Seal>>,
     pub cookie_gate: Option<Arc<dyn CookieGate>>,
     pub datasets: Option<Arc<dyn Datasets>>,
     pub names: Arc<HashMap<String, String>>,
@@ -201,6 +203,7 @@ impl Session {
             stop_on_error: self.stop_on_error,
             preview: self.preview,
             vault: self.vault.clone(),
+            seal: self.seal.clone(),
             cookie_gate: self.cookie_gate.clone(),
             datasets: self.datasets.clone(),
             names: self.names.clone(),
@@ -313,6 +316,8 @@ impl Session {
         source: Source,
         carried: &[Carried],
     ) -> Delivery {
+        // The caller's own doorkeeper, kept for every attempt below.
+        let own = options.guard.take();
         if signer.as_ref().is_some_and(Signer::needs_pinned_connection) {
             let pin = self.tools.pins.fetch_add(1, Ordering::Relaxed);
             options.connection = ConnectionUse::Pinned(pin);
@@ -329,13 +334,20 @@ impl Session {
                 problem,
                 signed,
             } = self.seal(draft, signer.as_mut());
-            options.guard = self.vault.is_some().then(|| {
+            let vaulted = self.vault.is_some().then(|| {
                 Arc::new(HostGuard {
                     released: self.released.clone(),
                     carried: carried.to_vec(),
                     signed,
                 }) as Arc<dyn Guard>
             });
+            let kept = self.seal.as_ref().and_then(|seal| seal.guard());
+            let guards = [vaulted, kept, own.clone()];
+            let mut guards: Vec<Arc<dyn Guard>> = guards.into_iter().flatten().collect();
+            options.guard = match guards.len() {
+                0 | 1 => guards.pop(),
+                _ => Some(Arc::new(Guards(guards))),
+            };
             if let Some(text) = problem {
                 self.warn(item, text);
                 signer = None;

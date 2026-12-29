@@ -5,11 +5,11 @@ use std::{
 
 use apivo_cookies::Cookie;
 use apivo_core::{Exchange, Hop, Scopes, Variable, WireUrl};
-use apivo_http::ProxyOverride;
+use apivo_http::{Guard, ProxyOverride, SendOptions};
 use apivo_model::{Encoding, FormContent, RequestDef, Settings, UrlDef};
 use apivo_script::{
-    CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, Phase, RunCall, RunReply,
-    SendReply, TestResult, VaultCall,
+    COVERED, CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, Phase, RunCall,
+    RunReply, SendReply, TestResult, VaultCall,
 };
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -24,6 +24,7 @@ use crate::{
     item::{Finished, Turn},
     node_error,
     plan::{ItemInfo, StepScript, find_next},
+    seal::{Cover, SealGuard},
     session::Session,
     tokens::Caller,
     vault::{LoginSecrets, ScriptAsker},
@@ -43,6 +44,8 @@ pub(crate) struct ScriptHost {
     owner: String,
     source: Arc<str>,
     turn: Turn,
+    /// Set when this script runs sealed: covers what it gets back.
+    cover: Option<Arc<Cover>>,
     /// Hosts the running request is sent to.
     hosts: Vec<String>,
     /// The running request's own proxy, see `item/proxy.rs`.
@@ -68,6 +71,7 @@ impl ScriptHost {
         turn: Turn,
         hosts: Vec<String>,
         proxy: Result<Option<ProxyOverride>, String>,
+        cover: Option<Arc<Cover>>,
     ) -> Self {
         Self {
             session: session.clone(),
@@ -76,6 +80,7 @@ impl ScriptHost {
             owner: script.owner.clone(),
             source: script.source.clone(),
             turn,
+            cover,
             hosts,
             proxy,
             done: Mutex::default(),
@@ -113,7 +118,21 @@ impl ScriptHost {
                     || given.contains(&(cookie.name.as_str(), cookie.value.as_str()))
             });
         }
-        view::reply(exchange, cookies)
+        let reply = view::reply(exchange, cookies);
+        match &self.cover {
+            Some(cover) => SendReply {
+                response: cover.response(reply.response),
+                cookies: cover.cookies(reply.cookies),
+            },
+            None => reply,
+        }
+    }
+
+    fn veiled(&self, cookies: Vec<CookieView>) -> Vec<CookieView> {
+        match &self.cover {
+            Some(cover) => cover.cookies(cookies),
+            None => cookies,
+        }
     }
 
     fn asker(&self) -> ScriptAsker {
@@ -246,6 +265,22 @@ impl Host for ScriptHost {
                 return Err(plain(error));
             }
         };
+        let sealed = match (&self.cover, &self.session.seal) {
+            (Some(_), Some(seal)) => {
+                let url = draft.unsigned().url;
+                if !seal.reaches(&url) {
+                    let reason = format!(
+                        "this script has not been reviewed, so it may only send to addresses you \
+                         already use, not to {}",
+                        url.host_header()
+                    );
+                    self.send_failed(&def, None, reason.clone());
+                    return Err(plain(reason));
+                }
+                Some(Arc::new(SealGuard(seal.clone())) as Arc<dyn Guard>)
+            }
+            _ => None,
+        };
         let signer = self
             .session
             .signer(auth.as_ref())
@@ -258,7 +293,10 @@ impl Host for ScriptHost {
             .deliver(
                 &draft,
                 signer,
-                settings.send,
+                SendOptions {
+                    guard: sealed,
+                    ..settings.send
+                },
                 &self.item,
                 Source::Script,
                 &[],
@@ -321,6 +359,11 @@ impl Host for ScriptHost {
                 self.may_read(&url.host, &found).await?;
                 found
             }
+            CookieCall::Set { cookie: view, .. }
+                if self.cover.is_some() && view.value.contains(COVERED) =>
+            {
+                vec![]
+            }
             CookieCall::Set { url, cookie: view } => {
                 vec![jar.put(&wire(&url)?, cookie(view)).map_err(plain)?]
             }
@@ -333,7 +376,7 @@ impl Host for ScriptHost {
                 vec![]
             }
         };
-        Ok(found.into_iter().map(view::cookie).collect())
+        Ok(self.veiled(found.into_iter().map(view::cookie).collect()))
     }
 
     async fn dataset(&self, call: DatasetCall) -> Result<Value, HostError> {
@@ -382,6 +425,11 @@ impl Host for ScriptHost {
     async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError> {
         if self.session.preview {
             return Err(plain("scripts cannot use the vault during a preview"));
+        }
+        if self.cover.is_some() {
+            return Err(plain(
+                "this script has not been reviewed, so it cannot use the vault",
+            ));
         }
         let Some(vault) = &self.session.vault else {
             return Err(plain("no vault is available to pm.vault here"));

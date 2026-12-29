@@ -88,6 +88,7 @@ impl Run {
                 request: json!({ "port": start.port }),
                 response: None,
                 cookies: vec![],
+                veil: None,
             },
             timeout: None,
         };

@@ -124,7 +124,7 @@ impl Redactor {
         }
     }
 
-    fn learn_request(&mut self, request: &RequestDef) {
+    pub(crate) fn learn_request(&mut self, request: &RequestDef) {
         request.auth.iter().for_each(|auth| self.learn_auth(auth));
         for header in &request.headers {
             self.learn_field(&header.key, header.value.as_deref().unwrap_or_default());

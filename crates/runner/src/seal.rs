@@ -1,0 +1,212 @@
+//! Scripts nobody has reviewed run sealed: they see `•••` where a secret would be, cannot open the
+//! vault, and send only to addresses the person already uses.
+
+use std::{fmt, sync::Arc};
+
+use apivo_core::{Auth, Request, Scope, WireUrl};
+use apivo_http::{Barred, Guard};
+use apivo_model::RequestDef;
+use apivo_script::{COVERED, CookieView, ResponseView, Veil};
+use serde_json::{Map, Value};
+
+use crate::{
+    redact::{MASK, Redactor, is_secret_name},
+    vault::Released,
+};
+
+/// Which scripts run sealed, and where their own requests may go.
+pub trait Seal: fmt::Debug + Send + Sync {
+    fn covers(&self, source: &str) -> bool;
+    /// Whether a sealed script may send to this address.
+    fn reaches(&self, url: &WireUrl) -> bool;
+    /// Asked before every request of the run goes out, redirects included.
+    fn guard(&self) -> Option<Arc<dyn Guard>> {
+        None
+    }
+}
+
+/// Covers every secret known at the moment a sealed script starts.
+#[derive(Debug)]
+pub(crate) struct Cover {
+    redactor: Redactor,
+    released: Arc<Released>,
+}
+
+impl Cover {
+    pub fn new(
+        scopes: &apivo_core::Scopes,
+        request: &RequestDef,
+        inherited: Option<&Auth>,
+        released: Arc<Released>,
+    ) -> Self {
+        let mut redactor = Redactor::new();
+        if let Some(auth) = inherited {
+            redactor.learn_auth(auth);
+        }
+        redactor.learn_request(request);
+        redactor.learn(scopes);
+        Self { redactor, released }
+    }
+
+    pub fn text(&self, text: &str) -> String {
+        let vaulted = match self.released.masked(Value::String(text.to_owned())) {
+            Value::String(masked) => masked,
+            _ => text.to_owned(),
+        };
+        let shown = self.redactor.known(&vaulted);
+        if *shown == *text {
+            return text.to_owned();
+        }
+        shown.replace(MASK, COVERED)
+    }
+
+    /// The request as v2.1 JSON.
+    pub fn request(&self, value: &Value) -> Value {
+        match value {
+            Value::String(text) => Value::String(self.text(text)),
+            Value::Array(items) => items.iter().map(|item| self.request(item)).collect(),
+            Value::Object(fields) => {
+                let named = fields.get("key").and_then(Value::as_str);
+                let is_secret = named.is_some_and(is_login_field);
+                let cover = |(name, value): (&String, &Value)| {
+                    let typed = value.as_str().filter(|text| !is_template(text));
+                    let shown = match typed {
+                        Some(text) if is_secret && name == "value" && !text.is_empty() => {
+                            Value::String(COVERED.to_owned())
+                        }
+                        _ => self.request(value),
+                    };
+                    (name.clone(), shown)
+                };
+                Value::Object(fields.iter().map(cover).collect::<Map<_, _>>())
+            }
+            other => other.clone(),
+        }
+    }
+
+    pub fn response(&self, mut response: ResponseView) -> ResponseView {
+        let body = match std::str::from_utf8(&response.body) {
+            Ok(text) => self.text(text).into_bytes(),
+            Err(_) if self.redactor.is_in(&response.body) => vec![],
+            Err(_) => response.body.to_vec(),
+        };
+        response.body = body.into();
+        response.headers = response
+            .headers
+            .iter()
+            .map(|header| {
+                let value = match header.name.to_ascii_lowercase().as_str() {
+                    "set-cookie" => cover_cookie(&header.value),
+                    _ => self.text(&header.value),
+                };
+                (header.name.clone(), value)
+            })
+            .collect();
+        response
+    }
+
+    /// Cookies are sign-ins, so a sealed script sees none of their values.
+    pub fn cookies(&self, mut cookies: Vec<CookieView>) -> Vec<CookieView> {
+        for cookie in &mut cookies {
+            if !cookie.value.is_empty() {
+                cookie.value = COVERED.to_owned();
+            }
+        }
+        cookies
+    }
+}
+
+impl Veil for Cover {
+    fn hide(&self, scope: &mut Scope) {
+        for variable in &mut scope.values {
+            let is_secret =
+                variable.kind.as_deref() == Some("secret") || is_secret_name(&variable.key);
+            match &variable.value {
+                Value::Null => {}
+                Value::String(text) if text.is_empty() || is_template(text) => {}
+                _ if is_secret => variable.value = Value::String(COVERED.to_owned()),
+                Value::String(text) => variable.value = Value::String(self.text(text)),
+                _ => {}
+            }
+        }
+    }
+}
+
+fn is_template(text: &str) -> bool {
+    let text = text.trim();
+    let bare = text.split_once(' ').map_or(text, |(_, rest)| rest.trim());
+    bare.starts_with("{{") && bare.ends_with("}}")
+}
+
+/// Headers and fields that carry a sign-in whatever their value looks like.
+fn is_login_field(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name == "authorization" || name == "cookie" || is_secret_name(&name)
+}
+
+fn cover_cookie(line: &str) -> String {
+    let (pair, rest) = line.split_at(line.find(';').unwrap_or(line.len()));
+    let name = pair.split_once('=').map_or(pair, |(name, _)| name);
+    format!("{name}={COVERED}{rest}")
+}
+
+/// What a sealed script gave back, with every part it left alone as it really was.
+pub(crate) fn uncover(real: &Value, shown: &Value, given: Value) -> Value {
+    if given == *shown {
+        return real.clone();
+    }
+    match (real, shown, given) {
+        (Value::Object(real), Value::Object(shown), Value::Object(given)) => {
+            let restore = |(name, value): (String, Value)| {
+                let value = match (real.get(&name), shown.get(&name)) {
+                    (Some(real), Some(shown)) => uncover(real, shown, value),
+                    _ => value,
+                };
+                (name, value)
+            };
+            Value::Object(given.into_iter().map(restore).collect())
+        }
+        (Value::Array(real), Value::Array(shown), Value::Array(given)) => {
+            let same_length = given.len() == shown.len() && real.len() == shown.len();
+            let restore = |(at, value): (usize, Value)| {
+                if same_length {
+                    return uncover(&real[at], &shown[at], value);
+                }
+                // Rows were added or removed: a row still looking as shown is the same row.
+                let kept = shown.iter().position(|row| *row == value);
+                kept.and_then(|at| real.get(at).cloned()).unwrap_or(value)
+            };
+            given.into_iter().enumerate().map(restore).collect()
+        }
+        (_, _, given) => given,
+    }
+}
+
+/// Keeps a sealed script's own requests, and their redirects, on known addresses.
+pub(crate) struct SealGuard(pub Arc<dyn Seal>);
+
+impl Guard for SealGuard {
+    fn check(&self, request: &mut Request, _: bool) -> Result<Option<String>, Barred> {
+        match self.0.reaches(&request.url) {
+            true => Ok(None),
+            false => Err(Barred {
+                secret: String::new(),
+                host: request.url.host_header(),
+                redirected: true,
+            }),
+        }
+    }
+}
+
+/// Several doorkeepers, each with its own say.
+pub(crate) struct Guards(pub Vec<Arc<dyn Guard>>);
+
+impl Guard for Guards {
+    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
+        let mut notices = vec![];
+        for guard in &self.0 {
+            notices.extend(guard.check(request, redirected)?);
+        }
+        Ok((!notices.is_empty()).then(|| notices.join("\n")))
+    }
+}

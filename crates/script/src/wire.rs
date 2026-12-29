@@ -62,6 +62,10 @@ pub(crate) const WRAP_END_SHORT: &str = "\n; })";
 
 pub(crate) fn input(script: &Script, body: u32) -> String {
     let context = &script.context;
+    let covered = context
+        .veil
+        .as_deref()
+        .map(|veil| crate::veil::covered(veil, &context.scopes));
     json!({
         "info": {
             "eventName": match script.phase {
@@ -76,7 +80,7 @@ pub(crate) fn input(script: &Script, body: u32) -> String {
         },
         "location": context.location,
         "owner": context.owner,
-        "scopes": context.scopes,
+        "scopes": covered.as_ref().unwrap_or(&context.scopes),
         "request": context.request,
         "response": context.response.as_ref().map(|view| response(view, body)),
         "cookies": context.cookies,

@@ -3,6 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use apivo_core::{Scope, Scopes, Variable};
+
+use crate::veil::{Veil, carries_cover};
 use serde::{Deserialize, Serialize};
 
 /// The type of a local variable holding undefined, which JSON cannot express.
@@ -33,6 +35,40 @@ impl ChangedScopes {
             environment: difference(&before.environment, &after.environment),
             collection: difference(&before.collection, &after.collection),
             globals: difference(&before.globals, &after.globals),
+        }
+    }
+
+    /// Drops writes of a covered value, so a script copying what it saw never replaces a secret.
+    pub(crate) fn without_covered(mut self) -> Self {
+        for changes in [
+            &mut self.local,
+            &mut self.environment,
+            &mut self.collection,
+            &mut self.globals,
+        ] {
+            changes.retain(|(_, left)| !left.iter().any(carries_cover));
+        }
+        self
+    }
+
+    /// The same changes as a covered script may see them.
+    pub(crate) fn hidden(&self, veil: &dyn Veil) -> Self {
+        let hide = |changes: &Changes| {
+            let cover = |(name, left): &(String, Vec<Variable>)| {
+                let mut scope = Scope {
+                    values: left.clone(),
+                    ..Scope::default()
+                };
+                veil.hide(&mut scope);
+                (name.clone(), scope.values)
+            };
+            changes.iter().map(cover).collect()
+        };
+        Self {
+            local: hide(&self.local),
+            environment: hide(&self.environment),
+            collection: hide(&self.collection),
+            globals: hide(&self.globals),
         }
     }
 

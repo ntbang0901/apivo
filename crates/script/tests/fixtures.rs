@@ -103,6 +103,7 @@ impl Case {
                 request: self.context.request.clone(),
                 response: self.context.response.as_ref().map(CaseReply::view),
                 cookies: self.context.cookies.clone(),
+                veil: None,
             },
             timeout: Some(Duration::from_secs(20)),
         }

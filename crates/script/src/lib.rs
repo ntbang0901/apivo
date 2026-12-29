@@ -18,6 +18,7 @@ mod run;
 mod script;
 mod session;
 mod timers;
+mod veil;
 mod wire;
 mod worker;
 
@@ -33,6 +34,7 @@ pub use host::{
 };
 pub use outcome::{NextRequest, Outcome, ScriptError, TestResult, TestStatus, Visualizer};
 pub use script::{Context, CookieView, Phase, ResponseView, Script};
+pub use veil::{COVERED, Veil};
 
 /// A function installing more APIs into a new environment, after this crate's framework is ready.
 pub type Extension = for<'js> fn(&Ctx<'js>) -> rquickjs::Result<()>;

@@ -13,6 +13,7 @@ use crate::{
     plan::Selection,
     rows::{Beyond, Rows},
     saved::{Errand, SavedRequests},
+    seal::Seal,
     tokens::{MemoryTokens, Tokens},
     vault::Vault,
 };
@@ -127,6 +128,8 @@ pub struct RunOptions {
     pub callers: Vec<Arc<dyn Caller>>,
     /// Origins answered elsewhere, such as a mock started for this run.
     pub detours: Vec<Detour>,
+    /// Which scripts run without seeing secrets. `None` runs every script openly.
+    pub seal: Option<Arc<dyn Seal>>,
 }
 
 /// Some requests of one iteration. They still get that iteration's data row.

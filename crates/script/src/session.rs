@@ -17,6 +17,7 @@ use crate::{
     SendReply, TestResult,
     control::Control,
     timers::Timers,
+    veil::{self, Veil},
     wire::{self, ChangedScopes, CookiePayload, DatasetPayload, RunPayload, VaultPayload},
     worker::{Answered, Job, Message, Shared},
 };
@@ -40,6 +41,9 @@ pub(crate) struct Session {
     pub shared: Rc<Shared>,
     /// Variables on the Rust side. The script only sends back what it changed, so other variables keep every digit.
     scopes: RefCell<Scopes>,
+    veil: Option<Arc<dyn Veil>>,
+    /// The variables as a covered script sees them. `scopes` keeps the real values.
+    shown: Option<Scopes>,
     pub host: Arc<dyn Host>,
     pub control: Arc<Control>,
     pub timers: RefCell<Timers>,
@@ -59,6 +63,13 @@ impl Session {
             id,
             shared: Rc::clone(shared),
             scopes: RefCell::new(job.script.context.scopes.clone()),
+            veil: job.script.context.veil.clone(),
+            shown: job
+                .script
+                .context
+                .veil
+                .as_deref()
+                .map(|veil| veil::covered(veil, &job.script.context.scopes)),
             host: Arc::clone(&job.host),
             control: Arc::clone(&job.control),
             timers: RefCell::default(),
@@ -107,7 +118,8 @@ impl Session {
 
     /// The text that will be put into the request for a variable the script has not changed. `None` when there is no such variable.
     pub(crate) fn text_of(&self, scope: &str, key: &str) -> Option<String> {
-        let scopes = self.scopes.borrow();
+        let real = self.scopes.borrow();
+        let scopes = self.shown.as_ref().unwrap_or(&real);
         let scope = match scope {
             "local" => &scopes.local,
             "data" => &scopes.data,
@@ -121,13 +133,21 @@ impl Session {
     /// Takes out the variables after applying what the script changed.
     pub(crate) fn take_scopes(&self, changes: ChangedScopes) -> Scopes {
         let mut scopes = self.scopes.take();
-        changes.apply(&mut scopes);
+        self.accepted(changes).apply(&mut scopes);
         scopes
+    }
+
+    fn accepted(&self, changes: ChangedScopes) -> ChangedScopes {
+        match self.veil {
+            Some(_) => changes.without_covered(),
+            None => changes,
+        }
     }
 
     /// Starts something outside. The result comes back later as [`Message::Reply`] with the same number.
     pub(crate) fn call(&self, kind: &str, payload: &str) -> serde_json::Result<u32> {
-        let call = Call::parse(kind, payload, &mut self.scopes.borrow_mut())?;
+        let is_covered = self.veil.is_some();
+        let call = Call::parse(kind, payload, &mut self.scopes.borrow_mut(), is_covered)?;
         let id = self.calls.get();
         self.calls.set(id + 1);
         self.pending.set(self.pending.get() + 1);
@@ -157,7 +177,12 @@ impl Session {
             Ok(Reply::Run { reply, changes }) => {
                 let error = reply.as_ref().err().map(wire::host_error);
                 let reply = reply.ok().flatten().map(|reply| self.show(&reply));
-                let shown = json!({ "reply": reply, "error": error, "changes": changes });
+                let shown = match &self.veil {
+                    Some(veil) => json!({
+                        "reply": reply, "error": error, "changes": changes.hidden(&**veil)
+                    }),
+                    None => json!({ "reply": reply, "error": error, "changes": changes }),
+                };
                 changes.apply(&mut self.scopes.borrow_mut());
                 (true, shown)
             }
@@ -229,12 +254,21 @@ enum Call {
 }
 
 impl Call {
-    fn parse(kind: &str, payload: &str, scopes: &mut Scopes) -> serde_json::Result<Self> {
+    fn parse(
+        kind: &str,
+        payload: &str,
+        scopes: &mut Scopes,
+        is_covered: bool,
+    ) -> serde_json::Result<Self> {
+        let accept = |changes: ChangedScopes| match is_covered {
+            true => changes.without_covered(),
+            false => changes,
+        };
         Ok(match kind {
             "send" => Self::Send(wire::parse(payload)?),
             "run" => {
                 let payload: RunPayload = wire::parse(payload)?;
-                payload.scopes.apply(scopes);
+                accept(payload.scopes).apply(scopes);
                 Self::Run(Box::new(RunCall {
                     name_or_id: payload.request,
                     variables: payload.variables,
@@ -243,7 +277,13 @@ impl Call {
             }
             "cookies" => Self::Cookies(wire::parse(payload)?),
             "mock" => Self::Mock,
-            "dataset" => Self::Dataset(dataset_call(wire::parse(payload)?, scopes)),
+            "dataset" => {
+                let mut payload: DatasetPayload = wire::parse(payload)?;
+                if let DatasetPayload::Open(open) = &mut payload {
+                    open.scopes = accept(std::mem::take(&mut open.scopes));
+                }
+                Self::Dataset(dataset_call(payload, scopes))
+            }
             _ => Self::Vault(wire::parse(payload)?),
         })
     }

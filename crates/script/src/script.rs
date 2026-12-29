@@ -1,11 +1,13 @@
 //! A script and what it sees.
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use apivo_core::{Headers, Scopes};
 use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::Veil;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -44,6 +46,9 @@ pub struct Context {
     pub response: Option<ResponseView>,
     /// The cookies of the URL just sent.
     pub cookies: Vec<CookieView>,
+    /// Covers secret values in `scopes`. The request, response and cookies above are covered by
+    /// whoever builds this.
+    pub veil: Option<Arc<dyn Veil>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

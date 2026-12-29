@@ -147,6 +147,7 @@ impl Runner {
             stop_on_error: options.stop_on_error,
             preview: options.preview,
             vault: options.vault.clone(),
+            seal: options.seal.clone(),
             cookie_gate: options.cookie_gate.clone(),
             datasets: options.datasets.clone(),
             names: options.names.clone(),

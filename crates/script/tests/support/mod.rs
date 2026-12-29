@@ -259,6 +259,7 @@ pub fn script(source: &str) -> Script {
             request: json!({ "method": "GET", "url": format!("{BASE}/x") }),
             response: Some(response(r#"{"ok":true}"#)),
             cookies: vec![],
+            veil: None,
         },
         timeout: Some(Duration::from_secs(20)),
     }

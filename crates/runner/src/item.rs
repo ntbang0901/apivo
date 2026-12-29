@@ -26,6 +26,7 @@ use crate::{
     host::ScriptHost,
     plan::{ItemInfo, Step, StepScript},
     saved::Errand,
+    seal::{Cover, uncover},
     session::{Sealed, Session},
     settings::RequestSettings,
     tokens::{Authorized, Caller, Lease, without_paste},
@@ -505,7 +506,19 @@ impl<'a> Work<'a> {
     ) -> Flow {
         let step = self.step;
         for script in step.scripts.iter().filter(|script| script.phase == phase) {
-            let context = self.context(script, response.clone(), cookies.clone());
+            let seal = self.session.seal.as_ref();
+            let cover = seal
+                .filter(|seal| seal.covers(&script.source))
+                .map(|_| Arc::new(self.cover()));
+            let mut context = self.context(script, response.clone(), cookies.clone());
+            let real = cover.as_ref().map(|cover| {
+                let real = context.request.clone();
+                context.request = cover.request(&real);
+                context.response = context.response.take().map(|view| cover.response(view));
+                context.cookies = cover.cookies(mem::take(&mut context.cookies));
+                context.veil = Some(cover.clone());
+                (real, context.request.clone())
+            });
             let turn = self.turn.clone();
             let hosts = self.hosts.clone();
             let proxy = self.proxy.clone();
@@ -516,8 +529,9 @@ impl<'a> Work<'a> {
                 turn,
                 hosts,
                 proxy,
+                cover,
             ));
-            let outcome = self
+            let mut outcome = self
                 .session
                 .scripts
                 .run(
@@ -531,6 +545,9 @@ impl<'a> Work<'a> {
                     host.clone(),
                 )
                 .await;
+            if let Some((real, shown)) = real {
+                outcome.request = uncover(&real, &shown, mem::take(&mut outcome.request));
+            }
             let done = host.take_done();
             self.tests.extend(done.tests);
             self.script_errors.extend(done.script_errors);
@@ -555,6 +572,15 @@ impl<'a> Work<'a> {
             .stops_at(has_error, self.tests.iter().any(failed))
     }
 
+    fn cover(&self) -> Cover {
+        Cover::new(
+            &self.scopes,
+            &self.step.request,
+            self.step.inherited_auth.as_ref(),
+            self.session.released.clone(),
+        )
+    }
+
     fn context(
         &mut self,
         script: &StepScript,
@@ -573,6 +599,7 @@ impl<'a> Work<'a> {
             request: self.request.clone(),
             response,
             cookies,
+            veil: None,
         }
     }
 

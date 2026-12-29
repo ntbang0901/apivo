@@ -1,0 +1,116 @@
+//! A script nobody has reviewed runs sealed: it sees no secret, and the request still gets one.
+
+mod support;
+
+use std::sync::Arc;
+
+use apivo_core::{Scope, Variable, WireUrl};
+use apivo_runner::{RunOptions, Seal};
+use apivo_testkit::{Reply, Server};
+use serde_json::json;
+use support::{after, before, collection, config, options, run_with, scripted};
+
+const SECRET: &str = "s3cr3t-Token-991";
+
+/// Seals every script and lets them reach only addresses holding `127.0.0.1`.
+#[derive(Debug)]
+struct Every;
+
+impl Seal for Every {
+    fn covers(&self, _: &str) -> bool {
+        true
+    }
+
+    fn reaches(&self, url: &WireUrl) -> bool {
+        url.host == "127.0.0.1"
+    }
+}
+
+fn secrets(server: &Server) -> Scope {
+    let mut token = Variable::new("token", SECRET);
+    token.kind = Some("secret".into());
+    Scope {
+        id: Some("env".into()),
+        values: vec![token, Variable::new("base", server.url(""))],
+        ..Scope::default()
+    }
+}
+
+fn sealed(server: &Server) -> RunOptions {
+    RunOptions {
+        environment: secrets(server),
+        seal: Some(Arc::new(Every)),
+        ..options(server)
+    }
+}
+
+#[tokio::test]
+async fn an_untouched_secret_is_still_sent_but_never_seen() {
+    let server = Server::start();
+    server.reply("/don", Reply::json(&json!({ "echo": SECRET })));
+    let pre = "const t = pm.environment.get('token');
+pm.request.headers.add({ key: 'X-Added', value: 'yes' });
+console.log('pre', t.split('').join('-'), pm.variables.replaceIn('{{token}}'));
+pm.environment.set('token', t);
+pm.environment.set('seen', t);";
+    let post = "console.log('post', pm.environment.get('token'), pm.response.text(),
+  pm.request.headers.get('Authorization'), JSON.stringify(pm.environment.toObject()));";
+    let mut item = scripted("Don", "/don", &[before(pre), after(post)]);
+    item["request"]["header"] = json!([{ "key": "Authorization", "value": "Bearer {{token}}" }]);
+    let ran = run_with(config(), collection(&[item]), sealed(&server)).await;
+    assert_eq!(ran.script_errors(), Vec::<String>::new());
+    let sent = &server.requests()[0];
+    assert_eq!(
+        sent.header("authorization"),
+        Some(&*format!("Bearer {SECRET}"))
+    );
+    assert_eq!(sent.header("x-added"), Some("yes"));
+    let said = ran.console().join("\n");
+    let spelled = SECRET
+        .chars()
+        .map(String::from)
+        .collect::<Vec<_>>()
+        .join("-");
+    assert!(!said.contains(SECRET) && !said.contains(&spelled), "{said}");
+    assert!(said.contains("pre •-•-• •••"), "{said}");
+    assert!(said.contains(r#""echo":"•••""#), "{said}");
+}
+
+#[tokio::test]
+async fn a_sealed_script_sends_only_to_addresses_already_used() {
+    let server = Server::start();
+    let elsewhere = server.url("/steal").replace("127.0.0.1", "localhost");
+    let redirect = Reply::new(302).header("Location", &elsewhere);
+    server.reply("/bounce", redirect);
+    let script = format!(
+        "pm.sendRequest('{elsewhere}', (error) => console.log('direct', !!error));
+pm.sendRequest('{}', (error) => console.log('redirect', !!error));
+pm.sendRequest('{}', (error, response) => console.log('known', response.code));
+pm.vault.get('key').then(() => console.log('open'), () => console.log('vault shut'));",
+        server.url("/bounce"),
+        server.url("/fine"),
+    );
+    let items = [scripted("Don", "/don", &[after(&script)])];
+    let ran = run_with(config(), collection(&items), sealed(&server)).await;
+    let mut said = ran.console();
+    said.sort();
+    assert_eq!(
+        said,
+        ["direct true", "known 200", "redirect true", "vault shut"]
+    );
+    let trail = server.trail();
+    assert!(!trail.contains("/steal"), "{trail}");
+}
+
+#[tokio::test]
+async fn a_script_without_a_seal_reads_secrets_as_before() {
+    let server = Server::start();
+    let script = "console.log(pm.environment.get('token'));";
+    let items = [scripted("Don", "/don", &[after(script)])];
+    let open = RunOptions {
+        environment: secrets(&server),
+        ..options(&server)
+    };
+    let ran = run_with(config(), collection(&items), open).await;
+    assert_eq!(ran.console(), [SECRET]);
+}

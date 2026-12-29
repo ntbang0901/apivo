@@ -32,6 +32,7 @@ mod responses;
 mod rows;
 mod run;
 mod saved;
+mod seal;
 mod session;
 mod settings;
 mod tokens;
@@ -41,6 +42,8 @@ mod view;
 
 pub use apivo_dynamic::expression::Resend;
 pub use apivo_http::Detour;
+/// So a [`RunOptions::guard`] can be written without another dependency.
+pub use apivo_http::{Barred, Guard};
 pub use apivo_script::{DatasetAsked, DatasetQuery};
 /// So [`SavedRequests`] can be implemented without another dependency.
 pub use async_trait::async_trait;
@@ -64,6 +67,7 @@ pub use responses::{Answer, plain_name, split_key};
 pub use rows::{Beyond, DataRows, Rows};
 pub use run::{RunEnd, RunOutcome, Runner, RunnerError};
 pub use saved::{Errand, SavedRequests};
+pub use seal::Seal;
 pub use tokens::{
     AWS_V4, CliSession, Desk, LOGIN_NEEDED, LOGIN_REQUEST, MemoryTokens, NO_KEYS, NO_TOKEN,
     TokenError, TokenInfo, TokenOrigin, TokenStore, Tokens, Want, aws_profile_of,
