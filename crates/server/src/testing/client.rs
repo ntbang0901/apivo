@@ -59,7 +59,7 @@ impl Client {
         let ssl = builder
             .build()
             .configure()
-            .and_then(|config| config.verify_hostname(false).into_ssl("s1post"))
+            .and_then(|config| config.verify_hostname(false).into_ssl("apivo"))
             .map_err(|e| other(e.to_string()))?;
         let mut stream = SslStream::new(ssl, stream).map_err(|e| other(e.to_string()))?;
         Pin::new(&mut stream)

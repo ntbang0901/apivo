@@ -1678,7 +1678,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Both throw InvalidCharacterError; the s1post message says how to fix it",
+  "why": "Both throw InvalidCharacterError; the apivo message says how to fix it",
   "postman": {
    "console": [
     [

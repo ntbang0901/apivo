@@ -1,4 +1,4 @@
-//! Installs the `s1post` command for the user's terminal, on a fake machine in a temporary
+//! Installs the `apivo` command for the user's terminal, on a fake machine in a temporary
 //! directory.
 #![cfg(unix)]
 
@@ -14,9 +14,9 @@ use serde_json::{Value, json};
 
 use crate::support::Bench;
 
-const PROGRAM: &str = "s1post.app/Contents/MacOS/apivo-app";
-const OWN: &str = "nha/.local/bin/s1post";
-const BREW: &str = "brew/bin/s1post";
+const PROGRAM: &str = "apivo.app/Contents/MacOS/apivo-app";
+const OWN: &str = "nha/.local/bin/apivo";
+const BREW: &str = "brew/bin/apivo";
 
 struct Machine(Bench);
 
@@ -108,7 +108,7 @@ async fn the_users_own_folder_is_preferred() {
     let machine = Machine::new(&["brew/bin", "nha/bin"]).await;
     fs::create_dir_all(machine.path("nha/bin")).unwrap();
     let info = machine.install().await;
-    assert!(is_at(&info, &machine.path("nha/bin/s1post")), "{info}");
+    assert!(is_at(&info, &machine.path("nha/bin/apivo")), "{info}");
 }
 
 #[tokio::test]
@@ -149,7 +149,7 @@ async fn a_command_of_someone_else_is_left_alone() {
     assert!(is_at(&info, &machine.path(BREW)), "{info}");
     for method in ["commandLine.install", "commandLine.remove"] {
         let message = machine.refuses(method).await;
-        assert!(message.contains("brew/bin/s1post"), "{message}");
+        assert!(message.contains("brew/bin/apivo"), "{message}");
     }
     assert_eq!(said_by(&machine.path(BREW)), "của người khác");
     assert!(!machine.path(OWN).exists());
@@ -158,7 +158,7 @@ async fn a_command_of_someone_else_is_left_alone() {
 #[tokio::test]
 async fn a_shortcut_to_an_app_that_moved_is_pointed_here() {
     let machine = Machine::new(&["brew/bin"]).await;
-    let gone = machine.path("Tải về/s1post.app/Contents/MacOS/apivo-app");
+    let gone = machine.path("Tải về/apivo.app/Contents/MacOS/apivo-app");
     symlink(&gone, machine.path(BREW)).unwrap();
     let info = machine.info().await;
     assert_eq!(info["state"], "stale");
@@ -184,14 +184,14 @@ async fn only_our_shortcut_is_removed() {
 #[tokio::test]
 async fn the_program_itself_is_never_removed() {
     let bench = Bench::with(|dir, options| {
-        script(&dir.join("brew/bin/s1post"), "echo chính nó");
-        options.program = Some(dir.join("brew/bin/s1post"));
+        script(&dir.join("brew/bin/apivo"), "echo chính nó");
+        options.program = Some(dir.join("brew/bin/apivo"));
         options.bin_dirs = vec![dir.join("brew/bin")];
     })
     .await;
     let error = bench.fails("commandLine.remove", json!({})).await;
     assert_eq!(error.code, ErrorCode::Refused);
-    assert!(bench.dir().join("brew/bin/s1post").exists());
+    assert!(bench.dir().join("brew/bin/apivo").exists());
 }
 
 #[tokio::test]

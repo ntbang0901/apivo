@@ -72,7 +72,7 @@ describe('the home page', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'Ccong-tycong-ty',
       'Kkhokho',
-      "HhongCan't read s1post.yaml",
+      "HhongCan't read the workspace file",
     ]);
     expect(within(rows[0] as HTMLElement).getByLabelText('Starred')).toBeInTheDocument();
   });

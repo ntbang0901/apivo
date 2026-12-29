@@ -83,7 +83,7 @@ export interface Platform {
   openWindow?: (path: string) => Promise<void>;
   /** Closes this window. Missing when the window is the browser's. */
   closeWindow?: () => void;
-  /** `s1post://` links and folders the operating system hands to this window. */
+  /** `apivo://` links and folders the operating system hands to this window. */
   arrivals?: {
     take(): Promise<string[]>;
     /** Says there is something new to take. */

@@ -17,6 +17,7 @@ tauri-build = { version = "2.8", features = [] }
 [dependencies]
 percent-encoding.workspace = true
 apivo-cli.workspace = true
+apivo-core.workspace = true
 apivo-local.workspace = true
 apivo-service.workspace = true
 serde.workspace = true

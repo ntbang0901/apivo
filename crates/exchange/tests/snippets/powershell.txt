@@ -37,16 +37,16 @@ $response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]
 $response.Content
 === multipart
 $body = [IO.MemoryStream]::new()
-$part = [Text.Encoding]::UTF8.GetBytes("------s1postForm8fK2pQx7Lz`r`n" +
+$part = [Text.Encoding]::UTF8.GetBytes("------apivoForm8fK2pQx7Lz`r`n" +
     "Content-Disposition: form-data; name=""tên""`r`n" +
     "`r`n" +
     "Nguyễn; ""An""`r`n" +
-    "------s1postForm8fK2pQx7Lz`r`n" +
+    "------apivoForm8fK2pQx7Lz`r`n" +
     "Content-Disposition: form-data; name=""json""`r`n" +
     "Content-Type: application/json`r`n" +
     "`r`n" +
     "{""a"": 1}`r`n" +
-    "------s1postForm8fK2pQx7Lz`r`n" +
+    "------apivoForm8fK2pQx7Lz`r`n" +
     "Content-Disposition: form-data; name=""ảnh""; filename=""con mèo.png""`r`n" +
     "Content-Type: image/png`r`n" +
     "`r`n")
@@ -54,17 +54,17 @@ $body.Write($part, 0, $part.Length)
 $part = [IO.File]::ReadAllBytes((Resolve-Path 'ảnh/con mèo.png'))
 $body.Write($part, 0, $part.Length)
 $part = [Text.Encoding]::UTF8.GetBytes("`r`n" +
-    "------s1postForm8fK2pQx7Lz--`r`n")
+    "------apivoForm8fK2pQx7Lz--`r`n")
 $body.Write($part, 0, $part.Length)
 
 $response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
     -Method 'POST' `
     -Body $body.ToArray() `
-    -ContentType 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    -ContentType 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
 $response.Content
 === quotes in a file name
 $body = [IO.MemoryStream]::new()
-$part = [Text.Encoding]::UTF8.GetBytes("------s1postForm8fK2pQx7Lz`r`n" +
+$part = [Text.Encoding]::UTF8.GetBytes("------apivoForm8fK2pQx7Lz`r`n" +
     "Content-Disposition: form-data; name=""file""; filename=""%22a%22.png""`r`n" +
     "Content-Type: image/png`r`n" +
     "`r`n")
@@ -72,13 +72,13 @@ $body.Write($part, 0, $part.Length)
 $part = [IO.File]::ReadAllBytes((Resolve-Path 'a.png'))
 $body.Write($part, 0, $part.Length)
 $part = [Text.Encoding]::UTF8.GetBytes("`r`n" +
-    "------s1postForm8fK2pQx7Lz--`r`n")
+    "------apivoForm8fK2pQx7Lz--`r`n")
 $body.Write($part, 0, $part.Length)
 
 $response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `
     -Method 'POST' `
     -Body $body.ToArray() `
-    -ContentType 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    -ContentType 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
 $response.Content
 === file
 $response = Invoke-WebRequest -Uri 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82' `

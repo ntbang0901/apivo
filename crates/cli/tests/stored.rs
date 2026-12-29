@@ -1,4 +1,4 @@
-//! `s1post send <item>` and `s1post run` use what this machine keeps for the workspace.
+//! `apivo send <item>` and `apivo run` use what this machine keeps for the workspace.
 
 mod space;
 mod support;
@@ -18,7 +18,7 @@ fn token() -> String {
 fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     support::feed(command, stdin.as_bytes())
 }
@@ -87,7 +87,7 @@ fn a_saved_request_is_sent_with_its_collection_auth_and_a_stored_secret() {
 
     // From outside the workspace.
     let mut outside = place.command(&["send", "Xem", "--workspace", "w", "-e", "Thử"]);
-    outside.env("S1POST_DATA", place.path("data"));
+    outside.env("APIVO_DATA", place.path("data"));
     support::feed(outside, b"").exits(0);
     assert_eq!(place.server.requests().len(), 4);
 }
@@ -124,7 +124,7 @@ fn what_cannot_be_told_apart_or_found_is_said_and_a_url_still_works() {
 
     ok(&place, &["send", &place.server.url("/don")]);
     assert_eq!(place.server.requests().len(), 1);
-    std::fs::write(place.path("w/s1post.yaml"), "<<<<<<< ta\n").unwrap();
+    std::fs::write(place.path("w/apivo.yaml"), "<<<<<<< ta\n").unwrap();
     ok(&place, &["send", &format!("{}/don", place.server.host())]);
     assert_eq!(place.server.requests().len(), 2);
 }
@@ -313,7 +313,7 @@ fn a_cookie_the_app_keeps_while_a_send_waits_is_not_written_over() {
     let workspace = Workspace::read_manifest(&place.path("w")).unwrap().id;
     let mut command = place.command(&["send", "Chậm", "-e", "Thử"]);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     let sending = std::thread::spawn(move || support::feed(command, b""));
     while place.server.requests().len() < 2 {
@@ -358,7 +358,7 @@ fn a_cookie_that_cannot_be_kept_is_said_so() {
     };
     let ran = bare(&["send", "Vào", "-e", "Thử"]);
     assert!(
-        ran.err.contains("cookie") && ran.err.contains("S1POST_DATA"),
+        ran.err.contains("cookie") && ran.err.contains("APIVO_DATA"),
         "{}",
         ran.err
     );
@@ -372,7 +372,7 @@ fn a_cookie_that_cannot_be_kept_is_said_so() {
 fn the_workspace_of_a_send_can_be_named_the_short_way() {
     let place = shop();
     let mut outside = place.command(&["send", "Xem", "-w", "w", "-e", "Thử", "--bearer", "x"]);
-    outside.env("S1POST_DATA", place.path("data"));
+    outside.env("APIVO_DATA", place.path("data"));
     support::feed(outside, b"").exits(0);
 }
 

@@ -46,7 +46,7 @@ impl Sent {
                 None => value.clone(),
             };
             let is_default_agent = name == "user-agent"
-                && ["curl/", "s1post/"]
+                && ["curl/", "apivo/"]
                     .iter()
                     .any(|start| value.starts_with(start));
             (!OWN.contains(&name.as_str()) && !is_default_agent).then_some((name, value))

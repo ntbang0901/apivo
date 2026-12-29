@@ -869,7 +869,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman turns a missing value into the text \"undefined\" or \"null\" and sends it. s1post treats it as empty and reports a missing token",
+  "why": "Postman turns a missing value into the text \"undefined\" or \"null\" and sends it. apivo treats it as empty and reports a missing token",
   "postman": {
    "requests": [
     {

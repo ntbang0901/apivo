@@ -221,7 +221,7 @@ async fn it_is_previewed_with_what_its_parents_give_it() {
     );
 }
 
-/// The s1post ZIP carries WebSocket so must warn, while the Postman file drops it and says so.
+/// The apivo ZIP carries WebSocket so must warn, while the Postman file drops it and says so.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_export_warns_about_a_websocket_only_when_it_goes_into_the_file() {
     let bench = Bench::new().await;
@@ -234,7 +234,7 @@ async fn an_export_warns_about_a_websocket_only_when_it_goes_into_the_file() {
     let id = bench.add(Some(&shop), doc).await;
 
     let selection = |format: &str| json!({ "items": [shop], "format": format });
-    let plan = bench.call("export.plan", selection("s1post")).await;
+    let plan = bench.call("export.plan", selection("apivo")).await;
     let plain = plan["plain"].as_array().unwrap().iter();
     let found: Vec<[&str; 3]> = plain
         .map(|one| ["part", "field", "pointer"].map(|key| one[key].as_str().unwrap()))

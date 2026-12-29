@@ -16,10 +16,10 @@
 //   replies            {path: reply, or an array replied in turn}. A reply is
 //   {status, reason, headers: [[name, value]], body | bodyBase64, delay, close}.
 //   For a path not in the table the server echoes the request as JSON.
-//   ours, why          a function turning the reference's result into what s1post deliberately does, and why. The changed part
+//   ours, why          a function turning the reference's result into what apivo deliberately does, and why. The changed part
 //   is still kept as is under "postman".
 //   newman             why Newman differs from postman-runtime, see cross-newman.mjs
-//   warnings           warnings s1post must raise, exact text and order. The reference has none, so without this key
+//   warnings           warnings apivo must raise, exact text and order. The reference has none, so without this key
 //   they are not compared.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

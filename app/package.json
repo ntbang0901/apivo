@@ -14,7 +14,7 @@
     "test": "vitest run",
     "e2e": "cargo build -p apivo-bridge -p apivo-cli -p apivo-server && vite build && playwright test",
     "native": "vite build && cargo build -p apivo-bridge -p apivo-app --features apivo-app/selftest && playwright test -c playwright.native.config.ts",
-    "bindings": "S1POST_WRITE_BINDINGS=1 cargo test -p apivo-service --test it bindings",
+    "bindings": "APIVO_WRITE_BINDINGS=1 cargo test -p apivo-service --test it bindings",
     "tauri": "tauri"
   },
   "dependencies": {

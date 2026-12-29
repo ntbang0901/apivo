@@ -1,7 +1,7 @@
 //! Several simulated machines working on one workspace, plus hand-written tests for the rules the
 //! simulation hardly reaches.
 //!
-//! `S1POST_SIM=100000` for a long run. `S1POST_SIM_ONE=back:1803` replays one sequence.
+//! `APIVO_SIM=100000` for a long run. `APIVO_SIM_ONE=back:1803` replays one sequence.
 
 mod beside;
 mod big;

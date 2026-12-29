@@ -1,4 +1,4 @@
-//! Arguments of `s1post dataset`.
+//! Arguments of `apivo dataset`.
 
 use std::path::PathBuf;
 
@@ -9,31 +9,31 @@ use super::{HELP, values::pair};
 #[derive(Subcommand, Debug)]
 pub enum DatasetCommand {
     /// Create an empty dataset, in the current workspace or at FILE
-    #[command(help_template = HELP, override_usage = "s1post dataset create [FILE] --name NAME [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset create [FILE] --name NAME [OPTIONS]")]
     Create(CreateDatasetArgs),
     /// List the datasets of a workspace
-    #[command(help_template = HELP, override_usage = "s1post dataset list [FOLDER] [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset list [FOLDER] [OPTIONS]")]
     List(ListDatasetsArgs),
     /// Show sources, columns, row counts and views
-    #[command(help_template = HELP, override_usage = "s1post dataset get <DATASET> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset get <DATASET> [OPTIONS]")]
     Get(GetDatasetArgs),
     /// Delete a dataset file. The data files are kept
-    #[command(help_template = HELP, override_usage = "s1post dataset delete <DATASET> [-y]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset delete <DATASET> [-y]")]
     Delete(DeleteDatasetArgs),
     /// Add, show, edit and remove data sources
-    #[command(help_template = HELP, override_usage = "s1post dataset source <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "apivo dataset source <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Source {
         #[command(subcommand)]
         command: SourceCommand,
     },
     /// Show, save, edit, delete and run views
-    #[command(help_template = HELP, override_usage = "s1post dataset view <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "apivo dataset view <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     View {
         #[command(subcommand)]
         command: ViewCommand,
     },
     /// Run a read-only SQL query
-    #[command(help_template = HELP, override_usage = "s1post dataset query <DATASET> -q SQL [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset query <DATASET> -q SQL [OPTIONS]")]
     Query(QueryDatasetArgs),
 }
 
@@ -83,16 +83,16 @@ pub struct DeleteDatasetArgs {
 #[derive(Subcommand, Debug)]
 pub enum SourceCommand {
     /// Add a CSV, JSON or spreadsheet file
-    #[command(help_template = HELP, override_usage = "s1post dataset source add <DATASET> --file FILE [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset source add <DATASET> --file FILE [OPTIONS]")]
     Add(AddSourceArgs),
     /// List the sources
-    #[command(help_template = HELP, override_usage = "s1post dataset source list <DATASET>")]
+    #[command(help_template = HELP, override_usage = "apivo dataset source list <DATASET>")]
     List(OneDatasetArgs),
     /// Change the name, file or read settings of a source
-    #[command(help_template = HELP, override_usage = "s1post dataset source update <DATASET> <SOURCE> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset source update <DATASET> <SOURCE> [OPTIONS]")]
     Update(UpdateSourceArgs),
     /// Remove a source. The data file is kept
-    #[command(help_template = HELP, override_usage = "s1post dataset source remove <DATASET> <SOURCE>")]
+    #[command(help_template = HELP, override_usage = "apivo dataset source remove <DATASET> <SOURCE>")]
     Remove(SourceArgs),
 }
 
@@ -173,19 +173,19 @@ pub struct UpdateSourceArgs {
 #[derive(Subcommand, Debug)]
 pub enum ViewCommand {
     /// List the views
-    #[command(help_template = HELP, override_usage = "s1post dataset view list <DATASET>")]
+    #[command(help_template = HELP, override_usage = "apivo dataset view list <DATASET>")]
     List(OneDatasetArgs),
     /// Save a SQL query as a view
-    #[command(help_template = HELP, override_usage = "s1post dataset view create <DATASET> --name NAME --query SQL")]
+    #[command(help_template = HELP, override_usage = "apivo dataset view create <DATASET> --name NAME --query SQL")]
     Create(CreateViewArgs),
     /// Change the name or SQL of a view
-    #[command(help_template = HELP, override_usage = "s1post dataset view update <DATASET> <VIEW> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo dataset view update <DATASET> <VIEW> [OPTIONS]")]
     Update(UpdateViewArgs),
     /// Delete a view and print its query
-    #[command(help_template = HELP, override_usage = "s1post dataset view delete <DATASET> <VIEW>")]
+    #[command(help_template = HELP, override_usage = "apivo dataset view delete <DATASET> <VIEW>")]
     Delete(ViewArgs),
     /// Run a view
-    #[command(help_template = HELP, override_usage = "s1post dataset view run <DATASET> <VIEW> [-p VALUE]...")]
+    #[command(help_template = HELP, override_usage = "apivo dataset view run <DATASET> <VIEW> [-p VALUE]...")]
     Run(RunViewArgs),
 }
 

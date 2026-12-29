@@ -144,7 +144,7 @@ test('losing the connection from the start, a retry also gets the format list', 
     'export.formats': () =>
       orLost([
         { id: 'postman', options: [] },
-        { id: 's1post', options: [] },
+        { id: 'apivo', options: [] },
       ]),
     'export.plan': () => orLost(plan()),
   });

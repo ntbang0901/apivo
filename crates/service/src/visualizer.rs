@@ -160,9 +160,9 @@ fn html(params: &VisualizerParams) -> String {
          <meta http-equiv=\"Content-Security-Policy\" content=\"{RULES}\">\n\
          <meta name=\"viewport\" content=\"width=device-width\">\n<title>{title}</title>\n\
          <style>{colors}\n{STYLE}</style>\n\
-         <script type=\"application/json\" id=\"s1post-view\">{view}</script>\n\
+         <script type=\"application/json\" id=\"apivo-view\">{view}</script>\n\
          <script>{HANDLEBARS}</script>\n<script>{SCRIPT}</script>\n</head>\n\
-         <body>\n<script>s1postRender()</script>\n</body>\n</html>\n"
+         <body>\n<script>apivoRender()</script>\n</body>\n</html>\n"
     )
 }
 
@@ -348,7 +348,7 @@ mod tests {
             "<b></script><!--</b>",
             json!({ "a": "</SCRIPT><script>bad()" }),
         );
-        let start = page.find("id=\"s1post-view\">").unwrap();
+        let start = page.find("id=\"apivo-view\">").unwrap();
         let view = &page[start..start + page[start..].find("</script>").unwrap()];
         assert!(
             !view.contains("bad()</") && !view[20..].contains('<'),

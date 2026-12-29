@@ -33,7 +33,7 @@ fn watch_through(
     let mut child = watch
         .args(args)
         .current_dir(place.path("kho"))
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -79,7 +79,7 @@ fn watch_runs_what_is_due_and_says_how_each_run_went() {
         command
             .args(args)
             .current_dir(place.path("kho"))
-            .env("S1POST_DATA", &data);
+            .env("APIVO_DATA", &data);
         assert!(command.output().unwrap().status.success(), "{args:?}");
     };
     ran(&[
@@ -123,7 +123,7 @@ fn watch_runs_what_is_on_disk_now_not_what_it_read_when_it_started() {
                 "--no-run-now",
             ])
             .current_dir(place.path("kho"))
-            .env("S1POST_DATA", &data);
+            .env("APIVO_DATA", &data);
         assert!(command.output().unwrap().status.success());
         let db =
             Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();

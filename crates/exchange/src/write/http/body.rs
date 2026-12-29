@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::one_line;
 
-const BOUNDARY: &str = "s1post-boundary";
+const BOUNDARY: &str = "apivo-boundary";
 /// Name for a file kept inside the collection that has no name.
 pub(super) const UNNAMED: &str = "file";
 /// Characters that can be written directly in a form body.

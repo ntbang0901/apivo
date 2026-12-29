@@ -3475,7 +3475,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "[object Object] is of no use; s1post requests also insert objects as JSON",
+  "why": "[object Object] is of no use; apivo requests also insert objects as JSON",
   "postman": {
    "console": [
     [
@@ -4348,7 +4348,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "[object Object] is of no use; s1post requests also insert objects as JSON",
+  "why": "[object Object] is of no use; apivo requests also insert objects as JSON",
   "postman": {
    "console": [
     [

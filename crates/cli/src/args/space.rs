@@ -8,18 +8,18 @@ use super::{Common, HELP};
 
 pub(super) const WORKSPACE_EXAMPLES: &str = "\
 Examples:
-  s1post workspace list
-  s1post workspace context --json
-  s1post workspace create ~/api/shop --name 'Shop'
-  s1post workspace activity --limit 5";
+  apivo workspace list
+  apivo workspace context --json
+  apivo workspace create ~/api/shop --name 'Shop'
+  apivo workspace activity --limit 5";
 
 pub(super) const INIT_EXAMPLES: &str = "\
-In a repo that already holds other files, the workspace is created in an s1post/ folder.
+In a repo that already holds other files, the workspace is created in an apivo/ folder.
 
 Examples:
-  s1post init
-  s1post init --spec docs/openapi.yaml --agent-note
-  s1post init ./api-tests --name 'API tests' --dry-run
+  apivo init
+  apivo init --spec docs/openapi.yaml --agent-note
+  apivo init ./api-tests --name 'API tests' --dry-run
 
 Exit codes:
   0  Set up, or the workspace already existed
@@ -28,7 +28,7 @@ Exit codes:
 #[derive(Subcommand, Debug)]
 pub enum WorkspaceCommand {
     /// List the workspaces the app has opened on this machine
-    #[command(help_template = HELP, override_usage = "s1post workspace list [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo workspace list [OPTIONS]")]
     List {
         /// Only those whose name or path contains this text
         #[arg(long, value_name = "TEXT", help_heading = "Filter")]
@@ -38,14 +38,14 @@ pub enum WorkspaceCommand {
         all: bool,
     },
     /// Show the name, location and item counts of a workspace
-    #[command(help_template = HELP, override_usage = "s1post workspace get [WORKSPACE]")]
+    #[command(help_template = HELP, override_usage = "apivo workspace get [WORKSPACE]")]
     Get {
         /// Name or folder. Defaults to the workspace holding the current folder
         #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: Option<String>,
     },
     /// Overview of a workspace: collections, requests, environments, mocks and recent changes
-    #[command(help_template = HELP, override_usage = "s1post workspace context [WORKSPACE] [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo workspace context [WORKSPACE] [OPTIONS]")]
     Context {
         /// Name or folder. Defaults to the workspace holding the current folder
         #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
@@ -70,7 +70,7 @@ pub enum WorkspaceCommand {
         limit: usize,
     },
     /// Create a workspace in a folder
-    #[command(help_template = HELP, override_usage = "s1post workspace create <FOLDER> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo workspace create <FOLDER> [OPTIONS]")]
     Create {
         /// Folder of the workspace
         #[arg(value_name = "FOLDER", help_heading = "Arguments")]
@@ -88,14 +88,14 @@ pub enum WorkspaceCommand {
         description: Option<String>,
     },
     /// Delete a workspace: files go to the system trash; secrets and history on this machine are erased
-    #[command(help_template = HELP, override_usage = "s1post workspace delete <WORKSPACE> [--yes]")]
+    #[command(help_template = HELP, override_usage = "apivo workspace delete <WORKSPACE> [--yes]")]
     Delete {
         /// Name or folder of the workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: String,
     },
     /// Who changed what, and when: from the versions the app keeps on this machine and from Git
-    #[command(help_template = HELP, override_usage = "s1post workspace activity [WORKSPACE] [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo workspace activity [WORKSPACE] [OPTIONS]")]
     Activity {
         /// Name or folder of the workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
@@ -128,14 +128,14 @@ pub enum WorkspaceCommand {
         brief: bool,
     },
     /// Add a workspace folder to the app's list
-    #[command(help_template = HELP, override_usage = "s1post workspace add <FOLDER>", visible_alias = "connect")]
+    #[command(help_template = HELP, override_usage = "apivo workspace add <FOLDER>", visible_alias = "connect")]
     Add {
         /// Folder of the workspace
         #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         dir: PathBuf,
     },
     /// Remove from the app's list without touching files
-    #[command(help_template = HELP, override_usage = "s1post workspace forget <WORKSPACE>", visible_alias = "disconnect")]
+    #[command(help_template = HELP, override_usage = "apivo workspace forget <WORKSPACE>", visible_alias = "disconnect")]
     Forget {
         /// Name or folder of the workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
@@ -177,7 +177,7 @@ pub struct StatusArgs {
 
 #[derive(Args, Debug)]
 pub struct InitArgs {
-    /// Folder for the workspace. Defaults to the current folder, or s1post/ when it holds other files
+    /// Folder for the workspace. Defaults to the current folder, or apivo/ when it holds other files
     #[arg(value_name = "FOLDER", help_heading = "Arguments")]
     pub dir: Option<PathBuf>,
     /// Workspace name. Defaults to the project folder name

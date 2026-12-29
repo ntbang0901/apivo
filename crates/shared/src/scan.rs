@@ -12,6 +12,7 @@ use apivo_git::Git;
 use apivo_local::{Db, DbError, Key, ScanValueRow, VaultItem};
 use apivo_runner::Redactor;
 use apivo_scan::{CustomPattern, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner, new_salt};
+use apivo_store::{EARLIER_SHARED_FILE, SHARED_FILE, shared_file_in};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -103,14 +104,31 @@ impl ScanStatus {
 
 /// The workspace's dismiss list. Without the file it is an empty list with a new salt.
 pub fn read_ignores(root: &Path) -> Result<Ignores, Error> {
-    match fs::read_to_string(root.join(IGNORE_FILE)) {
-        Ok(text) => Ignores::parse(&text)
-            .map_err(|why| Error::refused(format!("{why}. Fix or delete the file, then retry"))),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Ignores::new()),
-        Err(error) => Err(Error::refused(format!(
-            "could not read the file {IGNORE_FILE}: {error}"
-        ))),
+    let own = shared_file_in(root);
+    let other = if own == SHARED_FILE {
+        EARLIER_SHARED_FILE
+    } else {
+        SHARED_FILE
+    };
+    // The other name is read when it is the only one there, for example after a merge.
+    for name in [own, other] {
+        match fs::read_to_string(root.join(name)) {
+            Ok(text) => {
+                return Ignores::parse(&text).map_err(|why| {
+                    // The message names the current file name, which may not be this one.
+                    let why = why.replacen(IGNORE_FILE, name, 1);
+                    Error::refused(format!("{why}. Fix or delete the file, then retry"))
+                });
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => {
+                return Err(Error::refused(format!(
+                    "could not read the file {name}: {error}"
+                )));
+            }
+        }
     }
+    Ok(Ignores::new())
 }
 
 pub fn salt(db: &Db) -> Result<String, DbError> {

@@ -6,8 +6,7 @@ use std::{
 };
 
 use apivo_local::{Db, DbError, WorkspaceRow};
-use apivo_scan::IGNORE_FILE;
-use apivo_store::{Workspace, id_from};
+use apivo_store::{EARLIER_SHARED_FILE, SHARED_FILE, Workspace, id_from};
 
 pub fn real(path: &Path) -> PathBuf {
     fs::canonicalize(path).unwrap_or_else(|_| path.to_owned())
@@ -29,7 +28,12 @@ pub fn is_scratch(data_dir: &Path, path: &Path) -> bool {
 /// `store` does not know about.
 pub fn own_paths(root: &Path) -> Vec<PathBuf> {
     let mut own = Workspace::own_paths(root);
-    own.extend(Some(root.join(IGNORE_FILE)).filter(|path| path.exists()));
+    own.extend(
+        [SHARED_FILE, EARLIER_SHARED_FILE]
+            .map(|name| root.join(name))
+            .into_iter()
+            .filter(|path| path.exists()),
+    );
     own
 }
 

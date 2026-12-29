@@ -12,8 +12,8 @@ fn workspace() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     put(
         dir.path(),
-        "s1post.yaml",
-        "s1post: 1\nid: w\nname: Depot\nenvironment: e1\n",
+        "apivo.yaml",
+        "apivo: 1\nid: w\nname: Depot\nenvironment: e1\n",
     );
     put(
         dir.path(),

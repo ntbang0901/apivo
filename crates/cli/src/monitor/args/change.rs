@@ -99,7 +99,7 @@ pub struct VaultArgs {
     #[command(flatten)]
     pub one: OneArgs,
     /// Keep a copy of this vault item for the monitor. Repeatable, and replaces what was kept before.
-    /// Needs S1POST_VAULT_PASSWORD when the vault is locked
+    /// Needs APIVO_VAULT_PASSWORD when the vault is locked
     #[arg(long, value_name = "NAME", help_heading = "Vault")]
     pub keep: Vec<String>,
     /// Delete every kept copy

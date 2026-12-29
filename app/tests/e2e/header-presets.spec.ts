@@ -35,7 +35,7 @@ test('save three headers as a preset, insert into another request, and it sends 
   await saving.getByRole('textbox', { name: 'Preset name' }).fill('Kênh web');
   await saving.getByRole('button', { name: 'Save preset' }).click();
   await expect(saving).toBeHidden();
-  const manifest = () => readFileSync(join(workspace.path, 's1post.yaml'), 'utf8');
+  const manifest = () => readFileSync(join(workspace.path, 'apivo.yaml'), 'utf8');
   await expect.poll(manifest).toContain('Kênh web');
 
   await tree.getByText('Lấy đơn').click();

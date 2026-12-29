@@ -99,7 +99,7 @@ export default [
   },
   {
     name: 'items without name, id or event still run',
-    why: 's1post treats an unnamed request as having an empty name, like a variable without a value',
+    why: 'apivo treats an unnamed request as having an empty name, like a variable without a value',
     ours: ({ items, console }) => {
       items[0] = items[1] = '0 ';
       console[0][1] = 'string';

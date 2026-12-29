@@ -56,16 +56,16 @@ import http.client
 connection = http.client.HTTPSConnection('api.example.com')
 body = b''.join([
     (
-        '------s1postForm8fK2pQx7Lz\r\n'
+        '------apivoForm8fK2pQx7Lz\r\n'
         'Content-Disposition: form-data; name="tên"\r\n'
         '\r\n'
         'Nguyễn; "An"\r\n'
-        '------s1postForm8fK2pQx7Lz\r\n'
+        '------apivoForm8fK2pQx7Lz\r\n'
         'Content-Disposition: form-data; name="json"\r\n'
         'Content-Type: application/json\r\n'
         '\r\n'
         '{"a": 1}\r\n'
-        '------s1postForm8fK2pQx7Lz\r\n'
+        '------apivoForm8fK2pQx7Lz\r\n'
         'Content-Disposition: form-data; name="ảnh"; filename="con mèo.png"\r\n'
         'Content-Type: image/png\r\n'
         '\r\n'
@@ -73,11 +73,11 @@ body = b''.join([
     open('ảnh/con mèo.png', 'rb').read(),
     (
         '\r\n'
-        '------s1postForm8fK2pQx7Lz--\r\n'
+        '------apivoForm8fK2pQx7Lz--\r\n'
     ).encode()
 ])
 headers = {
-    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    'Content-Type': 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
 }
 connection.request('POST', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
 response = connection.getresponse()
@@ -89,7 +89,7 @@ import http.client
 connection = http.client.HTTPSConnection('api.example.com')
 body = b''.join([
     (
-        '------s1postForm8fK2pQx7Lz\r\n'
+        '------apivoForm8fK2pQx7Lz\r\n'
         'Content-Disposition: form-data; name="file"; filename="%22a%22.png"\r\n'
         'Content-Type: image/png\r\n'
         '\r\n'
@@ -97,11 +97,11 @@ body = b''.join([
     open('a.png', 'rb').read(),
     (
         '\r\n'
-        '------s1postForm8fK2pQx7Lz--\r\n'
+        '------apivoForm8fK2pQx7Lz--\r\n'
     ).encode()
 ])
 headers = {
-    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    'Content-Type': 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
 }
 connection.request('POST', '/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', body, headers=headers)
 response = connection.getresponse()

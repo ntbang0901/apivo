@@ -8,7 +8,7 @@ import { toast } from '@/ui/toast';
 import { attempt } from './items';
 
 /** The data type when dragging sends, so the collection tree recognizes them and saves them where dropped. */
-export const HISTORY_DRAG = 'application/x-s1post-history';
+export const HISTORY_DRAG = 'application/x-apivo-history';
 
 /** Saves the requests of sends into the tree, earlier sends first. `name` is only used when saving one. */
 export async function saveSends(ids: number[], place: Spot, name?: string): Promise<void> {

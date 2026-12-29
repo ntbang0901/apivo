@@ -26,7 +26,7 @@ async fn what_intl_cannot_do_is_named_in_the_error() {
     ];
     let expected: Vec<String> = missing
         .iter()
-        .map(|what| format!("RangeError: not supported by s1post in Intl yet: {what}"))
+        .map(|what| format!("RangeError: not supported by apivo in Intl yet: {what}"))
         .collect();
     assert_eq!(host.printed(), expected.join("\n"));
 }

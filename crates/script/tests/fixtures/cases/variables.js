@@ -145,7 +145,7 @@ console.log(pm.variables.replaceIn('{{ a }}'));
 console.log(pm.variables.replaceIn('{{a{{i}}}}'));
 
 //// replace_in_object_value_becomes_json
-//: why: "[object Object] is of no use; s1post requests also insert objects as JSON"
+//: why: "[object Object] is of no use; apivo requests also insert objects as JSON"
 //: ours: {"console":[["log","{\"x\":1}"]]}
 //: environment: [{"key":"a","value":"1"},{"key":"b","value":2},{"key":"off","value":"q","disabled":true},{"key":"dup","value":"1"},{"key":"dup","value":"2"},{"key":"n","value":"{{a}}-{{b}}"}]
 //: globals: {"g":"x","a":"ga"}
@@ -179,7 +179,7 @@ console.log(pm.variables.replaceIn('[{{e}}][{{n}}][{{z}}][{{f}}]'));
 console.log(pm.variables.replaceIn('[{{list}}][{{nested}}][{{empty}}]'));
 
 //// replace_in_array_of_objects_becomes_json
-//: why: "[object Object] is of no use; s1post requests also insert objects as JSON"
+//: why: "[object Object] is of no use; apivo requests also insert objects as JSON"
 //: ours: {"console":[["log","[{\"a\":1},2]"]]}
 //: environment: {"list":[{"a":1},2]}
 console.log(pm.variables.replaceIn('{{list}}'));

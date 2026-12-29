@@ -385,7 +385,7 @@ fn a_save_stopped_halfway_loses_no_code() {
     lock(0o700).unwrap();
     assert!(failed.is_err());
     // A leftover draft of an interrupted write is not code.
-    fs::write(home.join(".s1post-1-1.tmp"), "retu").unwrap();
+    fs::write(home.join(".apivo-1-1.tmp"), "retu").unwrap();
 
     shop.workspace.reload().unwrap();
     let after = mock_of(&shop.workspace, &id);

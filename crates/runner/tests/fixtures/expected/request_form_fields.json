@@ -43,7 +43,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
+  "why": "apivo raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
@@ -90,7 +90,7 @@
    "environment": [{"key":"path","value":""}],
    "globals": []
   },
-  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
+  "why": "apivo raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
@@ -137,7 +137,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
+  "why": "apivo raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
@@ -187,7 +187,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
+  "why": "apivo raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {

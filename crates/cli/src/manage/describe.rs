@@ -1,4 +1,4 @@
-//! `s1post describe`: without an argument describes the commands; with one, turns an item into Markdown
+//! `apivo describe`: without an argument describes the commands; with one, turns an item into Markdown
 //! with enough context for a coding agent.
 
 use std::{collections::BTreeSet, fmt::Write};
@@ -64,10 +64,10 @@ fn commands(out: &Out) -> Result<u8> {
     out.emit(&json, || {
         let runnable = all.iter().filter(|one| !one.group);
         let rows: Vec<Vec<String>> = runnable
-            .map(|one| vec![format!("s1post {}", one.name), one.about.clone()])
+            .map(|one| vec![format!("apivo {}", one.name), one.about.clone()])
             .collect();
         format!(
-            "{}\nFull arguments: s1post describe --json. Describe one item: s1post describe <ITEM>",
+            "{}\nFull arguments: apivo describe --json. Describe one item: apivo describe <ITEM>",
             super::out::table(&rows)
         )
     })?;

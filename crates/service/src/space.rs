@@ -14,7 +14,7 @@ use std::{
 use apivo_cookies::Jar;
 use apivo_local::ChangeKind;
 use apivo_runner::{AwsSource, FileAccess, Runner, RunnerConfig, Tokens};
-use apivo_store::{Change, SHARED_DIRS, SHARED_FILE, StoreError, Workspace};
+use apivo_store::{Change, EARLIER_SHARED_FILE, SHARED_DIRS, SHARED_FILE, StoreError, Workspace};
 use notify::{RecommendedWatcher, RecursiveMode};
 use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer};
 use tokio::sync::Notify;
@@ -260,7 +260,9 @@ impl Space {
             let is_shared = |path: &PathBuf| {
                 let inside = path.strip_prefix(&space.root).ok();
                 inside.is_some_and(|path| {
-                    path == SHARED_FILE || SHARED_DIRS.iter().any(|dir| path.starts_with(dir))
+                    path == SHARED_FILE
+                        || path == EARLIER_SHARED_FILE
+                        || SHARED_DIRS.iter().any(|dir| path.starts_with(dir))
                 })
             };
             if changed().flat_map(|event| &event.paths).any(is_shared) {
@@ -349,7 +351,7 @@ impl Space {
         stop.inspect(|stop| stop.notify_one()).is_some()
     }
 
-    /// The cookie jar, including what other programs (`s1post send`) wrote since last time.
+    /// The cookie jar, including what other programs (`apivo send`) wrote since last time.
     pub fn cookies(&self, app: &App) -> Result<&Arc<Jar>, ApiError> {
         self.take_in(app, &mut lock(&self.kept_cookies))?;
         Ok(&self.jar)

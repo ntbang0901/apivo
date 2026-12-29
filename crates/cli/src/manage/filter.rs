@@ -1,4 +1,4 @@
-//! The expression of `s1post search --filter`, for example `method IN (POST, PUT) AND tag != old`.
+//! The expression of `apivo search --filter`, for example `method IN (POST, PUT) AND tag != old`.
 
 use serde_json::Value;
 

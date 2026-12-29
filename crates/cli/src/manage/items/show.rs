@@ -115,7 +115,7 @@ pub(super) fn collections(space: &Space, out: &Out, filter: Option<&str>) -> Res
     if all.is_empty() && !out.json {
         out.note(match filter {
             Some(_) => "No collections match",
-            None => "No collections yet. Create one with: s1post collection create <NAME>",
+            None => "No collections yet. Create one with: apivo collection create <NAME>",
         });
         return Ok(());
     }

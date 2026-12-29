@@ -2306,7 +2306,7 @@ secret: boolean, };
 
 /**
  * A group of frequently used headers that can be inserted into any request. Stored in
- * `s1post.yaml` so the team shares them.
+ * `apivo.yaml` so the team shares them.
  */
 export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
 
@@ -2655,7 +2655,7 @@ export type Kind = "collection" | "folder" | "request" | "environment" | "datase
 
 export type KnownWorkspace = { id: string, path: string, name: string, openedAt: number, starred: boolean, archivedAt: number | null, presence: Presence, 
 /**
- * Why `s1post.yaml` cannot be read.
+ * Why `apivo.yaml` cannot be read.
  */
 problem: string | null, 
 /**
@@ -3232,7 +3232,7 @@ state: string, port: number, counts: MockCounts, };
 
 export type MockRunning = { mock: string, 
 /**
- * `null` when another program on the machine runs this mock, such as `s1post mock run`.
+ * `null` when another program on the machine runs this mock, such as `apivo mock run`.
  */
 run: number | null, port: number, url: string, 
 /**
@@ -5587,7 +5587,7 @@ export type SetLook = {
  */
 look: Look | null, 
 /**
- * Writes to `s1post.yaml` for everyone. This machine's own colour is dropped so the shared one
+ * Writes to `apivo.yaml` for everyone. This machine's own colour is dropped so the shared one
  * shows at once.
  */
 shared: boolean, };
@@ -6947,13 +6947,17 @@ export type WorkspaceInfo = {
 /**
  * Key on this machine. Two copies of a directory have different keys.
  */
-id: string, name: string, path: string, description: string, 
+id: string, name: string, path: string, 
 /**
- * The preselected environment, in `s1post.yaml`.
+ * The name of the file at the root that marks the workspace.
+ */
+manifest: string, description: string, 
+/**
+ * The preselected environment, in `apivo.yaml`.
  */
 environment: string | null, 
 /**
- * The colour in `s1post.yaml`, seen by everyone.
+ * The colour in `apivo.yaml`, seen by everyone.
  */
 sharedLook: Look | null, 
 /**
@@ -7407,6 +7411,7 @@ export interface Api {
   'workspace.reload': { params: Nothing; result: null };
   'workspace.removal': { params: WorkspaceId; result: RemovalPlan };
   'workspace.remove': { params: RemoveWorkspace; result: null };
+  'workspace.renameManifest': { params: WorkspaceId; result: WorkspaceInfo };
   'workspace.scratch': { params: Nothing; result: WorkspaceInfo };
   'workspace.scratchContents': { params: Nothing; result: ScratchContents };
   'workspace.setLook': { params: SetLook; result: WorkspaceInfo };

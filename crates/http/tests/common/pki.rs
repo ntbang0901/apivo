@@ -64,7 +64,7 @@ pub fn issue(spec: Spec<'_>, issuer: Option<&Cert>) -> Cert {
         .as_secs() as i64;
     let day = |days: i64| Asn1Time::from_unix(now + days * 86_400).unwrap();
     let mut name = X509NameBuilder::new().unwrap();
-    name.append_entry_by_text("O", "s1post test").unwrap();
+    name.append_entry_by_text("O", "apivo test").unwrap();
     name.append_entry_by_text("CN", spec.name).unwrap();
     let name = name.build();
     let mut serial = BigNum::new().unwrap();

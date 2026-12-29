@@ -1,4 +1,4 @@
-//! s1post's self-hosted server: keeps the team's shared copy.
+//! apivo's self-hosted server: keeps the team's shared copy.
 //!
 //! From the outside in: `listen` accepts connections, `door` asks for keys and rights, `sync` and
 //! `account` do the work, `data` writes to disk. Rights are asked in exactly one place, the

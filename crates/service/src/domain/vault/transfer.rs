@@ -17,7 +17,9 @@ use ts_rs::TS;
 use super::items::{check_name, clean_domains};
 use crate::{ApiError, ctx::Ctx, route::Route};
 
-const FORMAT: &str = "s1post-vault";
+const FORMAT: &str = "apivo-vault";
+/// What files exported under the earlier name of the app say.
+const EARLIER_FORMAT: &str = "s1post-vault";
 const VERSION: u64 = 1;
 const PLACE: &str = "vault/export";
 const LARGEST: u64 = 20 * 1024 * 1024;
@@ -249,7 +251,7 @@ async fn import(ctx: Ctx, params: ImportVault) -> Result<VaultImported, ApiError
 /// `None` while the password is missing.
 fn read(from: &ReadVaultFile) -> Result<Option<Found>, ApiError> {
     let whole = parse(&from.path)?;
-    if whole["format"] != FORMAT {
+    if whole["format"] != FORMAT && whole["format"] != EARLIER_FORMAT {
         return foreign::read(&whole).map(clean).map(Some);
     }
     if whole["version"]

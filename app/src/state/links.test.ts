@@ -21,14 +21,14 @@ test('a copied link reads back, even with accented IDs', () => {
 });
 
 test.each([
-  's1post://open/?workspace=w&item=a',
-  'S1POST://OPEN?workspace=w&item=a',
-  '<s1post://open?workspace=w&item=a>',
+  'apivo://open/?workspace=w&item=a',
+  'APIVO://OPEN?workspace=w&item=a',
+  '<apivo://open?workspace=w&item=a>',
 ])('%j still reads, since other apps often rewrite links', (text) =>
   expect(parseLink(text)).toEqual({ workspace: 'w', item: 'a', example: null }),
 );
 
-test.each(['', 'https://a.test/open?workspace=a&item=b', 's1post://open?item=b', 's1post://open?'])(
+test.each(['', 'https://a.test/open?workspace=a&item=b', 'apivo://open?item=b', 'apivo://open?'])(
   '%j is not an app link',
   (text) => expect(parseLink(text)).toBeNull(),
 );
@@ -39,7 +39,7 @@ test('a link to something gone or an unknown workspace opens nothing', async () 
   fillWorld([{ id: 'bo', doc: { kind: 'collection', ...blankCollection('API') } }]);
   useSession.setState({ workspace: here });
   expect(await openLink(linkTo('mat') ?? '')).toBe(false);
-  expect(await openLink('s1post://open?workspace=la&item=bo')).toBe(false);
+  expect(await openLink('apivo://open?workspace=la&item=bo')).toBe(false);
   expect(useOpenedLink.getState().link).toBeNull();
   expect(await openLink(linkTo('bo') ?? '')).toBe(true);
   expect(useOpenedLink.getState().link?.item).toBe('bo');

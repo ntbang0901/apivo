@@ -101,6 +101,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
           <span className={styles.note}>
             {t(
               'The workspace also has a shared color in {manifest}, which this machine is not using.',
+              { manifest: workspace.manifest },
             )}
           </span>
           <Button

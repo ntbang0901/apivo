@@ -10,16 +10,37 @@ use crate::{CheckDoc, ExampleDoc, compact};
 
 pub use row::{CheckNote, describe};
 
-const BEGIN: &str = "// s1post:checks:begin";
-const ROWS: &str = "// s1post:checks:rows ";
-const END: &str = "// s1post:checks:end";
-const ABOUT: &str =
-    "// Written by the check table in s1post. Editing it by hand turns it into a plain script.";
+/// The comments that frame a block and name what it is.
+#[derive(PartialEq)]
+struct Marks {
+    begin: &'static str,
+    rows: &'static str,
+    end: &'static str,
+    about: &'static str,
+    /// Opens the wrapper of a script that has a `return`.
+    guard: &'static str,
+}
+
+const MARKS: Marks = Marks {
+    begin: "// apivo:checks:begin",
+    rows: "// apivo:checks:rows ",
+    end: "// apivo:checks:end",
+    about: "// Written by the check table in apivo. Editing it by hand turns it into a plain script.",
+    guard: "/* apivo:checks:always */ try { ",
+};
+
+/// Blocks in collections exported under the earlier name of the app. Read, never written.
+const EARLIER_MARKS: Marks = Marks {
+    begin: "// s1post:checks:begin",
+    rows: "// s1post:checks:rows ",
+    end: "// s1post:checks:end",
+    about: "// Written by the check table in s1post. Editing it by hand turns it into a plain script.",
+    guard: "/* s1post:checks:always */ try { ",
+};
 
 /// A script with a top-level `return` would leave before reaching the table, exactly when a bad response
 /// needs checking most. Wrapping it keeps the table running. The opening sits on the same line as the
 /// script, so errors still point at the right line number.
-const GUARD: &str = "/* s1post:checks:always */ try { ";
 const GUARDED: &str = "\n} finally {\n";
 const GUARD_END: &str = "\n}";
 
@@ -67,12 +88,12 @@ pub(super) fn with_checks(user: &str, rows: &[CheckDoc], examples: &[ExampleDoc]
     if rows.is_empty() {
         return user.to_owned();
     }
-    let block = block(rows, examples, Wording::Current);
+    let block = block(rows, examples, Wording::Current, &MARKS);
     if user.is_empty() {
         return block;
     }
     if returns(user) {
-        return format!("{GUARD}{user}{GUARDED}{block}{GUARD_END}");
+        return format!("{}{user}{GUARDED}{block}{GUARD_END}", MARKS.guard);
     }
     format!("{user}\n{block}")
 }
@@ -87,17 +108,23 @@ fn returns(script: &str) -> bool {
     })
 }
 
-fn block(rows: &[CheckDoc], examples: &[ExampleDoc], wording: Wording) -> String {
+fn block(rows: &[CheckDoc], examples: &[ExampleDoc], wording: Wording, marks: &Marks) -> String {
     // Disabled rows and unknown keys are kept too, so importing again loses nothing.
     let kept = compact::to_value(&rows)
         .map(|rows| one_line(&rows.to_string()))
         .unwrap_or_default();
     let code = worded_script(rows, examples, wording);
     let about = match wording {
-        Wording::Current => ABOUT,
+        Wording::Current => marks.about,
         Wording::Before => before::ABOUT,
     };
-    format!("{BEGIN}\n{about}\n{ROWS}{kept}\n{code}\n{END}")
+    let Marks {
+        begin,
+        rows: kept_as,
+        end,
+        ..
+    } = marks;
+    format!("{begin}\n{about}\n{kept_as}{kept}\n{code}\n{end}")
 }
 
 /// The test names the generated block in `source` will report, each with its row's key. A block edited by
@@ -118,7 +145,10 @@ pub(super) fn needs_examples(source: &str) -> bool {
 }
 
 fn kept_rows(block: &str) -> Option<Vec<CheckDoc>> {
-    let kept = block.lines().rev().find_map(|line| line.strip_prefix(ROWS));
+    let kept = block.lines().rev().find_map(|line| {
+        let earlier = || line.strip_prefix(EARLIER_MARKS.rows);
+        line.strip_prefix(MARKS.rows).or_else(earlier)
+    });
     serde_json::from_str(kept?).ok()
 }
 
@@ -130,7 +160,11 @@ pub fn split(source: &str, examples: &[ExampleDoc]) -> Option<(String, Vec<Check
 
 fn split_worded(source: &str, examples: &[ExampleDoc]) -> Option<(String, Vec<CheckDoc>, Wording)> {
     let source = source.replace("\r\n", "\n");
-    let start = source.rfind(BEGIN)?;
+    let start_of = |marks: &Marks| source.rfind(marks.begin);
+    let (start, marks) = [&MARKS, &EARLIER_MARKS]
+        .into_iter()
+        .filter_map(|marks| Some((start_of(marks)?, marks)))
+        .max_by_key(|(start, _)| *start)?;
     let (user, found) = source.split_at(start);
     let rows = kept_rows(found).filter(|rows| !rows.is_empty())?;
     let found = found.trim_end();
@@ -139,15 +173,15 @@ fn split_worded(source: &str, examples: &[ExampleDoc]) -> Option<(String, Vec<Ch
     let wording = [Wording::Current, Wording::Before]
         .into_iter()
         .find(|&wording| {
-            let block = block(&rows, examples, wording);
+            let block = block(&rows, examples, wording, marks);
             found == block || body == Some(block.as_str())
         })?;
-    let block = block(&rows, examples, wording);
+    let block = block(&rows, examples, wording, marks);
     if found == block && user.is_empty() {
         return Some((String::new(), rows, wording));
     }
     let guarded = user
-        .strip_prefix(GUARD)
+        .strip_prefix(marks.guard)
         .and_then(|user| user.strip_suffix(GUARDED));
     let user = match guarded {
         Some(user) if found.strip_suffix(GUARD_END) == Some(&block) => user,

@@ -117,7 +117,7 @@ fn boundary(parts: &[SnippetPart]) -> String {
             PartContent::File { .. } => false,
         })
     };
-    let mut boundary = "----s1postForm8fK2pQx7Lz".to_owned();
+    let mut boundary = "----apivoForm8fK2pQx7Lz".to_owned();
     while taken(&boundary) {
         boundary.push('x');
     }

@@ -408,7 +408,7 @@ async fn bypassed_and_unmatched_urls_go_direct() {
 /// Environment variables belong to the whole process, so they have to be tested in a child process.
 #[tokio::test]
 async fn environment_variables_are_honoured() {
-    const CHILD: &str = "S1POST_HTTP_TEST_CHILD";
+    const CHILD: &str = "APIVO_HTTP_TEST_CHILD";
     if let Ok(port) = std::env::var(CHILD) {
         let client = Client::new(ClientConfig {
             proxy: ProxyConfig {

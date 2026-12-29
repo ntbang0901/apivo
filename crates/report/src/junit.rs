@@ -46,7 +46,7 @@ pub fn write(suites: &[Suite], elapsed: Duration) -> String {
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     let _ = writeln!(
         xml,
-        "<testsuites name=\"s1post\" tests=\"{}\" failures=\"{}\" errors=\"{}\" time=\"{:.3}\">",
+        "<testsuites name=\"apivo\" tests=\"{}\" failures=\"{}\" errors=\"{}\" time=\"{:.3}\">",
         sum(|suite| suite.cases.len()),
         sum(|suite| suite.count("failure")),
         sum(|suite| suite.count("error")),

@@ -1,4 +1,4 @@
-//! An HTML page in the same layout as `s1post run`, openable offline.
+//! An HTML page in the same layout as `apivo run`, openable offline.
 
 use std::io::Write;
 

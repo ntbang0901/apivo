@@ -1,4 +1,4 @@
-//! `s1post search`: finds requests, collections, folders, environments, datasets, mocks, specs and workspaces.
+//! `apivo search`: finds requests, collections, folders, environments, datasets, mocks, specs and workspaces.
 
 mod fields;
 pub(super) mod specs;

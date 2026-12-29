@@ -18,7 +18,7 @@ fn put(place: &Place, name: &str, text: &str) {
 /// A workspace with a request, a dataset and a run configuration taking its data from a view.
 fn workspace() -> Place {
     let place = Place::new();
-    put(&place, "s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put(&place, "apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     put(
         &place,
         "collections/don/collection.yaml",
@@ -72,7 +72,7 @@ fn each_iteration_takes_one_row_of_the_view_and_the_end_is_handled_as_asked() {
             "--when-rows-end",
             end,
         ];
-        place.s1post(&[&RUN[..], &flags].concat()).exits(0);
+        place.apivo(&[&RUN[..], &flags].concat()).exits(0);
         let sent = sent(&place);
         assert_eq!(sent.len(), 3, "{end}: {sent:?}");
         assert!(sent[0].starts_with("/khach?ma=007&ten=An"), "{sent:?}");
@@ -92,7 +92,7 @@ fn a_parameter_may_start_with_a_dash() {
         "--iteration-data-param",
         "-5",
     ];
-    let ran = place.s1post(&[&RUN[..], &flags].concat());
+    let ran = place.apivo(&[&RUN[..], &flags].concat());
     // No matching row sends nothing, but the value has to reach the view.
     assert!(ran.err.contains("returned no rows"), "{ran:?}");
 }
@@ -110,7 +110,7 @@ fn stop_runs_no_more_iterations_than_there_are_rows() {
         "--when-rows-end",
         "stop",
     ];
-    place.s1post(&[&RUN[..], &flags].concat()).exits(0);
+    place.apivo(&[&RUN[..], &flags].concat()).exits(0);
     assert_eq!(sent(&place).len(), 3);
 }
 
@@ -118,14 +118,14 @@ fn stop_runs_no_more_iterations_than_there_are_rows() {
 fn a_saved_run_brings_its_view_and_typed_flags_win() {
     let place = workspace();
     let args = [&RUN[..], &["--run", "Theo khách"]].concat();
-    place.s1post(&args).exits(0);
+    place.apivo(&args).exits(0);
     let first = sent(&place);
     assert_eq!(first.len(), 3, "{first:?}");
     assert!(first[2].starts_with("/khach?ma=007"), "{first:?}");
 
     let place = workspace();
     let args = [&args[..], &["--when-rows-end", "stop"]].concat();
-    place.s1post(&args).exits(0);
+    place.apivo(&args).exits(0);
     assert_eq!(sent(&place).len(), 2);
 }
 
@@ -147,14 +147,14 @@ fn a_dataset_file_outside_a_workspace_reads_paths_beside_it() {
         "--iteration-data-view",
         "khach",
     ];
-    place.s1post(&flags).exits(0);
+    place.apivo(&flags).exits(0);
     assert_eq!(sent(&place), ["/x?ma=1", "/x?ma=2"]);
 }
 
 #[test]
 fn what_cannot_be_used_stops_before_anything_is_sent() {
     let place = workspace();
-    let ran = |flags: &[&str]| place.s1post(&[&RUN[..], flags].concat()).exits(2).err;
+    let ran = |flags: &[&str]| place.apivo(&[&RUN[..], flags].concat()).exits(2).err;
     let data = |dataset: &str, view: &str| {
         ran(&[
             "--iteration-data-dataset",
@@ -243,7 +243,7 @@ await refused(() => khach.executeQuery('SELECT 1', [{}]), 'parameters may only b
 await refused(() => khach.executeQuery("SELECT {{thanhPho}}"), 'does not replace variables');
 await refused(() => khach.executeQuery('SELECT 1', [], { source: 'khach' }), 'this source is a file');"#,
     ));
-    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place.apivo(&["run", "c.json"]).exits(0);
     let checks = [
         "view",
         "tham số",
@@ -291,7 +291,7 @@ pm.test('không thấy', async () => {
         "--dataset",
         "datasets/khach.yaml",
     ];
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     assert!(ran.err.contains("không thấy"), "{ran:?}");
 }
 
@@ -304,7 +304,7 @@ pm.test('ID', () => pm.expect(found).to.eql('d1 s1 v1 {{lạ}}'));"#;
     items[0]["request"]["url"] =
         json!("{{base}}/x?d={{Khách hàng}}&v={{Theo thành phố}}&b={{base}}");
     place.collection(items);
-    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place.apivo(&["run", "c.json"]).exits(0);
     assert!(ran.out.contains("ID"), "{}", ran.out);
     let sent = sent(&place);
     assert!(sent[0].starts_with("/x?d=d1&v=v1&b=http"), "{sent:?}");
@@ -333,7 +333,7 @@ fn a_request_sent_along_from_another_collection_sees_the_same_datasets() {
         "collections/don/goi.yaml",
         "id: r1\nname: Gọi\nmethod: GET\nurl: '{{base}}/khach'\nheaders:\n  - name: X-Token\n    value: \"{{$response('Vào', '$.token', 'auto')}}\"\n",
     );
-    let ran = place.s1post(&RUN).exits(0);
+    let ran = place.apivo(&RUN).exits(0);
     let requests = place.server.requests();
     let asked = requests.iter().find(|one| one.target() == "/khach");
     assert_eq!(

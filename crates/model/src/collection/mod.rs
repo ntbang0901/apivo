@@ -30,7 +30,7 @@ pub struct Collection {
 }
 
 /// The app's own key in `protocolProfileBehavior`, holding the saved proxy of a collection or folder.
-pub const PROXY_KEY: &str = "s1postProxy";
+pub const PROXY_KEY: &str = "apivoProxy";
 
 /// `protocolProfileBehavior`: the send settings of a collection, folder or request.
 #[derive(Clone, Debug, Default, PartialEq)]

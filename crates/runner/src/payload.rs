@@ -197,7 +197,7 @@ fn without_boundary(content_type: &str) -> String {
 }
 
 fn new_boundary() -> String {
-    format!("----s1post-{}", crate::random::text(24))
+    format!("----apivo-{}", crate::random::text(24))
 }
 
 fn file(

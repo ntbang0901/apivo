@@ -10,10 +10,10 @@ use std::{
 };
 
 use super::{
-    COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MANIFEST, MOCKS, Manifest,
-    Removed, StoreError, Workspace, comments,
+    COLLECTIONS, Change, DATASETS, ENVIRONMENTS, Entry, FORMAT, GLOBALS, MOCKS, Manifest, Removed,
+    StoreError, Workspace, comments,
     disk::{self, Loaded},
-    link, mock_files,
+    link, manifest_in, mock_files,
     monitor::read_monitors,
     naming::{COLLECTION_FILE, EXTENSION, FOLDER_FILE, MOCK_FILE},
 };
@@ -49,21 +49,22 @@ impl Workspace {
         Ok(workspace)
     }
 
-    /// Reads only `s1post.yaml`, to know the name and color without reading the whole workspace.
+    /// Reads only `apivo.yaml`, to know the name and color without reading the whole workspace.
     pub fn read_manifest(root: &Path) -> Result<Manifest, StoreError> {
-        let path = root.join(MANIFEST);
+        let path = root.join(manifest_in(root));
         let bytes = disk::read(&path)?;
         let text = String::from_utf8_lossy(&bytes);
         let manifest: Manifest = disk::parse(&text).map_err(|problem| {
             StoreError::Broken(format!("{}: {}", path.display(), problem.message))
         })?;
-        if manifest.s1post > FORMAT {
-            return Err(StoreError::Newer(manifest.s1post));
+        let format = manifest.format.max(manifest.earlier_format);
+        if format > FORMAT {
+            return Err(StoreError::Newer(format));
         }
         Ok(manifest)
     }
 
-    /// Reads `s1post.yaml` again, for example after Git pulls a new version. `true` when it differs
+    /// Reads `apivo.yaml` again, for example after Git pulls a new version. `true` when it differs
     /// from the one held.
     pub fn reload_manifest(&mut self) -> Result<bool, StoreError> {
         let manifest = Self::read_manifest(&self.root)?;

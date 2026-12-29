@@ -28,7 +28,7 @@ fn add(root: &Path, wanted: &str) -> Result<FilePath, ApiError> {
     if parts.iter().any(|name| name.eq_ignore_ascii_case(".git")) || is_env(&path) {
         return Err(refused());
     }
-    if kind_of(&path).is_some() || path == "s1post.yaml" {
+    if kind_of(&path).is_some() || apivo_store::is_manifest_path(&path) {
         return Err(ApiError::refused(
             "this is where collections and environments live. Create them in the sidebar",
         ));

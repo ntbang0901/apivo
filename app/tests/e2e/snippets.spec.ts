@@ -105,7 +105,7 @@ test('copy a cURL command right from the tree without opening the request', asyn
   const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
   expect(copied).toHaveLength(1);
   expect(copied[0]).toContain(`curl --location '${server.url}/login'`);
-  expect(copied[0]).toContain("--header 'X-Client: s1post'");
+  expect(copied[0]).toContain("--header 'X-Client: apivo'");
 });
 
 test('turn a cURL command copied elsewhere into code, then open it as a request', async ({

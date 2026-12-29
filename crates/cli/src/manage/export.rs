@@ -1,4 +1,4 @@
-//! `s1post export` and `s1post convert`: files for other apps, never with secret values.
+//! `apivo export` and `apivo convert`: files for other apps, never with secret values.
 
 use std::{
     collections::BTreeSet,
@@ -9,7 +9,7 @@ use std::{
 use anyhow::Result;
 use apivo_core::plural;
 use apivo_exchange::{
-    Chosen,
+    Chosen, current_id,
     write::{Environment, Export, OutFile, Writer, archive, file_stem, writers},
 };
 use apivo_runner::Redactor;
@@ -36,7 +36,7 @@ use crate::{
 };
 
 /// The app's own format.
-const OWN: &str = "s1post";
+const OWN: &str = "apivo";
 
 const EXPORTABLE: [Kind; 6] = [
     Kind::Collection,
@@ -145,7 +145,9 @@ pub async fn convert(args: &ConvertArgs, out: &Out) -> Result<u8> {
 }
 
 fn writer(id: &str) -> Result<&'static dyn Writer> {
-    let found = writers().iter().find(|writer| writer.id() == id);
+    let found = writers()
+        .iter()
+        .find(|writer| writer.id() == current_id(id));
     found.copied().ok_or_else(|| {
         let ids: Vec<_> = writers().iter().map(|writer| writer.id()).collect();
         Fail::usage(format!(
@@ -352,7 +354,7 @@ fn place(
         });
     };
     let zipped = path.extension().is_some_and(|end| end == "zip");
-    // s1post YAML files are readable as a folder, so only zip them when the user wants a ZIP.
+    // apivo YAML files are readable as a folder, so only zip them when the user wants a ZIP.
     let unpacked = writer.id() == OWN && !zipped;
     let targets = if target.zip || writer.is_archive() && !unpacked {
         let path = output::inside(path, &format!("{}.zip", file_stem(&gathered.title)));

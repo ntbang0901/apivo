@@ -1,6 +1,6 @@
 //! The code generated for every language, compared with the sample files in `tests/snippets`.
 //!
-//! After changing the output on purpose, run again with `S1POST_WRITE_SNIPPETS=1` and read the differences in Git.
+//! After changing the output on purpose, run again with `APIVO_WRITE_SNIPPETS=1` and read the differences in Git.
 
 use std::{fs, path::PathBuf};
 
@@ -196,7 +196,7 @@ fn logins(kinds: &[&str]) -> Vec<(String, SnippetRequest)> {
 #[test]
 fn every_language_writes_the_code_in_its_sample() {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/snippets");
-    let rewriting = std::env::var_os("S1POST_WRITE_SNIPPETS").is_some();
+    let rewriting = std::env::var_os("APIVO_WRITE_SNIPPETS").is_some();
     let mut wrong = vec![];
     for target in targets() {
         let mut shown = String::new();

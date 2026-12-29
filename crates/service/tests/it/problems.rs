@@ -130,7 +130,7 @@ async fn new_files_are_made_only_where_they_belong() {
         "con.txt",
         ".env.local",
         ".git/hooks/x",
-        "s1post.yaml",
+        "apivo.yaml",
         "globals.yaml",
         "environments/a.yaml",
         "collections/a/b.yaml",

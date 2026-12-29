@@ -195,7 +195,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
    "globals": []
   },
-  "why": "Postman drops every header when header is pm.request.headers; s1post sends them, except the old request's Content-Length and Host",
+  "why": "Postman drops every header when header is pm.request.headers; apivo sends them, except the old request's Content-Length and Host",
   "postman": {
    "requests": [
     {

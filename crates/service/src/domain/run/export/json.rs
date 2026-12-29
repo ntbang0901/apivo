@@ -12,7 +12,9 @@ use crate::domain::run::{
     tally::RunSummary,
 };
 
-pub(in crate::domain::run) const FORMAT: &str = "s1post-run";
+pub(in crate::domain::run) const FORMAT: &str = "apivo-run";
+/// What files exported under the earlier name of the app say.
+pub(in crate::domain::run) const EARLIER_FORMAT: &str = "s1post-run";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]

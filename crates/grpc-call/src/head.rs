@@ -6,7 +6,7 @@ use apivo_auth::{SignContext, Signer};
 use apivo_core::{Auth, Body, Headers, Request, WireUrl};
 use apivo_grpc::json::decode_base64;
 
-const USER_AGENT: &str = concat!("s1post/", env!("CARGO_PKG_VERSION"), " grpc");
+const USER_AGENT: &str = concat!("apivo/", env!("CARGO_PKG_VERSION"), " grpc");
 
 /// Names set by the app or HTTP/2, so user rows of the same name are not sent.
 pub fn is_reserved(name: &str) -> bool {

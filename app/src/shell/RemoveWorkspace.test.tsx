@@ -9,7 +9,7 @@ import { RemoveWorkspace } from './RemoveWorkspace';
 const close = vi.fn();
 const plan: RemovalPlan = {
   path: '/du-an/kho',
-  entries: ['s1post.yaml', 'collections'],
+  entries: ['apivo.yaml', 'collections'],
   companions: [],
   others: [],
   onlyEntries: null,

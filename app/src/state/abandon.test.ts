@@ -10,6 +10,7 @@ const info = (name: string): WorkspaceInfo => ({
   path: `/nha/${name}`,
   name,
   scratch: false,
+  manifest: 'apivo.yaml',
   description: '',
   environment: null,
   sharedLook: null,

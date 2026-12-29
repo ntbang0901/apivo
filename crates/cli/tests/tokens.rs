@@ -50,7 +50,7 @@ fn a_run_fetches_tokens_and_renews_them_before_they_expire() {
         item("A", "/a", password.clone()),
         item("B", "/a", password)
     ]));
-    let ran = place.s1post(&["run", "c.json", "--verbose"]).exits(0);
+    let ran = place.apivo(&["run", "c.json", "--verbose"]).exits(0);
     assert_eq!(
         sent(&place, "/a"),
         ["Bearer Token-thu-nhat-1", "Bearer Token-thu-hai-2"]
@@ -76,7 +76,7 @@ fn a_run_logs_in_with_a_saved_request() {
         item("Vào", "/vao", Value::Null),
         item("A", "/a", login)
     ]));
-    let ran = place.s1post(&["run", "c.json", "--folder", "A"]).exits(0);
+    let ran = place.apivo(&["run", "c.json", "--folder", "A"]).exits(0);
     assert_eq!(sent(&place, "/a"), ["Bearer Phien-dang-nhap-3"]);
     assert!(!ran.out.contains("Phien-dang-nhap-3"), "{}", ran.out);
 }
@@ -88,7 +88,7 @@ fn a_login_in_the_browser_is_explained() {
         "grant_type": "authorization_code", "authUrl": "https://a.vn", "accessTokenUrl": "{{base}}/token", "clientId": "a",
     });
     place.collection(json!([item("A", "/a", auth("oauth2", params))]));
-    let ran = place.s1post(&["run", "c.json"]);
+    let ran = place.apivo(&["run", "c.json"]);
     assert_ne!(ran.code, 0);
     let said = ran.out + &ran.err;
     assert!(
@@ -113,7 +113,7 @@ fn one_request_can_fetch_its_own_token() {
     params
         .iter()
         .for_each(|param| args.extend(["--auth-param", param]));
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     assert_eq!(sent(&place, "/a"), ["Bearer Token-thu-nhat-1"]);
     assert!(!ran.err.contains(SECRET), "{}", ran.err);
 }

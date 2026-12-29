@@ -3,7 +3,7 @@
 use std::{collections::HashSet, sync::Arc};
 
 use anyhow::Result;
-use apivo_exchange::{Format, OptionKind, OptionSpec};
+use apivo_exchange::{Format, OptionKind, OptionSpec, current_id};
 use apivo_shared::import::{
     formats,
     plan::{Plan, Row},
@@ -53,11 +53,13 @@ pub fn read_as(mut plan: Plan, format: Option<&str>, options: &[String]) -> Resu
 }
 
 fn known(id: &str) -> Result<&'static dyn Format> {
-    formats().find(|format| format.id() == id).ok_or_else(|| {
-        let mut ids: Vec<_> = formats().map(Format::id).collect();
-        ids.sort_unstable();
-        Fail::usage(format!("no format \"{id}\". Formats: {}", ids.join(", "))).into()
-    })
+    formats()
+        .find(|format| format.id() == current_id(id))
+        .ok_or_else(|| {
+            let mut ids: Vec<_> = formats().map(Format::id).collect();
+            ids.sort_unstable();
+            Fail::usage(format!("no format \"{id}\". Formats: {}", ids.join(", "))).into()
+        })
 }
 
 /// The options a format accepts, from its `specs`. `used` marks those that found a taker.

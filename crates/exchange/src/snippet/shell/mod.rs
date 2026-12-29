@@ -1,6 +1,6 @@
+pub(super) mod apivo;
 pub(super) mod curl;
 pub(super) mod httpie;
-pub(super) mod s1post;
 pub(super) mod wget;
 
 use super::{

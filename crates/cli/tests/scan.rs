@@ -1,4 +1,4 @@
-//! `s1post scan`: finds hardcoded keys before they get into Git.
+//! `apivo scan`: finds hardcoded keys before they get into Git.
 
 mod support;
 
@@ -22,7 +22,7 @@ fn put(place: &Place, name: &str, text: &str) {
 
 fn workspace(value: &str) -> Place {
     let place = Place::new();
-    put(&place, "kho/s1post.yaml", "s1post: 1\nid: w1\nname: Kho\n");
+    put(&place, "kho/apivo.yaml", "apivo: 1\nid: w1\nname: Kho\n");
     put(
         &place,
         "kho/collections/shop/collection.yaml",
@@ -46,13 +46,13 @@ fn assert_hidden(ran: &Ran, secret: &str) {
 #[test]
 fn a_key_in_a_workspace_is_reported_masked_with_its_file_and_line() {
     let place = workspace(&format!("Bearer {}", key()));
-    let ran = place.s1post(&["scan", "kho"]).exits(1);
+    let ran = place.apivo(&["scan", "kho"]).exits(1);
     assert_hidden(&ran, &key());
     for wanted in ["collections/shop/don.yaml:8", "Authorization", "••••"] {
         assert!(ran.out.contains(wanted), "{wanted}: {}", ran.out);
     }
 
-    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+    let ran = place.apivo(&["scan", "kho", "--json"]).exits(1);
     assert_hidden(&ran, &key());
     let found = &ran.json()["findings"][0];
     assert_eq!(found["file"], "collections/shop/don.yaml");
@@ -63,16 +63,16 @@ fn a_key_in_a_workspace_is_reported_masked_with_its_file_and_line() {
     assert!(found["masked"].as_str().unwrap().contains('•'), "{found}");
 
     // Naming one item's file also reads it as part of the workspace.
-    let ran = place.s1post(&["scan", "kho/collections/shop/don.yaml", "--json"]);
+    let ran = place.apivo(&["scan", "kho/collections/shop/don.yaml", "--json"]);
     assert_eq!(ran.exits(1).json()["findings"][0]["item"], "r1");
 }
 
 #[test]
 fn a_clean_workspace_exits_with_zero() {
     let place = workspace("'{{token}}'");
-    let ran = place.s1post(&["scan", "kho"]).exits(0);
+    let ran = place.apivo(&["scan", "kho"]).exits(0);
     assert!(ran.out.contains("No secrets found"), "{}", ran.out);
-    let ran = place.s1post(&["scan", "kho", "--json"]).exits(0);
+    let ran = place.apivo(&["scan", "kho", "--json"]).exits(0);
     assert_eq!(ran.json()["findings"], json!([]));
     assert_eq!(ran.json()["scanned"], 3);
 }
@@ -83,18 +83,18 @@ fn values_marked_as_not_secret_in_the_workspace_are_skipped() {
     let mut ignores = Ignores::new();
     ignores.add(&key(), "r1/headers/0/value", "khóa dùng thử công khai");
     put(&place, "kho/.apivo-scan", &ignores.to_text());
-    place.s1post(&["scan", "kho"]).exits(0);
+    place.apivo(&["scan", "kho"]).exits(0);
 
     // A short value is only ignored at the marked place.
     let place = workspace("Zq8!x");
-    place.s1post(&["scan", "kho"]).exits(1);
+    place.apivo(&["scan", "kho"]).exits(1);
     let mut ignores = Ignores::new();
     ignores.add("Zq8!x", "r1/headers/0/value", "");
     put(&place, "kho/.apivo-scan", &ignores.to_text());
-    place.s1post(&["scan", "kho"]).exits(0);
+    place.apivo(&["scan", "kho"]).exits(0);
 
     put(&place, "kho/.apivo-scan", "hỏng");
-    let ran = place.s1post(&["scan", "kho"]).exits(2);
+    let ran = place.apivo(&["scan", "kho"]).exits(2);
     assert!(ran.err.contains(".apivo-scan"), "{}", ran.err);
 }
 
@@ -107,7 +107,7 @@ fn a_postman_file_or_any_text_file_can_be_scanned_on_its_own() {
         "shop.postman_collection.json",
         json!({"info": {"name": "C"}, "item": [{"name": "Đơn", "request": request}]}),
     );
-    let ran = place.s1post(&["scan", "shop.postman_collection.json", "--json"]);
+    let ran = place.apivo(&["scan", "shop.postman_collection.json", "--json"]);
     let found: Value = ran.exits(1).json();
     assert_eq!(found["findings"].as_array().unwrap().len(), 1);
     assert_eq!(found["findings"][0]["field"], "token");
@@ -117,11 +117,11 @@ fn a_postman_file_or_any_text_file_can_be_scanned_on_its_own() {
         ".env",
         &format!("# cấu hình\nAPI_TOKEN={}\n", key()),
     );
-    let ran = place.s1post(&["scan", ".env"]).exits(1);
+    let ran = place.apivo(&["scan", ".env"]).exits(1);
     assert!(ran.out.contains(".env:2"), "{}", ran.out);
     assert_hidden(&ran, &key());
     // With nothing named, scan the current folder, hidden files included.
-    let ran = place.s1post(&["scan", "--json"]).exits(1);
+    let ran = place.apivo(&["scan", "--json"]).exits(1);
     assert_eq!(ran.json()["findings"].as_array().unwrap().len(), 2);
 }
 
@@ -147,9 +147,9 @@ fn files_that_git_ignores_are_left_alone() {
 #[test]
 fn a_wrong_command_or_a_missing_place_exits_with_two() {
     let place = Place::new();
-    let ran = place.s1post(&["scan", "không-có"]).exits(2);
+    let ran = place.apivo(&["scan", "không-có"]).exits(2);
     assert!(ran.err.contains("không-có"), "{}", ran.err);
-    place.s1post(&["scan", "--sai"]).exits(2);
+    place.apivo(&["scan", "--sai"]).exits(2);
 }
 
 #[test]
@@ -159,7 +159,7 @@ fn patterns_written_in_the_app_on_this_machine_are_used_too() {
     let data = place.path("du-lieu");
     let run = || {
         let mut command = place.command(&["scan", "ghi-chu.txt"]);
-        command.env("S1POST_DATA", &data);
+        command.env("APIVO_DATA", &data);
         Ran::from(command.output().unwrap())
     };
     run().exits(0);
@@ -177,7 +177,7 @@ fn patterns_written_in_the_app_on_this_machine_are_used_too() {
 #[test]
 fn a_key_left_in_a_comment_of_a_dataset_is_reported() {
     let place = Place::new();
-    put(&place, "kho/s1post.yaml", "s1post: 1\nid: w1\nname: Kho\n");
+    put(&place, "kho/apivo.yaml", "apivo: 1\nid: w1\nname: Kho\n");
     let text = format!(
         "id: d1\nname: Khách\n# khóa cũ {}\nviews:\n  - id: v1\n    name: thử\n    query: |\n      # {} \n      SELECT 1\n",
         key(),
@@ -185,7 +185,7 @@ fn a_key_left_in_a_comment_of_a_dataset_is_reported() {
     );
     put(&place, "kho/datasets/khach.yaml", &text);
 
-    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+    let ran = place.apivo(&["scan", "kho", "--json"]).exits(1);
 
     assert_hidden(&ran, &key());
     let found = ran.json()["findings"].clone();
@@ -206,17 +206,17 @@ fn a_header_preset_is_read_by_the_names_of_its_headers() {
     let place = Place::new();
     put(
         &place,
-        "kho/s1post.yaml",
-        "s1post: 1\nid: w1\nname: Kho\nheaderPresets:\n  - id: p1\n    name: Kênh web\n    headers:\n      - name: X-Api-Key\n        value: Ong-Vang_91x\n",
+        "kho/apivo.yaml",
+        "apivo: 1\nid: w1\nname: Kho\nheaderPresets:\n  - id: p1\n    name: Kênh web\n    headers:\n      - name: X-Api-Key\n        value: Ong-Vang_91x\n",
     );
 
-    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+    let ran = place.apivo(&["scan", "kho", "--json"]).exits(1);
 
     assert_hidden(&ran, "Ong-Vang_91x");
     let found = &ran.json()["findings"][0];
     assert_eq!(
         (&found["file"], &found["line"], &found["field"]),
-        (&json!("s1post.yaml"), &json!(9), &json!("X-Api-Key"))
+        (&json!("apivo.yaml"), &json!(9), &json!("X-Api-Key"))
     );
 }
 
@@ -234,7 +234,7 @@ fn code_mock(place: &Place, code: &str) {
 fn a_key_in_the_code_of_a_mock_is_named_like_in_the_app() {
     let place = workspace("'{{token}}'");
     code_mock(&place, &format!("// một\nconst khoa = '{}';\n", key()));
-    let ran = place.s1post(&["scan", "kho", "--json"]).exits(1);
+    let ran = place.apivo(&["scan", "kho", "--json"]).exits(1);
     assert_hidden(&ran, &key());
     let found = &ran.json()["findings"][0];
     assert_eq!(found["file"], "mocks/gia/default.js");
@@ -248,9 +248,9 @@ fn a_short_value_ignored_in_the_code_of_a_mock_is_not_reported_again() {
     let place = workspace("'{{token}}'");
     let short = "Xk9mQ2v";
     code_mock(&place, &format!("const password = '{short}';\n"));
-    place.s1post(&["scan", "kho"]).exits(1);
+    place.apivo(&["scan", "kho"]).exits(1);
     let mut ignores = Ignores::new();
     ignores.add(short, "m1/scenarios/0/code", "mẫu");
     put(&place, "kho/.apivo-scan", &ignores.to_text());
-    place.s1post(&["scan", "kho"]).exits(0);
+    place.apivo(&["scan", "kho"]).exits(0);
 }

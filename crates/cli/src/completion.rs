@@ -1,4 +1,4 @@
-//! `s1post completion`: completion scripts for zsh, bash and fish, generated from the command declarations.
+//! `apivo completion`: completion scripts for zsh, bash and fish, generated from the command declarations.
 
 use crate::{
     args::Shell,
@@ -85,8 +85,8 @@ fn bash(spots: &[Spot]) -> String {
         })
         .collect();
     format!(
-        r#"# s1post completion bash
-_s1post() {{
+        r#"# apivo completion bash
+_apivo() {{
     local cur="${{COMP_WORDS[COMP_CWORD]}}" path="" next commands="" flags="" i
     for ((i = 1; i < COMP_CWORD; i++)); do
         [[ ${{COMP_WORDS[i]}} == -* ]] && continue
@@ -103,7 +103,7 @@ _s1post() {{
         COMPREPLY=($(compgen -W "$commands" -- "$cur"))
     fi
 }}
-complete -o default -F _s1post s1post
+complete -o default -F _apivo apivo
 "#,
         known = known(spots)
     )
@@ -128,8 +128,8 @@ fn zsh(spots: &[Spot]) -> String {
         })
         .collect();
     format!(
-        r#"#compdef s1post
-_s1post() {{
+        r#"#compdef apivo
+_apivo() {{
     local path_="" next i
     local -a commands flags
     for ((i = 2; i < CURRENT; i++)); do
@@ -149,10 +149,10 @@ _s1post() {{
         _files
     fi
 }}
-if [[ $funcstack[1] == _s1post ]]; then
-    _s1post "$@"
+if [[ $funcstack[1] == _apivo ]]; then
+    _apivo "$@"
 else
-    compdef _s1post s1post
+    compdef _apivo apivo
 fi
 "#,
         known = known(spots)
@@ -161,8 +161,8 @@ fi
 
 fn fish(spots: &[Spot]) -> String {
     let mut out = format!(
-        r#"# s1post completion fish
-function __s1post_at
+        r#"# apivo completion fish
+function __apivo_at
     set -l path
     for word in (commandline -opc)[2..-1]
         string match -q -- '-*' $word; and continue
@@ -178,19 +178,16 @@ end
         known = known(spots).replace('|', " ")
     );
     for spot in spots {
-        let when = format!("-n '__s1post_at \"{}\"'", spot.path);
+        let when = format!("-n '__apivo_at \"{}\"'", spot.path);
         for (word, about) in &spot.commands {
             out += &format!(
-                "complete -c s1post {when} -f -a {word} -d '{}'\n",
+                "complete -c apivo {when} -f -a {word} -d '{}'\n",
                 short(about)
             );
         }
         for (flag, about) in &spot.flags {
             let long = flag.trim_start_matches("--");
-            out += &format!(
-                "complete -c s1post {when} -l {long} -d '{}'\n",
-                short(about)
-            );
+            out += &format!("complete -c apivo {when} -l {long} -d '{}'\n", short(about));
         }
     }
     out

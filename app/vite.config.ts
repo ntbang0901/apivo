@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 import { fillPage } from './src/brand/boot.ts';
 import { themeCss } from './src/styles/themeCss.ts';
 
-const bridge = process.env.S1POST_BRIDGE ?? 'http://127.0.0.1:4170';
+const bridge = process.env.APIVO_BRIDGE ?? 'http://127.0.0.1:4170';
 
 const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
 
@@ -24,7 +24,7 @@ function themes(): Plugin {
   const folder = join(import.meta.dirname, 'src/styles/themes');
   const id = 'virtual:themes.css';
   return {
-    name: 's1post-themes',
+    name: 'apivo-themes',
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load(source) {
       if (source !== `\0${id}`) return null;

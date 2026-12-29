@@ -1,4 +1,4 @@
-//! `s1post collection`, `folder` and `request`.
+//! `apivo collection`, `folder` and `request`.
 
 use anyhow::{Result, anyhow, bail};
 use apivo_core::plural;

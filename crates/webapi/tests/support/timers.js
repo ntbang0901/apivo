@@ -1,4 +1,4 @@
-// Minimal timers with a fake clock, so tests do not really wait. In s1post the script runner
+// Minimal timers with a fake clock, so tests do not really wait. In apivo the script runner
 // installs these functions.
 {
   const queue = [];

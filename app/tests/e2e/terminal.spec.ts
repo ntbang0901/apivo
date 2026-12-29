@@ -29,11 +29,11 @@ test('run real commands in the workspace folder, still there after reload', asyn
   await expect(screen(page)).toContainText('vẫn là shell cũ: 42');
 });
 
-test('the bundled s1post command works at once', async ({ openApp }) => {
+test('the bundled apivo command works at once', async ({ openApp }) => {
   const page = await openApp();
   await openTerminal(page);
-  await enter(page, 's1post --version');
-  await expect(screen(page)).toContainText(/s1post \d+\.\d+\.\d+/);
+  await enter(page, 'apivo --version');
+  await expect(screen(page)).toContainText(/apivo \d+\.\d+\.\d+/);
 });
 
 test('several terminals side by side; closing one running a command asks first', async ({

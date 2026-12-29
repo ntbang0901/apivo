@@ -254,7 +254,7 @@ async fn slots_slept_through_while_a_run_is_still_going_are_noted() {
 async fn a_tick_still_running_starts_nothing_once_the_background_is_turned_off() {
     let server = Server::start();
     server.reply("/cham", Reply::new(200).delay(Duration::from_secs(4)));
-    let bench = Bench::with(|_, options| options.program = Some("/opt/s1post".into())).await;
+    let bench = Bench::with(|_, options| options.program = Some("/opt/apivo".into())).await;
     let fake = machine(&bench, Conditions::default());
     let home = tempfile::tempdir().unwrap();
     bench.app.use_background(home.path().to_owned());

@@ -87,7 +87,7 @@ fn nothing(args: &ListArgs) -> &'static str {
         || args.cursor.is_some();
     match filtered {
         true => "No monitors match.",
-        false => "No monitors yet. Create one with: s1post monitor create --collection <NAME>",
+        false => "No monitors yet. Create one with: apivo monitor create --collection <NAME>",
     }
 }
 

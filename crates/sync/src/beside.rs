@@ -82,6 +82,7 @@ pub(crate) fn file_path(content: &Content) -> Option<&str> {
 /// travel as bytes.
 pub(crate) fn file_content(path: &str, bytes: &[u8]) -> Content {
     let is_text = path == apivo_store::SHARED_FILE
+        || path == apivo_store::EARLIER_SHARED_FILE
         || [
             ".proto", ".csv", ".tsv", ".json", ".jsonl", ".ndjson", ".js", ".txt", ".sql",
         ]

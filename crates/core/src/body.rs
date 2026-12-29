@@ -91,7 +91,7 @@ mod tests {
     use super::*;
 
     fn temp_file(name: &str, content: &[u8]) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("s1post-body-{}-{name}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("apivo-body-{}-{name}", std::process::id()));
         std::fs::write(&path, content).unwrap();
         path
     }

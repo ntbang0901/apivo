@@ -175,7 +175,7 @@ fn replace(
     let old = fs::metadata(target).ok();
     let since = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
     let unique = since.unwrap_or_default().as_nanos();
-    let temporary = target.with_file_name(format!(".s1post-{}-{unique}.tmp", process::id()));
+    let temporary = target.with_file_name(format!(".apivo-{}-{unique}.tmp", process::id()));
     let access = if old.is_some() {
         Access::Private
     } else {

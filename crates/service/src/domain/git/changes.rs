@@ -7,9 +7,9 @@ use std::{
 
 use apivo_git::{FileStatus, Status};
 use apivo_runner::Redactor;
-use apivo_scan::IGNORE_FILE;
 use apivo_store::{
-    Doc, Kind, Parsed, PartChange, PartChangeKind, diff, id_from, kind_of, parse_file,
+    Doc, EARLIER_SHARED_FILE, Kind, Parsed, PartChange, PartChangeKind, SHARED_FILE, diff, id_from,
+    kind_of, parse_file,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -78,9 +78,10 @@ pub(super) struct Item {
 
 /// The app's temporary files, not something the user wants to see.
 fn is_scratch(path: &str) -> bool {
-    path.rsplit('/')
-        .next()
-        .is_some_and(|name| name.starts_with(".s1post-") && name != IGNORE_FILE)
+    path.rsplit('/').next().is_some_and(|name| {
+        let is_list = name == SHARED_FILE || name == EARLIER_SHARED_FILE;
+        !is_list && (name.starts_with(".apivo-") || name.starts_with(".s1post-"))
+    })
 }
 
 /// Present in the last commit under this name.

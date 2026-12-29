@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn state_is_replaced_per_mock_and_a_run_keeps_its_own_copy() {
         let dir = tempfile::tempdir().unwrap();
-        let db = Db::open(&dir.path().join("s1post.db")).unwrap();
+        let db = Db::open(&dir.path().join("apivo.db")).unwrap();
         let row = |session: &str, key: &str| MockStateRow {
             session: session.into(),
             key: key.into(),

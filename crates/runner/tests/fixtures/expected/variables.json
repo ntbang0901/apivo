@@ -311,7 +311,7 @@
    "environment": [{"key":"x","value":""}],
    "globals": [{"key":"z","value":""}]
   },
-  "why": "s1post treats an unset variable as empty, so scripts read \"\" instead of undefined",
+  "why": "apivo treats an unset variable as empty, so scripts read \"\" instead of undefined",
   "postman": {
    "console": [["log","undefined",true,"[][][]"]],
    "collection": [{"key":"y","value":null}],

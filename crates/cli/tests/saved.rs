@@ -19,7 +19,7 @@ fn workspace() -> Place {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     };
-    put("s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put("apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     put(
         "collections/tai-khoan/collection.yaml",
         "id: c1\nname: Tài khoản\n",
@@ -56,7 +56,7 @@ const RUN: [&str; 4] = ["run", "collections/don-hang", "-e", "environments/goc.y
 fn a_request_of_another_collection_is_sent_along_as_in_the_app() {
     let place = workspace();
     let args = [&RUN[..], &["--answer", "Mã OTP=123456"]].concat();
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     let requests = place.server.requests();
     let logins = requests.iter().filter(|one| one.target() == "/vao");
     let answered: Vec<_> = logins.map(|one| one.header("X-Ma")).collect();
@@ -74,7 +74,7 @@ fn a_request_of_another_collection_is_sent_along_as_in_the_app() {
 #[test]
 fn the_questions_of_another_collection_are_asked_before_anything_is_sent() {
     let place = workspace();
-    let ran = place.s1post(&RUN).exits(2);
+    let ran = place.apivo(&RUN).exits(2);
     assert!(ran.err.contains("unanswered: Mã OTP"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
 }
@@ -93,7 +93,7 @@ fn only_a_login_that_will_really_be_sent_is_asked_about() {
     let token = "\"{{$response('Đăng nhập', '$.token', 'auto')}}\"";
     let off = look(&format!("    value: {token}\n    enabled: false\n"));
     put("collections/don-hang/xem.yaml", &off);
-    place.s1post(&args).exits(0);
+    place.apivo(&args).exits(0);
     assert_eq!(place.server.trail(), "/xem");
 
     let through = look("    value: '{{token}}'\n");
@@ -105,7 +105,7 @@ fn only_a_login_that_will_really_be_sent_is_asked_about() {
         "id: e0\nname: Gốc\nvariables:\n  - name: base\n    value: '{base}'\n  - name: token\n    value: {token}\n"
     );
     put("environments/goc.yaml", &environment);
-    let ran = place.s1post(&args).exits(2);
+    let ran = place.apivo(&args).exits(2);
     assert!(ran.err.contains("unanswered: Mã OTP"), "{}", ran.err);
     assert_eq!(place.server.trail(), "/xem");
 }

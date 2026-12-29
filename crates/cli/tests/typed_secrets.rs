@@ -22,7 +22,7 @@ fn body() -> String {
 fn run(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     let ran: Ran = command.output().unwrap().into();
     let shown = ran.out.clone() + &ran.err;
@@ -201,8 +201,8 @@ fn deleting_a_workspace_takes_its_list_of_ignored_values_along() {
     ignore_the_password(&place);
     let mut command = place.command(&["workspace", "delete", "w", "--yes", "--json"]);
     command
-        .env("S1POST_DATA", place.path("data"))
-        .env("S1POST_TRASH", place.path("bin"));
+        .env("APIVO_DATA", place.path("data"))
+        .env("APIVO_TRASH", place.path("bin"));
     let ran: Ran = command.output().unwrap().into();
     assert_eq!(ran.exits(0).json()["folderKept"], false);
     assert!(!place.path("w").exists());

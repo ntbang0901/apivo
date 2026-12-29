@@ -1,4 +1,4 @@
-//! `s1post workspace …`: the workspaces on this machine.
+//! `apivo workspace …`: the workspaces on this machine.
 
 mod activity;
 mod context;
@@ -32,7 +32,7 @@ use crate::{
 };
 
 /// Stands in for the system trash, as in the app.
-const BIN: &str = "S1POST_TRASH";
+const BIN: &str = "APIVO_TRASH";
 
 pub async fn run(
     command: WorkspaceCommand,
@@ -163,7 +163,7 @@ fn list(filter: Option<&str>, all: bool, out: &Out) -> Result<()> {
         .collect();
     out.emit(&Value::from(json), || {
         if shown.is_empty() {
-            return "No workspaces. Add one with s1post workspace add <FOLDER>".to_owned();
+            return "No workspaces. Add one with apivo workspace add <FOLDER>".to_owned();
         }
         let line = |row: &WorkspaceRow| {
             let mark = if current(row) { "*" } else { " " };
@@ -327,7 +327,7 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
 fn add(dir: &Path, out: &Out) -> Result<()> {
     if !Workspace::is_workspace(dir) {
         return Err(Fail::not_found(format!(
-            "{}: not an s1post workspace. Create one with s1post init {}",
+            "{}: not an apivo workspace. Create one with apivo init {}",
             dir.display(),
             dir.display()
         ))

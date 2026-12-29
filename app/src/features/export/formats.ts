@@ -11,7 +11,7 @@ export const FORMATS: Record<string, { name: () => string; about: () => string }
     name: () => t('Postman data dump (ZIP)'),
     about: () => t('Everything in one ZIP file, the way Postman exports all data'),
   },
-  s1post: {
+  apivo: {
     name: () => t('{app} ZIP'),
     about: () => t('Imports back into {app} with nothing lost, except secret values'),
   },

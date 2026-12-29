@@ -900,7 +900,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
    "globals": []
   },
-  "why": "Postman writes the note to the script console; s1post reports it as a run warning",
+  "why": "Postman writes the note to the script console; apivo reports it as a run warning",
   "postman": {
    "console": [["warn","uploading files from scripts is not allowed"],["warn","uploading files from scripts is not allowed"]]
   }

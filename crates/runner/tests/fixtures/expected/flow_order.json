@@ -695,7 +695,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post treats an unnamed request as having an empty name, like a variable without a value",
+  "why": "apivo treats an unnamed request as having an empty name, like a variable without a value",
   "postman": {"items":["0 undefined","0 undefined","0 chỉ có url"],"console":[["log","undefined","string"]]}
  }
 ]

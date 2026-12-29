@@ -24,7 +24,7 @@ pub fn wait(root: &Path) -> Option<Turn> {
     let mut hasher = DefaultHasher::new();
     real(root).hash(&mut hasher);
     // Outside the workspace, so it never gets into Git.
-    let path = env::temp_dir().join(format!("s1post-{:016x}.lock", hasher.finish()));
+    let path = env::temp_dir().join(format!("apivo-{:016x}.lock", hasher.finish()));
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(false);
     let file = options.open(path).ok()?;

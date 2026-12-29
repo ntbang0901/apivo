@@ -5,6 +5,29 @@
  */
 export const ENGINE: readonly (readonly [string, string])[] = [
   [
+    'could not bring your data from {from} to {to}: {why}. Nothing was removed; fix that, then open the app again',
+    'chưa chuyển được dữ liệu từ {from} sang {to}: {why}. Chưa xóa gì cả; sửa xong thì mở lại app',
+  ],
+  ['cannot copy {name}: {error}', 'không chép được {name}: {error}'],
+  ['the copy differs from the original', 'bản chép khác bản gốc'],
+  [
+    'the copy of the database does not match the original',
+    'bản chép của cơ sở dữ liệu không khớp bản gốc',
+  ],
+  [
+    'cannot find the app data folder on this machine',
+    'không tìm thấy thư mục dữ liệu của app trên máy này',
+  ],
+  [
+    '{MANIFEST} is already there, so nothing was renamed',
+    'đã có {MANIFEST}, nên chưa đổi tên file nào',
+  ],
+  ['{EARLIER_MANIFEST} is not UTF-8 text', '{EARLIER_MANIFEST} không phải văn bản UTF-8'],
+  [
+    'this file is left over and not used: {MANIFEST} is the workspace file',
+    'file này còn sót lại và không được dùng: {MANIFEST} mới là file workspace',
+  ],
+  [
     '.env files often hold secret keys, so the app does not show their content',
     'file .env hay chứa khóa bí mật nên app không hiện nội dung của chúng',
   ],
@@ -1005,7 +1028,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['could not read the dataset {wanted}: {error}', 'không đọc được dataset {wanted}: {error}'],
   ['could not read the definition', 'không đọc được định nghĩa'],
   ['could not read the encryption key: {0}', 'không đọc được khóa mã hóa: {0}'],
-  ['could not read the file {IGNORE_FILE}: {error}', 'không đọc được file {IGNORE_FILE}: {error}'],
+  ['could not read the file {name}: {error}', 'không đọc được file {name}: {error}'],
   ['could not read the file: {error}', 'không đọc được file: {error}'],
   ['could not read the gRPC request: {error}', 'không đọc được request gRPC: {error}'],
   ['could not read the host name {host}', 'không đọc được tên máy {host}'],
@@ -1068,7 +1091,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['could not write a temporary file: {error}', 'không ghi được file tạm: {error}'],
   ['could not write as YAML: {error}', 'không ghi được thành YAML: {error}'],
   ['could not write crontab: {error}', 'không ghi được crontab: {error}'],
-  ['could not write the {IGNORE_FILE} file: {error}', 'không ghi được file {IGNORE_FILE}: {error}'],
+  ['could not write the {name} file: {error}', 'không ghi được file {name}: {error}'],
   ['could not write the change history: {why}', 'không ghi được lịch sử thay đổi: {why}'],
   ['could not write the file {name}', 'không ghi được file {name}'],
   ['could not write the file {path}: {error}', 'không ghi được file {path}: {error}'],

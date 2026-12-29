@@ -45,7 +45,7 @@ fn finished(def: &RequestDef, settings: Value, identity: &Identity) -> Request {
 
 fn identity() -> Identity {
     Identity {
-        user_agent: "s1post/test".to_owned(),
+        user_agent: "apivo/test".to_owned(),
         request_id_header: None,
     }
 }

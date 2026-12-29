@@ -22,7 +22,7 @@ use crate::{
     json,
 };
 
-const PROGRAM: &str = "s1post_program";
+const PROGRAM: &str = "apivo_program";
 const MOST_OUTPUT: usize = 128 * 1024 * 1024;
 
 type Data = data::JustLut<Val>;

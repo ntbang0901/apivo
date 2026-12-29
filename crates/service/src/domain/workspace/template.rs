@@ -103,7 +103,7 @@ impl Template {
         result
     }
 
-    /// `s1post.yaml` is written last, so a failure midway leaves no workspace.
+    /// `apivo.yaml` is written last, so a failure midway leaves no workspace.
     fn fill(
         self,
         root: &Path,

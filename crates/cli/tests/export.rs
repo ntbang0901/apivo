@@ -1,4 +1,4 @@
-//! `s1post export` and `s1post convert`.
+//! `apivo export` and `apivo convert`.
 
 mod space;
 mod support;
@@ -16,7 +16,7 @@ fn token() -> String {
 fn kept(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     support::feed(command, b"")
 }
@@ -108,7 +108,7 @@ fn a_file_is_not_replaced_without_force_and_many_files_need_a_folder() {
 
     kept(
         &place,
-        &["export", "--format", "s1post", "--zip", "-o", "../lưu.zip"],
+        &["export", "--format", "apivo", "--zip", "-o", "../lưu.zip"],
     )
     .exits(0);
     assert!(place.path("lưu.zip").is_file());
@@ -161,13 +161,13 @@ fn a_file_is_converted_without_a_workspace() {
         "api.yaml",
         "openapi: 3.0.0\ninfo: {title: Kho hàng, version: '1'}\npaths:\n  /hang:\n    get:\n      summary: Liệt kê hàng\n      responses: {'200': {description: ok}}\n",
     );
-    let ran = place.s1post(&["convert", "api.yaml"]).exits(0);
+    let ran = place.apivo(&["convert", "api.yaml"]).exits(0);
     assert_eq!(ran.json()["info"]["name"], "Kho hàng");
     assert!(ran.out.contains("Liệt kê hàng"), "{}", ran.out);
 
     let curl = "curl https://api.test/a -H 'X-Kênh: web'";
     let ran = place
-        .s1post_reading(&["convert", "-", "--format", "curl"], curl.as_bytes())
+        .apivo_reading(&["convert", "-", "--format", "curl"], curl.as_bytes())
         .exits(0);
     assert_eq!(ran.json()["item"][0]["request"]["method"], "GET");
 
@@ -178,13 +178,13 @@ fn a_file_is_converted_without_a_workspace() {
     });
     place.file("e.json", environment);
     let ran = place
-        .s1post(&["convert", "e.json", "-o", "ra.json"])
+        .apivo(&["convert", "e.json", "-o", "ra.json"])
         .exits(0);
     assert!(!place.read("ra.json").contains(&token()));
     assert!(ran.err.contains("1 secret variable"), "{}", ran.err);
 
     place.file("hỏng.json", "{");
-    place.s1post(&["convert", "hỏng.json"]).exits(2);
+    place.apivo(&["convert", "hỏng.json"]).exits(2);
 }
 
 #[test]
@@ -192,7 +192,7 @@ fn the_own_format_is_a_folder_that_can_be_imported_again() {
     let place = Place::new();
     imported(&place);
     // Standing in the workspace, where the file name about to be written already exists.
-    kept(&place, &["export", "--format", "s1post", "-o", "../ra"]).exits(0);
+    kept(&place, &["export", "--format", "apivo", "-o", "../ra"]).exits(0);
     let mut names = vec![];
     let mut folders = vec![place.path("ra")];
     while let Some(folder) = folders.pop() {
@@ -213,6 +213,6 @@ fn the_own_format_is_a_folder_that_can_be_imported_again() {
     let found = again.json()["files"][0]["collections"][0]["name"].clone();
     assert_eq!(found, "Cửa hàng 🛒");
 
-    kept(&place, &["export", "--format", "s1post", "-o", "../ra.zip"]).exits(0);
+    kept(&place, &["export", "--format", "apivo", "-o", "../ra.zip"]).exits(0);
     assert!(fs::read(place.path("ra.zip")).unwrap().starts_with(b"PK"));
 }

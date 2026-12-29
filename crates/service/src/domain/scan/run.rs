@@ -9,7 +9,7 @@ use std::{
 
 use apivo_local::{ScanPlaceRow, ScanSeen, WorkspaceRow};
 use apivo_scan::{Confidence, Context, Ignores, Scanner, walk};
-use apivo_store::{Doc, MANIFEST, StoreError, Workspace, mock_files_at_run};
+use apivo_store::{Doc, StoreError, Workspace, manifest_in, mock_files_at_run};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -33,7 +33,7 @@ pub(super) fn confidence_text(confidence: Confidence) -> &'static str {
 pub(super) fn machine(ctx: &Ctx) -> Result<Vec<WorkspaceRow>, ApiError> {
     let mut rows = ctx.db().workspaces()?;
     rows.retain(|row| {
-        row.listed && row.archived_at.is_none() && Path::new(&row.path).join("s1post.yaml").exists()
+        row.listed && row.archived_at.is_none() && Workspace::is_workspace(Path::new(&row.path))
     });
     Ok(rows)
 }
@@ -114,10 +114,11 @@ pub(super) fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
     });
     let mut found: Vec<Item> = found.collect();
     // Not an item, but the team shares the header presets in it.
-    if let Ok(text) = fs::read_to_string(root.join(MANIFEST)) {
+    let manifest = manifest_in(&root);
+    if let Ok(text) = fs::read_to_string(root.join(manifest)) {
         found.push(Item {
-            id: MANIFEST.to_owned(),
-            path: MANIFEST.to_owned(),
+            id: manifest.to_owned(),
+            path: manifest.to_owned(),
             content: Content::Text(text),
         });
     }

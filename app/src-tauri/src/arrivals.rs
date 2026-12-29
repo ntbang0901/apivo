@@ -1,14 +1,13 @@
-//! `s1post://` links and folders handed over by the operating system: clicking a link in another app,
-//! dropping a folder on the Dock icon, or typing `s1post open .`.
+//! `apivo://` links and folders handed over by the operating system: clicking a link in another app,
+//! dropping a folder on the Dock icon, or typing `apivo open .`.
 
 use std::path::{Path, PathBuf};
 
+use apivo_core::is_link_scheme;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, Url};
 
 use crate::{engine::Engine, frame, windows::Windows};
-
-const SCHEME: &str = "s1post";
 
 /// Command line arguments, without the program name.
 pub fn from_args(args: &[String], folder: &Path) -> Vec<String> {
@@ -29,7 +28,7 @@ pub fn from_urls(urls: &[Url]) -> Vec<String> {
 
 fn from_url(url: &Url) -> Option<String> {
     match url.scheme() {
-        SCHEME => Some(url.to_string()),
+        own if is_link_scheme(own) => Some(url.to_string()),
         "file" => Some(plain(&url.to_file_path().ok()?)),
         _ => None,
     }
@@ -44,7 +43,7 @@ fn plain(path: &Path) -> String {
 fn workspace_in(given: &str) -> Option<String> {
     let url = Url::parse(given)
         .ok()
-        .filter(|url| url.scheme() == SCHEME)?;
+        .filter(|url| is_link_scheme(url.scheme()))?;
     let mut parts = url.query_pairs();
     let (_, id) = parts.find(|(name, _)| name == "workspace")?;
     Some(id.into_owned())
@@ -62,7 +61,7 @@ pub fn receive(handle: &AppHandle, given: Vec<String>) {
 
 async fn deliver(handle: &AppHandle, given: String) {
     let windows = handle.state::<Windows>();
-    let is_link = given.starts_with(&format!("{SCHEME}:"));
+    let is_link = Url::parse(&given).is_ok_and(|url| is_link_scheme(url.scheme()));
     let label = if is_link {
         workspace_in(&given)
             .and_then(|id| windows.with_workspace(&id))
@@ -129,7 +128,7 @@ mod tests {
 
     #[test]
     fn a_link_is_passed_on_as_it_is() {
-        let link = "s1post://open?workspace=w1&item=i1";
+        let link = "apivo://open?workspace=w1&item=i1";
         assert_eq!(args(&[link]), [link]);
         assert_eq!(from_urls(&[Url::parse(link).unwrap()]), [link]);
     }
@@ -152,9 +151,13 @@ mod tests {
 
     #[test]
     fn a_link_names_its_workspace() {
-        let link = "s1post://open?item=i1&workspace=w%201";
+        assert_eq!(
+            workspace_in("s1post://open?workspace=w1&item=i1").as_deref(),
+            Some("w1")
+        );
+        let link = "apivo://open?item=i1&workspace=w%201";
         assert_eq!(workspace_in(link).as_deref(), Some("w 1"));
-        assert_eq!(workspace_in("s1post://open?item=i1"), None);
+        assert_eq!(workspace_in("apivo://open?item=i1"), None);
         assert_eq!(workspace_in("/home/me"), None);
     }
 }

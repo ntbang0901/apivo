@@ -23,7 +23,7 @@ beforeEach(() => {
   close.mockClear();
   folder = {};
   engine = fakeEngine({
-    'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
+    'workspace.suggest': ({ name }) => `/nha/apivo/${name}`,
     'workspace.inspect': () =>
       ({ isWorkspace: false, hasFiles: false, inside: null, ...folder }) as FolderInfo,
   });
@@ -33,7 +33,7 @@ describe('the create workspace dialog', () => {
   it('the folder follows the name until the user types their own', async () => {
     render(<CreateWorkspace initial="project" close={close} />);
     await userEvent.type(field('Name'), 'kho');
-    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/kho'));
+    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/apivo/kho'));
     await userEvent.clear(field('Folder'));
     await userEvent.type(field('Folder'), '/cho/khac');
     await userEvent.type(field('Name'), ' hang');
@@ -47,18 +47,16 @@ describe('the create workspace dialog', () => {
     let answer: (path: string) => void = () => {};
     engine = fakeEngine({
       'workspace.suggest': ({ name }) =>
-        name === 'workspace' ? `/nha/s1post/${name}` : new Promise((done) => (answer = done)),
+        name === 'workspace' ? `/nha/apivo/${name}` : new Promise((done) => (answer = done)),
     });
     render(<CreateWorkspace initial="empty" close={close} />);
-    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/workspace'));
+    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/apivo/workspace'));
     await userEvent.click(field('Name'));
     await userEvent.paste('kho');
     await userEvent.keyboard('{Enter}');
     expect(create).not.toHaveBeenCalled();
-    answer('/nha/s1post/kho');
-    await vi.waitFor(() =>
-      expect(create).toHaveBeenCalledWith('/nha/s1post/kho', 'kho', undefined),
-    );
+    answer('/nha/apivo/kho');
+    await vi.waitFor(() => expect(create).toHaveBeenCalledWith('/nha/apivo/kho', 'kho', undefined));
   });
 
   it('cannot create without a name', () => {
@@ -70,7 +68,7 @@ describe('the create workspace dialog', () => {
     folder = { isWorkspace: true };
     render(<CreateWorkspace initial="empty" close={close} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
-    expect(open).toHaveBeenCalledWith('/nha/s1post/workspace');
+    expect(open).toHaveBeenCalledWith('/nha/apivo/workspace');
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -80,7 +78,7 @@ describe('the create workspace dialog', () => {
     await userEvent.type(field('Name'), 'kho');
     await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     await vi.waitFor(() => expect(run).toHaveBeenCalledWith('import.migrate'));
-    expect(create).toHaveBeenCalledWith('/nha/s1post/kho', 'kho', undefined);
+    expect(create).toHaveBeenCalledWith('/nha/apivo/kho', 'kho', undefined);
     expect(close.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0] ?? 0);
   });
 
@@ -92,7 +90,7 @@ describe('the create workspace dialog', () => {
     open.mockResolvedValue(false);
     const contents = { path: '/nhap', collections: 1, requests: 1, environments: 0, datasets: 0 };
     engine = fakeEngine({
-      'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
+      'workspace.suggest': ({ name }) => `/nha/apivo/${name}`,
       'workspace.scratchContents': () => ({
         ...contents,
         mocks: 0,
@@ -130,12 +128,12 @@ describe('the create workspace dialog', () => {
 
   it('cloning from Git shows progress, and Stop stops that very run', async () => {
     engine = fakeEngine({
-      'workspace.suggest': ({ name }) => `/nha/s1post/${name}`,
+      'workspace.suggest': ({ name }) => `/nha/apivo/${name}`,
       'workspace.clone': () => new Promise(() => {}),
     });
     render(<CreateWorkspace initial="git" close={close} />);
     await userEvent.type(field('Git repository URL'), 'git@may-chu:nhom/kho.git');
-    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/kho'));
+    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/apivo/kho'));
     await userEvent.click(screen.getByRole('button', { name: 'Clone' }));
     const [asked] = engine.paramsOf('workspace.clone');
     const job = asked?.job ?? '';

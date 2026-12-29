@@ -1,7 +1,7 @@
 import { CloudUpload, ListChecks, RefreshCw, Server } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
-import { addLinkHandler } from '@/state/links';
+import { addLinkHandler, SCHEMES } from '@/state/links';
 import { openSyncView, syncNow } from './actions';
 import { openConnect } from './ConnectDialog';
 import { openQuestions } from './QuestionDialog';
@@ -15,7 +15,7 @@ import { vietnamese } from './vietnamese';
 watchSync();
 
 /** The invite link the server owner hands out. */
-const INVITE = /^<?s1post:\/\/server\b/i;
+const INVITE = new RegExp(`^<?${SCHEMES}://server\\b`, 'i');
 const invite = (text: string) => text.trim().replace(/^<|>$/g, '');
 
 addLinkHandler(INVITE, (text) => void openConnect(invite(text)));

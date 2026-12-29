@@ -1,4 +1,4 @@
-//! Builds the `s1post run` command for the same choices as on screen, for CI.
+//! Builds the `apivo run` command for the same choices as on screen, for CI.
 
 mod needs;
 mod shell;
@@ -211,7 +211,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
     }
     let mut lines = vec![];
     for (at, group) in legs.chunks(size).enumerate() {
-        let mut line = Line::new("s1post run");
+        let mut line = Line::new("apivo run");
         let homes = &found.homes[at * size..][..group.len()];
         homes.iter().for_each(|home| line.value(&place(home)));
         match saved {
@@ -258,7 +258,7 @@ fn build(ctx: &Ctx, params: &ShowCommand, found: &Found) -> Result<RunCommand, A
             } else {
                 String::new()
             };
-            line.flag("--report", &format!("junit=s1post-junit{number}.xml"));
+            line.flag("--report", &format!("junit=apivo-junit{number}.xml"));
         }
         lines.push(line.finish());
     }

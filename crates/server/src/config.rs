@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn an_origin_drops_the_path_and_the_default_port() {
-        assert_eq!(origin("https://May.test:443/s1post/"), "https://may.test");
+        assert_eq!(origin("https://May.test:443/apivo/"), "https://may.test");
         assert_eq!(origin("https://10.0.0.1:8443"), "https://10.0.0.1:8443");
     }
 }

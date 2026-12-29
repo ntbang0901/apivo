@@ -19,7 +19,7 @@ fn asking(place: &Place) {
 fn a_question_nobody_can_answer_stops_the_run_before_anything_is_sent() {
     let place = Place::new();
     asking(&place);
-    let ran = place.s1post(&["run", "c.json"]).exits(2);
+    let ran = place.apivo(&["run", "c.json"]).exits(2);
     assert!(ran.err.contains("unanswered: Mã OTP, PIN"), "{}", ran.err);
     assert!(ran.err.contains("--answer 'NAME=ANSWER'"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
@@ -35,7 +35,7 @@ fn answers_given_on_the_command_line_reach_the_server_and_masked_ones_stay_hidde
         &answers,
     ]
     .concat();
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     let sent = &place.server.requests()[0];
     assert_eq!(sent.header("X-Ma"), Some("123456"));
     assert_eq!(sent.header("X-Pin"), Some("rat-kin-99"));
@@ -50,7 +50,7 @@ fn an_answer_outside_the_choices_or_to_no_question_is_said() {
     asking(&place);
     let answers = ["--answer", "Mã OTP=1", "--answer", "PIN=2222"];
     let wrong = [&["run", "c.json", "--answer", "Kho=DN"][..], &answers].concat();
-    let ran = place.s1post(&wrong).exits(2);
+    let ran = place.apivo(&wrong).exits(2);
     assert!(
         ran.err.contains("\"Kho\" only accepts HN, SG"),
         "{}",
@@ -58,7 +58,7 @@ fn an_answer_outside_the_choices_or_to_no_question_is_said() {
     );
     assert!(place.server.requests().is_empty());
     let typo = [&["run", "c.json", "--answer", "Kh0=SG"][..], &answers].concat();
-    let ran = place.s1post(&typo).exits(0);
+    let ran = place.apivo(&typo).exits(0);
     assert!(
         ran.out.contains("--answer Kh0: no request asks for this"),
         "{}",
@@ -72,14 +72,14 @@ fn a_single_request_is_answered_the_same_way() {
     let url = place.server.url("/a");
     let header = ["-H", "X-Ma: {{?Mã OTP}}"];
     let missing = [&["send", url.as_str()][..], &header].concat();
-    let ran = place.s1post(&missing).exits(2);
+    let ran = place.apivo(&missing).exits(2);
     assert!(ran.err.contains("unanswered: Mã OTP"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
     let given = [&missing[..], &["--answer", "Mã OTP=654321"]].concat();
-    place.s1post(&given).exits(0);
+    place.apivo(&given).exits(0);
     assert_eq!(place.server.requests()[0].header("X-Ma"), Some("654321"));
     let preview = [&missing[..], &["--dry-run"]].concat();
-    place.s1post(&preview).exits(0);
+    place.apivo(&preview).exits(0);
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn a_question_cannot_drive_the_terminal() {
             {"key": "X", "value": "{{?Mã\u{1b}[2J\u{7} x}}"},
         ]}},
     ]));
-    let ran = place.s1post(&["run", "c.json"]).exits(2);
+    let ran = place.apivo(&["run", "c.json"]).exits(2);
     assert!(ran.err.contains("unanswered: Mã"), "{}", ran.err);
     assert!(!ran.err.contains(['\u{1b}', '\u{7}']), "{:?}", ran.err);
 }

@@ -1,4 +1,4 @@
-//! `s1post lint`: checks workspace files and fixes what it can.
+//! `apivo lint`: checks workspace files and fixes what it can.
 
 use apivo_core::plural;
 use std::{collections::HashSet, path::Path};

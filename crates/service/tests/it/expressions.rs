@@ -71,9 +71,9 @@ async fn a_value_made_from_a_secret_is_a_secret_too() {
     assert_eq!(shown(&bench).await["secret"], true);
 
     // History masks values computed from secrets, even inside responses.
-    let database = std::fs::read(bench.data_dir().join("s1post.db")).unwrap();
+    let database = std::fs::read(bench.data_dir().join("apivo.db")).unwrap();
     let mut waiting = vec![database];
-    waiting.extend(std::fs::read(bench.data_dir().join("s1post.db-wal")));
+    waiting.extend(std::fs::read(bench.data_dir().join("apivo.db-wal")));
     for bytes in waiting {
         assert!(!bytes.windows(16).any(|part| part == b"cmF0LWtpbi1kYXk="));
     }

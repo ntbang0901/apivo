@@ -10,7 +10,7 @@ import { fillWorld } from '../../../../tests/world';
 import { useCommandLine } from '../commandLine';
 import { CommandLinePage } from './CommandLinePage';
 
-const PATH = '/nha/.local/bin/s1post';
+const PATH = '/nha/.local/bin/apivo';
 const FIX = "printf '\\n%s\\n' 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc";
 
 const info = (change: Partial<CommandLineInfo> = {}): CommandLineInfo => ({
@@ -69,24 +69,20 @@ test('when the terminal does not search that place there is a fix command ready 
 
 test("someone else's command of the same name is only reported, with no button touching it", async () => {
   fakeEngine({
-    'commandLine.info': () => info({ state: 'foreign', path: '/nha/.cargo/bin/s1post' }),
+    'commandLine.info': () => info({ state: 'foreign', path: '/nha/.cargo/bin/apivo' }),
   });
   show();
-  expect(await screen.findByText(/didn't put it there/)).toHaveTextContent(
-    '/nha/.cargo/bin/s1post',
-  );
+  expect(await screen.findByText(/didn't put it there/)).toHaveTextContent('/nha/.cargo/bin/apivo');
   expect(screen.queryByRole('button', { name: /^(Install|Remove|Update)$/ })).toBeNull();
 });
 
 test('a link to another app version says where it points and offers to update', async () => {
   fakeEngine({
-    'commandLine.info': () => info({ state: 'stale', target: '/Tải về/s1post.app' }),
+    'commandLine.info': () => info({ state: 'stale', target: '/Tải về/apivo.app' }),
     'commandLine.install': () => info(),
   });
   show();
-  expect(await screen.findByText(/another copy of the app/)).toHaveTextContent(
-    '/Tải về/s1post.app',
-  );
+  expect(await screen.findByText(/another copy of the app/)).toHaveTextContent('/Tải về/apivo.app');
   await userEvent.click(await button('Update'));
   expect(await screen.findByText(/^Installed at/)).toBeVisible();
 });
@@ -120,7 +116,7 @@ test('a build without the command says so instead of offering to install', async
   fakeEngine();
   show();
   expect(
-    await screen.findByText(/comes with no s1post command|doesn't come with an s1post command/),
+    await screen.findByText(/comes with no apivo command|doesn't come with an apivo command/),
   ).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
 });

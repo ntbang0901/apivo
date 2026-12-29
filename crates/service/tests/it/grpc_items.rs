@@ -126,7 +126,7 @@ async fn an_export_says_what_it_leaves_out_and_points_at_passwords() {
     let id = bench.add(Some(&shop), doc).await;
 
     let selection = |format: &str| json!({ "items": [shop], "format": format });
-    let plan = bench.call("export.plan", selection("s1post")).await;
+    let plan = bench.call("export.plan", selection("apivo")).await;
     let plain = plan["plain"].as_array().unwrap().iter();
     let found: Vec<&str> = plain.map(|one| one["pointer"].as_str().unwrap()).collect();
     assert_eq!(found, ["/metadata/0/value", "/messages/0/text"], "{plan}");

@@ -12,20 +12,29 @@ export const STAGE = 'beta';
 /** The version as users read it, for example `0.2.2 beta`. */
 export const shownVersion = (version: string): string => version && `${version} ${STAGE}`;
 
-/** The command typed in a terminal. */
-export const COMMAND = 's1post';
+/** The name before the rename: links, files and choices that carry it are still read. */
+export const OLD_NAME = 's1post';
 
-/** The start of a link to one item, for example `s1post://open?…`. */
-export const LINK_SCHEME = 's1post';
+/** The command typed in a terminal. */
+export const COMMAND = 'apivo';
+
+/** The start of a link to one item, for example `apivo://open?…`. */
+export const LINK_SCHEME = 'apivo';
 
 /** The file that marks a folder as a workspace. */
-export const MANIFEST = 's1post.yaml';
+export const MANIFEST = 'apivo.yaml';
+
+/** The same file in a workspace made before the rename, until the user renames it. */
+export const EARLIER_MANIFEST = 's1post.yaml';
 
 /** The file listing values ignored by secret scanning. */
 export const SCAN_LIST = '.apivo-scan';
 
+/** The list kept beside {@link EARLIER_MANIFEST}. */
+export const EARLIER_SCAN_LIST = '.s1post-scan';
+
 /** The environment variable carrying the vault password for the command line. */
-export const VAULT_PASSWORD_VARIABLE = 'S1POST_VAULT_PASSWORD';
+export const VAULT_PASSWORD_VARIABLE = 'APIVO_VAULT_PASSWORD';
 
 /** The page listing every release. */
 export const RELEASES_PAGE = 'https://github.com/ntbang0901/apivo/releases';

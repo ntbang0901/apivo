@@ -1,4 +1,4 @@
-//! What old Newman commands often carry and s1post does not need: skipped with a note, instead of refusing the command.
+//! What old Newman commands often carry and apivo does not need: skipped with a note, instead of refusing the command.
 
 use std::ffi::OsString;
 
@@ -6,7 +6,7 @@ use clap::ValueEnum;
 
 use crate::args::ReporterKind;
 
-/// Splits off what s1post understands, and the notes.
+/// Splits off what apivo understands, and the notes.
 pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<String>) {
     let mut kept = vec![];
     let mut notes = vec![];
@@ -35,11 +35,11 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
         if flag == "--postman-api-key" {
             value();
             notes.push(format!(
-                "ignored {flag}: s1post does not download anything from the Postman service"
+                "ignored {flag}: apivo does not download anything from the Postman service"
             ));
         } else if is_unknown_option(&flag) {
             value();
-            notes.push(format!("ignored {flag}: s1post has no such option"));
+            notes.push(format!("ignored {flag}: apivo has no such option"));
         } else if matches!(flag.as_str(), "-r" | "--reporters") {
             let given = value().unwrap_or_default();
             // "html=report.html" is a mistyped flag, not an unknown report; skipping it would lose the report.
@@ -59,7 +59,7 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
             let kinds: Vec<_> = kinds.map(ReporterKind::name).collect();
             notes.extend(unknown.iter().filter(|kind| !kind.is_empty()).map(|kind| {
                 let kinds = kinds.join(", ");
-                format!("ignored the \"{kind}\" report, s1post only has: {kinds}")
+                format!("ignored the \"{kind}\" report, apivo only has: {kinds}")
             }));
             if !known.is_empty() {
                 kept.extend([flag.into(), known.join(",").into()]);
@@ -108,39 +108,35 @@ mod tests {
     #[test]
     fn old_commands_lose_only_what_has_no_meaning_here() {
         for (typed, kept, notes) in [
-            ("s1post run c -r cli,json", "s1post run c -r cli,json", 0),
-            ("s1post run c -r cli,htmlextra", "s1post run c -r cli", 1),
+            ("apivo run c -r cli,json", "apivo run c -r cli,json", 0),
+            ("apivo run c -r cli,htmlextra", "apivo run c -r cli", 1),
             (
-                "s1post run c -r html=a.html",
-                "s1post run c -r html=a.html",
+                "apivo run c -r html=a.html",
+                "apivo run c -r html=a.html",
                 0,
             ),
+            ("apivo run c --reporters=htmlextra -k", "apivo run c -k", 1),
             (
-                "s1post run c --reporters=htmlextra -k",
-                "s1post run c -k",
-                1,
-            ),
-            (
-                "s1post run c --reporter-htmlextra-export x.html --reporter-htmlextra-darkTheme -k",
-                "s1post run c -k",
+                "apivo run c --reporter-htmlextra-export x.html --reporter-htmlextra-darkTheme -k",
+                "apivo run c -k",
                 2,
             ),
-            ("s1post run --postman-api-key=K c", "s1post run c", 1),
+            ("apivo run --postman-api-key=K c", "apivo run c", 1),
             (
-                "s1post run c --reporter-json-export a --reporter-cli-no-summary --reporter-no-banner",
-                "s1post run c --reporter-json-export a --reporter-cli-no-summary --reporter-no-banner",
+                "apivo run c --reporter-json-export a --reporter-cli-no-summary --reporter-no-banner",
+                "apivo run c --reporter-json-export a --reporter-cli-no-summary --reporter-no-banner",
                 0,
             ),
-            ("s1post run c --reporter", "s1post run c --reporter", 0),
+            ("apivo run c --reporter", "apivo run c --reporter", 0),
             (
-                "s1post send u --reporter-x-y",
-                "s1post send u --reporter-x-y",
+                "apivo send u --reporter-x-y",
+                "apivo send u --reporter-x-y",
                 0,
             ),
         ] {
             assert_eq!(accepted(typed), (kept.to_owned(), notes), "{typed}");
         }
-        let (_, notes) = accept(["s1post", "run", "--postman-api-key", "KEY"].map(Into::into));
+        let (_, notes) = accept(["apivo", "run", "--postman-api-key", "KEY"].map(Into::into));
         assert!(!notes[0].contains("KEY"));
     }
 }

@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use apivo_local::{DATABASE, Db, DbError, Key, KeySource};
+use apivo_local::{Db, DbError, Key, KeySource, home};
 use serde_json::{Map, Value};
 use tokio::sync::broadcast;
 
@@ -36,9 +36,9 @@ use crate::{
 };
 
 /// In tests, deleted things go to this directory instead of the machine's real trash.
-const TRASH: &str = "S1POST_TRASH";
+const TRASH: &str = "APIVO_TRASH";
 /// In tests, a value from an external store counts as stale after this many milliseconds.
-const STALE: &str = "S1POST_KEYSTORE_STALE_MS";
+const STALE: &str = "APIVO_KEYSTORE_STALE_MS";
 /// Events kept for a slow listener before it has to reread from the start.
 const EVENTS: usize = 4096;
 
@@ -48,10 +48,10 @@ pub struct Options {
     /// Where the key that encrypts secret values is kept.
     pub key: Arc<dyn KeySource>,
     pub shell: Shell,
-    /// The program that runs as the `s1post` command when called by that name. `None` when this
+    /// The program that runs as the `apivo` command when called by that name. `None` when this
     /// build ships no command.
     pub program: Option<PathBuf>,
-    /// Places the `s1post` command can be put for the user's terminal, preferred first. Empty means
+    /// Places the `apivo` command can be put for the user's terminal, preferred first. Empty means
     /// installing is not offered.
     pub bin_dirs: Vec<PathBuf>,
 }
@@ -161,7 +161,7 @@ impl App {
             let place = options.data_dir.display();
             ApiError::refused(format!("cannot use the data folder {place}: {error}"))
         })?;
-        let db = database(&options.data_dir.join(DATABASE), options.key)?;
+        let db = database(&home::database_in(&options.data_dir), options.key)?;
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
         let datasets = Datasets::new(&options.data_dir);

@@ -1,4 +1,4 @@
-//! The `s1post run` command.
+//! The `apivo run` command.
 
 use std::{
     io::{self, IsTerminal, Write},

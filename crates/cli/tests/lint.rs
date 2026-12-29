@@ -1,4 +1,4 @@
-//! `s1post lint`.
+//! `apivo lint`.
 
 mod space;
 mod support;
@@ -135,7 +135,7 @@ fn one_place_can_be_checked_alone() {
     run(&place, &["lint", "Cửa hàng"]).exits(1);
     let none = run(&place, &["lint", "Không có", "--json"]).exits(2);
     assert_eq!(none.json()["error"]["code"], "not_found");
-    let outside = place.s1post(&["lint", "w/environments", "--json"]).exits(0);
+    let outside = place.apivo(&["lint", "w/environments", "--json"]).exits(0);
     assert_eq!(outside.json()["errors"], 0);
 
     place.file("w/environments/may.yaml", "name: [\n");
@@ -151,7 +151,7 @@ fn ci_annotations_follow_each_format() {
     let place = Place::new();
     broken(&place);
     let github = place
-        .s1post(&["lint", "--workspace", "w", "--format", "github"])
+        .apivo(&["lint", "--workspace", "w", "--format", "github"])
         .exits(1);
     assert!(
         github.out.contains("::error file=w/collections/cua-hang/"),

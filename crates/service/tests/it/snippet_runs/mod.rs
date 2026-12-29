@@ -128,7 +128,7 @@ languages! {
     rust_reqwest "rust-reqwest"
     httpie "httpie"
     wget "wget"
-    s1post "s1post"
+    apivo "apivo"
     c_libcurl "c-libcurl"
     go "go"
     csharp_http_client "csharp-httpclient"

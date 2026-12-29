@@ -1,4 +1,4 @@
-//! `s1post collection migrate`: converts a collection file into a folder of YAML files, one per request.
+//! `apivo collection migrate`: converts a collection file into a folder of YAML files, one per request.
 //! That folder is a workspace, since that is the only form the app and every command read.
 
 use std::{fs, path, path::Path};

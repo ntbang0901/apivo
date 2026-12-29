@@ -1,4 +1,4 @@
-//! `s1post run` from the typed command to the exit code.
+//! `apivo run` from the typed command to the exit code.
 
 mod support;
 
@@ -16,7 +16,7 @@ use support::{FAIL, PASS, Place, get};
 fn a_run_that_passes_ends_with_zero() {
     let place = Place::with(json!({"/a": {"status": 200, "body": "xin chào"}}));
     place.collection(json!([{"name": "F", "item": [get("A", "/a", PASS)]}]));
-    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place.apivo(&["run", "c.json"]).exits(0);
     assert_eq!(ran.err, "");
     let lines: Vec<_> = ran.out.lines().collect();
     assert_eq!(lines[0], "C · 1 request");
@@ -40,14 +40,14 @@ fn a_failure_ends_with_one_unless_told_otherwise() {
     ];
     for item in broken {
         place.collection(json!([item]));
-        let ran = place.s1post(&["run", "c.json"]).exits(1);
+        let ran = place.apivo(&["run", "c.json"]).exits(1);
         assert!(ran.out.contains("FAILED"), "{}", ran.out);
-        place.s1post(&["run", "c.json", "-x"]).exits(0);
+        place.apivo(&["run", "c.json", "-x"]).exits(0);
     }
     // An HTTP error status alone does not fail the run.
     let place = Place::with(json!({"/a": {"status": 500}}));
     place.collection(json!([get("A", "/a", PASS)]));
-    place.s1post(&["run", "c.json"]).exits(0);
+    place.apivo(&["run", "c.json"]).exits(0);
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn a_mistake_ends_with_two_before_anything_is_sent() {
         ),
     ];
     for (args, reason) in cases {
-        let ran = place.s1post(args).exits(2);
+        let ran = place.apivo(args).exits(2);
         assert!(
             ran.err.starts_with(&format!("Error: {reason}")),
             "{args:?}: {}",
@@ -168,7 +168,7 @@ fn each_row_of_the_data_file_is_a_round() {
     let place = Place::new();
     place.collection(json!([get("A", "/{{x}}", PASS), get("B", "/b", PASS)]));
     place.file("d.csv", "x\n1\n2\n");
-    let ran = place.s1post(&["run", "c.json", "-d", "d.csv"]).exits(0);
+    let ran = place.apivo(&["run", "c.json", "-d", "d.csv"]).exits(0);
     assert_eq!(place.server.trail(), "/1 /b /2 /b");
     assert!(
         ran.out.contains("C · 2 requests · 2 iterations") && ran.out.contains("▸ A · iteration 2"),
@@ -176,7 +176,7 @@ fn each_row_of_the_data_file_is_a_round() {
         ran.out
     );
     place
-        .s1post(&["run", "c.json", "-d", "d.csv", "-n", "3", "-i", "A"])
+        .apivo(&["run", "c.json", "-d", "d.csv", "-n", "3", "-i", "A"])
         .exits(0);
     assert!(
         place.server.trail().ends_with("/b /1 /2 /2"),
@@ -193,7 +193,7 @@ fn what_scripts_change_can_be_saved_and_used_again() {
     place.collection(json!([get("A", "/a", source)]));
     place.file("e.json", json!({"id": "id1", "name": "dev", "values": [{"key": "e", "value": "cũ", "enabled": true, "description": "mô tả"}]}));
     place
-        .s1post(&[
+        .apivo(&[
             "run",
             "c.json",
             "-e",
@@ -236,7 +236,7 @@ fn what_scripts_change_can_be_saved_and_used_again() {
         "--cookie-jar",
         "out/jar.json",
     ];
-    place.s1post(&again).exits(0);
+    place.apivo(&again).exits(0);
     let last = place.server.requests().pop().unwrap();
     assert_eq!(last.target(), "/m%E1%BB%9Bi/1");
     assert_eq!(last.header("cookie"), Some("s=1"));
@@ -255,15 +255,15 @@ fn a_cookie_file_may_be_missing_the_first_time_it_is_kept() {
         "--export-cookie-jar",
         "jar",
     ];
-    place.s1post(&keep).exits(0);
-    place.s1post(&keep).exits(0);
+    place.apivo(&keep).exits(0);
+    place.apivo(&keep).exits(0);
     assert_eq!(place.server.requests()[1].header("cookie"), Some("s=1"));
     place.file("rỗng", "");
     place
-        .s1post(&["run", "c.json", "--cookie-jar", "rỗng"])
+        .apivo(&["run", "c.json", "--cookie-jar", "rỗng"])
         .exits(0);
     let ran = place
-        .s1post(&["run", "c.json", "--cookie-jar", "khác"])
+        .apivo(&["run", "c.json", "--cookie-jar", "khác"])
         .exits(2);
     assert!(ran.err.contains("cannot read khác"), "{}", ran.err);
 }
@@ -273,12 +273,12 @@ fn every_kind_of_report_is_written_where_the_user_is_told() {
     let place = Place::new();
     place.collection(json!([get("A", "/a", FAIL)]));
     let ran = place
-        .s1post(&["run", "c.json", "-r", "cli,json,junit,html,har,ndjson"])
+        .apivo(&["run", "c.json", "-r", "cli,json,junit,html,har,ndjson"])
         .exits(1);
     let written: Vec<_> = ran
         .out
         .lines()
-        .filter_map(|line| line.strip_prefix("  s1post-reports/"))
+        .filter_map(|line| line.strip_prefix("  apivo-reports/"))
         .collect();
     let kinds: Vec<_> = written
         .iter()
@@ -300,7 +300,7 @@ fn every_kind_of_report_is_written_where_the_user_is_told() {
         };
         assert!(
             place
-                .read(&format!("s1post-reports/{name}"))
+                .read(&format!("apivo-reports/{name}"))
                 .contains(expected),
             "{name}"
         );
@@ -312,13 +312,13 @@ fn a_report_on_stdout_is_alone_there() {
     let place = Place::new();
     place.collection(json!([get("A", "/a", PASS)]));
     let ran = place
-        .s1post(&["run", "c.json", "--report", "json=-"])
+        .apivo(&["run", "c.json", "--report", "json=-"])
         .exits(0);
     assert_eq!(ran.json()["run"]["stats"]["assertions"]["total"], 1);
     assert!(ran.err.contains("✓ được"), "{}", ran.err);
 
     let ran = place
-        .s1post(&["run", "c.json", "-r", "ndjson", "--report", "ndjson=-"])
+        .apivo(&["run", "c.json", "-r", "ndjson", "--report", "ndjson=-"])
         .exits(0);
     let last: Value = serde_json::from_str(ran.out.lines().last().unwrap()).unwrap();
     assert_eq!(
@@ -342,7 +342,7 @@ fn collections_run_in_turn_and_pass_variables_on() {
     );
     place.named("2.json", "Hai", json!([get("B", "/{{x}}/{{riêng}}", FAIL)]));
     let ran = place
-        .s1post(&[
+        .apivo(&[
             "run",
             "1.json",
             "2.json",
@@ -378,9 +378,7 @@ fn stopping_early_leaves_the_other_collections_alone() {
         json!([get("A", "/a", FAIL), get("B", "/b", PASS)]),
     );
     place.named("2.json", "Hai", json!([get("C", "/c", PASS)]));
-    let ran = place
-        .s1post(&["run", "1.json", "2.json", "--bail"])
-        .exits(1);
+    let ran = place.apivo(&["run", "1.json", "2.json", "--bail"]).exits(1);
     assert_eq!(place.server.trail(), "/a");
     assert!(
         ran.out.contains("stopped at the first failure") && ran.out.contains("Not run: Hai"),
@@ -402,7 +400,7 @@ fn the_time_limit_covers_every_collection() {
     place.named("2.json", "Hai", json!([get("B", "/b", PASS)]));
     let clock = Instant::now();
     let ran = place
-        .s1post(&["run", "1.json", "2.json", "--timeout", "700ms"])
+        .apivo(&["run", "1.json", "2.json", "--timeout", "700ms"])
         .exits(1);
     assert!(
         clock.elapsed() < Duration::from_secs(5),
@@ -422,7 +420,7 @@ fn silent_prints_nothing_but_still_fails() {
     let place = Place::new();
     place.collection(json!([get("A", "/a", FAIL)]));
     let ran = place
-        .s1post(&["run", "c.json", "--silent", "--report", "junit=r.xml"])
+        .apivo(&["run", "c.json", "--silent", "--report", "junit=r.xml"])
         .exits(1);
     assert_eq!((ran.out.as_str(), ran.err.as_str()), ("", ""));
     assert!(place.read("r.xml").contains("<failure"));
@@ -462,7 +460,7 @@ fn secrets_stay_out_of_the_screen_and_the_reports() {
         "--report",
         "ndjson=r.ndjson",
     ];
-    let ran = place.s1post(&args).exits(1);
+    let ran = place.apivo(&args).exits(1);
     let sent = &place.server.requests()[0];
     assert_eq!(sent.header("x"), Some("bí-mật-1 bí-mật-3"));
     for name in ["r.json", "r.xml", "r.html", "r.har", "r.ndjson"] {
@@ -480,7 +478,7 @@ fn secrets_stay_out_of_the_screen_and_the_reports() {
     );
 
     let ran = place
-        .s1post(&[&args[..], &["--show-secrets"]].concat())
+        .apivo(&[&args[..], &["--show-secrets"]].concat())
         .exits(1);
     assert!(ran.out.contains("token bí-mật-2 bí-mật-1"), "{}", ran.out);
 }
@@ -521,7 +519,7 @@ fn secrets_typed_straight_into_a_request_stay_out_too() {
         key_in_query,
     ]));
     let ran = place
-        .s1post(&[
+        .apivo(&[
             "run",
             "c.json",
             "--verbose",
@@ -579,13 +577,13 @@ fn files_come_from_the_working_folder_only() {
     let last = || place.server.requests().last().map(|request| request.text());
     place.collection(upload("a.txt"));
     place
-        .s1post(&["run", "c.json", "--working-dir", "trong"])
+        .apivo(&["run", "c.json", "--working-dir", "trong"])
         .exits(0);
     assert_eq!(last().as_deref(), Some("trong"));
 
     place.collection(upload("../ngoài.txt"));
     let ran = place
-        .s1post(&["run", "c.json", "--working-dir", "trong"])
+        .apivo(&["run", "c.json", "--working-dir", "trong"])
         .exits(1);
     assert!(
         ran.out.contains("is outside the working directory"),
@@ -594,7 +592,7 @@ fn files_come_from_the_working_folder_only() {
     );
     assert_eq!(place.server.requests().len(), 1);
     place
-        .s1post(&[
+        .apivo(&[
             "run",
             "c.json",
             "--working-dir",
@@ -616,11 +614,11 @@ fn collections_and_variables_can_be_urls() {
         Reply::json(&json!({"name": "E", "values": [{"key": "x", "value": "1"}]})),
     );
     place
-        .s1post(&["run", &files.url("/c.json"), "-e", &files.url("/e.json")])
+        .apivo(&["run", &files.url("/c.json"), "-e", &files.url("/e.json")])
         .exits(0);
     assert_eq!(place.server.trail(), "/1");
     let ran = place
-        .s1post(&[
+        .apivo(&[
             "run",
             &files.url("/c.json").replace(&files.host(), "127.0.0.1:1"),
         ])
@@ -638,7 +636,7 @@ fn colour_is_for_terminals_unless_asked_for() {
     let place = Place::new();
     place.collection(json!([get("A", "/a", PASS)]));
     let ran = place
-        .s1post(&["run", "c.json", "--color", "on", "--disable-unicode"])
+        .apivo(&["run", "c.json", "--color", "on", "--disable-unicode"])
         .exits(0);
     assert!(ran.out.contains("\x1b[32mOK\x1b[0m được"), "{}", ran.out);
     assert!(
@@ -652,7 +650,7 @@ fn colour_is_for_terminals_unless_asked_for() {
 fn a_dry_run_shows_the_request_and_sends_nothing() {
     let place = Place::new();
     place.collection(json!([get("A", "/a?b=1", PASS)]));
-    let ran = place.s1post(&["run", "c.json", "--dry-run"]).exits(0);
+    let ran = place.apivo(&["run", "c.json", "--dry-run"]).exits(0);
     assert_eq!(place.server.trail(), "");
     assert!(ran.out.contains("> GET /a?b=1 HTTP/1.1"), "{}", ran.out);
     assert!(
@@ -668,7 +666,7 @@ fn a_host_name_can_be_pointed_at_this_machine() {
     let port = place.server.host().split(':').nth(1).unwrap().to_owned();
     place.file("c.json", json!({"info": {"name": "C"}, "item": [{"name": "A", "request": format!("http://api.test:{port}/a")}]}));
     place
-        .s1post(&[
+        .apivo(&[
             "run",
             "c.json",
             "--resolve",
@@ -696,7 +694,7 @@ fn checking_a_path_leaves_nothing_behind() {
         "--export-cookie-jar",
         "c.json/x",
     ];
-    place.s1post(&args).exits(2);
+    place.apivo(&args).exits(2);
     assert_eq!(place.read("cũ.json"), "giữ nguyên");
     assert!(!place.path("mới.json").exists());
 }
@@ -710,7 +708,7 @@ fn network_flags_reach_the_request() {
     let run = |url: &str, flags: &[&str]| {
         place.collection(json!([{"name": "A", "request": url}]));
         let before = place.server.requests().len();
-        let ran = place.s1post(&[&["run", "c.json"], flags].concat());
+        let ran = place.apivo(&[&["run", "c.json"], flags].concat());
         (ran.code, place.server.requests().split_off(before))
     };
     let (code, sent) = run("{{base}}/di", &["--request-id-header", "X-Id"]);
@@ -762,7 +760,7 @@ fn aws_keys_come_from_the_chosen_profile() {
     ] {
         let auth = json!({"type": "awsv4", "awsv4": params});
         place.collection(json!([{"name": "A", "request": {"url": "{{base}}/a", "auth": auth}}]));
-        place.s1post(&[&["run", "c.json"], flags].concat()).exits(0);
+        place.apivo(&[&["run", "c.json"], flags].concat()).exits(0);
         let signed = place.server.requests().pop().unwrap();
         let header = signed.header("authorization").unwrap();
         assert!(header.contains(&format!("Credential={id}/")), "{header}");
@@ -774,11 +772,11 @@ fn an_answer_over_the_limit_is_a_failure() {
     let place = Place::with(json!({"/a": {"status": 200, "body": "x".repeat(3000)}}));
     place.collection(json!([get("A", "/a", PASS)]));
     let ran = place
-        .s1post(&["run", "c.json", "--max-response-size", "2KB"])
+        .apivo(&["run", "c.json", "--max-response-size", "2KB"])
         .exits(1);
     assert!(ran.out.contains("Incomplete response"), "{}", ran.out);
     place
-        .s1post(&["run", "c.json", "--max-response-size", "3KB"])
+        .apivo(&["run", "c.json", "--max-response-size", "3KB"])
         .exits(0);
 }
 
@@ -852,7 +850,7 @@ fn a_json_report_tells_requests_with_one_id_apart() {
     };
     place.collection(json!([twin("A", "/a"), twin("B", "/b")]));
     place
-        .s1post(&["run", "c.json", "--report", "json=r.json"])
+        .apivo(&["run", "c.json", "--report", "json=r.json"])
         .exits(1);
     let run = place.read_json("r.json")["run"].take();
     for (index, name) in ["A", "B"].into_iter().enumerate() {
@@ -871,7 +869,7 @@ fn flags_of_newman_trim_what_is_shown() {
     let source = format!("console.log('chữ log'); {PASS} {FAIL}");
     place.collection(json!([get("A", "/a", &source)]));
     let shown = |flag: &str| {
-        let ran = place.s1post(&["run", "c.json", flag]).exits(1);
+        let ran = place.apivo(&["run", "c.json", flag]).exits(1);
         assert_eq!(ran.err, "", "{flag}");
         let marks = [
             "C · 1",
@@ -896,7 +894,7 @@ fn flags_of_newman_trim_what_is_shown() {
         assert_eq!(shown(flag), parts, "{flag}");
     }
     let ran = place
-        .s1post(&["run", "c.json", "--reporter-cli-show-timestamps"])
+        .apivo(&["run", "c.json", "--reporter-cli-show-timestamps"])
         .exits(1);
     let line = ran.out.lines().find(|line| line.contains("GET")).unwrap();
     assert!(
@@ -914,9 +912,9 @@ fn flags_of_newman_trim_what_is_shown() {
         "--postman-api-key",
         "khóa-1",
     ];
-    let ran = place.s1post(&args).exits(1);
+    let ran = place.apivo(&args).exits(1);
     let ignored =
-        "! ignored the \"htmlextra\" report, s1post only has: cli, json, junit, html, har, ndjson";
+        "! ignored the \"htmlextra\" report, apivo only has: cli, json, junit, html, har, ndjson";
     assert!(ran.out.contains(ignored), "{}", ran.out);
     assert!(!ran.out.contains("khóa-1"));
 }
@@ -996,7 +994,7 @@ fn nohup_still_outlives_its_terminal() {
     let command = "trap '' HUP; exec \"$0\" run c.json";
     let mut quiet = Command::new("/bin/sh");
     quiet
-        .args(["-c", command, env!("CARGO_BIN_EXE_s1post")])
+        .args(["-c", command, env!("CARGO_BIN_EXE_apivo")])
         .current_dir(place.dir.path())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -1015,17 +1013,17 @@ fn a_script_that_needs_more_memory_can_have_it() {
     let place = Place::new();
     let hungry = "const a = []; for (let i = 0; i < 40; i++) a.push('x'.repeat(1e6) + i); pm.test('đủ', () => {});";
     place.collection(json!([get("A", "/a", hungry)]));
-    place.s1post(&["run", "c.json"]).exits(0);
+    place.apivo(&["run", "c.json"]).exits(0);
     let ran = place
-        .s1post(&["run", "c.json", "--script-memory", "24"])
+        .apivo(&["run", "c.json", "--script-memory", "24"])
         .exits(1);
     assert!(ran.out.contains("memory"), "{}", ran.out);
     place
-        .s1post(&["run", "c.json", "--script-memory", "1GB"])
+        .apivo(&["run", "c.json", "--script-memory", "1GB"])
         .exits(0);
     for (value, reason) in [("0", "at least"), ("x", "use MB or GB")] {
         let ran = place
-            .s1post(&["run", "c.json", "--script-memory", value])
+            .apivo(&["run", "c.json", "--script-memory", value])
             .exits(2);
         assert!(ran.err.contains(reason), "{}", ran.err);
     }

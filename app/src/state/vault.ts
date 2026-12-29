@@ -45,7 +45,7 @@ const follow = () => void readVault();
 onEngine('vaultChanged', follow);
 onEngine('resync', follow);
 
-/** `s1post secret create` in a terminal can add items the running engine does not know about. */
+/** `apivo secret create` in a terminal can add items the running engine does not know about. */
 async function lookOutside(): Promise<void> {
   const { items } = useVault.getState();
   if (!items) return;

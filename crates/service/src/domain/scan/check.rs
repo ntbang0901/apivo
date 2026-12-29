@@ -2,8 +2,9 @@
 
 use std::{collections::BTreeMap, fs};
 
-use apivo_scan::{Confidence, IGNORE_FILE};
+use apivo_scan::Confidence;
 use apivo_shared::scan::{Judge, ScanMode, Spot, mock_codes};
+use apivo_store::{EARLIER_SHARED_FILE, SHARED_FILE};
 use apivo_store::{Field, Kind};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -185,7 +186,7 @@ pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCom
                     .collect()
             }
             // The ignore list holds only hashes, and hashes look like keys.
-            None if file.path == IGNORE_FILE => vec![],
+            None if file.path == SHARED_FILE || file.path == EARLIER_SHARED_FILE => vec![],
             None => findings(&file.path, judge.in_text(&file.path, &text())).collect(),
         };
         let is_named = |one: &&ScanFinding| doc.is_none() || !one.pointer.is_empty();

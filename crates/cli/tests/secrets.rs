@@ -24,7 +24,7 @@ fn run(place: &Place, more: &[&str]) -> Ran {
         .chain(reports)
         .chain(more.iter().copied())
         .collect();
-    place.s1post(&args)
+    place.apivo(&args)
 }
 
 /// This text is left nowhere, neither written directly, as a number array nor in base64.
@@ -163,7 +163,7 @@ fn the_user_is_told_what_cannot_be_hidden() {
         place.read_json("r.har")["log"]["entries"][0]["response"]["content"]["comment"],
         "left out because it contains a secret"
     );
-    let shown = place.s1post(&["run", "c.json", "-e", "e.json", "--show-secrets"]);
+    let shown = place.apivo(&["run", "c.json", "-e", "e.json", "--show-secrets"]);
     assert!(!shown.out.contains('!'), "{}", shown.out);
 }
 
@@ -191,7 +191,7 @@ fn a_name_stays_on_one_line() {
         "/a",
         "pm.test('b\\n  ✓ giả', () => {});"
     )]));
-    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place.apivo(&["run", "c.json"]).exits(0);
     assert!(
         !ran.out
             .lines()
@@ -298,7 +298,7 @@ fn a_token_in_a_large_answer_is_remembered() {
     let place = Place::with(json!({"/a": {"status": 200, "body": body}}));
     let test = "console.log('nhắc lại', pm.response.json().access_token);";
     place.collection(json!([get("A", "/a", test)]));
-    let ran = place.s1post(&["run", "c.json"]).exits(0);
+    let ran = place.apivo(&["run", "c.json"]).exits(0);
     assert!(ran.out.contains("nhắc lại ****"), "{}", ran.out);
 }
 
@@ -340,7 +340,7 @@ fn a_switch_is_not_a_secret() {
     let secret = json!({"key": "l", "value": "false", "type": "secret"});
     place.file("e.json", json!({"name": "E", "values": [secret]}));
     place.file(".env", "USE_AUTH_TOKEN=true\nREFRESH_TOKEN=null\n");
-    let ran = place.s1post(&["run", "c.json", "-e", "e.json", "--env-file", ".env"]);
+    let ran = place.apivo(&["run", "c.json", "-e", "e.json", "--env-file", ".env"]);
     let said = r#"log {"a":true,"b":false,"c":null"#;
     assert!(ran.out.contains(said), "{}", ran.out);
 }

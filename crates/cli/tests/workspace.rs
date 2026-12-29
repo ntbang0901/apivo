@@ -17,7 +17,7 @@ fn workspace(run: &str) -> Place {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     };
-    put("s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put("apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     put(
         "collections/dat-hang/collection.yaml",
         &format!("id: c1\nname: Đặt hàng 🛒\nvariables:\n  - name: vung\n    value: bac\n{run}"),
@@ -66,7 +66,7 @@ fn sent(place: &Place) -> Vec<String> {
 fn runs_a_collection_folder_with_the_environment_beside_it() {
     let place = workspace("");
     let args = ["run", "collections/dat-hang", "-e", "environments/thu.yaml"];
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     assert!(ran.out.contains("Đặt hàng 🛒"), "{}", ran.out);
     // A secret variable is not in the file, so say so instead of silently sending an empty string.
     let all = ran.out + &ran.err;
@@ -79,7 +79,7 @@ fn runs_a_collection_folder_with_the_environment_beside_it() {
     assert_eq!(sent.len(), 3);
 
     let ran = place
-        .s1post(&[&args[..], &["--env-var", "khoa=k"]].concat())
+        .apivo(&[&args[..], &["--env-var", "khoa=k"]].concat())
         .exits(0);
     assert!(!(ran.out + &ran.err).contains("has no value"));
 }
@@ -95,14 +95,14 @@ fn picks_requests_by_tag() {
     ] {
         let place = workspace("");
         let args = ["run", "collections/dat-hang", "-e", "environments/goc.yaml"];
-        place.s1post(&[&args[..], flags].concat()).exits(0);
+        place.apivo(&[&args[..], flags].concat()).exits(0);
         let sent = sent(&place);
         let paths: Vec<&str> = sent.iter().map(|path| &path[..3]).collect();
         assert_eq!(paths, expected, "{flags:?}");
     }
     let place = workspace("");
     let ran = place
-        .s1post(&["run", "collections/dat-hang", "--tag", "lạ"])
+        .apivo(&["run", "collections/dat-hang", "--tag", "lạ"])
         .exits(2);
     assert!(ran.err.contains("no request has"), "{}", ran.err);
 }
@@ -127,7 +127,7 @@ fn a_saved_run_brings_its_own_choices_and_typed_flags_win() {
         "--report",
         "json=bao-cao.json",
     ];
-    place.s1post(&args).exits(0);
+    place.apivo(&args).exits(0);
     let report = place.read_json("bao-cao.json");
     let names: Vec<&Value> = report["run"]["executions"]
         .as_array()
@@ -145,7 +145,7 @@ fn a_saved_run_brings_its_own_choices_and_typed_flags_win() {
 
     let place = workspace(SAVED);
     let flags = ["-n", "1", "-e", "environments/goc.yaml", "--threads", "1"];
-    place.s1post(&[&args[..], &flags].concat()).exits(0);
+    place.apivo(&[&args[..], &flags].concat()).exits(0);
     assert_eq!(
         sent(&place),
         ["/r3?vung=trung&vong=1", "/r1?vung=trung&vong=1"]
@@ -164,15 +164,15 @@ fn a_wrong_choice_is_told_before_anything_is_sent() {
         ),
         (
             &["run", "c.json", "--run", "Kiểm tra nhanh"],
-            "inside an s1post workspace",
+            "inside an apivo workspace",
         ),
         (
             &["run", "c.json", "--tag", "a"],
-            "inside an s1post workspace",
+            "inside an apivo workspace",
         ),
         (&["run", "trong"], "not a collection"),
     ] {
-        let ran = place.s1post(args).exits(2);
+        let ran = place.apivo(args).exits(2);
         assert!(ran.err.contains(message), "{args:?}: {}", ran.err);
     }
     assert!(place.server.requests().is_empty());
@@ -182,7 +182,7 @@ fn a_wrong_choice_is_told_before_anything_is_sent() {
 fn the_workspace_folder_itself_means_its_only_collection() {
     let place = workspace(SAVED);
     place
-        .s1post(&["run", ".", "--run", "Kiểm tra nhanh"])
+        .apivo(&["run", ".", "--run", "Kiểm tra nhanh"])
         .exits(0);
     assert_eq!(sent(&place).len(), 4);
 }
@@ -208,7 +208,7 @@ fn many_threads_report_like_one() {
             "--report",
             "json=bao-cao.json",
         ];
-        place.s1post(&args).exits(1);
+        place.apivo(&args).exits(1);
         let report = place.read_json("bao-cao.json");
         let tests = report["run"]["executions"]
             .as_array()
@@ -234,7 +234,7 @@ fn what_cannot_run_yet_is_said_not_silently_left_out() {
     let socket = "kind: websocket\nid: s1\nname: Giá\norder: 9\nurl: ws://a.test\n";
     fs::write(place.path("collections/dat-hang/gia.yaml"), socket).unwrap();
     let args = ["run", "collections/dat-hang", "-e", "environments/goc.yaml"];
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     let all = ran.out + &ran.err;
     assert!(
         all.contains("Skipped 1 WebSocket item, which collection runs do not support yet"),
@@ -252,13 +252,11 @@ fn the_proxy_saved_on_a_collection_is_used_unless_the_command_picks_its_own() {
     );
     let place = workspace(&saved);
     let args = ["run", "collections/dat-hang", "-e", "environments/goc.yaml"];
-    place.s1post(&args).exits(0);
+    place.apivo(&args).exits(0);
     assert!(sent(&place).is_empty());
     assert_eq!(proxy.requests().len(), 3);
 
-    place
-        .s1post(&[&args[..], &["--no-proxy"]].concat())
-        .exits(0);
+    place.apivo(&[&args[..], &["--no-proxy"]].concat()).exits(0);
     assert_eq!(sent(&place).len(), 3);
     assert_eq!(proxy.requests().len(), 3);
 }

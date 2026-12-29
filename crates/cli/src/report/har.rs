@@ -32,7 +32,7 @@ pub fn write(runs: &[RunRecord], masks: &Masks) -> Value {
     json!({
         "log": {
             "version": "1.2",
-            "creator": {"name": "s1post", "version": env!("CARGO_PKG_VERSION")},
+            "creator": {"name": "apivo", "version": env!("CARGO_PKG_VERSION")},
             "pages": [],
             "entries": entries,
         }

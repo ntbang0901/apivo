@@ -96,7 +96,7 @@ export async function locate({ id, name }: Known): Promise<void> {
 /** Why this workspace cannot open yet, said briefly for lists. */
 export function troubleOf({ presence }: KnownWorkspace): string | null {
   if (presence === 'missing') return t('Folder is missing');
-  return presence === 'broken' ? t("Can't read {manifest}") : null;
+  return presence === 'broken' ? t("Can't read the workspace file") : null;
 }
 
 /** Clicking a row in the list. A lost folder cannot be opened, only located. */

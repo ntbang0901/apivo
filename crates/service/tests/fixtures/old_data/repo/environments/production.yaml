@@ -1,0 +1,9 @@
+kind: environment
+id: beaeabb8-e873-4b3f-97a7-0d249ce0955e
+name: Production
+order: 1000
+variables:
+- name: base
+  value: http://127.0.0.1:65302
+- name: apiToken
+  secret: true

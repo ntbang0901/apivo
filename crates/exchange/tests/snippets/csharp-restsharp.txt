@@ -98,23 +98,23 @@ class Program
         var request = new RestRequest("", Method.Post);
 
         var form = new MemoryStream();
-        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+        form.Write(Encoding.UTF8.GetBytes("------apivoForm8fK2pQx7Lz\r\n" +
             "Content-Disposition: form-data; name=\"tên\"\r\n" +
             "\r\n" +
             "Nguyễn; \"An\"\r\n" +
-            "------s1postForm8fK2pQx7Lz\r\n" +
+            "------apivoForm8fK2pQx7Lz\r\n" +
             "Content-Disposition: form-data; name=\"json\"\r\n" +
             "Content-Type: application/json\r\n" +
             "\r\n" +
             "{\"a\": 1}\r\n" +
-            "------s1postForm8fK2pQx7Lz\r\n" +
+            "------apivoForm8fK2pQx7Lz\r\n" +
             "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" +
             "Content-Type: image/png\r\n" +
             "\r\n"));
         form.Write(File.ReadAllBytes("ảnh/con mèo.png"));
         form.Write(Encoding.UTF8.GetBytes("\r\n" +
-            "------s1postForm8fK2pQx7Lz--\r\n"));
-        request.AddBody(form.ToArray(), "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+            "------apivoForm8fK2pQx7Lz--\r\n"));
+        request.AddBody(form.ToArray(), "multipart/form-data; boundary=----apivoForm8fK2pQx7Lz");
 
         var response = await client.ExecuteAsync(request);
         Console.WriteLine(response.Content);
@@ -137,14 +137,14 @@ class Program
         var request = new RestRequest("", Method.Post);
 
         var form = new MemoryStream();
-        form.Write(Encoding.UTF8.GetBytes("------s1postForm8fK2pQx7Lz\r\n" +
+        form.Write(Encoding.UTF8.GetBytes("------apivoForm8fK2pQx7Lz\r\n" +
             "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" +
             "Content-Type: image/png\r\n" +
             "\r\n"));
         form.Write(File.ReadAllBytes("a.png"));
         form.Write(Encoding.UTF8.GetBytes("\r\n" +
-            "------s1postForm8fK2pQx7Lz--\r\n"));
-        request.AddBody(form.ToArray(), "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz");
+            "------apivoForm8fK2pQx7Lz--\r\n"));
+        request.AddBody(form.ToArray(), "multipart/form-data; boundary=----apivoForm8fK2pQx7Lz");
 
         var response = await client.ExecuteAsync(request);
         Console.WriteLine(response.Content);

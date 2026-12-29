@@ -2,7 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
-use apivo_core::APP_NAME;
+use apivo_core::{APP_NAME, OLD_NAME};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use ts_rs::TS;
@@ -40,7 +40,7 @@ async fn export(ctx: Ctx, params: SettingsPath) -> Result<(), ApiError> {
     if let Some((_, host)) = settings.proxy.host.rsplit_once('@') {
         settings.proxy.host = host.to_owned();
     }
-    let whole = json!({ "s1post": KIND, "version": 1, "settings": settings });
+    let whole = json!({ "apivo": KIND, "version": 1, "settings": settings });
     let text = serde_json::to_string_pretty(&whole)? + "\n";
     tokio::task::spawn_blocking(move || fs::write(&params.path, text).map_err(at(params.path)))
         .await?
@@ -61,8 +61,10 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
     .await??;
     let whole: Value = serde_json::from_str(&text)
         .map_err(|_| ApiError::refused("this file is not JSON or is corrupted"))?;
+    // Files saved under the earlier name of the app are marked with it.
+    let marked = whole.get(APP_NAME).or_else(|| whole.get(OLD_NAME));
     let (Some(KIND), Some(Value::Object(given))) =
-        (whole["s1post"].as_str(), whole.get("settings"))
+        (marked.and_then(Value::as_str), whole.get("settings"))
     else {
         return Err(ApiError::refused(format!(
             "this is not an {APP_NAME} settings file. Choose a file saved with the Export settings button"

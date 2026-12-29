@@ -356,7 +356,7 @@ fn gone() -> Error {
 /// reporting "skipped" would make the user think data was lost.
 fn is_known_leftover(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    ["archive.json", "s1post.yaml"].contains(&name)
+    name == "archive.json" || apivo_store::is_manifest_path(name)
 }
 
 /// `None` when a file inside a folder is not recognized. A file named directly always has a row.

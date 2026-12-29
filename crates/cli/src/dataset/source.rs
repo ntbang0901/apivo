@@ -1,4 +1,4 @@
-//! `s1post dataset source`: the files that make up a dataset's tables.
+//! `apivo dataset source`: the files that make up a dataset's tables.
 
 use std::path::{Path, PathBuf};
 

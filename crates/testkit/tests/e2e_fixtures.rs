@@ -1,6 +1,6 @@
 use std::{fs, path::PathBuf};
 
-const WRITE: &str = "S1POST_WRITE_FIXTURES";
+const WRITE: &str = "APIVO_WRITE_FIXTURES";
 
 #[test]
 fn the_ui_test_grpc_server_uses_the_current_definition() {

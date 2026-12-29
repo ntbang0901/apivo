@@ -82,8 +82,9 @@ fn is_own(path: &str) -> bool {
         let rest = path.strip_prefix(*own);
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
     };
-    path == "s1post.yaml"
-        || path == apivo_scan::IGNORE_FILE
+    apivo_store::is_manifest_path(path)
+        || path == apivo_store::SHARED_FILE
+        || path == apivo_store::EARLIER_SHARED_FILE
         || Workspace::ITEM_PATHS
             .iter()
             .chain([&apivo_store::MONITORS])

@@ -15,15 +15,15 @@ const PASSWORD: &str = "mật khẩu két";
 fn vault(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let data = place.path("data");
     let mut command = place.command(args);
-    command.env("S1POST_DATA", data);
+    command.env("APIVO_DATA", data);
     support::feed(command, stdin.as_bytes())
 }
 
 fn run(place: &Place, more: &[&str], password: Option<&str>) -> Ran {
     let mut command = place.command(&["run", "c.json", "--verbose", "--report", "json=r.json"]);
-    command.args(more).env("S1POST_DATA", place.path("data"));
+    command.args(more).env("APIVO_DATA", place.path("data"));
     if let Some(password) = password {
-        command.env("S1POST_VAULT_PASSWORD", password);
+        command.env("APIVO_VAULT_PASSWORD", password);
     }
     command.output().unwrap().into()
 }
@@ -190,7 +190,7 @@ fn a_locked_vault_needs_its_password() {
     place.collection(json!(two));
 
     let ran = run(&place, &[], None).exits(1);
-    assert!(ran.out.contains("S1POST_VAULT_PASSWORD"), "{}", ran.out);
+    assert!(ran.out.contains("APIVO_VAULT_PASSWORD"), "{}", ran.out);
     let ran = run(&place, &[], Some("sai rồi")).exits(1);
     assert!(ran.out.contains("does not unlock the vault"), "{}", ran.out);
     assert!(place.server.requests().is_empty());
@@ -198,12 +198,12 @@ fn a_locked_vault_needs_its_password() {
     // The vault password must not travel into the collection through other environment variables.
     place.collection(json!([
         sends("{{vault:Khóa}}", ""),
-        sends("{{env:S1POST_VAULT_PASSWORD}}", "")
+        sends("{{env:APIVO_VAULT_PASSWORD}}", "")
     ]));
     run(&place, &["--system-env"], Some(PASSWORD)).exits(0);
     assert_eq!(header(&place).as_deref(), Some(VALUE));
     let last = place.server.requests().pop().unwrap();
-    assert_eq!(last.header("x-khoa"), Some("{{env:S1POST_VAULT_PASSWORD}}"));
+    assert_eq!(last.header("x-khoa"), Some("{{env:APIVO_VAULT_PASSWORD}}"));
 }
 
 #[test]

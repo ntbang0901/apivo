@@ -25,7 +25,7 @@ export default [
   },
   {
     name: 'resend with the sent request\'s headers: the old length and host are not copied',
-    why: 'Postman drops every header when header is pm.request.headers; s1post sends them, except the old request\'s Content-Length and Host',
+    why: 'Postman drops every header when header is pm.request.headers; apivo sends them, except the old request\'s Content-Length and Host',
     ours: ({ requests }) => {
       const { headers } = requests[1];
       const [host] = headers.splice(2, 1);

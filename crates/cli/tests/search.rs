@@ -1,4 +1,4 @@
-//! `s1post search`.
+//! `apivo search`.
 
 mod space;
 mod support;
@@ -164,13 +164,13 @@ fn workspaces_the_app_knows_can_be_searched_together() {
     shop(&place);
     let data = place.path("data");
     std::fs::create_dir_all(&data).unwrap();
-    let db = apivo_local::Db::open(&data.join("s1post.db")).unwrap();
+    let db = apivo_local::Db::open(&data.join("apivo.db")).unwrap();
     let root = place.path("w").canonicalize().unwrap();
     db.remember_workspace("một", "một", &root.to_string_lossy(), "Cửa hàng 🛒")
         .unwrap();
     let search = |args: &[&str]| -> Value {
         let mut command = place.command(args);
-        command.env("S1POST_DATA", &data);
+        command.env("APIVO_DATA", &data);
         let ran: Ran = command.output().unwrap().into();
         ran.exits(0).json()
     };

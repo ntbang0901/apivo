@@ -18,7 +18,7 @@ use crate::plan::Variables;
 pub(crate) const HARD_BODY_LIMIT: usize = 200 << 20;
 const USUAL_BODY_LIMIT: usize = 5 << 20;
 /// An environment variable overrides the body size setting of every mock.
-const MAX_BODY_VARIABLE: &str = "S1POST_MOCK_MAX_BODY";
+const MAX_BODY_VARIABLE: &str = "MOCK_MAX_BODY";
 
 pub(crate) struct CodePlan {
     pub name: String,
@@ -115,7 +115,8 @@ impl CodePlan {
             .iter()
             .filter_map(|one| Some((one.name.clone(), one.code.clone()?)))
             .collect();
-        let asked = std::env::var(MAX_BODY_VARIABLE).ok();
+        let asked =
+            apivo_core::env_var(MAX_BODY_VARIABLE).and_then(|value| value.into_string().ok());
         let max_body = asked
             .as_deref()
             .and_then(parse_size)

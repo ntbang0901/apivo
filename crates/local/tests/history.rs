@@ -159,7 +159,7 @@ fn opens_again_with_its_body() {
 #[test]
 fn the_exact_request_is_unreadable_without_the_key() {
     let dir = tempfile::tempdir().unwrap();
-    let db = Db::open(&dir.path().join("s1post.db")).unwrap();
+    let db = Db::open(&dir.path().join("apivo.db")).unwrap();
     let key = Key::random().unwrap();
     let id = db.add_history("w", &sent("https://a.test")).unwrap();
     assert_eq!(db.exact_history_request(&key, id).unwrap(), None);
@@ -194,7 +194,7 @@ fn removed_entries_come_back_until_they_are_purged() {
 #[test]
 fn deleted_responses_do_not_stay_in_the_file() {
     let dir = tempfile::tempdir().unwrap();
-    let db = Db::open(&dir.path().join("s1post.db")).unwrap();
+    let db = Db::open(&dir.path().join("apivo.db")).unwrap();
     let new = NewHistory {
         body: b"token-trong-response ".repeat(4000),
         ..sent("https://a.test")
@@ -227,7 +227,7 @@ fn trimming_spares_what_the_user_kept() {
 #[test]
 fn entries_from_an_older_app_can_be_searched() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let old = Connection::open(&path).unwrap();
     old.execute_batch(include_str!("../src/schema/1.sql"))
         .unwrap();
@@ -249,7 +249,7 @@ fn entries_from_an_older_app_can_be_searched() {
 #[test]
 fn searching_a_long_history_reads_only_the_index() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     db.add_history("w", &sent("https://a.test")).unwrap();
     let raw = Connection::open(&path).unwrap();

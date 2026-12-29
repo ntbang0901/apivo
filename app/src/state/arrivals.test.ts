@@ -81,7 +81,7 @@ test('opened with a folder it goes straight there, skipping the last workspace',
 test("opened by a link it goes straight to the link's workspace and then the right place", async () => {
   const engine = computer();
   const link = new URLSearchParams({ workspace: 'cửa-hàng', item: 'đơn' });
-  waiting = [`s1post://open?${link}`];
+  waiting = [`apivo://open?${link}`];
   begin(null);
   await vi.waitFor(() => expect(useOpenedLink.getState().link?.item).toBe('đơn'));
   expect(workspace()).toBe('cửa-hàng');
@@ -90,7 +90,7 @@ test("opened by a link it goes straight to the link's workspace and then the rig
 
 test('a link to an unknown workspace still opens the app as usual', async () => {
   computer();
-  waiting = ['s1post://open?workspace=la&item=b'];
+  waiting = ['apivo://open?workspace=la&item=b'];
   begin(null);
   await vi.waitFor(() => expect(workspace()).toBe('hôm-qua'));
   expect(useOpenedLink.getState().link).toBeNull();
@@ -120,7 +120,7 @@ test('one that fails to open does not stop the next', async () => {
   computer();
   begin(null);
   await vi.waitFor(() => expect(workspace()).toBe('hôm-qua'));
-  waiting = ['s1post://hỏng', '/du-an/cửa-hàng'];
+  waiting = ['apivo://hỏng', '/du-an/cửa-hàng'];
   signal();
   await vi.waitFor(() => expect(workspace()).toBe('cửa-hàng'));
 });

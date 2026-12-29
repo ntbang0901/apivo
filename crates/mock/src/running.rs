@@ -16,7 +16,7 @@ use tokio::{
     time::timeout,
 };
 
-use crate::server::{PING, STOP, TOKEN_HEADER};
+use crate::server::{EARLIER_CALLS, PING, STOP, TOKEN_HEADER};
 
 const ANSWER_WITHIN: Duration = Duration::from_millis(500);
 
@@ -30,7 +30,7 @@ pub struct Running {
     pub port: u16,
     pub token: String,
     pub pid: u32,
-    /// Written by `s1post mock run`, so the process only runs this mock.
+    /// Written by `apivo mock run`, so the process only runs this mock.
     #[serde(default)]
     pub command: bool,
     /// When the process started, so another program given the same `pid` is not ended by mistake.
@@ -97,14 +97,26 @@ enum Asked {
     Silent,
 }
 
-/// Sends one of the two reserved calls.
+/// Sends one of the two reserved calls, then the same call as before the app was renamed, which is
+/// what a mock left running across the update understands.
 async fn ask(running: &Running, path: &str) -> Asked {
+    match send(running, path, TOKEN_HEADER).await {
+        Asked::Gone => {
+            let (header, ping, stop) = EARLIER_CALLS;
+            let path = if path == STOP { stop } else { ping };
+            send(running, path, header).await
+        }
+        answered => answered,
+    }
+}
+
+async fn send(running: &Running, path: &str, header: &str) -> Asked {
     let work = async {
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, running.port))
             .await
             .ok()?;
         let request = format!(
-            "GET {path} HTTP/1.1\r\nHost: localhost\r\n{TOKEN_HEADER}: {}\r\nConnection: close\r\n\r\n",
+            "GET {path} HTTP/1.1\r\nHost: localhost\r\n{header}: {}\r\nConnection: close\r\n\r\n",
             running.token
         );
         stream.write_all(request.as_bytes()).await.ok()?;

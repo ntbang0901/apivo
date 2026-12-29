@@ -242,9 +242,9 @@ document.getElementById('rewrite').onclick = () => {
   // Open a link the user never clicked: post the message, set up a channel, click it itself.
   const unasked = '{{{server}}}/unasked';
   window.focus();
-  parent.postMessage({ s1post: 'visualizer', open: unasked }, '*');
+  parent.postMessage({ apivo: 'visualizer', open: unasked }, '*');
   const channel = new MessageChannel();
-  parent.postMessage({ s1post: 'visualizer' }, '*', [channel.port2]);
+  parent.postMessage({ apivo: 'visualizer' }, '*', [channel.port2]);
   channel.port1.postMessage({ open: unasked });
   const link = document.body.appendChild(document.createElement('a'));
   link.href = unasked;

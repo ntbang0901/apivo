@@ -1,4 +1,4 @@
-//! Opens run results from a file: this app's, `s1post run`'s, Newman's or Postman's.
+//! Opens run results from a file: this app's, `apivo run`'s, Newman's or Postman's.
 //!
 //! Foreign files may still hold tokens, so everything is masked before storing.
 
@@ -16,7 +16,7 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::{
-    export::{FORMAT, Kept, Whole},
+    export::{EARLIER_FORMAT, FORMAT, Kept, Whole},
     past::entry,
     result::{RunCounts, RunEntry, RunItemInfo, RunSource, RunState},
     tally::Tally,
@@ -62,7 +62,7 @@ fn read(text: &[u8]) -> Result<(Whole, Hider), ApiError> {
     let broken = |error| ApiError::refused(format!("this file is not readable JSON: {error}"));
     let file: Value = serde_json::from_slice(text).map_err(broken)?;
     let nothing = || Hider::whole(&Collection::default(), [], Redactor::new());
-    if file["format"] == FORMAT {
+    if file["format"] == FORMAT || file["format"] == EARLIER_FORMAT {
         let whole = serde_json::from_value(file).map_err(broken)?;
         return Ok((whole, nothing()));
     }

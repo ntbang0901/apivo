@@ -493,7 +493,7 @@ test('an app killed while receiving 200 files reopens without asking about thing
   const spaces = await an.call('remote.workspaces', { server });
   const shared = spaces.find(({ name }) => name === 'Cửa hàng sách')?.id ?? '';
 
-  const home = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
+  const home = await mkdtemp(join(tmpdir(), 'apivo-e2e-'));
   let binh = await startBridge(home);
   const peeked = await binh.call('remote.peek', { text: sync.invite });
   const signed = await binh.call('remote.signIn', {

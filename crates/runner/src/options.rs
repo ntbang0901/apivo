@@ -49,7 +49,7 @@ impl RunnerConfig {
             client: ClientConfig::default(),
             jar: Arc::default(),
             files,
-            user_agent: concat!("s1post/", env!("CARGO_PKG_VERSION")).to_owned(),
+            user_agent: concat!("apivo/", env!("CARGO_PKG_VERSION")).to_owned(),
             request_id_header: None,
             environment: HashMap::new(),
             aws: None,

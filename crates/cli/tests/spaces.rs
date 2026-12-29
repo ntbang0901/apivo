@@ -1,4 +1,4 @@
-//! `s1post workspace`, `s1post init` and `s1post status`.
+//! `apivo workspace`, `apivo init` and `apivo status`.
 
 mod space;
 mod support;
@@ -16,8 +16,8 @@ const SPEC: &str = "openapi: 3.0.0\ninfo: {title: Kho hàng, version: '1'}\npath
 fn at(place: &Place, dir: &str, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
-        .env("S1POST_TRASH", place.path("bin"))
+        .env("APIVO_DATA", place.path("data"))
+        .env("APIVO_TRASH", place.path("bin"))
         .current_dir(place.path(dir));
     support::feed(command, b"")
 }
@@ -44,11 +44,11 @@ fn init_sets_up_a_repo_once_and_takes_its_spec() {
     let seen = ok(&place, "repo", &["init", "--dry-run", "--agent-note"]);
     assert_eq!(seen["created"], true);
     assert!(seen["spec"].as_str().unwrap().ends_with("docs/api.yaml"));
-    assert!(!place.path("repo/s1post").exists());
+    assert!(!place.path("repo/apivo").exists());
 
     // Without a terminal nothing is asked, and no instructions are written unprompted.
     let made = ok(&place, "repo", &["init"]);
-    assert!(made["workspace"].as_str().unwrap().ends_with("repo/s1post"));
+    assert!(made["workspace"].as_str().unwrap().ends_with("repo/apivo"));
     assert_eq!(made["imported"][0]["name"], "Kho hàng");
     assert!(!place.path("repo/AGENTS.md").exists());
 
@@ -63,7 +63,7 @@ fn init_sets_up_a_repo_once_and_takes_its_spec() {
     ok(&place, "repo", &["init", "--agent-note"]);
     let note = place.read("repo/AGENTS.md");
     assert_eq!(note.matches("## Project API").count(), 1);
-    assert!(note.contains("`s1post/`"), "{note}");
+    assert!(note.contains("`apivo/`"), "{note}");
 
     // From anywhere inside the project the same workspace is found.
     let listed = ok(&place, "repo/docs", &["request", "list"]);
@@ -89,7 +89,7 @@ fn init_asks_which_spec_and_keeps_an_existing_claude_file() {
         "{}",
         ran.err
     );
-    assert!(!place.path("repo/s1post").exists());
+    assert!(!place.path("repo/apivo").exists());
 
     place.file("repo/CLAUDE.md", "Luật riêng.\n");
     ok(
@@ -98,7 +98,7 @@ fn init_asks_which_spec_and_keeps_an_existing_claude_file() {
         &["init", "--no-spec", "--yes", "--name", "Cửa hàng 🛒"],
     );
     let note = place.read("repo/CLAUDE.md");
-    assert!(note.starts_with("Luật riêng.\n\n<!-- s1post:"), "{note}");
+    assert!(note.starts_with("Luật riêng.\n\n<!-- apivo:"), "{note}");
     assert!(!place.path("repo/AGENTS.md").exists());
 
     // An empty folder becomes the workspace itself.
@@ -235,17 +235,17 @@ fn a_workspace_is_created_listed_looked_at_and_deleted() {
             .len(),
         1
     );
-    assert!(place.path("w2/s1post.yaml").is_file());
+    assert!(place.path("w2/apivo.yaml").is_file());
     at(&place, ".", &["workspace", "forget", "không có"]).exits(2);
     at(&place, ".", &["workspace", "add", "data"]).exits(2);
 
     place.file("w1/ghi-chu.txt", "của tôi");
     let refused = at(&place, ".", &["workspace", "delete", "w1"]).exits(2);
     assert!(refused.err.contains("--yes"), "{}", refused.err);
-    assert!(place.path("w1/s1post.yaml").is_file());
+    assert!(place.path("w1/apivo.yaml").is_file());
     let gone = ok(&place, ".", &["workspace", "delete", "w1", "--yes"]);
     assert_eq!(gone["folderKept"], true);
-    assert!(!place.path("w1/s1post.yaml").exists() && place.path("w1/ghi-chu.txt").is_file());
+    assert!(!place.path("w1/apivo.yaml").exists() && place.path("w1/ghi-chu.txt").is_file());
     assert_eq!(fs::read_dir(place.path("bin")).unwrap().count(), 1);
     assert_eq!(
         ok(&place, ".", &["workspace", "list"])
@@ -283,7 +283,7 @@ fn activity_tells_who_changed_what_from_git() {
         );
     };
     git(&["init", "-q"]);
-    git(&["add", "s1post.yaml", "collections"]);
+    git(&["add", "apivo.yaml", "collections"]);
     git(&["commit", "-qm", "thêm đơn"]);
     let all = ok(&place, "w", &["workspace", "activity"]);
     assert_eq!(all[0]["author"], "An Trần");
@@ -417,7 +417,7 @@ fn every_command_finds_the_workspace_that_init_made_in_the_repo() {
         &["dataset", "create", "--name", "Khách", "--json"],
     )
     .exits(0);
-    assert!(made.out.contains("s1post/datasets"), "{}", made.out);
+    assert!(made.out.contains("apivo/datasets"), "{}", made.out);
     let listed = at(&place, "repo", &["dataset", "list", "--json"]).exits(0);
     assert!(listed.out.contains("Khách"), "{}", listed.out);
     let found = ok(&place, "repo", &["search", "khách"]);
@@ -525,7 +525,7 @@ fn init_makes_nothing_when_the_specification_cannot_be_read() {
         "{}",
         ran.err
     );
-    assert!(!place.path("repo/s1post").exists());
+    assert!(!place.path("repo/apivo").exists());
     at(
         &place,
         "repo",
@@ -540,7 +540,7 @@ fn init_makes_nothing_when_the_specification_cannot_be_read() {
         "{}",
         ran.err
     );
-    assert!(place.path("repo/s1post/s1post.yaml").exists());
+    assert!(place.path("repo/apivo/apivo.yaml").exists());
 }
 
 /// The scratch space is a workspace the app keeps in its data folder. It is not listed and cannot be deleted.
@@ -571,7 +571,7 @@ fn the_scratch_pad_of_the_app_is_left_to_the_app() {
     let path = root.to_string_lossy();
     let refused = at(&place, "w", &["workspace", "delete", &path, "--yes"]).exits(2);
     assert!(refused.err.contains("scratch space"), "{}", refused.err);
-    assert!(root.join("s1post.yaml").exists());
+    assert!(root.join("apivo.yaml").exists());
 }
 
 #[test]

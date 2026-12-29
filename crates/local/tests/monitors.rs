@@ -163,7 +163,7 @@ fn points_are_read_newest_first_a_page_at_a_time() {
 #[test]
 fn only_runs_of_the_app_are_closed_when_it_opens() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let open = || Db::open(&path).unwrap();
     let start = |db: &Db, monitor: Option<&str>| {
         let new = NewRun {

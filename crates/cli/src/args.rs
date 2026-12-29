@@ -56,9 +56,9 @@ the environment selected in the app when there is no -e. Flags override this sen
 file.
 
 Examples:
-  s1post send https://api.example.com/users
-  s1post send 'Shop/Orders/Get' -e Staging
-  s1post send collections/shop/orders/get.request.yaml -H 'X-Debug: 1'
+  apivo send https://api.example.com/users
+  apivo send 'Shop/Orders/Get' -e Staging
+  apivo send collections/shop/orders/get.request.yaml -H 'X-Debug: 1'
 
 Exit codes:
   0  The server replied 2xx or 3xx and every test passed
@@ -73,17 +73,17 @@ Exit codes:
 
 Custom patterns written in the app on this machine are used too.
 
-To use as a pre-commit hook, put `s1post scan` in .git/hooks/pre-commit. It checks the files \
+To use as a pre-commit hook, put `apivo scan` in .git/hooks/pre-commit. It checks the files \
 currently in the folder, not only what was `git add`ed.";
 
 const VAULT_NOTES: &str = "\
 Environment variables:
-  S1POST_VAULT_PASSWORD  Vault password, to avoid the prompt when running in CI
-  S1POST_DATA            Data folder, if the app does not use the default location";
+  APIVO_VAULT_PASSWORD  Vault password, to avoid the prompt when running in CI
+  APIVO_DATA            Data folder, if the app does not use the default location";
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "s1post",
+    name = "apivo",
     version,
     about = "Send requests and run API collections from the command line",
     help_template = HELP,
@@ -117,10 +117,10 @@ pub enum Command {
     #[command(flatten)]
     Manage(ManageCommand),
     /// Run one or more collections
-    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [OPTIONS]", args_override_self = true, after_help = EXIT_CODES)]
+    #[command(help_template = HELP, override_usage = "apivo run <COLLECTION>... [OPTIONS]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
     /// Print the shell completion script
-    #[command(help_template = HELP, override_usage = "s1post completion <SHELL>", after_help = COMPLETION_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo completion <SHELL>", after_help = COMPLETION_EXAMPLES)]
     Completion {
         /// zsh, bash or fish
         #[arg(
@@ -130,8 +130,8 @@ pub enum Command {
         )]
         shell: Shell,
     },
-    /// Turn a Newman command into the equivalent s1post command
-    #[command(help_template = HELP, override_usage = "s1post from-newman [--json] -- <NEWMAN COMMAND>...", after_help = NEWMAN_EXAMPLES)]
+    /// Turn a Newman command into the equivalent apivo command
+    #[command(help_template = HELP, override_usage = "apivo from-newman [--json] -- <NEWMAN COMMAND>...", after_help = NEWMAN_EXAMPLES)]
     FromNewman {
         /// The whole command in quotes, or written after --
         #[arg(
@@ -147,16 +147,16 @@ pub enum Command {
         json: bool,
     },
     /// Send one request
-    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [OPTIONS]", after_help = SEND_NOTES)]
+    #[command(help_template = HELP, override_usage = "apivo send [METHOD] <URL|REQUEST> [OPTIONS]", after_help = SEND_NOTES)]
     Send(Box<SendArgs>),
     /// Find hardcoded passwords, tokens and keys before they get into Git
-    #[command(help_template = HELP, override_usage = "s1post scan [FOLDER|FILE] [OPTIONS]", after_help = SCAN_EXIT_CODES)]
+    #[command(help_template = HELP, override_usage = "apivo scan [FOLDER|FILE] [OPTIONS]", after_help = SCAN_EXIT_CODES)]
     Scan(ScanArgs),
-    /// Open the app, optionally with a workspace folder or an s1post:// link
-    #[command(help_template = HELP, override_usage = "s1post open [FOLDER|LINK]...", after_help = OPEN_EXIT_CODES)]
+    /// Open the app, optionally with a workspace folder or an apivo:// link
+    #[command(help_template = HELP, override_usage = "apivo open [FOLDER|LINK]...", after_help = OPEN_EXIT_CODES)]
     Open(OpenArgs),
     /// Create and query datasets: CSV, JSON and spreadsheet files as SQL tables
-    #[command(help_template = HELP, override_usage = "s1post dataset <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "apivo dataset <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Dataset {
         #[command(subcommand)]
         command: DatasetCommand,
@@ -165,20 +165,20 @@ pub enum Command {
         json: bool,
     },
     /// Run and manage mock servers in a workspace
-    #[command(help_template = HELP, override_usage = "s1post mock <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "apivo mock <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Mock {
         #[command(subcommand)]
         command: MockCommand,
     },
     /// View and add items in this machine's vault, shared with the app
-    #[command(help_template = HELP, override_usage = "s1post secret <COMMAND>", after_help = VAULT_NOTES, subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "apivo secret <COMMAND>", after_help = VAULT_NOTES, subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Secret {
         #[command(subcommand)]
         command: SecretCommand,
     },
     /// Run collections on a schedule and view the results
     #[cfg(feature = "monitor")]
-    #[command(help_template = HELP, override_usage = "s1post monitor <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "apivo monitor <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Monitor(Box<crate::monitor::MonitorArgs>),
 }
 
@@ -191,36 +191,36 @@ pub enum Shell {
 
 const COMPLETION_EXAMPLES: &str = "\
 Examples:
-  echo 'source <(s1post completion zsh)' >> ~/.zshrc
-  echo 'source <(s1post completion bash)' >> ~/.bashrc
-  s1post completion fish > ~/.config/fish/completions/s1post.fish";
+  echo 'source <(apivo completion zsh)' >> ~/.zshrc
+  echo 'source <(apivo completion bash)' >> ~/.bashrc
+  apivo completion fish > ~/.config/fish/completions/apivo.fish";
 
 const NEWMAN_EXAMPLES: &str = "\
 Examples:
-  s1post from-newman 'newman run col.json -e env.json -r cli,junit'";
+  apivo from-newman 'newman run col.json -e env.json -r cli,junit'";
 
 #[derive(Subcommand, Debug)]
 pub enum MockCommand {
     /// Run a mock on this machine until Ctrl-C
-    #[command(help_template = HELP, override_usage = "s1post mock run <MOCK> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock run <MOCK> [OPTIONS]")]
     Run(Box<MockRunArgs>),
     /// Generate a JavaScript mock from a collection, API description or data file
-    #[command(help_template = HELP, override_usage = "s1post mock generate [SOURCE]... [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock generate [SOURCE]... [OPTIONS]")]
     Generate(Box<GenerateArgs>),
     /// List the mocks of a workspace
-    #[command(help_template = HELP, override_usage = "s1post mock list [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock list [OPTIONS]")]
     List(ListMocksArgs),
     /// Show one mock: address, sources, where it is running
-    #[command(help_template = HELP, override_usage = "s1post mock get <MOCK> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock get <MOCK> [OPTIONS]")]
     Get(GetMockArgs),
     /// Stop a mock running on this machine
-    #[command(help_template = HELP, override_usage = "s1post mock stop <MOCK> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock stop <MOCK> [OPTIONS]")]
     Stop(StopMockArgs),
     /// Delete a mock
-    #[command(help_template = HELP, override_usage = "s1post mock delete <MOCK> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock delete <MOCK> [OPTIONS]")]
     Delete(DeleteMockArgs),
     /// Show the calls a mock has received
-    #[command(help_template = HELP, override_usage = "s1post mock log [MOCK] [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo mock log [MOCK] [OPTIONS]")]
     Log(MockLogArgs),
 }
 
@@ -286,7 +286,7 @@ pub struct ScanArgs {
 
 #[derive(Args, Debug)]
 pub struct OpenArgs {
-    /// Workspace folder, or a link copied from the app. "s1post ." works too
+    /// Workspace folder, or a link copied from the app. "apivo ." works too
     #[arg(value_name = "FOLDER|LINK", help_heading = "Arguments")]
     pub targets: Vec<OsString>,
 }
@@ -294,16 +294,16 @@ pub struct OpenArgs {
 #[derive(Subcommand, Debug)]
 pub enum SecretCommand {
     /// Add an item to the vault. The value is prompted for in the terminal or read from stdin; only the item ID is printed
-    #[command(help_template = HELP, override_usage = "s1post secret create <NAME> [OPTIONS]", after_help = VAULT_NOTES)]
+    #[command(help_template = HELP, override_usage = "apivo secret create <NAME> [OPTIONS]", after_help = VAULT_NOTES)]
     Create(CreateSecretArgs),
     /// List the items in the vault, without values
-    #[command(help_template = HELP, override_usage = "s1post secret list [OPTIONS]", after_help = VAULT_NOTES)]
+    #[command(help_template = HELP, override_usage = "apivo secret list [OPTIONS]", after_help = VAULT_NOTES)]
     List(ListSecretsArgs),
     /// Link an item to an external store connected in the app
-    #[command(help_template = HELP, override_usage = "s1post secret link <NAME> --from <CONNECTION> --at <LOCATION>", after_help = VAULT_NOTES)]
+    #[command(help_template = HELP, override_usage = "apivo secret link <NAME> --from <CONNECTION> --at <LOCATION>", after_help = VAULT_NOTES)]
     Link(LinkSecretArgs),
     /// Try fetching the values of items from external stores. Values are not printed
-    #[command(help_template = HELP, override_usage = "s1post secret check [NAME]", after_help = VAULT_NOTES)]
+    #[command(help_template = HELP, override_usage = "apivo secret check [NAME]", after_help = VAULT_NOTES)]
     Check(CheckSecretsArgs),
 }
 
@@ -890,11 +890,11 @@ mod tests {
     #[test]
     fn zero_iterations_would_silently_run_nothing() {
         assert_eq!(run(&["c.json", "-n", "1"]).iteration_count, Some(1));
-        assert!(Cli::try_parse_from(["s1post", "run", "c", "-n", "0"]).is_err());
+        assert!(Cli::try_parse_from(["apivo", "run", "c", "-n", "0"]).is_err());
     }
 
     fn run(args: &[&str]) -> RunArgs {
-        let all = ["s1post", "run"].iter().chain(args);
+        let all = ["apivo", "run"].iter().chain(args);
         match Cli::try_parse_from(all).unwrap().command {
             Command::Run(args) => *args,
             _ => unreachable!(),
@@ -983,7 +983,7 @@ mod tests {
         ]);
         assert_eq!((args.iteration_count, args.folder.len()), (Some(3), 2));
         // The body is data; dropping it silently would lose it.
-        assert!(Cli::try_parse_from(["s1post", "send", "u", "-d", "a", "-d", "b"]).is_err());
+        assert!(Cli::try_parse_from(["apivo", "send", "u", "-d", "a", "-d", "b"]).is_err());
     }
 
     #[test]
@@ -1001,6 +1001,6 @@ mod tests {
             args.report,
             [(ReporterKind::Html, PathBuf::from("a=b.html"))]
         );
-        assert!(Cli::try_parse_from(["s1post", "run", "c", "--report", "pdf=x"]).is_err());
+        assert!(Cli::try_parse_from(["apivo", "run", "c", "--report", "pdf=x"]).is_err());
     }
 }

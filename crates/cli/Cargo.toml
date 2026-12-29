@@ -7,7 +7,7 @@ publish.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "s1post"
+name = "apivo"
 path = "src/main.rs"
 
 [dependencies]
@@ -47,7 +47,7 @@ url.workspace = true
 
 [features]
 default = ["monitor"]
-# The whole app core, for `s1post monitor`.
+# The whole app core, for `apivo monitor`.
 monitor = ["dep:apivo-service"]
 
 [target.'cfg(unix)'.dependencies]

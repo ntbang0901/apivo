@@ -67,25 +67,25 @@ echo $client->getResponse()->getBody();
 <?php
 
 $body = new http\Message\Body();
-$body->append("------s1postForm8fK2pQx7Lz\r\n" .
+$body->append("------apivoForm8fK2pQx7Lz\r\n" .
     "Content-Disposition: form-data; name=\"tên\"\r\n" .
     "\r\n" .
     "Nguyễn; \"An\"\r\n" .
-    "------s1postForm8fK2pQx7Lz\r\n" .
+    "------apivoForm8fK2pQx7Lz\r\n" .
     "Content-Disposition: form-data; name=\"json\"\r\n" .
     "Content-Type: application/json\r\n" .
     "\r\n" .
     "{\"a\": 1}\r\n" .
-    "------s1postForm8fK2pQx7Lz\r\n" .
+    "------apivoForm8fK2pQx7Lz\r\n" .
     "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" .
     "Content-Type: image/png\r\n" .
     "\r\n" .
     file_get_contents('ảnh/con mèo.png') .
     "\r\n" .
-    "------s1postForm8fK2pQx7Lz--\r\n");
+    "------apivoForm8fK2pQx7Lz--\r\n");
 
 $request = new http\Client\Request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
-    'Content-Type' => 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    'Content-Type' => 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
 ]);
 $request->setBody($body);
 $request->setOptions([
@@ -99,16 +99,16 @@ echo $client->getResponse()->getBody();
 <?php
 
 $body = new http\Message\Body();
-$body->append("------s1postForm8fK2pQx7Lz\r\n" .
+$body->append("------apivoForm8fK2pQx7Lz\r\n" .
     "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" .
     "Content-Type: image/png\r\n" .
     "\r\n" .
     file_get_contents('a.png') .
     "\r\n" .
-    "------s1postForm8fK2pQx7Lz--\r\n");
+    "------apivoForm8fK2pQx7Lz--\r\n");
 
 $request = new http\Client\Request('POST', 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', [
-    'Content-Type' => 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    'Content-Type' => 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
 ]);
 $request->setBody($body);
 $request->setOptions([

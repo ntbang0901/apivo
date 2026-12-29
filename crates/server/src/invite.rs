@@ -26,8 +26,8 @@ impl Invite {
         let address = config.address();
         let link = match (config.tls, &fingerprint) {
             // A certificate with a trusted chain is checked by the app like any HTTPS site.
-            (TlsMode::SelfSigned, Some(pin)) => format!("s1post://server?at={address}&cert={pin}"),
-            _ => format!("s1post://server?at={address}"),
+            (TlsMode::SelfSigned, Some(pin)) => format!("apivo://server?at={address}&cert={pin}"),
+            _ => format!("apivo://server?at={address}"),
         };
         Ok(Self { link, fingerprint })
     }

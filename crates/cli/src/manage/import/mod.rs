@@ -1,4 +1,4 @@
-//! `s1post import`: reads as the app does, can preview, writes straight into the workspace.
+//! `apivo import`: reads as the app does, can preview, writes straight into the workspace.
 
 mod choose;
 mod desk;

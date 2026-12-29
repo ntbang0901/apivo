@@ -249,7 +249,7 @@ async fn editing_while_requests_are_running_loses_nothing() {
     assert_eq!(names(&bench).await.len(), 20);
 }
 
-/// Another process, like `s1post send`, writes into the machine store while the app is open.
+/// Another process, like `apivo send`, writes into the machine store while the app is open.
 fn kept_from_outside(bench: &Bench, name: &str, value: &str) {
     let db = apivo_local::Db::open_beside(
         &bench.data_dir().join(apivo_local::DATABASE),

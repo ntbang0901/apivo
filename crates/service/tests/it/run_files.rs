@@ -158,7 +158,7 @@ async fn a_dropped_file_has_no_path_so_its_text_is_enough() {
 async fn a_file_with_impossible_numbers_still_opens() {
     let bench = Bench::new().await;
     let text = json!({
-        "format": "s1post-run",
+        "format": "apivo-run",
         "items": [{ "name": "A", "method": "GET" }],
         "results": [{ "row": { "item": 9, "tests": 1, "passed": 5 } }],
     });
@@ -276,7 +276,7 @@ async fn a_file_of_something_else_is_refused() {
         ("c.json", "", "not readable JSON"),
         (
             "d.json",
-            "{\"format\": \"s1post-run\", \"results\": 5}",
+            "{\"format\": \"apivo-run\", \"results\": 5}",
             "not readable JSON",
         ),
     ] {

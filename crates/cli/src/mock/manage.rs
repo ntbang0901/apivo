@@ -1,4 +1,4 @@
-//! `s1post mock list` and `get`.
+//! `apivo mock list` and `get`.
 
 use std::{
     env,
@@ -45,7 +45,7 @@ pub fn report(is_json: bool, done: Result<()>) -> Result<u8> {
 /// The workspace holding the current folder.
 pub fn here() -> Result<Workspace> {
     let here = env::current_dir()?;
-    let root = workspace::root_of(&here).context("run this inside an s1post workspace")?;
+    let root = workspace::root_of(&here).context("run this inside an apivo workspace")?;
     Workspace::open(root).with_context(|| root.display().to_string())
 }
 
@@ -119,7 +119,7 @@ pub async fn list(args: ListMocksArgs) -> Result<u8> {
             return Ok(());
         }
         if all.is_empty() {
-            say("This workspace has no mocks yet. Generate one with: s1post mock generate");
+            say("This workspace has no mocks yet. Generate one with: apivo mock generate");
         }
         for one in all {
             let kind = match text(&one, "answers") {

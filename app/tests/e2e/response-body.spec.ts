@@ -188,7 +188,7 @@ test('open a link as a new request: headers go along only when wanted and on the
   await expect(address(page)).toHaveText(`${server.url}/echo?page=2`);
   await page.keyboard.press('Meta+Enter');
   await expect(body(page)).toContainText('"x-trace": "thu-1"');
-  await expect(body(page)).toContainText('"x-client": "s1post"');
+  await expect(body(page)).toContainText('"x-client": "apivo"');
 
   await page.getByRole('tab', { name: /Có link/ }).click();
   await body(page).getByText('localhost').click({ button: 'right' });

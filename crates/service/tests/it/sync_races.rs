@@ -290,7 +290,7 @@ async fn a_place_claiming_to_be_a_known_server_is_pointed_out() {
         .await;
     assert_eq!(same["moved"], Value::Null, "{same}");
 
-    let db = rusqlite::Connection::open(an.data_dir().join("s1post.db")).unwrap();
+    let db = rusqlite::Connection::open(an.data_dir().join("apivo.db")).unwrap();
     db.execute(
         "UPDATE remote SET address = 'https://that.test/', pin = x'07' WHERE id = ?1",
         [&id],

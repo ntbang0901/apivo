@@ -1,5 +1,6 @@
 //! A server address, typed by hand or pasted from an invite link.
 
+use apivo_core::is_link_scheme;
 use url::Url;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,10 +25,10 @@ pub fn address(text: &str) -> Option<Url> {
     (url.scheme() == "https" && url.host_str().is_some() && is_plain).then_some(url)
 }
 
-/// `s1post://server?at=<address>&cert=sha256:<hex>`, handed out by the server's owner.
+/// `apivo://server?at=<address>&cert=sha256:<hex>`, handed out by the server's owner.
 pub fn invite(text: &str) -> Option<Server> {
     let url = Url::parse(text.trim()).ok()?;
-    if url.scheme() != "s1post" || url.host_str() != Some("server") {
+    if !is_link_scheme(url.scheme()) || url.host_str() != Some("server") {
         return None;
     }
     let find = |key: &str| {
@@ -69,21 +70,21 @@ mod tests {
     fn an_invite_carries_the_address_and_the_fingerprint() {
         let hex = "0a".repeat(32);
         let found = invite(&format!(
-            " s1post://server?at=https://10.0.0.2:8443&cert=sha256:{hex} "
+            " apivo://server?at=https://10.0.0.2:8443&cert=sha256:{hex} "
         ))
         .unwrap();
         assert_eq!(found.address.as_str(), "https://10.0.0.2:8443/");
         assert_eq!(found.pin, Some([10; 32]));
         assert_eq!(
-            invite("s1post://server?at=https://a.test").unwrap().pin,
+            invite("apivo://server?at=https://a.test").unwrap().pin,
             None
         );
         for bad in [
-            "s1post://server",
-            "s1post://server?at=http://a.test",
-            "s1post://server?at=https://a.test&cert=sha256:00",
-            "s1post://server?at=https://a.test&cert=md5:00",
-            "s1post://other?at=https://a.test",
+            "apivo://server",
+            "apivo://server?at=http://a.test",
+            "apivo://server?at=https://a.test&cert=sha256:00",
+            "apivo://server?at=https://a.test&cert=md5:00",
+            "apivo://other?at=https://a.test",
             "https://a.test",
         ] {
             assert_eq!(invite(bad), None, "{bad}");

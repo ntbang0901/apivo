@@ -1,4 +1,4 @@
-//! Header presets are in `s1post.yaml`, not tree items, but keys in them still go to Git.
+//! Header presets are in `apivo.yaml`, not tree items, but keys in them still go to Git.
 
 use serde_json::{Value, json};
 
@@ -34,7 +34,7 @@ async fn a_scan_of_the_workspace_reads_the_header_presets() {
     assert_eq!(
         (&one["item"], &one["name"], &one["field"], &one["pointer"]),
         (
-            &json!("s1post.yaml"),
+            &json!("apivo.yaml"),
             &json!("Kênh web"),
             &json!("X-Api-Key"),
             &json!("")
@@ -54,20 +54,20 @@ async fn a_preset_about_to_be_committed_is_checked_by_the_names_of_its_headers()
     kit.bench
         .call("presets.save", preset("Kênh web", "X-Api-Key", PASSWORD))
         .await;
-    let keys = json!({ "keys": ["s1post.yaml"] });
+    let keys = json!({ "keys": ["apivo.yaml"] });
     let found = kit.bench.call("scan.commit", keys.clone()).await;
     let [one] = found["findings"].as_array().unwrap().as_slice() else {
         panic!("{found}");
     };
     assert_eq!(
         (&one["item"], &one["field"], &one["rule"]),
-        (&json!("s1post.yaml"), &json!("X-Api-Key"), &json!("field"))
+        (&json!("apivo.yaml"), &json!("X-Api-Key"), &json!("field"))
     );
     let from = one["from"].as_u64().unwrap() as usize;
     kit.bench
         .call(
             "scan.ignore",
-            json!({ "items": [], "places": [at("s1post.yaml", "", from)] }),
+            json!({ "items": [], "places": [at("apivo.yaml", "", from)] }),
         )
         .await;
     let found = kit.bench.call("scan.commit", keys).await;
@@ -139,7 +139,7 @@ async fn the_password_of_a_collections_own_proxy_is_found_and_moved() {
         let plan = bench.call("export.plan", json!({ "format": format })).await;
         plan["plain"].clone()
     };
-    assert_eq!(plain("s1post").await[0]["part"], "proxy");
+    assert_eq!(plain("apivo").await[0]["part"], "proxy");
     // These forms have no place for a proxy, so there is nothing to leak.
     assert_eq!(plain("postman").await, json!([]));
     assert_eq!(plain("http").await, json!([]));

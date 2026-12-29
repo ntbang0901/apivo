@@ -7,7 +7,7 @@ mod save;
 use std::path::PathBuf;
 
 use apivo_exchange::{
-    Chosen, OptionSpec,
+    Chosen, OptionSpec, current_id,
     write::{OmissionNote, Output, Writer, archive, file_stem, writers},
 };
 use serde::{Deserialize, Serialize};
@@ -112,7 +112,7 @@ struct Built {
 async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
     let writer = *writers()
         .iter()
-        .find(|writer| writer.id() == selection.format)
+        .find(|writer| writer.id() == current_id(&selection.format))
         .ok_or_else(|| ApiError::invalid("there is no such format"))?;
     let options = selection.options.clone().unwrap_or_default();
     let selected = gather(ctx, selection, writer).await?;

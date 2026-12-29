@@ -174,7 +174,7 @@ async fn old_things_leave_the_trash_when_a_workspace_opens() {
     assert_eq!(count(&bench).await, 1);
 
     // As if deleted 31 days ago.
-    let db = apivo_local::Db::open(&bench.data_dir().join("s1post.db")).unwrap();
+    let db = apivo_local::Db::open(&bench.data_dir().join("apivo.db")).unwrap();
     let mut entry = db.trash().unwrap().remove(0);
     entry.removed_at -= 31 * 24 * 60 * 60 * 1000;
     db.add_trash(&entry).unwrap();

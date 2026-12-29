@@ -11,7 +11,7 @@ const HOUR: i64 = 60 * 60 * 1000;
 
 /// Writes straight into history, like earlier sends.
 fn remember(bench: &Bench, list: &[(&str, &str, i64)]) {
-    let db = Db::open(&bench.data_dir().join("s1post.db")).unwrap();
+    let db = Db::open(&bench.data_dir().join("apivo.db")).unwrap();
     for (method, url, hours_ago) in list {
         let new = NewHistory {
             at: now() - hours_ago * HOUR,
@@ -195,7 +195,7 @@ async fn a_suggestion_can_vanish_before_it_is_taken() {
 #[ignore = "đo tốc độ, chạy khi đổi cách tìm"]
 async fn a_long_history_is_searched_between_two_keystrokes() {
     let bench = Bench::new().await;
-    let db = Db::open(&bench.data_dir().join("s1post.db")).unwrap();
+    let db = Db::open(&bench.data_dir().join("apivo.db")).unwrap();
     let report = json!({ "ghi chép": "x".repeat(6000) });
     for number in 0..50_000 {
         let new = NewHistory {

@@ -26,7 +26,7 @@ pub(super) fn routes() -> Vec<Route> {
 const IGNORED: &str = "# Operating system files and the app's temporary files
 .DS_Store
 Thumbs.db
-.s1post-*
+.apivo-*
 !.apivo-scan
 # Environment files often hold real keys
 .env

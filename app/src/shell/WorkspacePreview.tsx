@@ -65,7 +65,7 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
       {isBroken && (
         <p className={styles.missing}>
           {t(
-            "It can't be opened because the {manifest} file is broken. Fix that file, then open it again.",
+            "It can't be opened because the workspace file is broken. Fix that file, then open it again.",
           )}
         </p>
       )}

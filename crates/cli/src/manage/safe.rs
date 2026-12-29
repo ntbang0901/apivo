@@ -8,7 +8,7 @@ use crate::fail::Fail;
 
 fn refuse(what: &str) -> Fail {
     Fail::refused(format!(
-        "the value of {what} looks like a secret, so it is not written to the file. Write {{{{variable-name}}}} and set it with s1post env set <ENV> <variable-name> --secret, or use {{{{vault:item}}}}"
+        "the value of {what} looks like a secret, so it is not written to the file. Write {{{{variable-name}}}} and set it with apivo env set <ENV> <variable-name> --secret, or use {{{{vault:item}}}}"
     ))
 }
 

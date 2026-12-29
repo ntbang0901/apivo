@@ -13,7 +13,7 @@ use serde_json::json;
 use tokio::{sync::Semaphore, task::JoinSet};
 
 use super::{background, conditions::wall_clock, due::pass, locks};
-use crate::{ApiError, App, AppEvent, space::lock};
+use crate::{ApiError, App, AppEvent, domain::command_line, space::lock};
 
 /// Wake at least this often. tokio's clock stops during sleep, so never wait long.
 const WAKE: Duration = Duration::from_secs(15);
@@ -107,7 +107,10 @@ impl App {
         // it.
         if lock(&self.clock().only).is_none() {
             let installed = self.clone();
-            tokio::task::spawn_blocking(move || background::repoint(&installed));
+            tokio::task::spawn_blocking(move || {
+                command_line::follow_rename(&installed);
+                background::repoint(&installed);
+            });
         }
         let app = self.downgrade();
         tokio::spawn(async move {

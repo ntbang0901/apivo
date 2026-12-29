@@ -74,7 +74,7 @@ const fs = require('fs');
 const request = https.request('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
   method: 'POST',
   headers: {
-    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    'Content-Type': 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
   }
 }, (response) => {
   const chunks = [];
@@ -83,22 +83,22 @@ const request = https.request('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=
 });
 request.on('error', console.error);
 request.end(Buffer.concat([
-  Buffer.from('------s1postForm8fK2pQx7Lz\r\n' +
+  Buffer.from('------apivoForm8fK2pQx7Lz\r\n' +
     'Content-Disposition: form-data; name="tên"\r\n' +
     '\r\n' +
     'Nguyễn; "An"\r\n' +
-    '------s1postForm8fK2pQx7Lz\r\n' +
+    '------apivoForm8fK2pQx7Lz\r\n' +
     'Content-Disposition: form-data; name="json"\r\n' +
     'Content-Type: application/json\r\n' +
     '\r\n' +
     '{"a": 1}\r\n' +
-    '------s1postForm8fK2pQx7Lz\r\n' +
+    '------apivoForm8fK2pQx7Lz\r\n' +
     'Content-Disposition: form-data; name="ảnh"; filename="con mèo.png"\r\n' +
     'Content-Type: image/png\r\n' +
     '\r\n'),
   fs.readFileSync('ảnh/con mèo.png'),
   Buffer.from('\r\n' +
-    '------s1postForm8fK2pQx7Lz--\r\n')
+    '------apivoForm8fK2pQx7Lz--\r\n')
 ]));
 --- Redirects
 === quotes in a file name
@@ -108,7 +108,7 @@ const fs = require('fs');
 const request = https.request('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82', {
   method: 'POST',
   headers: {
-    'Content-Type': 'multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+    'Content-Type': 'multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
   }
 }, (response) => {
   const chunks = [];
@@ -117,13 +117,13 @@ const request = https.request('https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=
 });
 request.on('error', console.error);
 request.end(Buffer.concat([
-  Buffer.from('------s1postForm8fK2pQx7Lz\r\n' +
+  Buffer.from('------apivoForm8fK2pQx7Lz\r\n' +
     'Content-Disposition: form-data; name="file"; filename="%22a%22.png"\r\n' +
     'Content-Type: image/png\r\n' +
     '\r\n'),
   fs.readFileSync('a.png'),
   Buffer.from('\r\n' +
-    '------s1postForm8fK2pQx7Lz--\r\n')
+    '------apivoForm8fK2pQx7Lz--\r\n')
 ]));
 --- Redirects
 === file

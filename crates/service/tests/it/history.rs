@@ -30,7 +30,7 @@ fn on_disk(bench: &Bench) -> Vec<u8> {
     fs::read_dir(bench.data_dir())
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .filter(|path| path.to_string_lossy().contains("s1post.db"))
+        .filter(|path| path.to_string_lossy().contains("apivo.db"))
         .flat_map(|path| fs::read(path).unwrap())
         .collect()
 }

@@ -1,4 +1,4 @@
-//! `s1post example`: saved request and response examples.
+//! `apivo example`: saved request and response examples.
 
 use anyhow::{Result, bail};
 use apivo_runner::reason_phrase;

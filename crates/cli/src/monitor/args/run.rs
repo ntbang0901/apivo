@@ -36,14 +36,14 @@ pub struct WatchArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum BackgroundCommand {
-    /// Let the operating system call s1post every minute
-    #[command(help_template = HELP, override_usage = "s1post monitor background on [OPTIONS]")]
+    /// Let the operating system call apivo every minute
+    #[command(help_template = HELP, override_usage = "apivo monitor background on [OPTIONS]")]
     On(ReportArgs),
     /// Stop running in the background
-    #[command(help_template = HELP, override_usage = "s1post monitor background off [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo monitor background off [OPTIONS]")]
     Off(ReportArgs),
     /// Whether it is on, and whether the operating system is calling
-    #[command(help_template = HELP, override_usage = "s1post monitor background status [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo monitor background status [OPTIONS]")]
     Status(ReportArgs),
 }
 

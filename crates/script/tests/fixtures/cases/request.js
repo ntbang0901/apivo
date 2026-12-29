@@ -87,7 +87,7 @@ console.log(pm.request.url.query.count());
 //: phase: "prerequest"
 //: environment: {"q":"5"}
 //: request: {"method":"GET","url":"__BASE__/x?a={{q}}"}
-//: why: "The script sees the same as in the reference; the request in the result keeps {{q}} because s1post substitutes after the script"
+//: why: "The script sees the same as in the reference; the request in the result keeps {{q}} because apivo substitutes after the script"
 //: ours: {"request":{"method":"GET","url":"__BASE__/x?a={{q}}"}}
 console.log(pm.request.url.toString());
 console.log(pm.request.url.query.get('a'));
@@ -197,7 +197,7 @@ pm.request.body.raw = 'new';
 //// set_raw_body_object
 //: phase: "prerequest"
 //: request: {"method":"POST","url":"__BASE__/x?a=1","header":[{"key":"H1","value":"v1"}],"body":{"mode":"raw","raw":"orig"}}
-//: why: "The reference turns objects into JSON when sending; s1post does it in the result, so the wire is the same"
+//: why: "The reference turns objects into JSON when sending; apivo does it in the result, so the wire is the same"
 //: ours: {"request":{"method":"POST","url":"__BASE__/x?a=1","header":[{"key":"H1","value":"v1"}],"body":{"mode":"raw","raw":"{\"a\":1}"}}}
 pm.request.body.raw = { a: 1 };
 console.log(pm.request.body.toString());

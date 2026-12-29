@@ -42,7 +42,7 @@ fn keep(lets_sleep: bool) -> Awake {
             false => NSActivityOptions::UserInitiated,
         };
         let info = NSProcessInfo::processInfo();
-        let reason = NSString::from_str("s1post is watching a monitor");
+        let reason = NSString::from_str("apivo is watching a monitor");
         let activity: Retained<_> = info.beginActivityWithOptions_reason(options, &reason);
         // An error means the other end has been dropped.
         let _ = released.recv();

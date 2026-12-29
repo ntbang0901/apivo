@@ -112,15 +112,15 @@ test('a preview is not remembered for next time', () => {
 
 test('with nothing remembered, or a broken value, CSS picks the default theme', () => {
   expect(reload()).toBeUndefined();
-  localStorage.setItem('s1post.theme', '{hỏng');
+  localStorage.setItem('apivo.theme', '{hỏng');
   expect(reload()).toBeUndefined();
 });
 
 test('a theme remembered under its old id is worn under the new one on the first start', () => {
-  localStorage.setItem('s1post.theme', JSON.stringify({ day: 'suong-som', night: 'vai-cham' }));
+  localStorage.setItem('apivo.theme', JSON.stringify({ day: 'suong-som', night: 'vai-cham' }));
   expect(reload()).toBe('morning-mist');
   turn(true);
   expect(reload()).toBe('indigo-cloth');
-  localStorage.setItem('s1post.theme', JSON.stringify({ fixed: 'neon-than' }));
+  localStorage.setItem('apivo.theme', JSON.stringify({ fixed: 'neon-than' }));
   expect(reload()).toBe('neon-charcoal');
 });

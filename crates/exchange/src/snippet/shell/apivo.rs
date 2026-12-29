@@ -6,9 +6,9 @@ use crate::snippet::{
 };
 
 pub(in crate::snippet) static TARGET: Target = Target {
-    id: "s1post",
+    id: "apivo",
     language: "Shell",
-    library: "s1post",
+    library: "apivo",
     highlight: "shell",
     options: &[
         MULTI_LINE, LONG_FLAGS, QUOTES, SPACES, INDENT_2, FOLLOW, TIMEOUT, TRIM,
@@ -23,32 +23,32 @@ pub(in crate::snippet) static TARGET: Target = Target {
 };
 
 fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
-    let mut s1post = Command::new("s1post send", chosen);
-    s1post.head(&s1post.word(&request.method));
-    s1post.head(&s1post.quote(&request.url));
+    let mut apivo = Command::new("apivo send", chosen);
+    apivo.head(&apivo.word(&request.method));
+    apivo.head(&apivo.quote(&request.url));
     match &request.login {
-        Some(login) if login.is("basic") => s1post.option("--user", "-u", &login.pair()),
+        Some(login) if login.is("basic") => apivo.option("--user", "-u", &login.pair()),
         Some(login) => {
-            s1post.push(format!("--auth {}", login.kind));
+            apivo.push(format!("--auth {}", login.kind));
             let known = accepted(&login.kind);
             let given = |(name, value): &&(String, String)| {
                 known.contains(&name.as_str()) && !value.is_empty()
             };
             for (name, value) in login.params.iter().filter(given) {
-                s1post.option("--auth-param", "--auth-param", &format!("{name}={value}"));
+                apivo.option("--auth-param", "--auth-param", &format!("{name}={value}"));
             }
         }
         None => {}
     }
     for (name, value) in &request.headers {
-        s1post.option("--header", "-H", &format!("{name}: {value}"));
+        apivo.option("--header", "-H", &format!("{name}: {value}"));
     }
     match &request.body {
         SnippetBody::None => {}
         // Joined with an equals sign, since a body starting with "-" would be read as another flag.
-        SnippetBody::Text(text) if text.starts_with('-') => s1post.joined("--body", text),
-        SnippetBody::Text(text) => s1post.option("--body", "-d", &literal(text)),
-        SnippetBody::File(path) => s1post.option("--body", "-d", &format!("@{path}")),
+        SnippetBody::Text(text) if text.starts_with('-') => apivo.joined("--body", text),
+        SnippetBody::Text(text) => apivo.option("--body", "-d", &literal(text)),
+        SnippetBody::File(path) => apivo.option("--body", "-d", &format!("@{path}")),
         // --form rejects an empty name or one containing an equals sign.
         SnippetBody::Form(fields)
             if fields
@@ -56,14 +56,14 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
                 .any(|(name, _)| name.is_empty() || name.contains('=')) =>
         {
             if request.header("content-type").is_none() {
-                s1post.option("--header", "-H", &format!("Content-Type: {FORM}"));
+                apivo.option("--header", "-H", &format!("Content-Type: {FORM}"));
             }
-            s1post.joined("--body", &encoded(fields));
+            apivo.joined("--body", &encoded(fields));
         }
         SnippetBody::Form(fields) => {
-            s1post.push("--urlencoded");
+            apivo.push("--urlencoded");
             for (name, value) in fields {
-                s1post.option("--form", "-F", &format!("{name}={}", literal(value)));
+                apivo.option("--form", "-F", &format!("{name}={}", literal(value)));
             }
         }
         SnippetBody::Multipart(parts) => {
@@ -72,23 +72,23 @@ fn write(request: &SnippetRequest, chosen: &Chosen, code: &mut Code) {
                     PartContent::Text(text) => literal(text),
                     PartContent::File { path, .. } => format!("@{path}"),
                 };
-                s1post.option("--form", "-F", &format!("{}={value}", part.name));
+                apivo.option("--form", "-F", &format!("{}={value}", part.name));
             }
         }
     }
     if !request.follow_redirects {
-        s1post.push("--ignore-redirects");
+        apivo.push("--ignore-redirects");
     }
     if request.timeout_ms > 0 {
-        s1post.push(format!("--timeout-request {}", request.timeout_ms));
+        apivo.push(format!("--timeout-request {}", request.timeout_ms));
     }
     if request.http2 {
-        s1post.push("--http 2");
+        apivo.push("--http 2");
     }
     if !request.verify_tls {
-        s1post.push(s1post.flag("--insecure", "-k"));
+        apivo.push(apivo.flag("--insecure", "-k"));
     }
-    s1post.write(chosen, code);
+    apivo.write(chosen, code);
 }
 
 /// Params `--auth-param` accepts. An unknown name fails the command, and collection files often carry some keys

@@ -1,10 +1,9 @@
-import { LINK_SCHEME } from '@/brand/name';
 import { call } from '@/engine/client';
 import { platform } from '@/platform';
-import { openLink, parseLink } from './links';
+import { openLink, parseLink, SCHEMES } from './links';
 import { openPath, startAt } from './opening';
 
-const isLink = (given: string) => given.toLowerCase().startsWith(`${LINK_SCHEME}:`);
+const isLink = (given: string) => new RegExp(`^${SCHEMES}:`, 'i').test(given);
 
 /** Each opens before the next, and all wait for the app to finish opening. */
 let turn: Promise<unknown> = Promise.resolve();

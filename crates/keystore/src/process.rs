@@ -23,7 +23,8 @@ const SHOWN: usize = 300;
 
 /// Variables a child process must not inherit: the vault password, and the Connect configuration,
 /// which would beat the connection's service account.
-const WITHHELD: [&str; 3] = [
+const WITHHELD: [&str; 4] = [
+    "APIVO_VAULT_PASSWORD",
     "S1POST_VAULT_PASSWORD",
     "OP_CONNECT_HOST",
     "OP_CONNECT_TOKEN",

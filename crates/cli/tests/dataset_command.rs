@@ -1,4 +1,4 @@
-//! `s1post dataset`: create, add sources, save views and query with SQL from the command line.
+//! `apivo dataset`: create, add sources, save views and query with SQL from the command line.
 
 mod support;
 
@@ -18,13 +18,13 @@ fn put(place: &Place, name: &str, text: &str) {
 
 fn workspace() -> Place {
     let place = Place::new();
-    put(&place, "s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put(&place, "apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     place
 }
 
 fn done(place: &Place, args: &[&str]) -> Value {
     let ran = place
-        .s1post(&[&["dataset"], args, &["--json"]].concat())
+        .apivo(&[&["dataset"], args, &["--json"]].concat())
         .exits(0);
     let said = ran.json();
     assert_eq!(said["ok"], true, "{ran:?}");
@@ -33,7 +33,7 @@ fn done(place: &Place, args: &[&str]) -> Value {
 
 fn failed(place: &Place, args: &[&str]) -> Value {
     let ran = place
-        .s1post(&[&["dataset"], args, &["--json"]].concat())
+        .apivo(&[&["dataset"], args, &["--json"]].concat())
         .exits(1);
     let said = ran.json();
     assert_eq!(said["ok"], false, "{ran:?}");
@@ -89,7 +89,7 @@ fn a_dataset_is_created_filled_and_asked() {
     assert_eq!(listed["datasets"][0]["sources"], 1);
 
     let text = place
-        .s1post(&[
+        .apivo(&[
             "dataset",
             "query",
             "Khách",
@@ -354,9 +354,9 @@ fn failures_say_what_and_where_and_change_nothing() {
     assert!(!place.path("datasets/files/rong.json").exists());
 
     // Without `--json` errors go to stderr; a mistyped command exits with 2.
-    let ran = place.s1post(&["dataset", "get", "Không có"]).exits(1);
+    let ran = place.apivo(&["dataset", "get", "Không có"]).exits(1);
     assert!(ran.err.contains("no dataset is named Không có"), "{ran:?}");
-    place.s1post(&["dataset", "query", "Khách"]).exits(2);
+    place.apivo(&["dataset", "query", "Khách"]).exits(2);
 }
 
 #[test]

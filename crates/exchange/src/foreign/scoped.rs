@@ -1,4 +1,4 @@
-//! Variables that only apply within a folder or a request. s1post has no variable table at those levels, so
+//! Variables that only apply within a folder or a request. apivo has no variable table at those levels, so
 //! a pre-request script sets them.
 
 use std::{

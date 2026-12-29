@@ -354,7 +354,7 @@ fn five_thousand_requests_are_scanned_in_under_a_second() {
                 "headers": [
                     {"name": "Authorization", "value": "Bearer {{token}}"},
                     {"name": "Accept", "value": "application/json"},
-                    {"name": "User-Agent", "value": "s1post"},
+                    {"name": "User-Agent", "value": "apivo"},
                 ],
                 "body": {"kind": "json", "text": body},
                 "scripts": {"afterResponse": "pm.test('ok', () => pm.response.to.have.status(200));"},

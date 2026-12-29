@@ -1,4 +1,4 @@
-//! `s1post mock log`: reads the log written by the app and the command line.
+//! `apivo mock log`: reads the log written by the app and the command line.
 
 use std::{
     cmp::Reverse,
@@ -8,7 +8,7 @@ use std::{
 };
 
 use anyhow::{Result, bail};
-use apivo_local::{DATABASE, Db, FileKey, MockCallFilter, now};
+use apivo_local::{Db, FileKey, MockCallFilter, home, now};
 use serde_json::Value;
 use time::{
     Date, OffsetDateTime, PrimitiveDateTime, UtcOffset, format_description::well_known::Rfc3339,
@@ -239,7 +239,7 @@ async fn work(args: &MockLogArgs, offset: UtcOffset) -> Result<()> {
         .map(|one| find(&space, one))
         .transpose()?;
     let data = machine::data_dir()?;
-    let db = data.join(DATABASE);
+    let db = home::database_in(&data);
     let known = if db.is_file() {
         let db = Db::open_read_only(&db, Arc::new(FileKey(data.join("key"))))?;
         known_space(&db, space.root(), &space.manifest().id).map(|known| (db, known))

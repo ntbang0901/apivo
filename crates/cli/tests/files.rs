@@ -36,7 +36,7 @@ fn one_broken_report_does_not_lose_the_others() {
         "0",
     ];
     fs::create_dir(&blocker).unwrap();
-    let ran = place.s1post(&args).exits(2);
+    let ran = place.apivo(&args).exits(2);
     assert!(ran.err.contains("r-2.json"), "{}", ran.err);
     assert_eq!(
         place.server.trail(),
@@ -76,7 +76,7 @@ fn an_environment_survives_a_write_that_fails() {
         "ulimit -f 8; exec \"$0\" run c.json --dry-run -e e.json --export-environment e.json";
     let mut limited = Command::new("/bin/sh");
     limited
-        .args(["-c", command, env!("CARGO_BIN_EXE_s1post")])
+        .args(["-c", command, env!("CARGO_BIN_EXE_apivo")])
         .current_dir(place.dir.path());
     assert!(!limited.output().unwrap().status.success());
     assert_eq!(place.read_json("e.json"), environment());
@@ -99,7 +99,7 @@ fn files_with_secrets_are_for_their_owner_only() {
             "--report",
             "json=r.json",
         ];
-        place.s1post(&[&args, more].concat()).exits(0);
+        place.apivo(&[&args, more].concat()).exits(0);
         ["e.json", "k.json", "r.json"].map(|name| {
             let mode = fs::metadata(place.path(name)).unwrap().permissions().mode();
             fs::remove_file(place.path(name)).unwrap();
@@ -147,7 +147,7 @@ fn nothing_the_run_reads_is_overwritten() {
         ),
     ];
     for (args, message) in cases {
-        let ran = place.s1post(args).exits(2);
+        let ran = place.apivo(args).exits(2);
         assert_eq!(ran.err, format!("Error: {message}\n"));
     }
     assert_eq!(place.read_json("e.json"), environment());
@@ -168,8 +168,8 @@ fn nothing_the_run_reads_is_overwritten() {
         "--export-cookie-jar",
         "./k.json",
     ];
-    place.s1post(&again).exits(0);
-    place.s1post(&again).exits(0);
+    place.apivo(&again).exits(0);
+    place.apivo(&again).exits(0);
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn a_folder_is_a_place_to_write_too() {
         "--export-globals",
         "mới/",
     ];
-    place.s1post(&args).exits(1);
+    place.apivo(&args).exits(1);
     let names = |folder: &str| {
         let all = fs::read_dir(place.path(folder)).unwrap();
         let mut names: Vec<_> = all
@@ -231,7 +231,7 @@ fn runs_at_the_same_moment_keep_their_own_reports() {
     named.sort();
     named.dedup();
     let count = |folder: &str| fs::read_dir(place.path(folder)).unwrap().count();
-    assert_eq!((count("s1post-reports"), count("g")), (16, 8), "{named:?}");
+    assert_eq!((count("apivo-reports"), count("g")), (16, 8), "{named:?}");
     let kept = named.iter().filter(|name| place.path(name).is_file());
     assert_eq!(kept.count(), 24, "{named:?}");
 }
@@ -245,7 +245,7 @@ fn a_report_cut_short_on_stdout_is_an_error() {
         let command = "trap '' XFSZ; ulimit -f 1; exec \"$0\" run c.json --silent --dry-run --report \"$1=-\" > ra";
         let mut limited = Command::new("/bin/sh");
         limited
-            .args(["-c", command, env!("CARGO_BIN_EXE_s1post"), kind])
+            .args(["-c", command, env!("CARGO_BIN_EXE_apivo"), kind])
             .current_dir(place.dir.path());
         let ran = support::Ran::from(limited.output().unwrap()).exits(2);
         let said = format!("cannot write the {kind} report");
@@ -280,15 +280,15 @@ fn an_environment_survives_a_full_disk_in_a_folder_that_takes_no_new_files() {
         .args([
             "-c",
             "trap '' XFSZ; ulimit -f 20; exec \"$0\" \"$@\"",
-            env!("CARGO_BIN_EXE_s1post"),
+            env!("CARGO_BIN_EXE_apivo"),
         ])
         .args(args)
         .current_dir(place.dir.path());
     let ran = support::Ran::from(limited.output().unwrap());
     let kept = place.read("ro/e.json");
     // With enough space the new content is written, even when shorter than the old.
-    let saved = place.s1post(&args);
-    let short = place.s1post(&[
+    let saved = place.apivo(&args);
+    let short = place.apivo(&[
         "run",
         "c.json",
         "--dry-run",

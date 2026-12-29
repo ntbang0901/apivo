@@ -1,12 +1,17 @@
 //! systemd user timer.
 
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use apivo_core::APP_NAME;
 
-use super::{Call, System};
+use super::{Call, System, earlier_data};
 
 pub(super) const UNIT: &str = "apivo-monitor";
+/// The unit installed under the earlier name of the app.
+const EARLIER_UNIT: &str = "s1post-monitor";
 
 pub(super) const LINGER: &str = "Schedules only run while you are signed in. To run them when signed out too, run: loginctl enable-linger";
 
@@ -31,16 +36,39 @@ fn quoted(text: &str) -> String {
 }
 
 fn data_line(call: &Call<'_>) -> String {
-    let data = quoted(&format!("S1POST_DATA={}", call.data.display()));
+    let data = quoted(&format!("APIVO_DATA={}", call.data.display()));
     format!("Environment={data}\n")
+}
+
+/// The earlier timer, when it runs the monitors of this data.
+pub(super) fn earlier_timer(system: &System, data: &Path) -> Option<PathBuf> {
+    let dir = dir(system);
+    let path = dir.join(format!("{EARLIER_UNIT}.timer"));
+    let service = fs::read_to_string(dir.join(format!("{EARLIER_UNIT}.service"))).ok()?;
+    let is_ours = earlier_data(data).iter().any(|one| {
+        let line = quoted(&format!("S1POST_DATA={}", one.display()));
+        service.contains(&format!("Environment={line}\n"))
+    });
+    (is_ours && path.is_file()).then_some(path)
+}
+
+/// Its service file stays, for the same reason as in [`uninstall`].
+fn drop_earlier(system: &System, data: &Path) -> Result<(), String> {
+    let Some(path) = earlier_timer(system, data) else {
+        return Ok(());
+    };
+    let name = format!("{EARLIER_UNIT}.timer");
+    system.run("systemctl", &["--user", "disable", "--now", &name])?;
+    let _ = fs::remove_file(path);
+    system.run("systemctl", &["--user", "daemon-reload"])
 }
 
 fn service(call: &Call<'_>) -> String {
     let data = data_line(call);
     let program = quoted(&call.program.to_string_lossy());
-    // `@` sets the program name, so the app knows it is the `s1post` command.
+    // `@` sets the program name, so the app knows it is the `apivo` command.
     format!(
-        "[Unit]\nDescription={APP_NAME} monitors\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
+        "[Unit]\nDescription={APP_NAME} monitors\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} apivo monitor tick\n"
     )
 }
 
@@ -53,6 +81,8 @@ fn timing() -> String {
 pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     let dir = dir(system);
     let failed = |error: std::io::Error| format!("could not write to {}: {error}", dir.display());
+    // Two timers would run every monitor twice.
+    drop_earlier(system, call.data)?;
     fs::create_dir_all(&dir).map_err(failed)?;
     fs::write(dir.join(format!("{UNIT}.service")), service(call)).map_err(failed)?;
     fs::write(timer(system), timing()).map_err(failed)?;
@@ -64,7 +94,8 @@ pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     system.run("systemctl", &["--user", "start", "--no-block", &service])
 }
 
-pub(super) fn uninstall(system: &System) -> Result<(), String> {
+pub(super) fn uninstall(system: &System, data: &Path) -> Result<(), String> {
+    drop_earlier(system, data)?;
     if !timer(system).is_file() {
         return Ok(());
     }
@@ -78,6 +109,9 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
 }
 
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
+    if earlier_timer(system, call.data).is_some() {
+        return true;
+    }
     if !timer(system).is_file() {
         return false;
     }
@@ -89,23 +123,21 @@ pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
 
     #[test]
     fn paths_with_spaces_and_percent_signs_survive_the_unit_file() {
         let call = Call {
-            program: Path::new("/opt/S 1 100%/s1post"),
+            program: Path::new("/opt/S 1 100%/apivo"),
             data: Path::new("/home/a \"b\""),
         };
         let unit = service(&call);
         assert!(
-            unit.contains("ExecStart=@\"/opt/S 1 100%%/s1post\" s1post monitor tick\n"),
+            unit.contains("ExecStart=@\"/opt/S 1 100%%/apivo\" apivo monitor tick\n"),
             "{unit}"
         );
         assert!(
-            unit.contains("Environment=\"S1POST_DATA=/home/a \\\"b\\\"\"\n"),
+            unit.contains("Environment=\"APIVO_DATA=/home/a \\\"b\\\"\"\n"),
             "{unit}"
         );
     }
@@ -119,7 +151,7 @@ mod tests {
             record: true,
         };
         let call = Call {
-            program: Path::new("/opt/s1post"),
+            program: Path::new("/opt/apivo"),
             data: Path::new("/du-lieu"),
         };
         install(&system, &call).unwrap();
@@ -141,20 +173,48 @@ mod tests {
             record: true,
         };
         let call = Call {
-            program: Path::new("/opt/s1post"),
+            program: Path::new("/opt/apivo"),
             data: Path::new("/du-lieu"),
         };
         install(&system, &call).unwrap();
 
-        uninstall(&system).unwrap();
+        uninstall(&system, call.data).unwrap();
 
         assert!(!timer(&system).exists());
         assert!(dir(&system).join("apivo-monitor.service").is_file());
         // Leftover files must not turn the app back on when it moves.
         let moved = Call {
-            program: Path::new("/opt/moi/s1post"),
+            program: Path::new("/opt/moi/apivo"),
             data: call.data,
         };
         assert!(!is_stale(&system, &moved));
+    }
+
+    #[test]
+    fn a_timer_of_the_earlier_name_is_replaced_not_doubled() {
+        let home = tempfile::tempdir().unwrap();
+        let system = System {
+            home: home.path().to_owned(),
+            record: true,
+        };
+        let call = Call {
+            program: Path::new("/opt/apivo"),
+            data: Path::new("/base/dev.apivo.desktop"),
+        };
+        let units = dir(&system);
+        std::fs::create_dir_all(&units).unwrap();
+        let old = units.join("s1post-monitor.timer");
+        std::fs::write(&old, "[Timer]\n").unwrap();
+        let data = "Environment=\"S1POST_DATA=/base/dev.s1post.desktop\"\n";
+        std::fs::write(units.join("s1post-monitor.service"), data).unwrap();
+        assert!(is_stale(&system, &call));
+
+        install(&system, &call).unwrap();
+
+        assert!(!old.exists());
+        assert!(timer(&system).is_file());
+        assert!(!is_stale(&system, &call));
+        let ran = std::fs::read_to_string(home.path().join("lenh.txt")).unwrap();
+        assert!(ran.contains("disable --now s1post-monitor.timer"), "{ran}");
     }
 }

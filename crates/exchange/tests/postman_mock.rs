@@ -1,4 +1,4 @@
-//! Read a `postman/mocks` folder into s1post mocks.
+//! Read a `postman/mocks` folder into apivo mocks.
 
 use std::{fs, path::Path};
 

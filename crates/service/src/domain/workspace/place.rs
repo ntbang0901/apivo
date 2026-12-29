@@ -6,6 +6,7 @@ use std::{
     sync::Arc,
 };
 
+use apivo_core::{COMMAND, OLD_NAME};
 use apivo_shared::workspace::holds_home;
 use apivo_store::Workspace;
 use serde::{Deserialize, Serialize};
@@ -100,9 +101,20 @@ pub(crate) struct NameForFolder {
     name: String,
 }
 
-/// An empty directory in `~/s1post`, named after the workspace.
+/// Where workspaces are suggested to go: `~/apivo`, or the folder of the earlier name for someone
+/// who already keeps them there.
+pub(crate) fn usual_folder(home: &Path) -> PathBuf {
+    let (current, earlier) = (home.join(COMMAND), home.join(OLD_NAME));
+    if !current.is_dir() && earlier.is_dir() {
+        earlier
+    } else {
+        current
+    }
+}
+
+/// An empty directory in the usual folder, named after the workspace.
 pub(super) async fn suggest(_: Ctx, params: NameForFolder) -> Result<String, ApiError> {
-    let base = home()?.join("s1post");
+    let base = usual_folder(&home()?);
     let name = Workspace::folder_name(&params.name);
     let path = (1..1000)
         .map(|number| match number {
@@ -260,7 +272,7 @@ mod tests {
         let home = home().unwrap();
         assert!(refuse_home(&home).is_err());
         assert!(refuse_home(Path::new("/")).is_err());
-        assert!(refuse_home(&home.join("s1post/kho")).is_ok());
+        assert!(refuse_home(&home.join("apivo/kho")).is_ok());
     }
 
     #[test]

@@ -525,7 +525,7 @@ async fn a_backup_brings_back_everything_and_its_secrets_go_to_the_safe_place() 
     let params = json!({ "scope": "globals", "name": "chung", "value": "1", "secret": false });
     shop.bench.call("variables.set", params).await;
     let zip = shop.bench.dir().join("sao-luu.zip");
-    let backup = json!({ "format": "s1post", "secrets": true, "localValues": true });
+    let backup = json!({ "format": "apivo", "secrets": true, "localValues": true });
     write(&shop.bench, backup.clone(), &zip, json!({})).await;
     assert!(zip_files(&zip).contains_key("globals.yaml"));
 
@@ -558,13 +558,7 @@ async fn a_backup_brings_back_everything_and_its_secrets_go_to_the_safe_place() 
 
     // Without choosing to write secrets the ZIP has none.
     let plain = shop.bench.dir().join("khong-bi-mat.zip");
-    write(
-        &shop.bench,
-        json!({ "format": "s1post" }),
-        &plain,
-        json!({}),
-    )
-    .await;
+    write(&shop.bench, json!({ "format": "apivo" }), &plain, json!({})).await;
     let text = zip_files(&plain).into_values().collect::<String>();
     assert!(!text.contains(TOKEN) && !text.contains(PIN));
 }

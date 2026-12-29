@@ -6,7 +6,7 @@ const h = (key, value, more) => ({ key, value, ...more });
 const send = (headers, more) => ({ item: headers.map((header, at) => ({ name: `${at + 1}`, ...more, request: { method: 'GET', url, header } })) });
 const hide = (names, request) => ({ name: names.join(' '), protocolProfileBehavior: { disabledSystemHeaders: Object.fromEntries(names.map((name) => [name, true])) }, request: { method: 'GET', url, ...request } });
 // The comparison ignores User-Agent since the names differ, so a script reports what the server received.
-const agent = script('test', "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));");
+const agent = script('test', "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));");
 
 export default [
   {

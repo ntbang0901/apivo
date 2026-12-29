@@ -45,7 +45,7 @@ fn install_adds_exactly_the_documented_globals() {
         ReadableStream ReadableStreamBYOBReader ReadableStreamBYOBRequest ReadableStreamDefaultController \
         ReadableStreamDefaultReader SubtleCrypto TextDecoder TextDecoderStream TextEncoder TextEncoderStream TransformStream \
         TransformStreamDefaultController URL URLSearchParams WritableStream WritableStreamDefaultController \
-        WritableStreamDefaultWriter __s1postModules crypto process structuredClone";
+        WritableStreamDefaultWriter __apivoModules crypto process structuredClone";
     assert_eq!(
         added.join(" "),
         expected.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -141,14 +141,14 @@ fn existing_module_registry_is_extended() {
     context.with(|ctx| {
         eval(
             &ctx,
-            "globalThis.__s1postModules = { lodash: 1 }; globalThis.kept = __s1postModules;",
+            "globalThis.__apivoModules = { lodash: 1 }; globalThis.kept = __apivoModules;",
         )
     });
     installed(&context, |ctx| {
         assert_eq!(
             text(
                 ctx,
-                "String([kept === __s1postModules, kept.lodash, typeof kept.path, typeof kept['node:path']])"
+                "String([kept === __apivoModules, kept.lodash, typeof kept.path, typeof kept['node:path']])"
             ),
             "true,1,function,function"
         );
@@ -162,14 +162,14 @@ fn module_registry_is_created_when_missing_and_stays_out_of_sight() {
         assert_eq!(
             text(
                 ctx,
-                "Object.keys(__s1postModules).filter(n => !n.startsWith('node:')).join()"
+                "Object.keys(__apivoModules).filter(n => !n.startsWith('node:')).join()"
             ),
             "assert,buffer,events,path,punycode,querystring,stream,string_decoder,timers,url,util"
         );
         assert_eq!(
             text(
                 ctx,
-                "String(Object.keys(globalThis).includes('__s1postModules'))"
+                "String(Object.keys(globalThis).includes('__apivoModules'))"
             ),
             "false"
         );
@@ -209,7 +209,7 @@ fn abort_timeout_does_not_keep_the_script_alive() {
 #[test]
 fn scripts_find_no_way_out_of_the_sandbox() {
     let body = "const out = [];
-        for (const name of ['fs', 'net', 'child_process', 'std', 'os', 'web/crypto/keys', 'vendor/util']) out.push(name in __s1postModules);
+        for (const name of ['fs', 'net', 'child_process', 'std', 'os', 'web/crypto/keys', 'vendor/util']) out.push(name in __apivoModules);
         for (const name of ['std', 'os', 'bjs', 'scriptArgs', 'fetch', 'native', 'load']) out.push(typeof globalThis[name]);
         out.push(await fail(() => import('std')), await fail(() => import('os')));
         out.push(Object.keys(process.env).length, process.versions.node, typeof process.binding, typeof process.exit);

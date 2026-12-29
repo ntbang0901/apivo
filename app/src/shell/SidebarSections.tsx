@@ -98,7 +98,7 @@ function Section({ view, open, size }: SectionProps) {
     event.preventDefault();
   };
   const openLater = (event: DragEvent) => {
-    if (open || run || !event.dataTransfer.types.some((type) => type.includes('x-s1post'))) return;
+    if (open || run || !event.dataTransfer.types.some((type) => type.includes('x-apivo'))) return;
     clearTimeout(waiting.current);
     waiting.current = setTimeout(() => openSection(id), OPEN_DELAY);
   };

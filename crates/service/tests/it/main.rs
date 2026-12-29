@@ -13,6 +13,7 @@ mod curl;
 mod dataset;
 mod dataset_runs;
 mod diary;
+mod earlier_name;
 mod env_file;
 mod examples;
 mod export;

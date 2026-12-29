@@ -12,7 +12,7 @@ const GREEN: &str = "#2a9957";
 #[tokio::test(flavor = "multi_thread")]
 async fn settings_live_in_the_file_next_to_what_the_user_wrote() {
     let bench = Bench::new().await;
-    let path = bench.root().join("s1post.yaml");
+    let path = bench.root().join("apivo.yaml");
     let text = fs::read_to_string(&path).unwrap() + "nhóm: thanh toán\n";
     fs::write(&path, text).unwrap();
     let mut events = bench.app.events();
@@ -56,14 +56,14 @@ async fn a_look_is_for_the_team_or_only_for_this_machine() {
         .call("workspace.setLook", set(look(GREEN, "soft"), true))
         .await;
     assert_eq!(info["sharedLook"], look(GREEN, "soft"));
-    let text = fs::read_to_string(bench.root().join("s1post.yaml")).unwrap();
+    let text = fs::read_to_string(bench.root().join("apivo.yaml")).unwrap();
     assert!(text.contains(GREEN), "{text}");
 
     let info = bench
         .call("workspace.setLook", set(look("#D64592", "none"), false))
         .await;
     assert_eq!(info["ownLook"], look("#d64592", "none"));
-    let after = fs::read_to_string(bench.root().join("s1post.yaml")).unwrap();
+    let after = fs::read_to_string(bench.root().join("apivo.yaml")).unwrap();
     assert_eq!(after, text, "màu riêng không vào file chung");
     let list = bench.call("workspace.list", json!({})).await;
     assert_eq!(list[0]["look"], look("#d64592", "none"));
@@ -99,7 +99,7 @@ async fn edits_to_the_settings_file_reach_every_window() {
     let bench = Bench::new().await;
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     let mut events = bench.app.events();
-    let path = bench.root().join("s1post.yaml");
+    let path = bench.root().join("apivo.yaml");
     let text = fs::read_to_string(&path).unwrap();
     fs::write(&path, text.replace("Kho", "Kho chung")).unwrap();
     heard(&mut events, |event| {

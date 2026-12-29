@@ -59,15 +59,15 @@ fn hashicorp(place: &Place, server: &Server, auth: Value, credentials: Value) {
     connect(place, "Vault công ty", config, credentials);
 }
 
-fn s1post(place: &Place, args: &[&str]) -> Ran {
+fn apivo(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
-    command.env("S1POST_DATA", place.path("data"));
+    command.env("APIVO_DATA", place.path("data"));
     command.output().unwrap().into()
 }
 
 fn run(place: &Place, more: &[&str]) -> Ran {
     let base = ["run", "c.json", "--verbose", "--report", "json=r.json"];
-    s1post(place, &[&base[..], more].concat())
+    apivo(place, &[&base[..], more].concat())
 }
 
 fn sends(header: &str) -> Value {
@@ -108,21 +108,21 @@ fn linking_checking_and_running_share_the_store_of_the_app() {
         "--at",
         "secret/app/prod#password",
     ];
-    let ran = s1post(&place, &link).exits(0);
+    let ran = apivo(&place, &link).exits(0);
     assert!(
         ran.err.contains("kv2:secret:app/prod#password"),
         "{}",
         ran.err
     );
 
-    let listed = s1post(&place, &["secret", "list"]).exits(0);
+    let listed = apivo(&place, &["secret", "list"]).exits(0);
     assert!(listed.out.contains("SOURCE"), "{}", listed.out);
     assert!(
         listed
             .out
             .contains("Vault công ty: kv2:secret:app/prod#password")
     );
-    let checked = s1post(&place, &["secret", "check"]).exits(0);
+    let checked = apivo(&place, &["secret", "check"]).exits(0);
     assert_eq!(
         checked.out.trim(),
         format!("Khóa prod: fetched, {} characters", VALUE.len())
@@ -137,7 +137,7 @@ fn linking_checking_and_running_share_the_store_of_the_app() {
     assert_nowhere(place.dir.path(), TOKEN);
 
     let unknown = ["secret", "link", "B", "--from", "Không có", "--at", "a#b"];
-    let ran = s1post(&place, &unknown);
+    let ran = apivo(&place, &unknown);
     assert_ne!(ran.code, 0);
     assert!(ran.err.contains("Available: Vault công ty"), "{}", ran.err);
 }
@@ -156,7 +156,7 @@ fn a_store_that_needs_a_person_is_reported_and_nothing_is_sent() {
         "--at",
         "kv2:secret:app/prod#password",
     ];
-    s1post(&place, &link).exits(0);
+    apivo(&place, &link).exits(0);
     place.collection(json!([
         sends("{{vault:Khóa prod}}"),
         sends("{{vault:Khóa prod}}")
@@ -167,7 +167,7 @@ fn a_store_that_needs_a_person_is_reported_and_nothing_is_sent() {
     assert!(shown.contains("Sign in once in the app"), "{shown}");
     assert!(place.server.requests().is_empty());
     assert!(store.requests().is_empty(), "{}", store.trail());
-    let checked = s1post(&place, &["secret", "check"]).exits(1);
+    let checked = apivo(&place, &["secret", "check"]).exits(1);
     assert!(
         checked.out.contains("not signed in to store"),
         "{}",
@@ -183,7 +183,7 @@ fn a_collection_cannot_read_the_tokens_of_the_stores_from_the_environment() {
     )]));
     let mut command = place.command(&["run", "c.json", "--system-env"]);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .env("VAULT_TOKEN", TOKEN)
         .env("OP_SERVICE_ACCOUNT_TOKEN", "ops-cua-thu");
     command.output().unwrap();
@@ -213,10 +213,10 @@ fn checking_goes_through_the_proxy_of_the_environment_like_a_run() {
         "--at",
         "kv2:secret:a#b",
     ];
-    s1post(&place, &link).exits(0);
+    apivo(&place, &link).exits(0);
     let mut command = place.command(&["secret", "check"]);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .env("HTTP_PROXY", proxy.url(""));
     command.output().unwrap();
     assert!(
@@ -236,8 +236,8 @@ fn a_monitor_and_a_saved_request_read_a_store_that_is_a_command() {
         let mut command = place.command(args);
         command
             .current_dir(place.path("kho"))
-            .env("S1POST_DATA", place.path("data"))
-            .env("S1POST_BACKGROUND", place.path("nen"));
+            .env("APIVO_DATA", place.path("data"))
+            .env("APIVO_BACKGROUND", place.path("nen"));
         command.output().unwrap().into()
     };
     let link = [

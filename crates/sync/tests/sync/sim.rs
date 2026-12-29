@@ -977,9 +977,7 @@ pub fn many(kind: &str, count: u64, dir: Option<&Path>) {
 }
 
 fn count(short: u64) -> u64 {
-    let long = std::env::var("S1POST_SIM")
-        .ok()
-        .and_then(|n| n.parse().ok());
+    let long = std::env::var("APIVO_SIM").ok().and_then(|n| n.parse().ok());
     long.unwrap_or(short)
 }
 
@@ -1006,16 +1004,16 @@ fn changing_rights_and_old_copies_lose_nothing() {
 #[test]
 fn real_files_lose_nothing() {
     let dir = tempfile::tempdir().unwrap();
-    let long = std::env::var("S1POST_SIM_FILES")
+    let long = std::env::var("APIVO_SIM_FILES")
         .ok()
         .and_then(|n| n.parse().ok());
     many("both", long.unwrap_or(12), Some(dir.path()));
 }
 
-/// Replay one sequence to find a bug: `S1POST_SIM_ONE=back:1803`, add `:files` to use real files.
+/// Replay one sequence to find a bug: `APIVO_SIM_ONE=back:1803`, add `:files` to use real files.
 #[test]
 fn replay() {
-    let Ok(asked) = std::env::var("S1POST_SIM_ONE") else {
+    let Ok(asked) = std::env::var("APIVO_SIM_ONE") else {
         return;
     };
     let mut parts = asked.split(':');

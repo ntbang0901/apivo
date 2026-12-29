@@ -181,7 +181,7 @@ async fn a_key_that_only_reads_pushes_nothing() {
 async fn announce(who: &Person) -> String {
     let mut stream = who.client.connect().await.unwrap();
     let head = format!(
-        "POST /api/v1/workspaces/w-1/push HTTP/1.1\r\nHost: s1post\r\n\
+        "POST /api/v1/workspaces/w-1/push HTTP/1.1\r\nHost: apivo\r\n\
          Authorization: Bearer {}\r\nContent-Length: {}\r\n\r\n",
         who.token,
         9 << 20

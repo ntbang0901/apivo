@@ -87,8 +87,8 @@ mod tests {
             ("mocks/orders/mock.yaml", Some(Kind::Mock)),
             ("mocks/orders/other.yaml", None),
             ("mocks/mock.yaml", None),
-            ("s1post.yaml", None),
-            ("collections/a/.s1post-1.yaml", None),
+            ("apivo.yaml", None),
+            ("collections/a/.apivo-1.yaml", None),
             ("collections/a/data.csv", None),
         ] {
             assert_eq!(kind_of(path), kind, "{path}");

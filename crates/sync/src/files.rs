@@ -10,7 +10,7 @@ use std::{
 };
 
 use apivo_store::{
-    Content, Entry, MONITOR_KIND, Manifest, Removed, StoreError, Workspace, id_from,
+    Content, Entry, MONITOR_KIND, Manifest, Removed, StoreError, Workspace, id_from, manifest_in,
 };
 use apivo_wire::Place;
 use serde_json::Value;
@@ -47,10 +47,11 @@ fn relative(ws: &Workspace, path: &Path) -> PathBuf {
     path.strip_prefix(ws.root()).unwrap_or(path).to_owned()
 }
 
-/// Every field of `s1post.yaml` except the format number and the ID, which belong to each machine.
+/// Every field of the manifest except the format number and the ID, which belong to each machine.
 fn manifest_node(manifest: &Manifest) -> Node {
     let mut content = Content::from_iter([("kind".to_owned(), WORKSPACE.into())]);
     if let Ok(Value::Object(mut fields)) = serde_json::to_value(manifest) {
+        fields.shift_remove("apivo");
         fields.shift_remove("s1post");
         fields.shift_remove("id");
         content.extend(fields);
@@ -59,16 +60,18 @@ fn manifest_node(manifest: &Manifest) -> Node {
 }
 
 /// `None` when the content is not that of a manifest.
-fn manifest_of(content: &Content, s1post: u32, id: &str) -> Option<Manifest> {
+fn manifest_of(content: &Content, id: &str) -> Option<Manifest> {
     let mut fields = content.clone();
     fields.shift_remove("kind");
-    fields.insert("s1post".into(), s1post.into());
+    // Each machine stamps its own format when writing.
+    fields.shift_remove("apivo");
+    fields.shift_remove("s1post");
     fields.insert("id".into(), id.into());
     serde_json::from_value(fields.into()).ok()
 }
 
 pub(crate) fn is_manifest(content: &Content) -> bool {
-    manifest_of(content, 0, "").is_some()
+    manifest_of(content, "").is_some()
 }
 
 fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError> {
@@ -78,8 +81,8 @@ fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError>
             id: MANIFEST.into(),
         });
     }
-    let (s1post, id) = (ws.manifest().s1post, ws.manifest().id.clone());
-    let manifest = manifest_of(content, s1post, &id).ok_or_else(|| {
+    let id = ws.manifest().id.clone();
+    let manifest = manifest_of(content, &id).ok_or_else(|| {
         StoreError::Refused(
             "the workspace name and description from the server cannot be read".into(),
         )
@@ -293,7 +296,7 @@ impl Tracked {
     ) -> Result<PathBuf, StoreError> {
         if id == MANIFEST {
             put_manifest(ws, &node.content)?;
-            return Ok(ws.root().join("s1post.yaml"));
+            return Ok(ws.root().join(manifest_in(ws.root())));
         }
         let own = self.store_id(id).to_owned();
         // Read the file again right before overwriting: external editors know nothing about the

@@ -1,4 +1,4 @@
-//! Insomnia's `{{ _.name }}` and `{% tag … %}` syntax into that of s1post.
+//! Insomnia's `{{ _.name }}` and `{% tag … %}` syntax into that of apivo.
 
 use std::collections::HashMap;
 
@@ -95,7 +95,7 @@ impl Reader<'_> {
     fn variable(&mut self, inside: &str) -> Option<String> {
         let mut parts = inside.split('|').map(str::trim);
         let head = parts.next().unwrap_or_default();
-        // Already s1post syntax: `{{$guid}}`, `{{?Code}}`.
+        // Already apivo syntax: `{{$guid}}`, `{{?Code}}`.
         if head.starts_with(['$', '?']) {
             return None;
         }

@@ -1,9 +1,9 @@
 // Variables and text. Each variable has a kind, and its name tells the kind in every scope. So a place only receives
-// text that the reference and s1post must handle alike:
+// text that the reference and apivo must handle alike:
 //   word  fits anywhere, including unencoded URLs and userinfo
-//   line  one line of ASCII, since s1post deliberately differs on non-ASCII headers
+//   line  one line of ASCII, since apivo deliberately differs on non-ASCII headers
 //   text  any text
-//   data  objects, only for scripts to read and write, since s1post deliberately differs when putting one into a request
+//   data  objects, only for scripts to read and write, since apivo deliberately differs when putting one into a request
 export const NAMES = { word: ['w1', 'w2', 'w-3'], line: ['l1', 'l 2'], text: ['t1', 'chữ', 't.3'], data: ['o1', 'o2'] };
 
 const PIECES = {
@@ -63,7 +63,7 @@ export function variables(r, most) {
   });
 }
 
-/** One data row. s1post deliberately differs on `null` here. */
+/** One data row. apivo deliberately differs on `null` here. */
 export function row(r) {
   const pairs = r.list(0, 4, () => {
     const { kind, key } = anyName(r);

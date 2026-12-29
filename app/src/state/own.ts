@@ -6,7 +6,7 @@
 /** Tells this window from others when hearing news. */
 export const WINDOW: string = crypto.randomUUID();
 
-const PREFIX = 's1post ';
+const PREFIX = 'apivo ';
 
 export function readOwn(key: string): string | null {
   return sessionStorage.getItem(PREFIX + key);

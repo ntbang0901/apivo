@@ -25,13 +25,13 @@ struct Args {
     /// with the token could then run commands on this machine.
     #[arg(long)]
     shell: Option<PathBuf>,
-    /// Lets the s1post command be installed into this folder. Repeatable, preferred folder first.
+    /// Lets the apivo command be installed into this folder. Repeatable, preferred folder first.
     #[arg(long)]
     bin: Vec<PathBuf>,
     /// Exits when stdin closes, so it does not outlive the program that started it.
     #[arg(long)]
     stop_with_stdin: bool,
-    /// Do not run monitors on schedule, so tests trigger each run with `s1post monitor tick`.
+    /// Do not run monitors on schedule, so tests trigger each run with `apivo monitor tick`.
     #[arg(long)]
     no_clock: bool,
 }
@@ -81,9 +81,9 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// The `s1post` command built next to this program.
+/// The `apivo` command built next to this program.
 fn program() -> Option<PathBuf> {
-    let beside = format!("s1post{}", std::env::consts::EXE_SUFFIX);
+    let beside = format!("apivo{}", std::env::consts::EXE_SUFFIX);
     let beside = std::env::current_exe().ok()?.with_file_name(beside);
     beside.is_file().then_some(beside)
 }

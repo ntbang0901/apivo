@@ -8,7 +8,7 @@ import { placeDrafts } from './drafts';
 import { type DropSide, dropSpot, type Nodes, type RootOrder, type Row } from './rows';
 import { select, setOpen } from './view';
 
-const DRAG = 'application/x-s1post-items';
+const DRAG = 'application/x-apivo-items';
 /** Holding the mouse over a closed folder this long opens it, to drop deeper. */
 const OPEN_DELAY = 650;
 

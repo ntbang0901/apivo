@@ -13,8 +13,8 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
 /** The command line is built in the same place as the engine. */
 const program = join(
-  dirname(process.env.S1POST_BRIDGE_BIN ?? join(import.meta.dirname, '../../../target/debug/x')),
-  's1post',
+  dirname(process.env.APIVO_BRIDGE_BIN ?? join(import.meta.dirname, '../../../target/debug/x')),
+  'apivo',
 );
 const ended = (page: Page) => expect(button(page, 'Rerun')).toBeVisible({ timeout: 20_000 });
 
@@ -198,9 +198,9 @@ test('save a run into the collection, and the CI command gives the same result',
   const report = join(workspace.path, 'ket-qua.json');
   const run = promisify(execFile)(
     '/bin/sh',
-    ['-c', `s1post() { "${program}" "$@"; }; ${command} --report json=${report}`],
+    ['-c', `apivo() { "${program}" "$@"; }; ${command} --report json=${report}`],
     // Without this line the command would open the real vault in the home folder of whoever runs the test.
-    { cwd: workspace.path, env: { ...process.env, S1POST_DATA: join(bridge.folder, 'data') } },
+    { cwd: workspace.path, env: { ...process.env, APIVO_DATA: join(bridge.folder, 'data') } },
   );
   // With failed tests the command line must exit non-zero, or CI does not know.
   await expect(run).rejects.toMatchObject({ code: 1 });

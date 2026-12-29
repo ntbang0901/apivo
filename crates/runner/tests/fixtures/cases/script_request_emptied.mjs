@@ -7,7 +7,7 @@ const header = Object.entries({ 'X-One': '1', 'X-Two': '2', 'X-Three': '3' }).ma
 export default [
   {
     name: 'url, method and headers assigned from unset variables become empty, not the old value',
-    why: 'Postman has no error code for an empty URL; s1post says why it was not sent',
+    why: 'Postman has no error code for an empty URL; apivo says why it was not sent',
     ours: ({ networkErrors }) => {
       networkErrors[0].code = 'the URL is empty';
     },

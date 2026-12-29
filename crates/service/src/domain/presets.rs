@@ -1,4 +1,4 @@
-//! Frequently used header sets, stored in `s1post.yaml` so the team shares them.
+//! Frequently used header sets, stored in `apivo.yaml` so the team shares them.
 
 use std::collections::HashSet;
 
@@ -142,7 +142,7 @@ fn name_apart(presets: &mut [HeaderPreset]) {
     }
 }
 
-/// Edits the preset list on the latest `s1post.yaml`, keeping what Git just pulled.
+/// Edits the preset list on the latest `apivo.yaml`, keeping what Git just pulled.
 async fn change<T: Send + 'static>(
     ctx: &Ctx,
     edit: impl FnOnce(&mut Vec<HeaderPreset>) -> Result<T, ApiError> + Send + 'static,

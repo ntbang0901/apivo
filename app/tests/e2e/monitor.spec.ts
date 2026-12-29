@@ -38,13 +38,13 @@ interface Ran {
 }
 
 /** The built command line, sharing the data folder with the open app. */
-function s1post({ folder }: Bridge, args: string[]) {
+function apivo({ folder }: Bridge, args: string[]) {
   const env = {
     ...process.env,
     HOME: join(folder, 'nha'),
-    S1POST_DATA: join(folder, 'data'),
-    S1POST_TRASH: join(folder, 'thung-rac'),
-    S1POST_BACKGROUND: join(folder, 'nen'),
+    APIVO_DATA: join(folder, 'data'),
+    APIVO_TRASH: join(folder, 'thung-rac'),
+    APIVO_BACKGROUND: join(folder, 'nen'),
   };
   let child: ChildProcess | undefined;
   // The fake server runs in the test process, so the command line must not be awaited blocking.
@@ -92,10 +92,10 @@ test('create, run, review, pause, delete, restore and turn on background runs fr
   try {
     const { id, path } = await shop(bridge, server.url);
     const at = ['--workspace', path];
-    const created = await s1post(bridge, ['create', '--collection', 'Orders', ...at]);
+    const created = await apivo(bridge, ['create', '--collection', 'Orders', ...at]);
     expect(created.code, created.err).toBe(0);
     expect(created.out).toContain('Result: passed. 1 request');
-    const listed = await s1post(bridge, ['list', ...at]);
+    const listed = await apivo(bridge, ['list', ...at]);
     expect(listed.out).toContain('Orders');
     // The open app sees the monitor just created from the command line, and its round.
     const seen = async () => {
@@ -106,23 +106,23 @@ test('create, run, review, pause, delete, restore and turn on background runs fr
     expect(await bridge.call('run.list', undefined, id)).toEqual([]);
 
     server.state.status = 500;
-    const failed = await s1post(bridge, ['run', 'Orders', ...at]);
+    const failed = await apivo(bridge, ['run', 'Orders', ...at]);
     expect(failed.code, failed.out).toBe(1);
     expect(failed.out).toContain('Danh sách đơn');
-    const runs = await s1post(bridge, ['runs', 'Orders', ...at]);
+    const runs = await apivo(bridge, ['runs', 'Orders', ...at]);
     expect(runs.out).toContain('tests failed');
-    const metrics = await s1post(bridge, ['metrics', 'Orders', '--json', ...at]);
+    const metrics = await apivo(bridge, ['metrics', 'Orders', '--json', ...at]);
     expect(JSON.parse(metrics.out).total).toMatchObject({ runs: 2, failed: 1 });
 
     for (const args of [['pause'], ['delete', '--yes'], ['restore']]) {
       const [command, ...flags] = args as [string, ...string[]];
-      const ran = await s1post(bridge, [command, 'Orders', ...flags, ...at]);
+      const ran = await apivo(bridge, [command, 'Orders', ...flags, ...at]);
       expect(ran.code, ran.err).toBe(0);
     }
-    const back = await s1post(bridge, ['runs', 'Orders', '--json', ...at]);
+    const back = await apivo(bridge, ['runs', 'Orders', '--json', ...at]);
     expect(JSON.parse(back.out)).toHaveLength(2);
 
-    const on = await s1post(bridge, ['background', 'on', '--json']);
+    const on = await apivo(bridge, ['background', 'on', '--json']);
     // No operating system calls back, so the command says truthfully that nothing ran.
     expect(on.code, on.err).toBe(1);
     const status = JSON.parse(on.out);
@@ -136,7 +136,7 @@ test('create, run, review, pause, delete, restore and turn on background runs fr
       expect(agent).toContain('<string>tick</string>');
       expect(agent).toContain(join(bridge.folder, 'data'));
     }
-    expect((await s1post(bridge, ['background', 'off'])).code).toBe(0);
+    expect((await apivo(bridge, ['background', 'off'])).code).toBe(0);
   } finally {
     await server.stop();
     await bridge.stop();
@@ -171,7 +171,7 @@ test("a background round does not disturb the app's running run, and the app lea
     const running = await bridge.call('run.start', params, id);
     await new Promise((done) => setTimeout(done, 300));
     heard = '';
-    const ticked = await s1post(bridge, ['tick', '--at', nextMinute()]);
+    const ticked = await apivo(bridge, ['tick', '--at', nextMinute()]);
     expect(ticked.code, ticked.err).toBe(0);
     await expect.poll(() => /monitorsChanged|monitorRan/.test(heard), { timeout: 3000 }).toBe(true);
     const state = async () => (await bridge.call('run.open', { run: running.id }, id)).entry.state;
@@ -192,9 +192,9 @@ test('while the app holds the schedule the background process runs nothing', asy
     const { monitor, path } = await shop(bridge, server.url);
     await monitor('0 0 1 1 *');
     const newYear = String(Date.UTC(new Date().getUTCFullYear() + 1, 0, 1) + 1000);
-    const ticked = await s1post(bridge, ['tick', '--at', newYear]);
+    const ticked = await apivo(bridge, ['tick', '--at', newYear]);
     expect(ticked.code, ticked.err).toBe(0);
-    const runs = await s1post(bridge, ['runs', 'Còn sống', '--json', '--workspace', path]);
+    const runs = await apivo(bridge, ['runs', 'Còn sống', '--json', '--workspace', path]);
     expect(JSON.parse(runs.out)).toEqual([]);
     expect(server.state.received).toEqual([]);
   } finally {
@@ -209,13 +209,13 @@ test('a background process killed midway still lets the next call run', async ()
   try {
     const { monitor, path } = await shop(bridge, server.url, true);
     await monitor('* * * * *');
-    const first = s1post(bridge, ['tick', '--at', nextMinute()]);
+    const first = apivo(bridge, ['tick', '--at', nextMinute()]);
     await expect.poll(() => server.state.received.length, { timeout: 10_000 }).toBe(1);
     first.child.kill('SIGKILL');
     await first;
-    const again = await s1post(bridge, ['tick', '--at', nextMinute(1)]);
+    const again = await apivo(bridge, ['tick', '--at', nextMinute(1)]);
     expect(again.code, again.err).toBe(0);
-    const runs = await s1post(bridge, ['runs', 'Còn sống', '--json', '--workspace', path]);
+    const runs = await apivo(bridge, ['runs', 'Còn sống', '--json', '--workspace', path]);
     const outcomes = (JSON.parse(runs.out) as { outcome: string }[]).map((point) => point.outcome);
     expect(outcomes).toContain('passed');
     expect(outcomes).toContain('stopped');

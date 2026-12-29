@@ -1,4 +1,4 @@
-//! A `require` of a library s1post scripts lack fails at run time, so report it when importing.
+//! A `require` of a library apivo scripts lack fails at run time, so report it when importing.
 
 use super::{Kind, scope::Code};
 

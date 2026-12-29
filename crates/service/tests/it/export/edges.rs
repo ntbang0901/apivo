@@ -5,7 +5,7 @@ use super::*;
 #[tokio::test(flavor = "multi_thread")]
 async fn an_empty_workspace_has_nothing_to_export() {
     let bench = Bench::new().await;
-    for format in ["postman", "postman-dump", "s1post", "http"] {
+    for format in ["postman", "postman-dump", "apivo", "http"] {
         let plan = bench.call("export.plan", json!({ "format": format })).await;
         assert_eq!(plan["files"], json!([]), "{format}");
         let path = bench.dir().join("trong.zip");
@@ -22,7 +22,7 @@ async fn globals_that_cannot_be_read_are_reported_instead_of_exported_empty() {
     let globals = shop.bench.root().join("globals.yaml");
     fs::write(&globals, "variables: [\n<<<<<<< HEAD").unwrap();
     shop.bench.call("workspace.reload", json!({})).await;
-    let everything = json!({ "format": "s1post" });
+    let everything = json!({ "format": "apivo" });
     let plan = shop.bench.call("export.plan", everything).await;
     assert_eq!(plan["omissions"][0]["item"], "globals", "{plan}");
     assert_eq!(plan["omissions"][0]["note"]["code"], "broken");
@@ -65,7 +65,7 @@ async fn passwords_in_examples_and_saved_bodies_are_pointed_at_too() {
     for (format, expected) in [
         // Postman keeps the text of unselected body modes but has no place for saved bodies.
         ("postman", [&own[..], &example].concat()),
-        ("s1post", [&own[..], &[saved], &example].concat()),
+        ("apivo", [&own[..], &[saved], &example].concat()),
         ("http", vec![own[1]]),
     ] {
         let selection = json!({ "items": [request], "format": format });
@@ -86,7 +86,7 @@ async fn a_backup_keeps_the_order_of_the_tree() {
         bench.add(None, environment).await;
     }
     let zip = bench.dir().join("sao-luu.zip");
-    write(&bench, json!({ "format": "s1post" }), &zip, json!({})).await;
+    write(&bench, json!({ "format": "apivo" }), &zip, json!({})).await;
     let other = Bench::new().await;
     bring(&other, &zip).await;
     let tree = other.call("workspace.tree", json!({})).await;
@@ -123,7 +123,7 @@ async fn what_a_backup_cannot_hold_is_reported_only_when_everything_goes_out() {
     shop.bench.call("draft.save", draft).await;
     let doc = json!({ "name": "Còn sống", "targets": [shop.collection] });
     let monitor = shop.bench.call("monitor.save", json!({ "doc": doc })).await["id"].clone();
-    for format in ["s1post", "postman-dump"] {
+    for format in ["apivo", "postman-dump"] {
         let plan = json!({ "format": format });
         let plan = shop.bench.call("export.plan", plan).await;
         assert_eq!(plan["unsaved"], json!([]), "{format}");

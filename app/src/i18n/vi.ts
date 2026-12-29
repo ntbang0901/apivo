@@ -398,9 +398,9 @@ export const vietnamese: Dictionary = {
   'Workspace settings': 'Cài đặt workspace',
   open: 'đang mở',
   'Folder is missing': 'Không thấy folder',
-  "Can't read {manifest}": 'Không đọc được {manifest}',
-  "It can't be opened because the {manifest} file is broken. Fix that file, then open it again.":
-    'Chưa mở được vì file {manifest} bị hỏng. Hãy sửa file đó rồi mở lại.',
+  "Can't read the workspace file": 'Không đọc được file workspace',
+  "It can't be opened because the workspace file is broken. Fix that file, then open it again.":
+    'Chưa mở được vì file workspace bị hỏng. Hãy sửa file đó rồi mở lại.',
   'No workspace in this repository yet': 'Repo này chưa có workspace nào',
   'Cloned to {path}. Create a workspace right there?':
     'Đã lấy repo về {path}. App tạo workspace ngay trong đó nhé?',

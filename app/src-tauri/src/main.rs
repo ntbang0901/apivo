@@ -1,4 +1,4 @@
-//! The s1post window. The app's work lives in `apivo-service`; this only connects it to the webview.
+//! The apivo window. The app's work lives in `apivo-service`; this only connects it to the webview.
 
 // On Windows, a release build must not bring up a console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -17,7 +17,7 @@ mod selftest;
 mod updates;
 mod windows;
 
-use std::{env, ffi::OsStr, path::Path, process::ExitCode, time::Duration};
+use std::{env, process::ExitCode, time::Duration};
 
 use apivo_service::{ApiError, Diary};
 use engine::Engine;
@@ -114,22 +114,18 @@ fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
     arrivals::receive(handle, given);
 }
 
-/// The same program is both the app and the `s1post` command in a terminal, depending on the name it
+/// The same program is both the app and the `apivo` command in a terminal, depending on the name it
 /// was called by, so the app does not have to ship a second copy of the request engine.
 fn main() -> ExitCode {
-    if is_command(env::args_os().next().as_deref()) {
+    if apivo_cli::is_command_name(env::args_os().next().as_deref()) {
         return apivo_cli::main();
     }
     open_app();
     ExitCode::SUCCESS
 }
 
-fn is_command(name: Option<&OsStr>) -> bool {
-    let name = name.and_then(|name| Path::new(name).file_name());
-    name.is_some_and(|name| name == "s1post")
-}
-
 fn open_app() {
+    engine::bring_window_state();
     let builder = tauri::Builder::default();
     // This plugin must come first: a second instance only calls the running one and exits.
     #[cfg(not(feature = "selftest"))]
@@ -253,15 +249,6 @@ fn note(handle: &AppHandle, what: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_the_name_it_is_called_by_makes_it_a_command() {
-        let called = |name: &str| is_command(Some(OsStr::new(name)));
-        assert!(called("s1post"));
-        assert!(called("/Users/a/.local/bin/s1post"));
-        assert!(!called("/Applications/s1post.app/Contents/MacOS/apivo-app"));
-        assert!(!is_command(None));
-    }
 
     #[test]
     fn only_our_own_pages_may_fill_the_window() {

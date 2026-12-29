@@ -139,7 +139,7 @@ fn the_invite_follows_the_address_in_the_settings() {
     .unwrap();
     let said = text(&run(dir.path(), &["doors"], "").stdout);
     let pin = fingerprint_of(dir.path());
-    let link = format!("s1post://server?at=https://team.test:8443&cert={pin}");
+    let link = format!("apivo://server?at=https://team.test:8443&cert={pin}");
     assert!(said.contains(&link), "{said}");
 }
 

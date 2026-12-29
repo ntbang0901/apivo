@@ -263,7 +263,8 @@ impl<'a> History<'a> {
         };
         let found = match id {
             None => {
-                let own = [&["s1post.yaml"], Workspace::ITEM_PATHS.as_slice()].concat();
+                let manifests = [apivo_store::MANIFEST, apivo_store::EARLIER_MANIFEST];
+                let own = [&manifests[..], Workspace::ITEM_PATHS.as_slice()].concat();
                 repo.git.log(&own, COMMITS, false)
             }
             Some(id) => {

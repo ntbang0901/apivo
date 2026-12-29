@@ -6,10 +6,10 @@ import { createInterface } from 'node:readline';
 import type { Api, Language } from '../../src/engine/api';
 
 const root = join(import.meta.dirname, '../..');
-const program = process.env.S1POST_BRIDGE_BIN ?? join(root, '../target/debug/apivo-bridge');
+const program = process.env.APIVO_BRIDGE_BIN ?? join(root, '../target/debug/apivo-bridge');
 
 /** The command line built in the same round as the engine. */
-export const commandLine = join(dirname(program), 's1post');
+export const commandLine = join(dirname(program), 'apivo');
 
 /** The real engine, running with its own data folder per test. */
 export interface Bridge {
@@ -38,7 +38,7 @@ export async function startBridge(
     flags = [],
   }: { firstRun?: boolean; language?: Language | ''; flags?: string[] } = {},
 ): Promise<Bridge> {
-  const folder = kept ?? (await mkdtemp(join(tmpdir(), 's1post-e2e-')));
+  const folder = kept ?? (await mkdtemp(join(tmpdir(), 'apivo-e2e-')));
   const child = spawn(
     program,
     [
@@ -64,9 +64,9 @@ export async function startBridge(
         // Linux and Windows point at where the app keeps config with their own variables.
         XDG_CONFIG_HOME: join(folder, 'nha/.config'),
         APPDATA: join(folder, 'nha/AppData/Roaming'),
-        S1POST_TRASH: join(folder, 'thung-rac'),
+        APIVO_TRASH: join(folder, 'thung-rac'),
         // Background runs must not install into the real `launchctl`, `systemctl` or `crontab`.
-        S1POST_BACKGROUND: join(folder, 'nen'),
+        APIVO_BACKGROUND: join(folder, 'nen'),
       },
     },
   );

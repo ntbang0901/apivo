@@ -5,7 +5,7 @@ const form = (formdata, ...header) => ({ files, collection: { item: [{ name: 'A'
 const file = (more) => ({ key: 'f', type: 'file', ...more });
 const notChosen = {
   ours: (expected) => { expected.console = []; },
-  why: 's1post raises a warning instead of a console line, since warnings are in every report type',
+  why: 'apivo raises a warning instead of a console line, since warnings are in every report type',
   warnings: ['no file is selected for "f", so an empty file was sent'],
 };
 

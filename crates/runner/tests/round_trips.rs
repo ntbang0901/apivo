@@ -1,8 +1,8 @@
 //! Random input for the file readers: no crashes, and writing then reading loses nothing.
 //!
 //! Runs few rounds by default to keep cargo test fast. To dig deeper:
-//!   S1POST_FUZZ_ROUNDS=200000 cargo test --release -p apivo-runner --test round_trips
-//! A failing round prints its seed; rerun just that one with S1POST_FUZZ_SEED=<number> S1POST_FUZZ_ROUNDS=1.
+//!   APIVO_FUZZ_ROUNDS=200000 cargo test --release -p apivo-runner --test round_trips
+//! A failing round prints its seed; rerun just that one with APIVO_FUZZ_SEED=<number> APIVO_FUZZ_ROUNDS=1.
 
 #[path = "round_trips/generate.rs"]
 mod generate;
@@ -26,10 +26,10 @@ fn setting(name: &str, default: u64) -> u64 {
 }
 
 fn every_round(check: impl Fn(&mut Random)) {
-    let first = setting("S1POST_FUZZ_SEED", 1);
-    for seed in first..first + setting("S1POST_FUZZ_ROUNDS", 300) {
+    let first = setting("APIVO_FUZZ_SEED", 1);
+    for seed in first..first + setting("APIVO_FUZZ_ROUNDS", 300) {
         if let Err(panic) = catch_unwind(AssertUnwindSafe(|| check(&mut Random::new(seed)))) {
-            eprintln!("failed at S1POST_FUZZ_SEED={seed}");
+            eprintln!("failed at APIVO_FUZZ_SEED={seed}");
             resume_unwind(panic);
         }
     }

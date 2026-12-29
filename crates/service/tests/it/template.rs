@@ -204,6 +204,6 @@ async fn a_collection_saved_as_a_template_leaves_its_secrets_behind() {
     let params = json!({ "id": saved["id"] });
     bench.call("template.remove", params).await;
     bench.fails("template.read", mine).await;
-    let params = json!({ "id": "../s1post" });
+    let params = json!({ "id": "../apivo" });
     bench.fails("template.remove", params).await;
 }

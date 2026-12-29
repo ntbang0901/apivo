@@ -374,7 +374,7 @@ async fn a_store_never_keeps_its_old_key_at_a_new_address_when_saving_is_cut_sho
     let store_server = vault_server(&[VALUE]);
     let bench = Bench::new().await;
     let store = linked_vault(&bench, &store_server).await;
-    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let db = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER full_disk BEFORE UPDATE OF sealed ON vault_store
          BEGIN SELECT raise(ABORT, 'disk full'); END",
@@ -511,7 +511,7 @@ async fn a_store_from_a_newer_version_does_not_hide_the_others() {
     let store_server = vault_server(&[VALUE]);
     let bench = Bench::new().await;
     linked_vault(&bench, &store_server).await;
-    let database = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let database = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     database
         .execute(
             "INSERT INTO vault_store (id, name, kind, config, updated_at)

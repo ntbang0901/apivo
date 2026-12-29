@@ -2012,7 +2012,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "As above: s1post waits for the Promise the test returns",
+  "why": "As above: apivo waits for the Promise the test returns",
   "postman": {
    "tests": [
     {

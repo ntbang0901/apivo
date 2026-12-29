@@ -34,7 +34,7 @@ fn bench() -> Bench {
     .unwrap();
     let dist = dir.path().join("dist");
     std::fs::create_dir(&dist).unwrap();
-    std::fs::write(dist.join("index.html"), "<title>s1post</title>").unwrap();
+    std::fs::write(dist.join("index.html"), "<title>apivo</title>").unwrap();
     let router = router(Bridge {
         app: app.clone(),
         token: TOKEN.into(),
@@ -137,7 +137,7 @@ async fn a_visualizer_page_is_the_only_thing_served_without_the_token() {
         .unwrap()
         .to_owned();
     assert!(policy.starts_with("sandbox allow-scripts;"), "{policy}");
-    assert!(text(reply).await.contains("s1postRender()"));
+    assert!(text(reply).await.contains("apivoRender()"));
 
     for path in [
         "/blob/visualizer/missing",
@@ -171,7 +171,7 @@ async fn the_page_is_served_with_a_strict_policy() {
         .to_str()
         .unwrap();
     assert!(policy.contains("script-src 'self'"));
-    assert_eq!(text(reply).await, "<title>s1post</title>");
+    assert_eq!(text(reply).await, "<title>apivo</title>");
 }
 
 #[tokio::test(flavor = "multi_thread")]

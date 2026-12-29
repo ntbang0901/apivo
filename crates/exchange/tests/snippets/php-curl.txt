@@ -91,24 +91,24 @@ curl_setopt_array($curl, [
     CURLOPT_URL => 'https://api.example.com/t%C3%ACm?q=a%20b&x[]=1&t=%F0%9F%99%82',
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
-        'Content-Type: multipart/form-data; boundary=----s1postForm8fK2pQx7Lz'
+        'Content-Type: multipart/form-data; boundary=----apivoForm8fK2pQx7Lz'
     ],
-    CURLOPT_POSTFIELDS => "------s1postForm8fK2pQx7Lz\r\n" .
+    CURLOPT_POSTFIELDS => "------apivoForm8fK2pQx7Lz\r\n" .
         "Content-Disposition: form-data; name=\"tên\"\r\n" .
         "\r\n" .
         "Nguyễn; \"An\"\r\n" .
-        "------s1postForm8fK2pQx7Lz\r\n" .
+        "------apivoForm8fK2pQx7Lz\r\n" .
         "Content-Disposition: form-data; name=\"json\"\r\n" .
         "Content-Type: application/json\r\n" .
         "\r\n" .
         "{\"a\": 1}\r\n" .
-        "------s1postForm8fK2pQx7Lz\r\n" .
+        "------apivoForm8fK2pQx7Lz\r\n" .
         "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" .
         "Content-Type: image/png\r\n" .
         "\r\n" .
         file_get_contents('ảnh/con mèo.png') .
         "\r\n" .
-        "------s1postForm8fK2pQx7Lz--\r\n",
+        "------apivoForm8fK2pQx7Lz--\r\n",
     CURLOPT_FOLLOWLOCATION => true,
 ]);
 

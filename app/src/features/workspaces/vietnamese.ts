@@ -26,6 +26,16 @@ export const vietnamese: Dictionary = {
   'Workspace settings': 'Cài đặt workspace',
   'Changes are saved to {manifest} right away, unless noted otherwise.':
     'Thay đổi được lưu ngay vào file {manifest}, trừ khi có ghi chú khác.',
+  'Rename the workspace file?': 'Đổi tên file của workspace?',
+  "{old} becomes {manifest}, and the scan list moves with it. Teammates on a version from before the rename can't open this workspace once they get the change.":
+    '{old} đổi thành {manifest}, scan list đổi theo. Người trong nhóm còn dùng bản từ trước khi đổi tên sẽ không mở được workspace này sau khi nhận thay đổi.',
+  'Rename file': 'Đổi tên file',
+  'Renamed to {manifest}': 'Đã đổi tên thành {manifest}',
+  "Couldn't rename the file": 'Chưa đổi được tên file',
+  'Workspace file': 'File workspace',
+  'Rename to {manifest}…': 'Đổi thành {manifest}…',
+  'The folder still uses the name from before the app was renamed. It works as it is, and teammates on an older version can open it until you rename it.':
+    'Folder vẫn dùng tên file từ trước khi app đổi tên. Cứ để vậy vẫn chạy được, và người còn dùng bản cũ vẫn mở được cho tới khi bạn đổi.',
   'Own color': 'Màu riêng',
   'A workspace needs a name.': 'Workspace phải có tên.',
   'Move…': 'Chuyển…',

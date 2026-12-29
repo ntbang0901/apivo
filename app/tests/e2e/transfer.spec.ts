@@ -80,7 +80,7 @@ test('cut in this workspace, paste in the other, then return by link', async ({
   await row(/API cửa hàng/).click();
   await row('Đăng nhập').click();
   await page.keyboard.press('Meta+x');
-  await palette(`s1post://open?workspace=${other.id}&item=${other.collection}`);
+  await palette(`apivo://open?workspace=${other.id}&item=${other.collection}`);
   await expect(page.getByRole('textbox', { name: 'Collection name' })).toHaveValue('Nhận');
   await row('Nhận').click();
   await page.keyboard.press('Meta+v');
@@ -88,7 +88,7 @@ test('cut in this workspace, paste in the other, then return by link', async ({
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[login]).toBeUndefined();
 
-  await palette(`s1post://open?workspace=${workspace.id}&item=${list}`);
+  await palette(`apivo://open?workspace=${workspace.id}&item=${list}`);
   await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue('Danh sách sách');
   await expect(row('Danh sách sách')).toHaveAttribute('aria-selected', 'true');
 });
@@ -141,7 +141,7 @@ test('pasting from another workspace warns first that unsaved text does not come
   await row('Đăng nhập').click();
   await page.keyboard.press('Meta+c');
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type(`s1post://open?workspace=${other.id}&item=${other.collection}`);
+  await page.keyboard.type(`apivo://open?workspace=${other.id}&item=${other.collection}`);
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Switch to it', exact: true }).click();
   await row('Nhận').click();

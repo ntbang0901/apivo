@@ -236,7 +236,7 @@ test('the scratch area is named in the current language, not by text in files', 
 
 test('a key in a header preset opens that preset to edit, without storing on its own', async () => {
   const inPreset: ScanPlace = {
-    ...place('w', 's1post.yaml'),
+    ...place('w', 'apivo.yaml'),
     name: 'Kênh web',
     pointer: '',
     field: 'X-Api-Key',

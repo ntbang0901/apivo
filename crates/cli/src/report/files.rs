@@ -16,7 +16,7 @@ use crate::{
 };
 
 /// Where a report goes when the user names only its format.
-const FOLDER: &str = "s1post-reports";
+const FOLDER: &str = "apivo-reports";
 
 /// Anything longer and some file systems cannot create the file.
 const LONGEST_NAME: usize = 120;
@@ -253,7 +253,7 @@ mod tests {
     };
 
     fn args(flags: &[&str]) -> RunArgs {
-        let all = ["s1post", "run", "c.json"].iter().chain(flags);
+        let all = ["apivo", "run", "c.json"].iter().chain(flags);
         match Cli::try_parse_from(all).unwrap().command {
             Command::Run(args) => *args,
             _ => unreachable!(),
@@ -279,11 +279,11 @@ mod tests {
         assert_eq!(
             chosen(&["-r", "cli,json,junit,html,har,ndjson"]),
             [
-                "s1post-reports/name.json",
-                "s1post-reports/name.xml",
-                "s1post-reports/name.html",
-                "s1post-reports/name.har",
-                "s1post-reports/name.ndjson",
+                "apivo-reports/name.json",
+                "apivo-reports/name.xml",
+                "apivo-reports/name.html",
+                "apivo-reports/name.har",
+                "apivo-reports/name.ndjson",
             ]
         );
         assert_eq!(
@@ -295,7 +295,7 @@ mod tests {
                 "--report",
                 "json=b.json"
             ]),
-            ["a.json", "b.json", "s1post-reports/name.html"]
+            ["a.json", "b.json", "apivo-reports/name.html"]
         );
         assert_eq!(
             chosen(&[

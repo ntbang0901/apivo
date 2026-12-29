@@ -163,17 +163,17 @@ Content-Type: application/json
     let upload = "\
 ### Tải ảnh
 POST {{base}}/anh
-Content-Type: multipart/form-data; boundary=s1post-boundary
+Content-Type: multipart/form-data; boundary=apivo-boundary
 
---s1post-boundary
+--apivo-boundary
 Content-Disposition: form-data; name=\"ten\"
 
 Số đỏ
---s1post-boundary
+--apivo-boundary
 Content-Disposition: form-data; name=\"anh\"; filename=\"bia.png\"
 
 < ./bia.png
---s1post-boundary--
+--apivo-boundary--
 ";
     assert!(written.contains(upload), "{written}");
     let login = "\
@@ -405,7 +405,7 @@ fn check_rows_become_readable_comments_instead_of_generated_code() {
     );
     assert_eq!(file.matches(table).count(), 2, "{file}");
     assert_eq!(file.matches("script written for pm.*").count(), 1, "{file}");
-    assert!(!file.contains("s1post:checks"), "{file}");
+    assert!(!file.contains("apivo:checks"), "{file}");
     let notes: Vec<(&str, &str)> = output
         .omissions
         .iter()

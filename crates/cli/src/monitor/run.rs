@@ -100,14 +100,14 @@ pub fn report(files: &Workspace, point: &Value) -> Result<()> {
 
 /// Spawns a process that keeps running after this command exits.
 fn detach(session: &Session, monitor: &str, limit: Option<Duration>) -> Result<()> {
-    let program = env::current_exe().context("cannot tell where s1post is")?;
+    let program = env::current_exe().context("cannot tell where apivo is")?;
     let mut command = Command::new(program);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt as _;
-        // The program bundled with the app is only the `s1post` command when called by that name. Its own group so
+        // The program bundled with the app is only the `apivo` command when called by that name. Its own group so
         // Ctrl-C in the terminal does not stop the run.
-        command.arg0("s1post").process_group(0);
+        command.arg0("apivo").process_group(0);
     }
     command
         .args(["monitor", "run", monitor, "-x", "--workspace"])
@@ -138,7 +138,7 @@ pub async fn run(session: &Session, args: &RunNowArgs) -> Result<u8> {
         match args.one.json {
             true => show::json(&json!({ "id": id_of(&monitor), "started": true }))?,
             false => line(&format!(
-                "Started \"{}\". See the result with: s1post monitor runs {}",
+                "Started \"{}\". See the result with: apivo monitor runs {}",
                 name_of(&monitor),
                 id_of(&monitor)
             ))?,

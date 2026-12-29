@@ -15,6 +15,7 @@ const info = (path: string, change: Partial<WorkspaceInfo> = {}): WorkspaceInfo 
   id: path,
   path,
   name: path,
+  manifest: 'apivo.yaml',
   description: '',
   environment: null,
   sharedLook: null,

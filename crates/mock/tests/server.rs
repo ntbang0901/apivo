@@ -446,7 +446,7 @@ async fn other_programs_find_running_mocks_and_dead_entries_are_dropped() {
     }
     // Without the token a reserved address is like an unknown one.
     assert_eq!(
-        status(&send(live.port(), "GET /__s1post/ping", &[], "").await),
+        status(&send(live.port(), "GET /__apivo/ping", &[], "").await),
         "404"
     );
     assert!(running::ask_to_stop(&entry).await);

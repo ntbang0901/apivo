@@ -1,13 +1,19 @@
-import { MANIFEST } from '@/brand/name';
+import { EARLIER_MANIFEST, EARLIER_SCAN_LIST, MANIFEST, SCAN_LIST } from '@/brand/name';
 import type { ScanFinding } from '@/engine/api';
 import { call } from '@/engine/client';
 import { openPresets } from '@/features/parts/headerPresets/PresetDialog';
 import { attempt } from '@/features/parts/items';
 import { t } from '@/i18n';
+import { useSession } from '@/state/session';
 
 type Place = Pick<ScanFinding, 'item' | 'field'>;
 
-export const isManifest = ({ item }: Pick<Place, 'item'>): boolean => item === MANIFEST;
+/** The ignore list of the open workspace, which keeps the old name until the workspace is renamed. */
+export const scanList = (): string =>
+  useSession.getState().workspace?.manifest === EARLIER_MANIFEST ? EARLIER_SCAN_LIST : SCAN_LIST;
+
+export const isManifest = ({ item }: Pick<Place, 'item'>): boolean =>
+  item === MANIFEST || item === EARLIER_MANIFEST;
 
 /** A file belonging to no item is called by its path, and the app cannot open it. */
 export const isPlainFile = (place: Pick<Place, 'item'>): boolean =>

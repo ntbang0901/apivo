@@ -28,6 +28,7 @@ icu_normalizer.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
 apivo-access.workspace = true
+apivo-core.workspace = true
 apivo-local.workspace = true
 apivo-wire.workspace = true
 schemars.workspace = true

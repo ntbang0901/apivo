@@ -1,4 +1,4 @@
-//! Newman's JSON file, also what `s1post run` writes.
+//! Newman's JSON file, also what `apivo run` writes.
 
 use std::collections::HashMap;
 
@@ -59,7 +59,7 @@ pub(super) fn read(file: &Value) -> Whole {
             let mut headers = hop.headers.iter();
             headers.find(|pair| pair.name.eq_ignore_ascii_case("user-agent"))
         });
-        if agent.is_some_and(|pair| pair.value.starts_with("s1post/")) {
+        if agent.is_some_and(|pair| pair.value.starts_with("apivo/")) {
             source = RunSource::Cli;
         }
         results.push(kept);

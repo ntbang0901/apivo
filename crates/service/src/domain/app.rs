@@ -13,6 +13,7 @@ use crate::{
     ApiError, AppEvent, AppSettings,
     ctx::Ctx,
     diary::{frames, scrub},
+    domain::workspace::usual_folder,
     network,
     route::{Nothing, Route},
 };
@@ -55,7 +56,7 @@ async fn info(ctx: Ctx, _: Nothing) -> Result<AppInfo, ApiError> {
         version: env!("CARGO_PKG_VERSION").into(),
         platform: std::env::consts::OS.into(),
         data_dir: ctx.app.data_dir().display().to_string(),
-        workspaces_dir: home.join("s1post").display().to_string(),
+        workspaces_dir: usual_folder(&home).display().to_string(),
         log_file: ctx.app.diary().file().display().to_string(),
     })
 }

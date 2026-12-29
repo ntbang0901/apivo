@@ -64,7 +64,7 @@ fn hex(text: &str) -> Option<String> {
 pub(crate) struct SetLook {
     /// `null` unsets the colour there.
     look: Option<Look>,
-    /// Writes to `s1post.yaml` for everyone. This machine's own colour is dropped so the shared one
+    /// Writes to `apivo.yaml` for everyone. This machine's own colour is dropped so the shared one
     /// shows at once.
     shared: bool,
 }

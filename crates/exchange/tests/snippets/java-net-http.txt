@@ -108,26 +108,26 @@ public class Main {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
         HttpRequest.BodyPublisher body = HttpRequest.BodyPublishers.concat(
-            HttpRequest.BodyPublishers.ofString("------s1postForm8fK2pQx7Lz\r\n" +
+            HttpRequest.BodyPublishers.ofString("------apivoForm8fK2pQx7Lz\r\n" +
                 "Content-Disposition: form-data; name=\"tên\"\r\n" +
                 "\r\n" +
                 "Nguyễn; \"An\"\r\n" +
-                "------s1postForm8fK2pQx7Lz\r\n" +
+                "------apivoForm8fK2pQx7Lz\r\n" +
                 "Content-Disposition: form-data; name=\"json\"\r\n" +
                 "Content-Type: application/json\r\n" +
                 "\r\n" +
                 "{\"a\": 1}\r\n" +
-                "------s1postForm8fK2pQx7Lz\r\n" +
+                "------apivoForm8fK2pQx7Lz\r\n" +
                 "Content-Disposition: form-data; name=\"ảnh\"; filename=\"con mèo.png\"\r\n" +
                 "Content-Type: image/png\r\n" +
                 "\r\n"),
             HttpRequest.BodyPublishers.ofFile(Path.of("ảnh/con mèo.png")),
             HttpRequest.BodyPublishers.ofString("\r\n" +
-                "------s1postForm8fK2pQx7Lz--\r\n")
+                "------apivoForm8fK2pQx7Lz--\r\n")
         );
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82"))
-            .header("Content-Type", "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz")
+            .header("Content-Type", "multipart/form-data; boundary=----apivoForm8fK2pQx7Lz")
             .method("POST", body)
             .build();
 
@@ -149,17 +149,17 @@ public class Main {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
         HttpRequest.BodyPublisher body = HttpRequest.BodyPublishers.concat(
-            HttpRequest.BodyPublishers.ofString("------s1postForm8fK2pQx7Lz\r\n" +
+            HttpRequest.BodyPublishers.ofString("------apivoForm8fK2pQx7Lz\r\n" +
                 "Content-Disposition: form-data; name=\"file\"; filename=\"%22a%22.png\"\r\n" +
                 "Content-Type: image/png\r\n" +
                 "\r\n"),
             HttpRequest.BodyPublishers.ofFile(Path.of("a.png")),
             HttpRequest.BodyPublishers.ofString("\r\n" +
-                "------s1postForm8fK2pQx7Lz--\r\n")
+                "------apivoForm8fK2pQx7Lz--\r\n")
         );
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("https://api.example.com/t%C3%ACm?q=a%20b&x%5B%5D=1&t=%F0%9F%99%82"))
-            .header("Content-Type", "multipart/form-data; boundary=----s1postForm8fK2pQx7Lz")
+            .header("Content-Type", "multipart/form-data; boundary=----apivoForm8fK2pQx7Lz")
             .method("POST", body)
             .build();
 

@@ -8,7 +8,7 @@ const { createCollator } = require('#intl/collate');
 const MISSING = ['DisplayNames', 'DurationFormat', 'ListFormat', 'Locale', 'RelativeTimeFormat', 'Segmenter'];
 
 function gap(what) {
-  throw new RangeError(`not supported by s1post in Intl yet: ${what}`);
+  throw new RangeError(`not supported by apivo in Intl yet: ${what}`);
 }
 
 function createIntl(zones) {

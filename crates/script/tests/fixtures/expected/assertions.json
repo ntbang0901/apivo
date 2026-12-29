@@ -2173,7 +2173,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "The reference ignores an object argument, so the test always passes unnoticed; s1post passes it too but warns in the console",
+  "why": "The reference ignores an object argument, so the test always passes unnoticed; apivo passes it too but warns in the console",
   "postman": {
    "console": []
   }

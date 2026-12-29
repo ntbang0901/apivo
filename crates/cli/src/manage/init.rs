@@ -1,4 +1,4 @@
-//! `s1post init` and `s1post status`: set up a workspace in an existing repo, and show how ready the repo
+//! `apivo init` and `apivo status`: set up a workspace in an existing repo, and show how ready the repo
 //! is.
 
 mod note;
@@ -92,7 +92,7 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
             })
             .collect();
         out.note(&format!(
-            "Found an AsyncAPI description ({}), but s1post cannot read this format yet, so it is not imported",
+            "Found an AsyncAPI description ({}), but apivo cannot read this format yet, so it is not imported",
             names.join(", ")
         ));
     }
@@ -207,10 +207,12 @@ async fn wants_note(args: &InitArgs, out: &Out, file: &Path) -> Result<bool> {
     Ok(matches!(answer, Answer::Typed(text) if crate::ask::agreed(&text)))
 }
 
-/// The workspace already in this folder, or in its `s1post/`.
+/// The workspace already in this folder, or in its `apivo/`.
 fn existing(project: &Path) -> Option<PathBuf> {
-    let both = [project.to_owned(), project.join(HOME_IN_REPO)];
-    both.into_iter().find(|dir| Workspace::is_workspace(dir))
+    let mut places = [project.to_owned()]
+        .into_iter()
+        .chain(space::homes(project));
+    places.find(|dir| Workspace::is_workspace(dir))
 }
 
 /// A folder holding nothing but hidden files such as `.git`.
@@ -358,7 +360,7 @@ pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> 
         "agentNotes": notes,
     });
     out.emit(&json, || {
-        let mut lines = vec![format!("s1post {version}")];
+        let mut lines = vec![format!("apivo {version}")];
         match &shown {
             Some(Value::Object(one)) => {
                 let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
@@ -376,14 +378,14 @@ pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> 
                 ));
                 let listed = match one["listed"].as_bool() {
                     Some(true) => "  Listed in the app",
-                    _ => "  Not in the app's list yet; add it with s1post workspace add",
+                    _ => "  Not in the app's list yet; add it with apivo workspace add",
                 };
                 lines.push(listed.to_owned());
             }
-            _ => lines.push("No workspace here; create one with s1post init".to_owned()),
+            _ => lines.push("No workspace here; create one with apivo init".to_owned()),
         }
         lines.push(match notes.as_slice() {
-            [] => "No instructions for coding agents yet; write them with s1post init --agent-note"
+            [] => "No instructions for coding agents yet; write them with apivo init --agent-note"
                 .to_owned(),
             files => format!("Instructions for coding agents: {}", files.join(", ")),
         });

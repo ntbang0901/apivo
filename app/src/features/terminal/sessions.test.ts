@@ -186,10 +186,10 @@ test('switching workspaces drops the old screens', async () => {
 
 test('prefills a command into an idle shell without running it', async () => {
   const engine = world();
-  typeInTerminal('s1post run \\\n  "Sách"');
+  typeInTerminal('apivo run \\\n  "Sách"');
   await openTerminals();
   await engine.tell({ parts: [part('moi-1', '$ ')] });
-  await vi.waitFor(() => expect(drawn[0]?.did).toEqual(['vẽ $ ', 'dán s1post run "Sách"']));
+  await vi.waitFor(() => expect(drawn[0]?.did).toEqual(['vẽ $ ', 'dán apivo run "Sách"']));
   expect(engine.paramsOf('terminal.write')).toEqual([]);
 });
 

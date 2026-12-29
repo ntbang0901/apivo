@@ -49,7 +49,7 @@ pub(super) fn list(space: &Space, out: &Out, filter: Option<&str>) -> Result<()>
     if all.is_empty() && !out.json {
         out.note(match filter {
             Some(_) => "No environments match",
-            None => "No environments yet. Create one with: s1post env create <NAME>",
+            None => "No environments yet. Create one with: apivo env create <NAME>",
         });
         return Ok(());
     }

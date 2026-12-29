@@ -28,7 +28,7 @@ export function partKind(kind: string): string {
   return kindName(kind as Kind);
 }
 
-/** Keys of monitors, shared files and `s1post.yaml`, with the files that go with a mock. */
+/** Keys of monitors, shared files and `apivo.yaml`, with the files that go with a mock. */
 const BESIDE_PARTS: Record<string, () => string> = {
   text: () => t('Content'),
   data: () => t('Content'),

@@ -11,11 +11,13 @@ use apivo_shared::workspace::real;
 
 use crate::output::{self, Access};
 
-const BEGIN: &str = "<!-- s1post:begin -->";
-const END: &str = "<!-- s1post:end -->";
-/// A section between the markers of earlier versions is still found and replaced.
-const MARKERS: [(&str, &str); 2] = [
+const BEGIN: &str = "<!-- apivo:begin -->";
+const END: &str = "<!-- apivo:end -->";
+/// A section between the markers of earlier versions, written under the earlier name of the app, is
+/// still found and replaced.
+const MARKERS: [(&str, &str); 3] = [
     (BEGIN, END),
+    ("<!-- s1post:begin -->", "<!-- s1post:end -->"),
     ("<!-- s1post:bắt đầu -->", "<!-- s1post:kết thúc -->"),
 ];
 
@@ -76,14 +78,14 @@ fn section(project: &Path, workspace: &Path) -> String {
         "{BEGIN}
 ## Project API
 
-Requests, environments and API tests are in {place} (an s1post workspace, YAML files). Use the
-`s1post` command instead of editing the files by hand.
+Requests, environments and API tests are in {place} (an apivo workspace, YAML files). Use the
+`apivo` command instead of editing the files by hand.
 
-- `s1post describe --json` lists every command. `s1post describe <item>` describes a collection or request.
-- `s1post search <text> --json` finds, `s1post request update <item> …` edits.
-- `s1post send <item> -e <environment>` sends a saved request, `s1post run <collection>` runs tests.
-- After editing run `s1post lint`; before committing run `s1post scan`.
-- Never write passwords or tokens into files. Use `s1post env set <environment> <variable> --secret`.
+- `apivo describe --json` lists every command. `apivo describe <item>` describes a collection or request.
+- `apivo search <text> --json` finds, `apivo request update <item> …` edits.
+- `apivo send <item> -e <environment>` sends a saved request, `apivo run <collection>` runs tests.
+- After editing run `apivo lint`; before committing run `apivo scan`.
+- Never write passwords or tokens into files. Use `apivo env set <environment> <variable> --secret`.
 {END}
 "
     )

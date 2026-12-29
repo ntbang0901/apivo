@@ -61,7 +61,7 @@ fn ten_thousand_requests_are_read_once_and_one_edit_sends_one_item() {
         warm < cold / 2,
         "the second snapshot reread files: {cold:?} then {warm:?}"
     );
-    if std::env::var_os("S1POST_TIMING").is_some() {
+    if std::env::var_os("APIVO_TIMING").is_some() {
         assert!(
             warm < Duration::from_millis(100),
             "the second snapshot took {warm:?}"

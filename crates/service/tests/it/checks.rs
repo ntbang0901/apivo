@@ -131,8 +131,8 @@ async fn a_block_edited_by_hand_is_a_script_and_not_a_table() {
 
     // A generated block later edited in Postman.
     let edited = format!(
-        "// s1post:checks:begin\n// s1post:checks:rows {row}\n\
-         pm.test('Mã trạng thái bằng 200', () => {{}});\n// s1post:checks:end"
+        "// apivo:checks:begin\n// apivo:checks:rows {row}\n\
+         pm.test('Mã trạng thái bằng 200', () => {{}});\n// apivo:checks:end"
     );
     doc["checks"] = json!([]);
     doc["scripts"] = json!({ "afterResponse": edited });
@@ -278,5 +278,5 @@ async fn a_response_offers_paths_and_a_ready_table() {
         script.contains("pm.test(\"Status code equals 200\""),
         "{script}"
     );
-    assert!(!script.contains("s1post:checks"));
+    assert!(!script.contains("apivo:checks"));
 }

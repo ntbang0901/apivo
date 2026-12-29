@@ -22,6 +22,7 @@ export const opened = (id: string, change: Partial<WorkspaceInfo> = {}): Workspa
   id,
   name: id,
   path: `/du-an/${id}`,
+  manifest: 'apivo.yaml',
   description: '',
   environment: null,
   sharedLook: null,

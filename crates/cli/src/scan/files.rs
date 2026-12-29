@@ -1,4 +1,4 @@
-//! The files `s1post scan` has to check, and how to read them.
+//! The files `apivo scan` has to check, and how to read them.
 
 use std::{
     collections::HashMap,
@@ -8,7 +8,8 @@ use std::{
 
 use anyhow::{Context as _, Result};
 use apivo_git::Git;
-use apivo_scan::{Context, IGNORE_FILE};
+use apivo_scan::Context;
+use apivo_store::{EARLIER_SHARED_FILE, SHARED_FILE};
 
 /// A larger file is data, not configuration or code.
 const LIMIT: u64 = 10 * 1024 * 1024;
@@ -47,7 +48,10 @@ pub fn under(dir: &Path) -> Result<Vec<PathBuf>> {
         None => every(dir)?,
     };
     // The ignore list holds only hashes, and hashes look like keys.
-    found.retain(|path| path.file_name().is_some_and(|name| name != IGNORE_FILE));
+    found.retain(|path| {
+        path.file_name()
+            .is_some_and(|name| name != SHARED_FILE && name != EARLIER_SHARED_FILE)
+    });
     found.sort();
     found.dedup();
     Ok(found)

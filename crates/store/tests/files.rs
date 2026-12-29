@@ -237,6 +237,6 @@ fn any_text_survives_the_round_trip() {
 fn newer_format_is_refused_instead_of_damaged() {
     let shop = Shop::new();
     let root = shop.workspace.root().to_owned();
-    std::fs::write(root.join("s1post.yaml"), "s1post: 99\nid: a\nname: b\n").unwrap();
+    std::fs::write(root.join("apivo.yaml"), "apivo: 99\nid: a\nname: b\n").unwrap();
     assert!(matches!(Workspace::open(root), Err(StoreError::Newer(99))));
 }

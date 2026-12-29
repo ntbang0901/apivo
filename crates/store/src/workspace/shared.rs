@@ -8,12 +8,24 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::{StoreError, Workspace, disk, raw_text::put_bytes};
+use super::{EARLIER_MANIFEST, StoreError, Workspace, disk, manifest_in, raw_text::put_bytes};
 
 /// Folders holding shared files, relative to the workspace root, sorted by name.
 pub const SHARED_DIRS: [&str; 3] = ["datasets/files", "mocks/_lib", "proto"];
 /// The list of places already reviewed and let through by the secret scan.
 pub const SHARED_FILE: &str = ".apivo-scan";
+/// The list in a workspace made under the earlier name.
+pub const EARLIER_SHARED_FILE: &str = ".s1post-scan";
+
+/// The name under which the workspace in `root` keeps the list: it follows the manifest, so a team
+/// still on the earlier version goes on sharing one list.
+pub fn shared_file_in(root: &Path) -> &'static str {
+    if manifest_in(root) == EARLIER_MANIFEST {
+        EARLIER_SHARED_FILE
+    } else {
+        SHARED_FILE
+    }
+}
 
 /// A part of a path from another machine that may be written: not hidden, not leaving the folder
 /// holding it, openable on Windows too.
@@ -27,7 +39,7 @@ pub(super) fn is_plain_part(part: &str) -> bool {
 /// Whether `path` (relative to the workspace root, separated by `/`) is a shared file that may be
 /// written. The path can come from the server, so it must lie inside one of the [`SHARED_DIRS`].
 pub fn is_shared_path(path: &str) -> bool {
-    if path == SHARED_FILE {
+    if path == SHARED_FILE || path == EARLIER_SHARED_FILE {
         return true;
     }
     let ends = |endings: &[&str]| endings.iter().any(|end| path.ends_with(end));
@@ -134,8 +146,10 @@ impl Workspace {
     /// Paths of every shared file, in name order.
     pub fn shared_files(&self) -> Result<Vec<String>, StoreError> {
         let mut found = vec![];
-        if fs::symlink_metadata(self.root.join(SHARED_FILE)).is_ok_and(|meta| meta.is_file()) {
-            found.push(SHARED_FILE.to_owned());
+        for name in [SHARED_FILE, EARLIER_SHARED_FILE] {
+            if fs::symlink_metadata(self.root.join(name)).is_ok_and(|meta| meta.is_file()) {
+                found.push(name.to_owned());
+            }
         }
         for dir in SHARED_DIRS {
             if let Some(top) = without_links(&self.root, dir) {

@@ -1,16 +1,18 @@
-//! Finds, installs and removes the `s1post` link in command directories.
+//! Finds, installs and removes the `apivo` link in command directories.
 
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
 
-use apivo_core::{APP_NAME, COMMAND};
+use apivo_core::{APP_NAME, COMMAND, OLD_NAME};
 
 use crate::{ApiError, domain::workspace::real};
 
 /// What the user types. The app only acts as the command when called by exactly this name.
 pub(super) const NAME: &str = COMMAND;
+/// The desktop program before the rename, which links installed back then still point at.
+const EARLIER_PROGRAM: &str = "s1post-app";
 
 pub(super) struct Shortcuts {
     pub program: PathBuf,
@@ -55,6 +57,41 @@ impl Shortcuts {
         }
     }
 
+    /// Commands installed under the earlier name that lead to this app, or led to it before an
+    /// update renamed its program.
+    pub fn earlier(&self) -> Vec<PathBuf> {
+        let is_ours = |path: &PathBuf| {
+            let Ok(target) = fs::read_link(path) else {
+                return false;
+            };
+            let renamed = target
+                .file_name()
+                .is_some_and(|name| name == EARLIER_PROGRAM);
+            target == self.program
+                || renamed && (!target.exists() || target.parent() == self.program.parent())
+        };
+        let places = self.places.iter().map(|dir| dir.join(OLD_NAME));
+        places.filter(is_ours).collect()
+    }
+
+    /// Makes a command installed under the earlier name run this app again, since scripts may call
+    /// it, and puts the current name beside it.
+    pub fn follow_rename(&self) -> io::Result<()> {
+        if is_temporary(&self.program) {
+            return Ok(());
+        }
+        for old in self.earlier() {
+            if fs::read_link(&old)? != self.program {
+                link(&self.program, &old)?;
+            }
+            let current = old.with_file_name(NAME);
+            if fs::symlink_metadata(&current).is_err() {
+                link(&self.program, &current)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Where to install: preferably a place already searched that needs no password.
     pub fn best(&self) -> PathBuf {
         let is_free = |dir: &&PathBuf| !matches!(self.owner(&dir.join(NAME)), Some(Owner::Someone));
@@ -91,6 +128,9 @@ impl Shortcuts {
     }
 
     pub fn remove(&self) -> Result<(), ApiError> {
+        for old in self.earlier() {
+            fs::remove_file(&old).map_err(|error| cannot_remove(&old, &error))?;
+        }
         let Some((path, owner)) = self.found() else {
             return Ok(());
         };
@@ -98,11 +138,13 @@ impl Shortcuts {
         if matches!(owner, Owner::Someone) || !path.is_symlink() {
             return Err(not_ours(&path));
         }
-        fs::remove_file(&path).map_err(|error| {
-            let shown = path.display();
-            ApiError::refused(format!("cannot remove {shown}: {error}"))
-        })
+        fs::remove_file(&path).map_err(|error| cannot_remove(&path, &error))
     }
+}
+
+fn cannot_remove(path: &Path, error: &io::Error) -> ApiError {
+    let shown = path.display();
+    ApiError::refused(format!("cannot remove {shown}: {error}"))
 }
 
 fn not_ours(path: &Path) -> ApiError {
@@ -119,7 +161,7 @@ pub(super) fn link(program: &Path, path: &Path) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let place = |fresh: &Path| std::os::unix::fs::symlink(program, fresh);
     let fresh = tempfile::Builder::new()
-        .prefix(".s1post-")
+        .prefix(".apivo-")
         .make_in(dir, place)?;
     fresh.persist(path)?;
     Ok(())
@@ -153,12 +195,65 @@ mod tests {
     #[test]
     fn an_app_that_will_not_stay_there_is_not_linked() {
         for program in [
-            "/Volumes/s1post/s1post.app/Contents/MacOS/apivo-app",
-            "/private/var/folders/ab/T/AppTranslocation/1F/d/s1post.app/Contents/MacOS/apivo-app",
+            "/Volumes/apivo/apivo.app/Contents/MacOS/apivo-app",
+            "/private/var/folders/ab/T/AppTranslocation/1F/d/apivo.app/Contents/MacOS/apivo-app",
         ] {
             assert!(is_temporary(Path::new(program)), "{program}");
         }
-        let settled = "/Applications/s1post.app/Contents/MacOS/apivo-app";
+        let settled = "/Applications/apivo.app/Contents/MacOS/apivo-app";
         assert!(!is_temporary(Path::new(settled)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_installed_under_the_earlier_name_works_again_after_the_update() {
+        let home = tempfile::tempdir().unwrap();
+        let macos = home.path().join("apivo.app/Contents/MacOS");
+        let bin = home.path().join("bin");
+        fs::create_dir_all(&macos).unwrap();
+        fs::create_dir_all(&bin).unwrap();
+        let program = macos.join("apivo-app");
+        fs::write(&program, "").unwrap();
+        // The update removed the program the link points at.
+        std::os::unix::fs::symlink(macos.join("s1post-app"), bin.join("s1post")).unwrap();
+        let shortcuts = Shortcuts {
+            program: program.clone(),
+            places: vec![bin.clone()],
+            searched: vec![bin.clone()],
+        };
+
+        shortcuts.follow_rename().unwrap();
+
+        assert_eq!(fs::read_link(bin.join("s1post")).unwrap(), program);
+        assert_eq!(fs::read_link(bin.join("apivo")).unwrap(), program);
+        assert!(shortcuts.remove().is_ok());
+        assert!(fs::symlink_metadata(bin.join("s1post")).is_err());
+        assert!(fs::symlink_metadata(bin.join("apivo")).is_err());
+    }
+
+    /// Someone's own script, or a link to another copy that is still there, is not the app's.
+    #[cfg(unix)]
+    #[test]
+    fn other_commands_of_the_earlier_name_are_left_alone() {
+        let home = tempfile::tempdir().unwrap();
+        let (one, two) = (home.path().join("one"), home.path().join("two"));
+        let kept = home.path().join("older/s1post-app");
+        fs::create_dir_all(kept.parent().unwrap()).unwrap();
+        fs::write(&kept, "").unwrap();
+        fs::create_dir_all(&one).unwrap();
+        fs::create_dir_all(&two).unwrap();
+        fs::write(one.join("s1post"), "#!/bin/sh\n").unwrap();
+        std::os::unix::fs::symlink(&kept, two.join("s1post")).unwrap();
+        let shortcuts = Shortcuts {
+            program: home.path().join("new/apivo-app"),
+            places: vec![one.clone(), two.clone()],
+            searched: vec![],
+        };
+
+        shortcuts.follow_rename().unwrap();
+
+        assert_eq!(shortcuts.earlier(), Vec::<PathBuf>::new());
+        assert_eq!(fs::read_link(two.join("s1post")).unwrap(), kept);
+        assert!(!one.join("apivo").exists() && !two.join("apivo").exists());
     }
 }

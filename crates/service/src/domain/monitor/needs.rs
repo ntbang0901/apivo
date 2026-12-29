@@ -135,7 +135,7 @@ pub(super) fn of_run(
             .filter(|name| !name.is_empty())
             .collect();
         let text = "a script uses the vault but is not set to Always allow. Open the app, send \
-                    that request once and choose Always allow, or review and allow with: s1post \
+                    that request once and choose Always allow, or review and allow with: apivo \
                     monitor vault <MONITOR> --allow-scripts";
         found.push(CheckProblem {
             names,

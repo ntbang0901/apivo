@@ -25,7 +25,7 @@ pub struct Own;
 
 impl Format for Own {
     fn id(&self) -> &'static str {
-        "s1post"
+        "apivo"
     }
 
     fn name(&self) -> &'static str {

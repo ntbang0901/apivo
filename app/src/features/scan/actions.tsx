@@ -10,6 +10,7 @@ import { useSettings } from '@/state/settings';
 import { withVault } from '@/state/vault';
 import { openDialog } from '@/ui/dialogs';
 import { ReasonDialog, VaultDialog, type VaultTarget } from './dialogs';
+import { scanList } from './presets';
 
 type Spot = Pick<ScanFinding, 'item' | 'pointer' | 'from' | 'to'>;
 
@@ -57,9 +58,10 @@ async function setIgnored(findings: ScanFinding[], how: { reason?: string; undo?
 export async function ignore(findings: ScanFinding[], reason = ''): Promise<void> {
   await attempt(t("Couldn't ignore it"), async () => {
     const opened = await setIgnored(findings, { reason });
-    undoable(t('Written to {scanList}. This value will not be reported again.'), () =>
-      attempt(t("Couldn't undo"), () => setIgnored(findings, { undo: true })),
-    );
+    const said = t('Written to {scanList}. This value will not be reported again.', {
+      scanList: scanList(),
+    });
+    undoable(said, () => attempt(t("Couldn't undo"), () => setIgnored(findings, { undo: true })));
     // A version held by blocking can now be saved.
     for (const open of opened) {
       if (open.dirty && open.saved && useSettings.getState().autoSave) await saveDoc(open.id);

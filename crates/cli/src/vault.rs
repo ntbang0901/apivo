@@ -1,12 +1,12 @@
 //! This machine's vault, shared with the app.
 
-use std::{collections::HashMap, env, fs, sync::Arc};
+use std::{collections::HashMap, fs, sync::Arc};
 
 use anyhow::{Context, Result, anyhow, bail};
 use apivo_http::ClientConfig;
 use apivo_keystore::Keeper;
 use apivo_local::{
-    DATABASE, Db, DbError, FileKey, Key, VaultItem, VaultLink, check_vault_name, vault_name,
+    Db, DbError, FileKey, Key, VaultItem, VaultLink, check_vault_name, home, vault_name,
 };
 use apivo_runner::{ScriptAsker, Vault, VaultSecret};
 use apivo_script::VaultCall;
@@ -20,13 +20,19 @@ use crate::{
     problem,
 };
 
-pub const PASSWORD: &str = "S1POST_VAULT_PASSWORD";
+pub const PASSWORD: &str = "APIVO_VAULT_PASSWORD";
+
+/// The vault password given in the environment, if any.
+pub fn given_password() -> Option<String> {
+    let given = apivo_core::env_var("VAULT_PASSWORD")?;
+    given.into_string().ok()
+}
 const TRIES: usize = 3;
 
 /// `None` when this machine has no vault yet.
 pub fn open() -> Result<Option<Db>> {
     let dir = data_dir()?;
-    if !dir.join(DATABASE).exists() {
+    if !home::database_in(&dir).exists() {
         return Ok(None);
     }
     open_in(&dir).map(Some)
@@ -39,7 +45,7 @@ pub fn open_or_create() -> Result<Db> {
 }
 
 fn open_in(dir: &std::path::Path) -> Result<Db> {
-    Db::open_beside(&dir.join(DATABASE), Arc::new(FileKey(dir.join("key"))))
+    Db::open_beside(&home::database_in(dir), Arc::new(FileKey(dir.join("key"))))
         .with_context(|| format!("cannot open the vault in {}", dir.display()))
 }
 
@@ -48,7 +54,7 @@ pub async fn unlock(db: &Arc<Db>) -> Result<Key> {
     if let Some(key) = db.vault_key()? {
         return Ok(key);
     }
-    if let Some(password) = env::var(PASSWORD).ok().filter(|text| !text.is_empty()) {
+    if let Some(password) = given_password() {
         return check(db, password)
             .await?
             .ok_or_else(|| anyhow!("the password in {PASSWORD} does not unlock the vault"));

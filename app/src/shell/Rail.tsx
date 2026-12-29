@@ -20,7 +20,7 @@ export function Rail() {
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   if (current && isSection(current)) lastSection = current;
   const openLater = (event: DragEvent, run: () => void) => {
-    if (!event.dataTransfer.types.some((type) => type.includes('x-s1post'))) return;
+    if (!event.dataTransfer.types.some((type) => type.includes('x-apivo'))) return;
     waiting.current = setTimeout(run, OPEN_DELAY);
   };
   const stop = () => clearTimeout(waiting.current);

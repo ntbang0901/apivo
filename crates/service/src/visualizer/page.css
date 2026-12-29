@@ -29,7 +29,7 @@
 :where(pre, code) {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
-.s1post-error {
+.apivo-error {
   margin: 0 0 8px;
   padding: 8px;
   border: 1px solid #c22f2a;

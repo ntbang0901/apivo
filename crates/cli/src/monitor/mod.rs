@@ -1,4 +1,4 @@
-//! The `s1post monitor` command. Calls the app core directly, so vault, tokens, secret masking and history are those
+//! The `apivo monitor` command. Calls the app core directly, so vault, tokens, secret masking and history are those
 //! app.
 
 mod args;

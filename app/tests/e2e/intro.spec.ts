@@ -60,7 +60,7 @@ test.describe('a new machine', () => {
   });
 
   test('quitting the app and reopening can still resend the first request', async ({ page }) => {
-    const folder = await mkdtemp(join(tmpdir(), 's1post-e2e-'));
+    const folder = await mkdtemp(join(tmpdir(), 'apivo-e2e-'));
     const answered = page.getByText('200 OK').filter({ visible: true });
     let app = await startBridge(folder, { firstRun: true });
     try {

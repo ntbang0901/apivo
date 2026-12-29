@@ -1,4 +1,4 @@
-// Places s1post deliberately differs from the reference in bodies, header names and methods.
+// Places apivo deliberately differs from the reference in bodies, header names and methods.
 import { setBody } from '../helpers.mjs';
 
 const url = '__BASE__/a';

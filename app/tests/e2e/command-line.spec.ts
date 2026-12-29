@@ -7,24 +7,24 @@ import { expect, test } from './app';
 async function openPage(page: Page): Promise<void> {
   await page.keyboard.press('ControlOrMeta+Shift+P');
   const search = page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox');
-  await search.fill('> Use the s1post command');
+  await search.fill('> Use the apivo command');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Command line' })).toBeVisible();
 }
 
-test('install the s1post command and call it from outside the app, uninstalling removes it', async ({
+test('install the apivo command and call it from outside the app, uninstalling removes it', async ({
   openApp,
   bridge,
 }) => {
   const page = await openApp();
   await openPage(page);
-  const command = join(bridge.folder, 'nha/.local/bin/s1post');
-  await expect(page.getByText(/^Will be placed at/)).toContainText('nha/.local/bin/s1post');
+  const command = join(bridge.folder, 'nha/.local/bin/apivo');
+  await expect(page.getByText(/^Will be placed at/)).toContainText('nha/.local/bin/apivo');
   expect(existsSync(command)).toBe(false);
 
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await expect(page.getByText(/^Installed at/)).toBeVisible();
-  expect(execFileSync(command, ['--version'], { encoding: 'utf8' })).toMatch(/^s1post \d+/);
+  expect(execFileSync(command, ['--version'], { encoding: 'utf8' })).toMatch(/^apivo \d+/);
 
   // The shell of this trial does not search that place, so the app offers the fix.
   await page.getByRole('button', { name: 'Type it in the terminal', exact: true }).click();

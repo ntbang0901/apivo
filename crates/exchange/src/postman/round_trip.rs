@@ -8,10 +8,10 @@ use std::collections::BTreeMap;
 use super::{PostmanCollection, tests::outline};
 use crate::{Format, Source, testing::read};
 
-/// Run with `S1POST_REAL_COLLECTIONS=<dir>`, each collection at `<dir>/*/collection.json`.
+/// Run with `APIVO_REAL_COLLECTIONS=<dir>`, each collection at `<dir>/*/collection.json`.
 #[test]
 fn real_collections_survive_the_round_trip() {
-    let Ok(folder) = std::env::var("S1POST_REAL_COLLECTIONS") else {
+    let Ok(folder) = std::env::var("APIVO_REAL_COLLECTIONS") else {
         return;
     };
     let mut count = 0;

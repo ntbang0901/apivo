@@ -58,7 +58,7 @@ fn shop(place: &Place) {
 #[test]
 fn commands_are_described_from_their_own_definition() {
     let place = Place::new();
-    let all = place.s1post(&["describe", "--json"]).exits(0).json();
+    let all = place.apivo(&["describe", "--json"]).exits(0).json();
     let commands = all["commands"].as_array().unwrap();
     let update = commands
         .iter()
@@ -71,9 +71,9 @@ fn commands_are_described_from_their_own_definition() {
         (&json!("-H"), &json!(true))
     );
     assert!(commands.iter().all(|one| one["name"] != "request"));
-    let shown = place.s1post(&["describe"]).exits(0);
+    let shown = place.apivo(&["describe"]).exits(0);
     assert!(
-        shown.out.contains("s1post workspace context"),
+        shown.out.contains("apivo workspace context"),
         "{}",
         shown.out
     );
@@ -148,7 +148,7 @@ fn a_collection_is_scored_with_what_to_fix_first() {
 fn completion_scripts_offer_commands_and_flags() {
     let place = Place::new();
     for (shell, checker) in [("bash", "bash"), ("zsh", "zsh")] {
-        let script = place.s1post(&["completion", shell]).exits(0).out;
+        let script = place.apivo(&["completion", shell]).exits(0).out;
         place.file("tu-dien", script);
         let checked = process::Command::new(checker)
             .arg("-n")
@@ -162,10 +162,10 @@ fn completion_scripts_offer_commands_and_flags() {
         }
         assert!(checked.unwrap().success(), "{shell}");
     }
-    place.file("tu-dien", place.s1post(&["completion", "bash"]).out);
+    place.file("tu-dien", place.apivo(&["completion", "bash"]).out);
     let complete = |words: &str, last: usize| {
         let script = format!(
-            "source ./tu-dien; COMP_WORDS=({words}); COMP_CWORD={last}; _s1post; echo ${{COMPREPLY[@]}}"
+            "source ./tu-dien; COMP_WORDS=({words}); COMP_CWORD={last}; _apivo; echo ${{COMPREPLY[@]}}"
         );
         let done = process::Command::new("bash")
             .args(["-c", &script])
@@ -174,13 +174,13 @@ fn completion_scripts_offer_commands_and_flags() {
             .unwrap();
         String::from_utf8(done.stdout).unwrap()
     };
-    assert_eq!(complete("s1post req", 1).trim(), "request");
-    assert_eq!(complete("s1post request up", 2).trim(), "update");
+    assert_eq!(complete("apivo req", 1).trim(), "request");
+    assert_eq!(complete("apivo request up", 2).trim(), "update");
     assert_eq!(
-        complete("s1post request update Xem --remove-h", 4).trim(),
+        complete("apivo request update Xem --remove-h", 4).trim(),
         "--remove-header"
     );
-    let fish = place.s1post(&["completion", "fish"]).exits(0).out;
+    let fish = place.apivo(&["completion", "fish"]).exits(0).out;
     assert!(fish.contains("-a score"), "{fish}");
 }
 
@@ -188,7 +188,7 @@ fn completion_scripts_offer_commands_and_flags() {
 fn a_newman_command_and_pending_scripts_are_handled() {
     let place = Place::new();
     let ran = place
-        .s1post(&[
+        .apivo(&[
             "from-newman",
             "--json",
             "--",
@@ -200,19 +200,19 @@ fn a_newman_command_and_pending_scripts_are_handled() {
         ])
         .exits(0)
         .json();
-    assert_eq!(ran["command"], "s1post run c.json -r cli");
+    assert_eq!(ran["command"], "apivo run c.json -r cli");
     assert_eq!(ran["notes"].as_array().unwrap().len(), 1);
-    place.s1post(&["from-newman", "newman --version"]).exits(2);
+    place.apivo(&["from-newman", "newman --version"]).exits(2);
 
     let hint = place
-        .s1post(&["run", "c.json", "-r", "html=bao-cao.html"])
+        .apivo(&["run", "c.json", "-r", "html=bao-cao.html"])
         .exits(2);
     assert!(
         hint.err.contains("--report html=bao-cao.html"),
         "{}",
         hint.err
     );
-    let old = place.s1post(&["secret", "list", "--json", "--lạ"]).exits(2);
+    let old = place.apivo(&["secret", "list", "--json", "--lạ"]).exits(2);
     assert_eq!(old.json()["error"]["code"], "usage");
 
     shop(&place);
@@ -333,9 +333,9 @@ fn a_report_of_lint_and_score_can_be_kept_in_a_file() {
 #[test]
 fn a_man_page_is_made_from_the_same_definition() {
     let place = Place::new();
-    let page = place.s1post(&["describe", "--man"]).exits(0).out;
-    assert!(page.starts_with(".TH S1POST 1"), "{page}");
-    for part in [".SH NAME", "s1post request update", "\\-\\-script\\-after"] {
+    let page = place.apivo(&["describe", "--man"]).exits(0).out;
+    assert!(page.starts_with(".TH APIVO 1"), "{page}");
+    for part in [".SH NAME", "apivo request update", "\\-\\-script\\-after"] {
         assert!(page.contains(part), "{part}");
     }
     // man reads a line starting with a dot or single quote as a command.
@@ -345,15 +345,15 @@ fn a_man_page_is_made_from_the_same_definition() {
 #[test]
 fn the_version_is_asked_either_way_and_limits_are_explained_in_one_language() {
     let place = Place::new();
-    let long = place.s1post(&["--version"]).exits(0).out;
-    assert_eq!(place.s1post(&["-v"]).exits(0).out, long);
-    assert_eq!(place.s1post(&["-V"]).exits(0).out, long);
+    let long = place.apivo(&["--version"]).exits(0).out;
+    assert_eq!(place.apivo(&["-v"]).exits(0).out, long);
+    assert_eq!(place.apivo(&["-V"]).exits(0).out, long);
     for command in [
         &["search"][..],
         &["workspace", "activity"],
         &["workspace", "context"],
     ] {
-        let help = place.s1post(&[command, &["--help"]].concat()).exits(0).out;
+        let help = place.apivo(&[command, &["--help"]].concat()).exits(0).out;
         assert!(
             !help.contains("default:") && help.contains("Defaults to"),
             "{help}"

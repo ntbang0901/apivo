@@ -50,7 +50,7 @@ impl RunState {
 pub enum RunSource {
     #[default]
     App,
-    /// `s1post run`'s JSON.
+    /// `apivo run`'s JSON.
     Cli,
     Newman,
     Postman,

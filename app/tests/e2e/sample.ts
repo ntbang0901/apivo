@@ -21,7 +21,7 @@ export async function fillSample({ add, call }: TestWorkspace, server: string) {
     kind: 'collection',
     ...blankCollection('API cửa hàng'),
     description: 'Mọi API của cửa hàng sách.',
-    headers: [blankField({ name: 'X-Client', value: 's1post' })],
+    headers: [blankField({ name: 'X-Client', value: 'apivo' })],
     auth: { type: 'bearer', token: '{{token}}' },
     variables: [variable('host', server), variable('page', '1')],
   });

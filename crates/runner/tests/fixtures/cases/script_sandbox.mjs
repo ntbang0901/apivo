@@ -32,7 +32,7 @@ export default [
     ours: (expected) => {
       expected.console = ['function', 'a/b', 'function', 'number', 64].map((value, at) => ['log', extras[at], value]);
     },
-    why: 'Postman lacks these; s1post has them so scripts written for Node just run',
+    why: 'Postman lacks these; apivo has them so scripts written for Node just run',
   }),
   one(
     'pm.sendRequest with a url holding only raw',
@@ -42,7 +42,7 @@ export default [
         expected.requests.push({ ...expected.requests[0], line: 'GET /raw?x=1 HTTP/1.1' });
         expected.console = [['log', 200]];
       },
-      why: 'Postman reports an empty url and does not send; s1post reads raw as when opening a collection',
+      why: 'Postman reports an empty url and does not send; apivo reads raw as when opening a collection',
     },
   ),
 ];

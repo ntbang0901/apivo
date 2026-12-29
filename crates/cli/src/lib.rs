@@ -1,4 +1,4 @@
-//! The `s1post` command. A library so the app can ship the command without carrying a second program.
+//! The `apivo` command. A library so the app can ship the command without carrying a second program.
 
 mod answers;
 mod args;
@@ -46,11 +46,14 @@ mod workspace;
 
 use std::{
     env,
+    ffi::OsStr,
     io::{self, Write},
+    path::Path,
     process::ExitCode,
 };
 
 use anyhow::{Context, Result};
+use apivo_core::{COMMAND, OLD_NAME};
 use clap::{Parser, error::ErrorKind};
 use time::UtcOffset;
 use tokio::runtime::Runtime;
@@ -59,6 +62,13 @@ use crate::args::{Cli, Command, MockCommand};
 
 /// Invalid command, or a file could not be read or written.
 const UNUSABLE: u8 = 2;
+
+/// Whether a program started under this name is the command line. The desktop program answers to it
+/// too, and to the command installed under the earlier name.
+pub fn is_command_name(name: Option<&OsStr>) -> bool {
+    let name = name.and_then(|name| Path::new(name).file_name());
+    name.is_some_and(|name| name == COMMAND || name == OLD_NAME)
+}
 
 /// Runs the command the user typed. Must be called before the program has a second thread.
 pub fn main() -> ExitCode {
@@ -153,4 +163,19 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
     // A script still running must not keep the program alive.
     runtime.shutdown_background();
     result
+}
+
+#[cfg(test)]
+mod name_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_name_it_is_called_by_makes_it_a_command() {
+        let called = |name: &str| is_command_name(Some(OsStr::new(name)));
+        assert!(called("apivo"));
+        assert!(called("/Users/a/.local/bin/apivo"));
+        assert!(called("/usr/local/bin/s1post"));
+        assert!(!called("/Applications/apivo.app/Contents/MacOS/apivo-app"));
+        assert!(!is_command_name(None));
+    }
 }

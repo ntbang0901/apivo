@@ -5,7 +5,7 @@ import { expect, test } from './app';
 import type { Bridge } from './bridge';
 import { fillSample } from './sample';
 
-const logOf = (bridge: Bridge) => readFile(join(bridge.folder, 'data/logs/s1post.log'), 'utf8');
+const logOf = (bridge: Bridge) => readFile(join(bridge.folder, 'data/logs/apivo.log'), 'utf8');
 
 async function run(page: Page, command: string): Promise<void> {
   await page.keyboard.press('ControlOrMeta+Shift+P');
@@ -56,7 +56,7 @@ test("uncaught errors are shown on screen, and the log keeps none of the user's 
   expect(await logOf(bridge)).not.toContain('mat-khau');
   // The error message is read separately to screen reader users, so this button cannot be found by role.
   await page.getByText('Show log', { exact: true }).click();
-  await expect(page.getByText(join(bridge.folder, 'data/logs/s1post.log')).first()).toBeVisible();
+  await expect(page.getByText(join(bridge.folder, 'data/logs/apivo.log')).first()).toBeVisible();
 });
 
 test('reloading right after typing keeps the text', async ({ openApp }) => {

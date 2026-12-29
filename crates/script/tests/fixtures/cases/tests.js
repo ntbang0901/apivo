@@ -59,7 +59,7 @@ pm.test('a', async () => { await null; pm.expect(1).to.equal(1); });
 pm.test('a', async () => { await null; pm.expect(1).to.equal(2); });
 
 //// test_returning_a_rejected_promise
-//: why: "As above: s1post waits for the Promise the test returns"
+//: why: "As above: apivo waits for the Promise the test returns"
 //: ours: {"tests":[{"index":0,"name":"a","status":"failed","error":{"name":"Error","message":"z"}}],"error":null}
 pm.test('a', () => Promise.reject(new Error('z')));
 

@@ -9,7 +9,7 @@ fn doc(change: Value) -> Doc {
         "url": "{{host}}/books",
         "headers": [
             { "name": "Accept", "value": "application/json" },
-            { "name": "X-Client", "value": "s1post" },
+            { "name": "X-Client", "value": "apivo" },
             { "name": "X-Trace", "value": "1" }
         ],
         "body": { "type": "json", "text": "{}" },
@@ -115,7 +115,7 @@ fn a_part_written_here_and_in_the_file_is_still_a_conflict() {
 #[test]
 fn rows_are_matched_by_name() {
     let mine = json!({ "headers": [
-        row("Accept", "text/plain"), row("My new one", ""), row("X-Client", "s1post"), row("X-Trace", "1")
+        row("Accept", "text/plain"), row("My new one", ""), row("X-Client", "apivo"), row("X-Trace", "1")
     ] });
     let theirs = json!({ "headers": [
         row("Accept", "application/json"), row("X-Client", "other"), row("Last", "2")
@@ -137,7 +137,7 @@ fn a_new_order_on_one_side_is_kept_and_two_new_orders_collide() {
             if name == "Accept" {
                 "application/json"
             } else if name == "X-Client" {
-                "s1post"
+                "apivo"
             } else {
                 "1"
             }
@@ -146,7 +146,7 @@ fn a_new_order_on_one_side_is_kept_and_two_new_orders_collide() {
     };
     let turned = order(["X-Trace", "Accept", "X-Client"]);
     let edited = json!({ "headers": [
-        row("Accept", "text/plain"), row("X-Client", "s1post"), row("X-Trace", "1")
+        row("Accept", "text/plain"), row("X-Client", "apivo"), row("X-Trace", "1")
     ] });
     for (mine, theirs) in [(&turned, &edited), (&edited, &turned)] {
         let (headers, conflicts) = merged(mine.clone(), theirs.clone(), "headers");
@@ -161,11 +161,11 @@ fn a_new_order_on_one_side_is_kept_and_two_new_orders_collide() {
 #[test]
 fn a_row_edited_here_and_removed_or_renamed_there_is_a_conflict() {
     let edited = json!({ "headers": [
-        row("Accept", "text/plain"), row("X-Client", "s1post"), row("X-Trace", "1")
+        row("Accept", "text/plain"), row("X-Client", "apivo"), row("X-Trace", "1")
     ] });
     let renamed = |name: &str| {
         json!({ "headers": [
-            row(name, "application/json"), row("X-Client", "s1post"), row("X-Trace", "1")
+            row(name, "application/json"), row("X-Client", "apivo"), row("X-Trace", "1")
         ] })
     };
     assert_eq!(merged(edited, renamed("One"), "headers").1, ["headers"]);

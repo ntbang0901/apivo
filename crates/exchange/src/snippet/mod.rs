@@ -62,10 +62,10 @@ pub struct Snippet {
 
 impl Target {
     /// Whether the library can authenticate with exactly these params. An AWS signature in the URL is only
-    /// possible with `s1post`.
+    /// possible with `apivo`.
     pub fn logs_in(&self, login: &Login) -> bool {
         let known = self.logins.contains(&login.kind.as_str());
-        known && (self.id == shell::s1post::TARGET.id || login.get("addAuthDataToQuery") != "true")
+        known && (self.id == shell::apivo::TARGET.id || login.get("addAuthDataToQuery") != "true")
     }
 
     pub fn write(&self, request: &SnippetRequest, values: &Map<String, Value>) -> Snippet {
@@ -84,7 +84,7 @@ impl Target {
         if self.joins_headers {
             request.join_headers();
         }
-        if self.id != shell::s1post::TARGET.id {
+        if self.id != shell::apivo::TARGET.id {
             request.add_session_token();
         }
         let mut code = Code::new(option::indent(self.options, &chosen));
@@ -102,7 +102,7 @@ static TARGETS: &[&Target] = &[
     &shell::curl::TARGET,
     &shell::httpie::TARGET,
     &shell::wget::TARGET,
-    &shell::s1post::TARGET,
+    &shell::apivo::TARGET,
     &c::TARGET,
     &csharp::http_client::TARGET,
     &csharp::rest_sharp::TARGET,
@@ -144,5 +144,6 @@ pub fn targets() -> &'static [&'static Target] {
 }
 
 pub fn target(id: &str) -> Option<&'static Target> {
+    let id = crate::current_id(id);
     targets().iter().find(|target| target.id == id).copied()
 }

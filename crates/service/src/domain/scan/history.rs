@@ -85,7 +85,7 @@ async fn walk_back(
     // Only files the app writes; source code and other data sharing the repository are ignored.
     let known: HashSet<String> = versions.iter().map(|(_, path)| path.clone()).collect();
     let is_ours = |path: &str| {
-        path == "s1post.yaml"
+        apivo_store::is_manifest_path(path)
             || kind_of(path).is_some()
             || is_script_of_mocks(path, |mock| known.contains(mock))
     };

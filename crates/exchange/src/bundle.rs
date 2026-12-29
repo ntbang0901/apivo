@@ -13,14 +13,14 @@ pub struct Bundle {
     pub collections: Vec<Tree>,
     /// A standalone request, for example from a cURL command.
     pub requests: Vec<RequestDoc>,
-    /// A standalone non-HTTP item, for example a WebSocket file of s1post.
+    /// A standalone non-HTTP item, for example a WebSocket file of apivo.
     pub others: Vec<Doc>,
     /// `extends` refers to another environment by name, or by its old ID.
     pub environments: Vec<EnvironmentDoc>,
     pub globals: Vec<VariableDoc>,
     pub header_presets: Vec<HeaderPreset>,
     pub notes: Vec<Note>,
-    /// The position written in s1post's files, so files imported together keep their old order.
+    /// The position written in apivo's files, so files imported together keep their old order.
     pub order: Option<i64>,
     /// Number of notes not listed because there were too many.
     pub unlisted: usize,

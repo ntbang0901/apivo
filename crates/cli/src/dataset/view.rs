@@ -1,4 +1,4 @@
-//! `s1post dataset view` and `query`: saved SQL and typed queries.
+//! `apivo dataset view` and `query`: saved SQL and typed queries.
 
 use std::{
     io::{self, Write},

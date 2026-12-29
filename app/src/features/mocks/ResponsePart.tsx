@@ -1,4 +1,5 @@
 import { ScrollText } from 'lucide-react';
+import { APP_NAME, OLD_NAME } from '@/brand/name';
 import type { SendReport } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useRefreshed } from '@/features/parts/useLoaded';
@@ -13,9 +14,12 @@ import styles from './ResponsePart.module.css';
 import { showCall } from './state';
 import { useVersion } from './useVersion';
 
+/** Responses kept from before the app was renamed carry the header under the earlier name. */
+const MARKS = [APP_NAME, OLD_NAME].map((name) => `x-${name}-mock`);
+
 /** Header values the mock adds to each response: the run, then the call number. */
 const markOf = (report: SendReport | undefined): string | undefined =>
-  report?.response?.headers.find(({ name }) => name.toLowerCase() === 'x-apivo-mock')?.value;
+  report?.response?.headers.find(({ name }) => MARKS.includes(name.toLowerCase()))?.value;
 
 export const useFromMock = (id: string): boolean =>
   useSends(({ reports }) => markOf(reports[id]) !== undefined);

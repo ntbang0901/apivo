@@ -1,4 +1,4 @@
-//! A s1post server as seen from the user's machine. Shared by the app and the command line.
+//! A apivo server as seen from the user's machine. Shared by the app and the command line.
 //!
 //! No redirects and no cookies: the sign-in token only goes to the exact address that was signed in
 //! to.

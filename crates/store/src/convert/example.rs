@@ -8,7 +8,7 @@ use crate::{
 };
 
 /// Keys that already have their own field in `ExampleDoc`.
-const KNOWN: [&str; 9] = [
+const KNOWN: [&str; 10] = [
     "id",
     "name",
     "originalRequest",
@@ -18,11 +18,14 @@ const KNOWN: [&str; 9] = [
     "body",
     "_postman_previewlanguage",
     OWN,
+    EARLIER_OWN,
 ];
 
 /// The collection format has no place for these but keeps unknown keys, so importing again loses
 /// nothing.
-const OWN: &str = "x-s1post";
+const OWN: &str = "x-apivo";
+/// What files exported under the earlier name of the app hold instead.
+const EARLIER_OWN: &str = "x-s1post";
 
 #[derive(Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -116,6 +119,7 @@ pub(super) fn from_model(value: &Value) -> ExampleDoc {
     };
     let own: Own = map
         .get(OWN)
+        .or_else(|| map.get(EARLIER_OWN))
         .and_then(|own| Own::deserialize(own).ok())
         .unwrap_or_default();
     let body = text("body").unwrap_or_default();

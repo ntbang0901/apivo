@@ -3,13 +3,13 @@
 //
 // Usage:
 //   ORACLE=<as for generate.mjs> node random.mjs <output dir> <seed> <number of cases>
-//   S1POST_CASES=<full path of the output dir> cargo test -p apivo-runner --test postman cases_from -- --ignored
+//   APIVO_CASES=<full path of the output dir> cargo test -p apivo-runner --test postman cases_from -- --ignored
 //
 // The first command writes <output dir>/random-<seed>.json, shaped like expected/. The same seed gives the same cases; a larger
 // count only appends. Each case opens a few ports the machine holds for a while after closing, so run batches of a few hundred
 // and not several at once: out of ports, every case fails on connection errors.
 //
-// Deliberate differences are avoided while generating. So a failing case is an s1post bug,
+// Deliberate differences are avoided while generating. So a failing case is an apivo bug,
 // or a deliberate difference not yet avoided. Shrink a failing case to the smallest still failing one:
 //   ORACLE=<as above> node random/shrink.mjs <output dir>/random-<seed>.json '<case name>' ['<text>']
 //

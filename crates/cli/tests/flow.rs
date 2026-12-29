@@ -13,7 +13,7 @@ fn token() -> String {
 fn at(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("repo"));
     support::feed(command, stdin.as_bytes())
 }
@@ -86,7 +86,7 @@ fn a_project_is_set_up_edited_run_and_exported_without_the_app() {
         Some(format!("Bearer {}", token()).as_str())
     );
 
-    ok(&place, &["run", "s1post/collections/cua-hang", "-e", "Thử"]);
+    ok(&place, &["run", "apivo/collections/cua-hang", "-e", "Thử"]);
     let lint = ok(&place, &["lint", "--json"]).json();
     assert_eq!(keys(&lint), ["errors", "findings", "fixed", "warnings"]);
     let found = ok(&place, &["search", "don", "--kind", "request", "--json"]).json();

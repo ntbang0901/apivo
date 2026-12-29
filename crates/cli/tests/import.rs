@@ -1,4 +1,4 @@
-//! `s1post import`.
+//! `apivo import`.
 
 mod space;
 mod support;
@@ -31,7 +31,7 @@ fn postman(place: &Place) {
 fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     support::feed(command, stdin.as_bytes())
 }
@@ -372,12 +372,12 @@ fn a_collection_file_is_migrated_into_a_folder_of_yaml() {
     postman(&place);
     let migrate = |args: &[&str]| {
         let mut command = place.command(args);
-        command.env("S1POST_DATA", place.path("data"));
+        command.env("APIVO_DATA", place.path("data"));
         support::feed(command, b"")
     };
     let ran = migrate(&["collection", "migrate", "shop.json", "-o", "moi", "--json"]).exits(0);
     assert_eq!(names(&ran.json()), ["Cửa hàng 🛒"]);
-    assert!(place.path("moi/s1post.yaml").exists());
+    assert!(place.path("moi/apivo.yaml").exists());
     let request = place.path("moi/collections/cua-hang-shopping-cart/don/xem-don.yaml");
     let text = std::fs::read_to_string(&request).unwrap();
     assert!(text.contains("https://api.test/don"), "{text}");
@@ -388,7 +388,7 @@ fn a_collection_file_is_migrated_into_a_folder_of_yaml() {
     place.file("day/ghi-chu.txt", "của tôi");
     let refused = migrate(&["collection", "migrate", "shop.json", "-o", "day"]).exits(2);
     assert!(refused.err.contains("empty"), "{}", refused.err);
-    assert!(!place.path("day/s1post.yaml").exists());
+    assert!(!place.path("day/apivo.yaml").exists());
     place.file("hong.json", "{");
     migrate(&["collection", "migrate", "hong.json", "-o", "khong"]).exits(2);
     assert!(!place.path("khong").exists());

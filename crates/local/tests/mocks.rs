@@ -98,7 +98,7 @@ fn only_the_newest_calls_and_runs_are_kept() {
 #[test]
 fn removed_runs_can_come_back_until_the_app_is_opened_again() {
     let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join("s1post.db");
+    let path = folder.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     let mine = run(&db, "m", "app");
     let theirs = run(&db, "m", "cli");

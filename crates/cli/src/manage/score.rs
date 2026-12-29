@@ -1,4 +1,4 @@
-//! `s1post collection score`: how ready a collection is for AI agents. An agent only knows what the
+//! `apivo collection score`: how ready a collection is for AI agents. An agent only knows what the
 //! collection says, so it is scored on what an agent needs to call the API correctly.
 
 use std::path::Path;

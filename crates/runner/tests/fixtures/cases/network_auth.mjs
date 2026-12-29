@@ -86,7 +86,7 @@ export default [
   },
   {
     name: 'an auth field without a value',
-    why: 'Postman turns a missing value into the text "undefined" or "null" and sends it. s1post treats it as empty and reports a missing token',
+    why: 'Postman turns a missing value into the text "undefined" or "null" and sends it. apivo treats it as empty and reports a missing token',
     ours: ({ requests, console }) => {
       for (const [at, value] of [undefined, undefined, 'Basic dTo=', 'Basic dTo='].entries()) {
         requests[at].headers = requests[at].headers.flatMap((header) => (header[0] !== 'Authorization' ? [header] : value ? [['Authorization', value]] : []));

@@ -53,7 +53,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman has no error code for an empty URL; s1post says why it was not sent",
+  "why": "Postman has no error code for an empty URL; apivo says why it was not sent",
   "postman": {
    "networkErrors": [
     {"item":"0 pm.request.url = '';","code":null},

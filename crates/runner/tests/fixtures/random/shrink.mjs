@@ -4,7 +4,7 @@
 //   ORACLE=<as for generate.mjs> node shrink.mjs <file .json> <case name> [text that must remain in the difference]
 //
 // A case often has several causes. The third argument keeps shrinking from sliding to another one.
-// S1POST_TEST is the path of the built test binary; without it cargo is called, which is slower.
+// APIVO_TEST is the path of the built test binary; without it cargo is called, which is slower.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,9 +54,9 @@ async function differences(cases) {
   const results = settled.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
   if (!results.length) return cases.map(() => []);
   writeFileSync(file, JSON.stringify(results));
-  const built = process.env.S1POST_TEST;
+  const built = process.env.APIVO_TEST;
   const [command, ...args] = built ? [built, 'cases_from', '--ignored'] : ['cargo', 'test', '-p', 'apivo-runner', '--test', 'postman', 'cases_from', '--', '--ignored'];
-  const { stdout } = spawnSync(command, args, { env: { ...process.env, S1POST_CASES: file }, maxBuffer: 2 ** 30, encoding: 'utf8' });
+  const { stdout } = spawnSync(command, args, { env: { ...process.env, APIVO_CASES: file }, maxBuffer: 2 ** 30, encoding: 'utf8' });
   rmSync(folder, { recursive: true });
   if (!/^test result: ok|differences from Postman/m.test(stdout)) {
     // One case crashing the comparison loses the results of the whole batch, so find which one.
@@ -79,7 +79,7 @@ const { expected, why, postman, warnings, ...input } = chosen;
 const [first] = await differences([input]);
 const target = first.find(({ text }) => text.includes(wanted));
 if (!target) throw new Error('ca này không khác Postman ở chỗ cần tìm');
-// s1post refuses to run a collection with no request left, and an empty reply list leaves the server nothing to answer.
+// apivo refuses to run a collection with no request left, and an empty reply list leaves the server nothing to answer.
 const canRun = ({ collection, replies = {} }) => JSON.stringify(collection).includes('"request":') && !Object.values(replies).some((list) => list.length === 0);
 const isRed = (found) => found.some(({ path, text }) => path === target.path && text.includes(wanted));
 

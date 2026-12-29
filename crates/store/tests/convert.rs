@@ -263,7 +263,7 @@ fn an_ordinary_example_gets_no_extra_key() {
         ..ExampleDoc::default()
     };
     let sent = collection_to_model(&collection_with(example)).to_value();
-    assert_eq!(sent["item"][0]["response"][0].get("x-s1post"), None);
+    assert_eq!(sent["item"][0]["response"][0].get("x-apivo"), None);
 }
 
 #[test]
@@ -408,12 +408,12 @@ fn imported_collection_is_the_same_after_reading_it_back_from_disk() {
     assert_eq!(again.tree(&id).unwrap(), tree);
 }
 
-/// Runs with real collections downloaded elsewhere: `S1POST_COLLECTIONS=<folder> cargo test -p
+/// Runs with real collections downloaded elsewhere: `APIVO_COLLECTIONS=<folder> cargo test -p
 /// apivo-store --test convert -- --ignored`
 #[test]
 #[ignore = "needs a folder of real collections"]
 fn real_collections_keep_every_request() {
-    let folder = std::env::var("S1POST_COLLECTIONS").expect("set S1POST_COLLECTIONS");
+    let folder = std::env::var("APIVO_COLLECTIONS").expect("set APIVO_COLLECTIONS");
     let mut read_count = 0;
     let mut wrong = vec![];
     for path in json_files(std::path::Path::new(&folder)) {

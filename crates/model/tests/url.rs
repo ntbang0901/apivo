@@ -8,10 +8,10 @@ fn fixture(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
 }
 
-/// What one case expects: the reference output, except the keys `s1post` overrides with a reason.
+/// What one case expects: the reference output, except the keys `apivo` overrides with a reason.
 fn expected(case: &Value) -> Value {
     let mut want = case["postman"].clone();
-    if let Some(own) = case.get("s1post") {
+    if let Some(own) = case.get("apivo") {
         assert!(own["reason"].is_string(), "no reason given: {case}");
         for (key, value) in own.as_object().unwrap() {
             want[key] = value.clone();
@@ -60,7 +60,7 @@ fn postman_wire(wire: &Value) -> Value {
 }
 
 /// With encoding off, the reference leaves spaces and control characters and then fails at send time.
-/// s1post encodes those and `#`, which must not be in the request line. A `?` in the path starts the query.
+/// apivo encodes those and `#`, which must not be in the request line. A `?` in the path starts the query.
 fn safe_raw(mut wire: Value) -> Value {
     let encode = |text: &str| -> String {
         text.chars()

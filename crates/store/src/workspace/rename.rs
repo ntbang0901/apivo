@@ -1,0 +1,75 @@
+//! Moving a workspace made under the earlier name to the current file names, when the user asks.
+
+use std::fs;
+
+use super::{
+    EARLIER_MANIFEST, EARLIER_SHARED_FILE, FORMAT, MANIFEST, SHARED_FILE, StoreError, Workspace,
+    disk,
+};
+
+/// The lines that keep the scan list in Git when a pattern for temporary files would hide it.
+const EARLIER_EXCEPTION: &str = "!.s1post-scan";
+
+impl Workspace {
+    /// Renames `s1post.yaml` and the scan list beside it. The earlier version no longer finds the
+    /// workspace afterwards.
+    pub fn rename_manifest(&mut self) -> Result<(), StoreError> {
+        let from = self.root.join(EARLIER_MANIFEST);
+        let to = self.root.join(MANIFEST);
+        if to.exists() {
+            return Err(StoreError::Refused(format!(
+                "{MANIFEST} is already there, so nothing was renamed"
+            )));
+        }
+        let text = String::from_utf8(disk::read(&from)?)
+            .map_err(|_| StoreError::Broken(format!("{EARLIER_MANIFEST} is not UTF-8 text")))?;
+        let list = self.root.join(EARLIER_SHARED_FILE);
+        let new_list = self.root.join(SHARED_FILE);
+        if list.is_file() && !new_list.exists() {
+            fs::rename(&list, &new_list).map_err(disk::at(&list))?;
+        }
+        // Only the key of the version changes, so comments and the order of keys stay.
+        let renamed = renamed_key(&text);
+        // The new file is complete before the old one goes: a crash in between leaves both, and the
+        // current one wins.
+        disk::write(&to, &renamed)?;
+        fs::remove_file(&from).map_err(disk::at(&from))?;
+        self.keep_list_in_git()?;
+        self.reload_manifest()?;
+        Ok(())
+    }
+
+    fn keep_list_in_git(&self) -> Result<(), StoreError> {
+        let path = self.root.join(".gitignore");
+        let Ok(mut text) = fs::read_to_string(&path) else {
+            return Ok(());
+        };
+        if !text.lines().any(|line| line.trim() == EARLIER_EXCEPTION) {
+            return Ok(());
+        }
+        if !text.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(&format!(".apivo-*\n!{SHARED_FILE}\n"));
+        disk::write(&path, &text)
+    }
+}
+
+/// `s1post: 1` at the start of a line becomes `apivo: 1`.
+fn renamed_key(text: &str) -> String {
+    let lines = text.split_inclusive('\n').map(|line| {
+        let unmarked = line.strip_prefix('\u{feff}').unwrap_or(line);
+        match unmarked.strip_prefix("s1post:") {
+            Some(rest) => format!("apivo:{rest}"),
+            None => line.to_owned(),
+        }
+    });
+    let renamed: String = lines.collect();
+    let has_key = renamed.lines().any(|line| line.starts_with("apivo:"));
+    if has_key {
+        renamed
+    } else {
+        // Written in one line or with quotes: the version still has to be under the new key.
+        format!("apivo: {FORMAT}\n{renamed}")
+    }
+}

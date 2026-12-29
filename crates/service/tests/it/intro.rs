@@ -46,7 +46,7 @@ async fn a_settings_file_neither_brings_nor_takes_the_introduction() {
     let change = json!({ "change": { "intro": seen } });
     bench.call("settings.change", change).await;
     let path = bench.dir().join("cai-dat.json");
-    let file = json!({ "s1post": "settings", "version": 1, "settings": {
+    let file = json!({ "apivo": "settings", "version": 1, "settings": {
         "zoom": 130, "intro": { "step": 0, "done": false, "tourDue": true },
     } });
     std::fs::write(&path, file.to_string()).unwrap();

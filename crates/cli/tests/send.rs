@@ -1,4 +1,4 @@
-//! `s1post send` from the typed command to the exit code.
+//! `apivo send` from the typed command to the exit code.
 
 mod support;
 
@@ -27,7 +27,7 @@ fn place() -> Place {
 fn on_a_terminal(place: &Place, args: &[&str]) -> support::Ran {
     let mut command = std::process::Command::new("/usr/bin/script");
     command
-        .args(["-q", "/dev/null", env!("CARGO_BIN_EXE_s1post")])
+        .args(["-q", "/dev/null", env!("CARGO_BIN_EXE_apivo")])
         .args(args)
         .current_dir(place.dir.path())
         .env_clear()
@@ -42,12 +42,12 @@ fn on_a_terminal(place: &Place, args: &[&str]) -> support::Ran {
 #[test]
 fn a_pipe_gets_exactly_the_body() {
     let place = place();
-    let ran = place.s1post(&["send", &place.server.url("/json")]).exits(0);
+    let ran = place.apivo(&["send", &place.server.url("/json")]).exits(0);
     assert_eq!(ran.out, ANSWER);
     assert!(ran.err.starts_with("HTTP/1.1 200 OK · "), "{}", ran.err);
     assert_eq!(ran.err.lines().count(), 1);
     let ran = place
-        .s1post(&["send", &place.server.url("/json"), "-b"])
+        .apivo(&["send", &place.server.url("/json"), "-b"])
         .exits(0);
     assert_eq!((ran.out.as_str(), ran.err.as_str()), (ANSWER, ""));
 
@@ -58,7 +58,7 @@ fn a_pipe_gets_exactly_the_body() {
     let url = place.server.url("/nhi-phan");
     let output = place.command(&["send", &url]).output().unwrap();
     assert_eq!(output.stdout, bytes);
-    let ran = place.s1post(&["send", &url, "-o", "ra/x.bin"]).exits(0);
+    let ran = place.apivo(&["send", &url, "-o", "ra/x.bin"]).exits(0);
     assert_eq!(ran.out, "");
     assert_eq!(fs::read(place.path("ra/x.bin")).unwrap(), bytes);
 }
@@ -135,7 +135,7 @@ fn what_is_typed_is_what_is_sent() {
     let url = place.server.url("/a");
     let send = |args: &[&str], stdin: &str| {
         place
-            .s1post_reading(&[&["send"], args].concat(), stdin.as_bytes())
+            .apivo_reading(&[&["send"], args].concat(), stdin.as_bytes())
             .exits(0);
         place.server.requests().pop().unwrap()
     };
@@ -212,7 +212,7 @@ fn files_may_be_anywhere_because_the_user_typed_them() {
     let place = Place::new();
     fs::create_dir(place.path("trong")).unwrap();
     place.file("a.txt", "ngoài");
-    let ran = place.s1post(&[
+    let ran = place.apivo(&[
         "send",
         &place.server.url("/a"),
         "-d",
@@ -231,17 +231,17 @@ fn an_error_status_or_no_answer_is_a_failure() {
         "/302": {"status": 302, "headers": [["Location", "/500"]]},
     }));
     let url = place.server.url("/500");
-    let ran = place.s1post(&["send", &url]).exits(1);
+    let ran = place.apivo(&["send", &url]).exits(1);
     assert_eq!(ran.out, "hỏng");
     assert!(ran.err.starts_with("HTTP/1.1 500 "), "{}", ran.err);
-    let ran = place.s1post(&["send", &url, "--json"]).exits(1);
+    let ran = place.apivo(&["send", &url, "--json"]).exits(1);
     assert_eq!(ran.json()["result"], "failed");
     let moved = place.server.url("/302");
     place
-        .s1post(&["send", &moved, "--ignore-redirects"])
+        .apivo(&["send", &moved, "--ignore-redirects"])
         .exits(0);
 
-    let ran = place.s1post(&["send", "http://127.0.0.1:1/a"]).exits(1);
+    let ran = place.apivo(&["send", "http://127.0.0.1:1/a"]).exits(1);
     assert_eq!(ran.out, "");
     assert!(
         ran.err
@@ -265,11 +265,11 @@ fn an_answer_cut_short_is_still_shown() {
                 .unwrap();
         }
     });
-    let ran = place.s1post(&["send", &url]).exits(1);
+    let ran = place.apivo(&["send", &url]).exits(1);
     assert_eq!(ran.out, "half");
     assert!(ran.err.starts_with("HTTP/1.1 200 OK"), "{}", ran.err);
     assert!(ran.err.contains("✗ Incomplete response"), "{}", ran.err);
-    place.s1post(&["send", &url, "-o", "ra.txt"]).exits(1);
+    place.apivo(&["send", &url, "-o", "ra.txt"]).exits(1);
     assert_eq!(place.read("ra.txt"), "half");
     answer.join().unwrap();
 }
@@ -294,7 +294,7 @@ fn a_script_reads_only_the_files_the_user_typed() {
             "--script-before",
             "trước.js",
         ];
-        place.s1post(&args).exits(code)
+        place.apivo(&args).exits(code)
     };
     send("../a.txt", 0);
     let ran = send("../khác.txt", 1);
@@ -321,7 +321,7 @@ fn a_mistake_sends_nothing() {
         (&["--script-after", "không.js"], "cannot read không.js"),
     ] {
         place.file("a.txt", "");
-        let ran = place.s1post(&[&["send", &url], args].concat());
+        let ran = place.apivo(&[&["send", &url], args].concat());
         assert!(
             ran.code > 0 && ran.err.contains(reason),
             "{args:?}: {ran:?}"
@@ -351,7 +351,7 @@ fn scripts_run_and_a_failed_test_is_a_failure() {
         "--script-after",
         "after.js",
     ];
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     assert_eq!(ran.out, ANSWER);
     let (_, after) = ran.err.split_once('\n').unwrap();
     assert_eq!(after, "  log trước\n  ✓ có token\n");
@@ -360,7 +360,7 @@ fn scripts_run_and_a_failed_test_is_a_failure() {
         "after.js",
         "pm.test('sai', () => pm.expect(1).to.equal(2));",
     );
-    let ran = place.s1post(&args).exits(1);
+    let ran = place.apivo(&args).exits(1);
     assert!(
         ran.err
             .contains("  ✗ sai\n    AssertionError: expected 1 to equal 2"),
@@ -374,7 +374,7 @@ fn verbose_shows_the_conversation_and_keeps_the_body_clean() {
     let place = place();
     let url = place.server.url("/json");
     let ran = place
-        .s1post(&[
+        .apivo(&[
             "send",
             &url,
             "-v",
@@ -401,7 +401,7 @@ fn verbose_shows_the_conversation_and_keeps_the_body_clean() {
         ran.err
     );
     let ran = place
-        .s1post(&[
+        .apivo(&[
             "send",
             &url,
             "-v",
@@ -440,10 +440,10 @@ fn secrets_of_the_environment_stay_hidden() {
         "--script-after",
         "a.js",
     ];
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     assert!(ran.err.ends_with("\n  log **** ****\n"), "{}", ran.err);
     let ran = place
-        .s1post(&[&args[..], &["--show-secrets"]].concat())
+        .apivo(&[&args[..], &["--show-secrets"]].concat())
         .exits(0);
     assert!(
         ran.err.ends_with("\n  log bí mật tok-12345\n"),
@@ -454,7 +454,7 @@ fn secrets_of_the_environment_stay_hidden() {
     // The old value is still a secret even though the script changed it.
     place.file("a.js", "pm.environment.set('khóa', 'mới');");
     let ran = place
-        .s1post(&[&args[..], &["-v", "-H", "X-A: {{khóa}}"]].concat())
+        .apivo(&[&args[..], &["-v", "-H", "X-A: {{khóa}}"]].concat())
         .exits(0);
     assert!(ran.err.contains("> X-A: ****\n"), "{}", ran.err);
 }
@@ -465,7 +465,7 @@ fn json_is_one_line_with_everything() {
     place.file("after.js", "pm.test('ổn', () => {});");
     let url = place.server.url("/json");
     let ran = place
-        .s1post(&["send", &url, "--json", "--script-after", "after.js"])
+        .apivo(&["send", &url, "--json", "--script-after", "after.js"])
         .exits(0);
     assert_eq!((ran.out.lines().count(), ran.err.as_str()), (1, ""));
     let shown = ran.json();
@@ -478,7 +478,7 @@ fn json_is_one_line_with_everything() {
     assert_eq!(answer["body"]["text"], r#"{"token":"****","n":1.0}"#);
 
     let failed = place
-        .s1post(&["send", "http://127.0.0.1:1", "--json"])
+        .apivo(&["send", "http://127.0.0.1:1", "--json"])
         .exits(1);
     assert_eq!(failed.json()["result"], "failed");
 }
@@ -488,7 +488,7 @@ fn a_dry_run_shows_the_request_and_sends_nothing() {
     let place = place();
     let url = place.server.url("/a?b=1");
     let args = ["send", &url, "-u", "an:1", "-d", "xin chào", "--dry-run"];
-    let ran = place.s1post(&args).exits(0);
+    let ran = place.apivo(&args).exits(0);
     for part in [
         "> POST /a?b=1 HTTP/1.1",
         "> Authorization: Basic ****",
@@ -497,7 +497,7 @@ fn a_dry_run_shows_the_request_and_sends_nothing() {
         assert!(ran.out.contains(part), "{part}: {}", ran.out);
     }
     let shown = place
-        .s1post(&[&args[..], &["--json"]].concat())
+        .apivo(&[&args[..], &["--json"]].concat())
         .exits(0)
         .json();
     assert_eq!(shown["result"], "preview");
@@ -512,7 +512,7 @@ fn a_bad_status_is_tried_again() {
     let place = Place::with(json!({"/a": [{"status": 503}, {"status": 200, "body": "được"}]}));
     let url = place.server.url("/a");
     let ran = place
-        .s1post(&["send", &url, "--retry", "3", "--retry-delay", "0"])
+        .apivo(&["send", &url, "--retry", "3", "--retry-delay", "0"])
         .exits(0);
     assert_eq!(ran.out, "được");
     assert!(
@@ -538,8 +538,8 @@ fn cookies_and_traffic_can_be_kept() {
         "--har",
         "a.har",
     ];
-    place.s1post(&args).exits(0);
-    place.s1post(&args).exits(0);
+    place.apivo(&args).exits(0);
+    place.apivo(&args).exits(0);
     assert_eq!(place.server.requests()[1].header("cookie"), Some("s=1"));
     let har = place.read_json("a.har");
     assert_eq!(har["log"]["entries"][0]["request"]["url"], url);
@@ -555,7 +555,7 @@ fn a_body_that_does_not_fit_does_not_lose_the_new_session() {
         let mut limited = std::process::Command::new("/bin/sh");
         limited
             .args(["-c", "trap '' XFSZ; ulimit -f 4; exec \"$0\" \"$@\" > out"])
-            .arg(env!("CARGO_BIN_EXE_s1post"))
+            .arg(env!("CARGO_BIN_EXE_apivo"))
             .args(["send", &url, "--export-cookie-jar", jar])
             .args(more)
             .current_dir(place.dir.path());
@@ -568,8 +568,8 @@ fn a_body_that_does_not_fit_does_not_lose_the_new_session() {
 fn the_old_way_of_encoding_urls_is_one_flag_away() {
     let place = place();
     let url = place.server.url("/json?q=a(b)*c%zz");
-    place.s1post(&["send", &url]).exits(0);
-    place.s1post(&["send", &url, "--url-rules", "old"]).exits(0);
+    place.apivo(&["send", &url]).exits(0);
+    place.apivo(&["send", &url, "--url-rules", "old"]).exits(0);
     let requests = place.server.requests();
     let targets: Vec<_> = requests.iter().map(|one| one.target()).collect();
     assert_eq!(targets, ["/json?q=a(b)*c%zz", "/json?q=a%28b%29%2Ac%25zz"]);

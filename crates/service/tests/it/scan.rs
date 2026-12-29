@@ -680,8 +680,8 @@ async fn what_is_about_to_be_committed_is_checked_first() {
     let kit = crate::git::Kit::new().await;
     let (collection, item) = kit.committed().await;
     let root = kit.bench.root();
-    // Repositories initialised by earlier versions ignore every `.s1post-*` file.
-    std::fs::write(root.join(".gitignore"), ".s1post-*\n").unwrap();
+    // Repositories initialised by earlier versions ignore every `.apivo-*` file.
+    std::fs::write(root.join(".gitignore"), ".apivo-*\n").unwrap();
     kit.change(&item, |doc| {
         doc["headers"] = json!([{ "name": "Authorization", "value": format!("token {}", key()) }]);
     })
@@ -829,7 +829,7 @@ async fn a_global_variable_can_be_dealt_with_before_exporting_a_blocked_workspac
         .call("item.save", json!({ "id": "globals", "doc": doc }))
         .await;
     bench.call("scan.setMode", json!({ "mode": "block" })).await;
-    let ask = json!({ "format": "s1post" });
+    let ask = json!({ "format": "apivo" });
 
     let plan = bench.call("export.plan", ask.clone()).await;
     assert_eq!(plan["blocked"], true);

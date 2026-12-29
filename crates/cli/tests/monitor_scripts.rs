@@ -21,7 +21,7 @@ fn a_script_is_read_before_it_may_use_the_vault_from_the_terminal() {
     );
     fs::write(dir.join("hoi.yaml"), request).unwrap();
     place
-        .s1post_reading(&["secret", "create", "ma-kho"], b"gia-tri-thu-4821")
+        .apivo_reading(&["secret", "create", "ma-kho"], b"gia-tri-thu-4821")
         .exits(0);
     let vault = |more: &[&str]| {
         let mut args = vec!["vault", "Kho"];
@@ -32,7 +32,7 @@ fn a_script_is_read_before_it_may_use_the_vault_from_the_terminal() {
     let blocked = command(&place, &["create", "--collection", "c2"]).exits(1);
     assert!(blocked.out.contains("--allow-scripts"), "{}", blocked.out);
     let shown = command(&place, &["get", "Kho"]).exits(0);
-    let hint = "s1post monitor vault \"Kho\" --allow-scripts";
+    let hint = "apivo monitor vault \"Kho\" --allow-scripts";
     assert!(shown.out.contains(hint), "{}", shown.out);
 
     // With nobody to answer, nothing is allowed, but the script is still printed to be read.

@@ -419,25 +419,25 @@ test('the command line generates, runs, lists, reads logs and stops mocks', asyn
   const env = {
     ...process.env,
     HOME: join(bridge.folder, 'nha'),
-    S1POST_DATA: join(bridge.folder, 'data'),
+    APIVO_DATA: join(bridge.folder, 'data'),
   };
-  const s1post = (...args: string[]) =>
+  const apivo = (...args: string[]) =>
     new Promise<{ code: number; out: string; err: string }>((done) => {
       execFile(commandLine, ['mock', ...args], { cwd: workspace.path, env }, (error, out, err) =>
         done({ code: typeof error?.code === 'number' ? error.code : 0, out, err }),
       );
     });
-  expect((await s1post('generate', 'Đơn hàng', '--mode', 'stateful')).code).toBe(0);
-  const again = await s1post('generate', 'Đơn hàng', '--json');
+  expect((await apivo('generate', 'Đơn hàng', '--mode', 'stateful')).code).toBe(0);
+  const again = await apivo('generate', 'Đơn hàng', '--json');
   expect(again.code).toBe(1);
   expect(JSON.parse(again.err).error).toContain('--force');
-  const idle = await s1post('stop', 'Đơn hàng', '--json');
+  const idle = await apivo('stop', 'Đơn hàng', '--json');
   expect(JSON.parse(idle.out)).toMatchObject({ wasRunning: false });
 
   const taken = createServer().listen(0);
   await once(taken, 'listening');
   const busy = (taken.address() as { port: number }).port;
-  const refused = await s1post('run', 'Đơn hàng', '-p', String(busy));
+  const refused = await apivo('run', 'Đơn hàng', '-p', String(busy));
   expect(refused.code).toBe(2);
   taken.close();
 
@@ -454,21 +454,21 @@ test('the command line generates, runs, lists, reads logs and stops mocks', asyn
   const exited = once(child, 'exit');
   const url = `http://localhost:${listening.port}`;
   expect((await request.get(`${url}/orders/999`)).status()).toBe(404);
-  const listed = JSON.parse((await s1post('list', '--json')).out);
+  const listed = JSON.parse((await apivo('list', '--json')).out);
   expect(listed[0].running.port).toBe(listening.port);
   await expect
-    .poll(async () => (await s1post('log', '--status', '404', '--json')).out)
+    .poll(async () => (await apivo('log', '--status', '404', '--json')).out)
     .toContain('/orders/999');
-  const stopped = await s1post('stop', 'Đơn hàng', '--json');
+  const stopped = await apivo('stop', 'Đơn hàng', '--json');
   expect(JSON.parse(stopped.out)).toMatchObject({ wasRunning: true, forced: false });
   await exited;
 
-  const gone = await s1post('delete', 'Đơn hàng', '--json');
+  const gone = await apivo('delete', 'Đơn hàng', '--json');
   expect(JSON.parse(gone.out)).toMatchObject({ trashed: true });
   const trash = await workspace.call('trash.list', {});
   expect(trash.map((one) => one.kind)).toContain('mock');
   await workspace.call('trash.restore', { id: trash[0]?.id ?? '' });
-  expect(JSON.parse((await s1post('list', '--json')).out)).toHaveLength(1);
+  expect(JSON.parse((await apivo('list', '--json')).out)).toHaveLength(1);
 });
 
 test('insert a match against a saved request, and the code returns its example', async ({

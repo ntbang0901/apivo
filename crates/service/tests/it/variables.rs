@@ -107,7 +107,7 @@ async fn a_secret_is_only_shown_when_asked_for() {
     );
     assert!(!list.to_string().contains("rat-kin"));
     assert!(!bench.files().contains("rat-kin"));
-    let database = std::fs::read(bench.data_dir().join("s1post.db")).unwrap();
+    let database = std::fs::read(bench.data_dir().join("apivo.db")).unwrap();
     let found = database.windows(7).any(|part| part == b"rat-kin");
     assert!(
         !found,

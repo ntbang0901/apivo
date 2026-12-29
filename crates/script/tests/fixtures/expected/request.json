@@ -2097,7 +2097,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "The script sees the same as in the reference; the request in the result keeps {{q}} because s1post substitutes after the script",
+  "why": "The script sees the same as in the reference; the request in the result keeps {{q}} because apivo substitutes after the script",
   "postman": {
    "request": {
     "url": {
@@ -5069,7 +5069,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "The reference turns objects into JSON when sending; s1post does it in the result, so the wire is the same",
+  "why": "The reference turns objects into JSON when sending; apivo does it in the result, so the wire is the same",
   "postman": {
    "request": {
     "url": {

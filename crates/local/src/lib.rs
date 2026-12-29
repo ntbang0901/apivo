@@ -10,6 +10,7 @@ mod drafts;
 mod env_files;
 mod grpc;
 mod history;
+pub mod home;
 mod mock_state;
 mod mocks;
 mod monitor_points;
@@ -64,7 +65,7 @@ pub use vault::{
 pub use workspaces::{Handover, LocalData, WorkspaceRow};
 
 /// File name inside the app data directory.
-pub const DATABASE: &str = "s1post.db";
+pub const DATABASE: &str = "apivo.db";
 
 /// How long to wait while another process is writing.
 const BUSY: Duration = Duration::from_secs(5);

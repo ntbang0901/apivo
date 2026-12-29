@@ -10,7 +10,7 @@
 //   reply        the response to the main request: {status, reason, headers, body | bodyBase64}
 //   replies      responses for pm.sendRequest, by path
 //   environment, globals, variables (of the collection), data
-//   ours         overrides the parts of the result where s1post deliberately differs; needs `why`
+//   ours         overrides the parts of the result where apivo deliberately differs; needs `why`
 //   why          the reason for differing
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -114,7 +114,7 @@ async function run(test) {
         },
         assertion: (_cursor, all) => all.forEach((a) => seen.tests.push({ index: a.index, name: a.name, status: a.skipped ? 'skipped' : a.passed ? 'passed' : 'failed', error: failure(a.error) })),
         console: (_cursor, level, ...values) => {
-          // The reference's deprecation warnings mean nothing to s1post.
+          // The reference's deprecation warnings mean nothing to apivo.
           if (!(level === 'warn' && String(values[0]).startsWith('Using "'))) seen.console.push([level, ...values.map((value) => printed(value))]);
         },
         exception: (_cursor, error) => {

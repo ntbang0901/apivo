@@ -72,7 +72,7 @@ const JAR_CALLS = [
 
 /** A statement reading or writing a property list such as pm.request.headers. */
 function listed(r, place, canWrite) {
-  // s1post deliberately differs on names that differ only in case, so each name is always written one way.
+  // apivo deliberately differs on names that differ only in case, so each name is always written one way.
   const pair = () => js({ key: r.pick(['X-A', 'X-S', 'a']), value: plain(r, 'word') });
   const writes = [
     () => `add(${pair()})`, () => `upsert(${pair()})`, () => `populate([${pair()}])`,
@@ -114,7 +114,7 @@ function common(r, world) {
     [0.5, 'console.log(pm.execution.location, pm.execution.location.current);'],
     [4, () => `pm.test(${js(r.pick(['đúng', 'sai', 'a b', '']) + r.below(9))}, () => ${check(r)});`],
     [0.5, () => `pm.test('nhiều', () => { ${check(r)}; ${check(r)}; });`],
-    // s1post deliberately differs on assertions failing inside async functions or timers, so these always pass.
+    // apivo deliberately differs on assertions failing inside async functions or timers, so these always pass.
     [0.3, () => {
       const passes = `pm.expect(${r.pick(LITERALS)}).to.not.equal('khác')`;
       return `pm.test('có done', (done) => setTimeout(() => { ${passes}; done(); }, 1));`;

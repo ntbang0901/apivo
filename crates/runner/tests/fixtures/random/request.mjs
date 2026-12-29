@@ -30,7 +30,7 @@ const off = (r, rate = 0.15) => r.maybe(rate, () => ({ disabled: true }));
 
 /** `fixed` is a path with its own reply in `replies`; for any other path the server echoes the request. */
 export function url(r, world, fixed) {
-  // On a redirect the reference puts the `#` part and the userinfo into Referer; s1post drops both.
+  // On a redirect the reference puts the `#` part and the userinfo into Referer; apivo drops both.
   const kind = world.plainUrls || world.moved.includes(fixed) ? 'word' : 'text';
   if (!fixed && !world.plainUrls && r.chance(0.07)) return `${r.pick(['{{base}}', '__BASE__'])}${r.pick(ODD_URLS)}`;
   const word = () => template(r, kind);
@@ -61,7 +61,7 @@ function headers(r) {
   if (r.chance(0.05)) return r.list(0, 3, () => `${r.pick(['X-A', 'x-b', 'X-C'])}: ${template(r, 'line')}`).join('\n');
   const list = r.list(0, 3, () => ({ key: r.pick(HEADER_NAMES), value: template(r, 'line'), ...off(r) }));
   if (r.chance(0.2)) list.push({ key: r.pick(['Content-Type', 'content-type']), value: r.pick(TYPES), ...off(r) });
-  // One Cookie header only, with a name the server does not set: s1post deliberately differs in both cases.
+  // One Cookie header only, with a name the server does not set: apivo deliberately differs in both cases.
   if (r.chance(0.1)) list.push({ key: 'Cookie', value: `go_tay=${plain(r, 'word')}`, ...off(r) });
   return list;
 }
@@ -151,7 +151,7 @@ export function settings(r, world) {
   return some(r, [
     ...forRedirects(r), ['disableBodyPruning', true], ['followAuthorizationHeader', true], ['disableCookies', true],
     ['disabledSystemHeaders', { [r.pick(systemHeaders)]: true }],
-    // s1post deliberately differs on an unencoded URL with spaces, so encoding is off only when the URL is all plain words.
+    // apivo deliberately differs on an unencoded URL with spaces, so encoding is off only when the URL is all plain words.
     ...(world.plainUrls ? [['disableUrlEncoding', r.chance(0.8)]] : []),
   ]);
 }

@@ -64,7 +64,7 @@ async fn the_sample_table_runs_and_shows_the_response() {
 
     let (_, page) = page_of(&bench, set).await;
     assert!(page.contains("Số đỏ"));
-    assert!(page.contains("s1postRender()"));
+    assert!(page.contains("apivoRender()"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

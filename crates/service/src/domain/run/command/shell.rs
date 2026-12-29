@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn a_long_command_breaks_into_lines() {
-        let mut line = Line::new("s1post run");
+        let mut line = Line::new("apivo run");
         line.value("a b");
         line.flag("--tag", "-x");
         assert_eq!(
@@ -139,12 +139,12 @@ mod tests {
                 parts: line.parts.clone()
             }
             .finish(),
-            "s1post run 'a b' --tag=-x"
+            "apivo run 'a b' --tag=-x"
         );
         line.flag("-e", &"x".repeat(90));
         assert!(
             line.finish()
-                .starts_with("s1post run 'a b' \\\n  --tag=-x \\\n  -e x")
+                .starts_with("apivo run 'a b' \\\n  --tag=-x \\\n  -e x")
         );
     }
 }

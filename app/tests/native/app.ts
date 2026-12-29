@@ -11,7 +11,7 @@ import { fillSample } from '../e2e/sample';
 import { startServer } from '../e2e/server';
 
 const program =
-  process.env.S1POST_APP_BIN ?? join(import.meta.dirname, '../../../target/debug/apivo-app');
+  process.env.APIVO_APP_BIN ?? join(import.meta.dirname, '../../../target/debug/apivo-app');
 
 interface Report {
   steps: string[];
@@ -58,7 +58,7 @@ const LAUNCH_SERVICES =
 
 /** A background app: no Dock icon and no fighting the user's windows. */
 async function makeBundle(folder: string): Promise<string> {
-  const bundle = join(folder, 's1post thử.app');
+  const bundle = join(folder, 'apivo thử.app');
   // Overwriting a file that just ran, macOS remembers the old signature and sometimes refuses to open it.
   await rm(bundle, { recursive: true, force: true });
   const info = join(bundle, 'Contents/Info.plist');
@@ -68,7 +68,7 @@ async function makeBundle(folder: string): Promise<string> {
   await copyFile(join(import.meta.dirname, '../../src-tauri/Info.plist'), info);
   const facts = {
     CFBundleExecutable: 'string apivo-app',
-    CFBundleIdentifier: 'string dev.s1post.selftest',
+    CFBundleIdentifier: 'string dev.apivo.selftest',
     CFBundlePackageType: 'string APPL',
     LSBackgroundOnly: 'bool true',
   };
@@ -95,7 +95,7 @@ async function openWith(bundle: string, things: string[], env: Record<string, st
 export const test = base.extend<{ data: Data }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright requires this form
   data: async ({}, use) => {
-    const folder = await mkdtemp(join(tmpdir(), 's1post-native-'));
+    const folder = await mkdtemp(join(tmpdir(), 'apivo-native-'));
     const server = await startServer();
     const bridge = await startBridge(folder);
     const create = async (name: string, at: string): Promise<Place> => {
@@ -131,10 +131,10 @@ export const test = base.extend<{ data: Data }>({
       const parts = [await read('common.js'), `window.given = ${values};`, await read(script)];
       await writeFile(probe, parts.join('\n'));
       const env = {
-        S1POST_DATA: join(folder, 'data'),
-        S1POST_TRASH: join(folder, 'trash'),
-        S1POST_SELFTEST: probe,
-        S1POST_SELFTEST_REPORT: report,
+        APIVO_DATA: join(folder, 'data'),
+        APIVO_TRASH: join(folder, 'trash'),
+        APIVO_SELFTEST: probe,
+        APIVO_SELFTEST_REPORT: report,
       };
       let code = 0;
       if (opened) await openWith(await makeBundle(folder), opened, env);

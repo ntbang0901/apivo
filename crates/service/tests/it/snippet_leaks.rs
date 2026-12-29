@@ -235,7 +235,7 @@ async fn the_same_requests_do_carry_the_secret_when_asked() {
     let shop = fill(&bench, "9f3a71c2").await;
     for auth in logins(["{{hai}}", "{{hai}}", "{{hai}}"]) {
         let request = draft(&auth, None);
-        let code = create((&bench, &shop), "s1post", &request, true).await;
+        let code = create((&bench, &shop), "apivo", &request, true).await;
         assert!(code.contains("khoa-9f3a71c2-dai"), "{auth}: {code}");
     }
 }

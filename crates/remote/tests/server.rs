@@ -14,7 +14,7 @@ fn client() -> Client {
 
 fn server_of(server: &TestServer) -> Server {
     let link = format!(
-        "s1post://server?at=https://{}&cert={}",
+        "apivo://server?at=https://{}&cert={}",
         server.address, server.pin
     );
     invite(&link).unwrap()

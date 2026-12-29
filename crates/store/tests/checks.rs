@@ -695,7 +695,7 @@ fn a_round_trip_through_postman_gives_the_table_back_without_doubling_it() {
     for _ in 0..3 {
         let exported = collection_to_model(&current).to_value();
         let text = exported.to_string();
-        assert_eq!(text.matches("s1post:checks:begin").count(), 3);
+        assert_eq!(text.matches("apivo:checks:begin").count(), 3);
         current = collection_from_model(&Collection::from_value(&exported).unwrap());
         assert_eq!(parts(&current), parts(&tree));
     }
@@ -707,7 +707,7 @@ fn a_block_edited_by_hand_stays_a_script() {
     let collection = collection_to_model(&tree).to_value();
     for (from, to) in [
         ("less(responseTime", "greater(responseTime"),
-        ("s1post:checks:end", "s1post:checks:end\",\"more();"),
+        ("apivo:checks:end", "apivo:checks:end\",\"more();"),
     ] {
         let edited = collection.to_string().replacen(from, to, 1);
         let edited: Value = serde_json::from_str(&edited).unwrap();
@@ -717,17 +717,17 @@ fn a_block_edited_by_hand_stays_a_script() {
             .filter(|(checks, _)| checks.is_empty())
             .collect();
         assert_eq!(kept.len(), 1, "{from}");
-        assert!(kept[0].1.contains("s1post:checks:begin"), "{from}");
+        assert!(kept[0].1.contains("apivo:checks:begin"), "{from}");
         // Exporting again inserts no further block.
         let again = collection_to_model(&back).to_value().to_string();
-        assert_eq!(again.matches("s1post:checks:begin").count(), 3);
+        assert_eq!(again.matches("apivo:checks:begin").count(), 3);
     }
 }
 
 #[test]
 fn only_a_whole_untouched_block_at_the_end_is_taken_back() {
     assert_eq!(split_checks("pm.test('a', () => {});", &[]), None);
-    assert_eq!(split_checks("// s1post:checks:begin", &[]), None);
+    assert_eq!(split_checks("// apivo:checks:begin", &[]), None);
 }
 
 /// A block as users' files hold it, written when the text was still Vietnamese.
@@ -765,4 +765,22 @@ async fn a_block_written_before_messages_were_english_is_still_a_table() {
         run(&model).await,
         ["- Mã trạng thái bằng 200 | nhận được 500"]
     );
+}
+
+/// The app had another name when this was exported: its marks differ, the table is the same.
+#[test]
+fn a_block_exported_under_the_earlier_name_is_still_a_table_and_is_not_doubled() {
+    let tree = tree_with_checks();
+    let exported = collection_to_model(&tree).to_value().to_string();
+    let earlier = exported
+        .replace("apivo:checks", "s1post:checks")
+        .replace("table in apivo.", "table in s1post.")
+        .replace("\"x-apivo\"", "\"x-s1post\"");
+    assert_eq!(earlier.matches("s1post:checks:begin").count(), 3);
+    let earlier: Value = serde_json::from_str(&earlier).unwrap();
+    let back = collection_from_model(&Collection::from_value(&earlier).unwrap());
+    assert_eq!(parts(&back), parts(&tree));
+    let again = collection_to_model(&back).to_value().to_string();
+    assert_eq!(again.matches("apivo:checks:begin").count(), 3);
+    assert!(!again.contains("s1post"), "{again}");
 }

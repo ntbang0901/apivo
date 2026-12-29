@@ -545,7 +545,7 @@ test('the command line does what the app does, and the CI command gives the same
   await expect.poll(() => sent().length).toBe(2);
   const fromApp = sent();
   server.received.length = 0;
-  await exec('/bin/sh', ['-c', `s1post() { "${commandLine}" "$@"; }; ${command}`], {
+  await exec('/bin/sh', ['-c', `apivo() { "${commandLine}" "$@"; }; ${command}`], {
     cwd: workspace.path,
     env,
   });

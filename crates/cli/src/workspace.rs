@@ -42,7 +42,7 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
     let picky = args.run.is_some() || !args.tag.is_empty() || !args.skip_tag.is_empty();
     if picky && let Some(at) = found.iter().position(Option::is_none) {
         bail!(
-            "{}: --run, --tag and --skip-tag only work with a collection inside an s1post workspace",
+            "{}: --run, --tag and --skip-tag only work with a collection inside an apivo workspace",
             args.collections[at].display()
         );
     }
@@ -114,10 +114,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
         return Ok(None);
     }
     let Some(root) = root_of(&place) else {
-        bail!(
-            "{}: not a collection or workspace of s1post",
-            path.display()
-        );
+        bail!("{}: not a collection or workspace of apivo", path.display());
     };
     let space = Workspace::open(root).with_context(|| path.display().to_string())?;
     let entries = space

@@ -1,6 +1,6 @@
 // Runs in the visualizer's sandboxed frame: renders the Handlebars template and adds a few helpers people expect.
 (() => {
-  const view = JSON.parse(document.getElementById('s1post-view').textContent);
+  const view = JSON.parse(document.getElementById('apivo-view').textContent);
   const words = view.words;
   const locale = view.language === 'en' ? 'en-US' : 'vi-VN';
   const copy = () => JSON.parse(JSON.stringify(view.data ?? null));
@@ -12,7 +12,7 @@
     if (said.has(text) || said.size > 20) return;
     said.add(text);
     const box = document.createElement('pre');
-    box.className = 's1post-error';
+    box.className = 'apivo-error';
     box.setAttribute('role', 'alert');
     box.textContent = text;
     (document.body || document.documentElement).prepend(box);
@@ -36,7 +36,7 @@
     };
     const { port1, port2 } = new MessageChannel();
     const ask = port1.postMessage.bind(port1);
-    parent.postMessage({ s1post: 'visualizer' }, '*', [port2]);
+    parent.postMessage({ apivo: 'visualizer' }, '*', [port2]);
     document.addEventListener(
       'click',
       (event) => {
@@ -99,7 +99,7 @@
       return options.fn ? Handlebars.helpers.blockHelperMissing.call(this, value, options) : value;
     });
 
-  window.s1postRender = () => {
+  window.apivoRender = () => {
     const template = view.template;
     try {
       for (const [name, run] of Object.entries(helpers)) register(name, run);

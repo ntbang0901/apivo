@@ -43,10 +43,10 @@ fn unverified() -> SendOptions {
 
 #[tokio::test]
 async fn trusted_chain_is_accepted_and_described() {
-    let root = authority("s1post Root");
+    let root = authority("apivo Root");
     let middle = issue(
         Spec {
-            name: "s1post Middle",
+            name: "apivo Middle",
             is_ca: true,
             ..Spec::default()
         },
@@ -75,8 +75,8 @@ async fn trusted_chain_is_accepted_and_described() {
     assert_eq!(tls.verify_error, None);
     assert_eq!(tls.certificates.len(), 2);
     let shown = &tls.certificates[0];
-    assert_eq!(shown.subject, "O=s1post test, CN=server.test");
-    assert_eq!(shown.issuer, "O=s1post test, CN=s1post Middle");
+    assert_eq!(shown.subject, "O=apivo test, CN=server.test");
+    assert_eq!(shown.issuer, "O=apivo test, CN=apivo Middle");
     assert_eq!(shown.alt_names, ["server.test", "localhost", "127.0.0.1"]);
     assert_eq!(shown.valid_to - shown.valid_from, 31 * 86_400);
     let digest = leaf
@@ -97,7 +97,7 @@ async fn trusted_chain_is_accepted_and_described() {
 
 #[tokio::test]
 async fn bad_certificates_are_refused_with_the_reason() {
-    let root = authority("s1post Root");
+    let root = authority("apivo Root");
     let stranger = authority("Stranger Root");
     let ca = file("root.pem", pem(&[&root.cert]));
     let spec = Spec::default;

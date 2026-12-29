@@ -82,7 +82,7 @@ pub fn find(id: &str) -> Language {
             cannot: &["do not follow"],
             ..shell("wget")
         },
-        "s1post" => shell("s1post"),
+        "apivo" => shell("apivo"),
         "c-libcurl" => Language {
             tool: "clang",
             file: "main.c",
@@ -287,7 +287,7 @@ impl Language {
         // The project's own command next to the test file, if built.
         let here = std::env::current_exe().unwrap();
         let built = here.ancestors().nth(2).unwrap().join(self.tool);
-        if self.tool == "s1post" && built.exists() {
+        if self.tool == "apivo" && built.exists() {
             return built;
         }
         self.tool.into()

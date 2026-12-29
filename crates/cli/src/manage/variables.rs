@@ -1,4 +1,4 @@
-//! `s1post env` and `s1post globals`: environment variables and globals.
+//! `apivo env` and `apivo globals`: environment variables and globals.
 
 use std::io::{self, IsTerminal};
 
@@ -132,7 +132,7 @@ fn check_plain(name: &str, value: &str, plain: bool) -> Result<()> {
         return Ok(());
     }
     Err(Fail::refused(format!(
-        "{name} looks like a secret, so nothing was written. Set it with s1post env set <ENV> {name} --secret (value passed on stdin), or add --plain if it is not a secret"
+        "{name} looks like a secret, so nothing was written. Set it with apivo env set <ENV> {name} --secret (value passed on stdin), or add --plain if it is not a secret"
     ))
     .into())
 }

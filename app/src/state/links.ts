@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { LINK_SCHEME } from '@/brand/name';
+import { LINK_SCHEME, OLD_NAME } from '@/brand/name';
 import { t } from '@/i18n';
 import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
@@ -25,7 +25,9 @@ export const useOpenedLink = create<{ link: Link | null }>(() => ({ link: null }
 
 const START = `${LINK_SCHEME}://open?`;
 /** Browsers add a slash after `open`, and editors wrap links in `<…>`. */
-const LINK = new RegExp(`^<?${LINK_SCHEME}://open/?\\?([^>]*)>?$`, 'i');
+/** Links copied before the app was renamed still open. */
+export const SCHEMES = `(?:${LINK_SCHEME}|${OLD_NAME})`;
+const LINK = new RegExp(`^<?${SCHEMES}://open/?\\?([^>]*)>?$`, 'i');
 
 /** `null` when no workspace is open. */
 export function linkTo(item: string, example?: string): string | null {
@@ -51,7 +53,7 @@ export function showInTree(item: string, example: string): void {
 
 const others: { prefix: RegExp; open: (text: string) => void }[] = [];
 
-/** A feature accepts one more kind of `s1post://` link. */
+/** A feature accepts one more kind of `apivo://` link. */
 export function addLinkHandler(prefix: RegExp, open: (text: string) => void): void {
   others.push({ prefix, open });
 }

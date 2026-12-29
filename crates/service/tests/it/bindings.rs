@@ -5,7 +5,7 @@ use std::{env, fs, path::Path};
 fn the_typescript_types_are_up_to_date() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src/engine/api.ts");
     let now = apivo_service::bindings();
-    if env::var_os("S1POST_WRITE_BINDINGS").is_some() {
+    if env::var_os("APIVO_WRITE_BINDINGS").is_some() {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, &now).unwrap();
     }

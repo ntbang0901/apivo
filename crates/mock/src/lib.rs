@@ -36,4 +36,6 @@ pub use make::{
     make, new_code_mock, source_path, stored_path, table, tree_operations, write as write_made,
 };
 pub use plan::{MockError, Plan};
-pub use server::{Busy, Live, MOCK_HEADER, Options, PortChoice, SCENARIO_HEADER};
+pub use server::{
+    Busy, EARLIER_MOCK_HEADER, Live, MOCK_HEADER, Options, PortChoice, SCENARIO_HEADER,
+};

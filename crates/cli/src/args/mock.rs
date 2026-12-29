@@ -1,4 +1,4 @@
-//! Options of the `s1post mock` commands, except `run`.
+//! Options of the `apivo mock` commands, except `run`.
 
 use std::path::PathBuf;
 

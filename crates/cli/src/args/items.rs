@@ -8,52 +8,52 @@ use super::HELP;
 
 const MIGRATE_EXAMPLES: &str = "\
 Examples:
-  s1post collection migrate shop.postman_collection.json -o api/
-  s1post collection migrate old-v1.json -o . --skip-secrets";
+  apivo collection migrate shop.postman_collection.json -o api/
+  apivo collection migrate old-v1.json -o . --skip-secrets";
 
 pub(super) const COLLECTION_EXAMPLES: &str = "\
 Examples:
-  s1post collection list
-  s1post collection create 'Shop' --description 'Sales API'
-  s1post collection get 'Shop' --json
-  s1post collection update 'Shop' --auth bearer --bearer '{{token}}'
-  s1post collection delete 'Shop' --yes";
+  apivo collection list
+  apivo collection create 'Shop' --description 'Sales API'
+  apivo collection get 'Shop' --json
+  apivo collection update 'Shop' --auth bearer --bearer '{{token}}'
+  apivo collection delete 'Shop' --yes";
 
 const REQUEST_CREATE_EXAMPLES: &str = "\
 Examples:
-  s1post request create 'Shop/Orders' 'Create order' --url '{{base}}/orders' --body '{\"qty\": 1}'";
+  apivo request create 'Shop/Orders' 'Create order' --url '{{base}}/orders' --body '{\"qty\": 1}'";
 
 const REQUEST_UPDATE_EXAMPLES: &str = "\
 Examples:
-  s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json'
-  s1post request update 'Shop/Orders/Get' --body @order.json --script-after @check.js
-  s1post request update Get --auth bearer --bearer '{{token}}' --description @description.md";
+  apivo request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json'
+  apivo request update 'Shop/Orders/Get' --body @order.json --script-after @check.js
+  apivo request update Get --auth bearer --bearer '{{token}}' --description @description.md";
 
 pub(super) const FOLDER_EXAMPLES: &str = "\
 Examples:
-  s1post folder create 'Shop' 'Orders'
-  s1post folder update 'Shop/Orders' --name Purchases
-  s1post folder delete 'Shop/Orders' --yes";
+  apivo folder create 'Shop' 'Orders'
+  apivo folder update 'Shop/Orders' --name Purchases
+  apivo folder delete 'Shop/Orders' --yes";
 
 pub(super) const REQUEST_EXAMPLES: &str = "\
 Items are given as a file path, a name path such as 'Shop/Orders/Get', or an ID.
 
 Examples:
-  s1post request list 'Shop'
-  s1post request create 'Shop/Orders' Get --url '{{base}}/orders/:id' --path-param id=1
-  s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json' --body @order.json
-  cat script.js | s1post request update Get --script-after -";
+  apivo request list 'Shop'
+  apivo request create 'Shop/Orders' Get --url '{{base}}/orders/:id' --path-param id=1
+  apivo request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json' --body @order.json
+  cat script.js | apivo request update Get --script-after -";
 
 pub(super) const EXAMPLE_EXAMPLES: &str = "\
 Examples:
-  s1post example list 'Shop/Orders/Get'
-  s1post example create 'Shop/Orders/Get' 'Not found' --status 404 --body '{\"error\":\"not found\"}'
-  s1post example delete 'Shop/Orders/Get/Not found' --yes";
+  apivo example list 'Shop/Orders/Get'
+  apivo example create 'Shop/Orders/Get' 'Not found' --status 404 --body '{\"error\":\"not found\"}'
+  apivo example delete 'Shop/Orders/Get/Not found' --yes";
 
 #[derive(Subcommand, Debug)]
 pub enum CollectionCommand {
     /// Convert a collection file (Postman v1, v2.0, v2.1 or another format) into a folder of YAML files
-    #[command(help_template = HELP, override_usage = "s1post collection migrate <FILE> -o <FOLDER>", after_help = MIGRATE_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo collection migrate <FILE> -o <FOLDER>", after_help = MIGRATE_EXAMPLES)]
     Migrate {
         /// File, folder, web address, or - for stdin
         #[arg(value_name = "FILE", help_heading = "Arguments")]
@@ -66,21 +66,21 @@ pub enum CollectionCommand {
         skip_secrets: bool,
     },
     /// List collections
-    #[command(help_template = HELP, override_usage = "s1post collection list [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo collection list [OPTIONS]")]
     List {
         /// Only collections whose name contains this text
         #[arg(short, long, value_name = "TEXT", help_heading = "Filter")]
         filter: Option<String>,
     },
     /// Show a collection and everything in it
-    #[command(help_template = HELP, override_usage = "s1post collection get <COLLECTION>")]
+    #[command(help_template = HELP, override_usage = "apivo collection get <COLLECTION>")]
     Get {
         /// Name, ID or folder of the collection
         #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
         item: String,
     },
     /// Create a collection
-    #[command(help_template = HELP, override_usage = "s1post collection create <NAME> [OPTIONS]", visible_aliases = ["new", "add"])]
+    #[command(help_template = HELP, override_usage = "apivo collection create <NAME> [OPTIONS]", visible_aliases = ["new", "add"])]
     Create {
         /// Name of the new item
         #[arg(value_name = "NAME", help_heading = "Arguments")]
@@ -92,7 +92,7 @@ pub enum CollectionCommand {
         change: Box<SharedChange>,
     },
     /// Score how ready a collection is for AI agents and list what to fix
-    #[command(help_template = HELP, override_usage = "s1post collection score <COLLECTION> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo collection score <COLLECTION> [OPTIONS]")]
     Score {
         /// Name, ID or folder of the collection
         #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
@@ -105,7 +105,7 @@ pub enum CollectionCommand {
         export: Option<PathBuf>,
     },
     /// Edit the name, description, authorization or scripts of a collection
-    #[command(help_template = HELP, override_usage = "s1post collection update <COLLECTION> [OPTIONS]", args_override_self = true)]
+    #[command(help_template = HELP, override_usage = "apivo collection update <COLLECTION> [OPTIONS]", args_override_self = true)]
     Update {
         /// Name, ID or folder of the collection
         #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
@@ -122,7 +122,7 @@ pub enum CollectionCommand {
         change: Box<SharedChange>,
     },
     /// Delete a collection. The files go to the app's trash
-    #[command(help_template = HELP, override_usage = "s1post collection delete <COLLECTION> [--yes]", visible_alias = "rm")]
+    #[command(help_template = HELP, override_usage = "apivo collection delete <COLLECTION> [--yes]", visible_alias = "rm")]
     Delete {
         /// Name, ID or folder of the collection
         #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
@@ -143,21 +143,21 @@ impl CollectionCommand {
 #[derive(Subcommand, Debug)]
 pub enum FolderCommand {
     /// List folders, in the whole workspace or in one collection or folder
-    #[command(help_template = HELP, override_usage = "s1post folder list [PLACE]")]
+    #[command(help_template = HELP, override_usage = "apivo folder list [PLACE]")]
     List {
         /// Collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: Option<String>,
     },
     /// Show a folder and everything in it
-    #[command(help_template = HELP, override_usage = "s1post folder get <FOLDER>")]
+    #[command(help_template = HELP, override_usage = "apivo folder get <FOLDER>")]
     Get {
         /// Name, ID or folder of the folder
         #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         item: String,
     },
     /// Create a folder in a collection or folder
-    #[command(help_template = HELP, override_usage = "s1post folder create <PLACE> <NAME> [OPTIONS]", visible_alias = "add")]
+    #[command(help_template = HELP, override_usage = "apivo folder create <PLACE> <NAME> [OPTIONS]", visible_alias = "add")]
     Create {
         /// Parent collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
@@ -169,7 +169,7 @@ pub enum FolderCommand {
         change: Box<SharedChange>,
     },
     /// Edit the name, description, authorization or scripts of a folder
-    #[command(help_template = HELP, override_usage = "s1post folder update <FOLDER> [OPTIONS]", args_override_self = true)]
+    #[command(help_template = HELP, override_usage = "apivo folder update <FOLDER> [OPTIONS]", args_override_self = true)]
     Update {
         /// Name, ID or folder of the folder
         #[arg(value_name = "FOLDER", help_heading = "Arguments")]
@@ -186,7 +186,7 @@ pub enum FolderCommand {
         change: Box<SharedChange>,
     },
     /// Delete a folder. The files go to the app's trash
-    #[command(help_template = HELP, override_usage = "s1post folder delete <FOLDER> [--yes]", visible_alias = "rm")]
+    #[command(help_template = HELP, override_usage = "apivo folder delete <FOLDER> [--yes]", visible_alias = "rm")]
     Delete {
         /// Name, ID or folder of the folder
         #[arg(value_name = "FOLDER", help_heading = "Arguments")]
@@ -204,7 +204,7 @@ impl FolderCommand {
 #[derive(Subcommand, Debug)]
 pub enum RequestCommand {
     /// List requests, in the whole workspace or in one collection or folder
-    #[command(help_template = HELP, override_usage = "s1post request list [PLACE] [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo request list [PLACE] [OPTIONS]")]
     List {
         /// Collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
@@ -214,7 +214,7 @@ pub enum RequestCommand {
         method: Option<String>,
     },
     /// Show a request
-    #[command(help_template = HELP, override_usage = "s1post request get <REQUEST> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo request get <REQUEST> [OPTIONS]")]
     Get {
         /// Name, ID or file of the request
         #[arg(value_name = "REQUEST", help_heading = "Arguments")]
@@ -224,7 +224,7 @@ pub enum RequestCommand {
         show_secrets: bool,
     },
     /// Create a request in a collection or folder
-    #[command(help_template = HELP, override_usage = "s1post request create <PLACE> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true, after_help = REQUEST_CREATE_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo request create <PLACE> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true, after_help = REQUEST_CREATE_EXAMPLES)]
     Create {
         /// Parent collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
@@ -244,7 +244,7 @@ pub enum RequestCommand {
         change: Box<RequestChange>,
     },
     /// Edit a request; several changes are written at once
-    #[command(help_template = HELP, override_usage = "s1post request update <REQUEST> [OPTIONS]", args_override_self = true, after_help = REQUEST_UPDATE_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo request update <REQUEST> [OPTIONS]", args_override_self = true, after_help = REQUEST_UPDATE_EXAMPLES)]
     Update {
         /// Name, ID or file of the request
         #[arg(value_name = "REQUEST", help_heading = "Arguments")]
@@ -261,7 +261,7 @@ pub enum RequestCommand {
         change: Box<RequestChange>,
     },
     /// Delete a request. The file goes to the app's trash
-    #[command(help_template = HELP, override_usage = "s1post request delete <REQUEST> [--yes]", visible_alias = "rm")]
+    #[command(help_template = HELP, override_usage = "apivo request delete <REQUEST> [--yes]", visible_alias = "rm")]
     Delete {
         /// Name, ID or file of the request
         #[arg(value_name = "REQUEST", help_heading = "Arguments")]
@@ -398,14 +398,14 @@ pub enum BodyType {
 #[derive(Subcommand, Debug)]
 pub enum ExampleCommand {
     /// List the examples of a request
-    #[command(help_template = HELP, override_usage = "s1post example list <REQUEST>")]
+    #[command(help_template = HELP, override_usage = "apivo example list <REQUEST>")]
     List {
         /// Name, ID or file of the request
         #[arg(value_name = "REQUEST", help_heading = "Arguments")]
         request: String,
     },
     /// Show an example
-    #[command(help_template = HELP, override_usage = "s1post example get <REQUEST/EXAMPLE|ID>")]
+    #[command(help_template = HELP, override_usage = "apivo example get <REQUEST/EXAMPLE|ID>")]
     Get {
         /// Name path of the request followed by the example name, or the example ID
         #[arg(value_name = "EXAMPLE", help_heading = "Arguments")]
@@ -415,7 +415,7 @@ pub enum ExampleCommand {
         show_secrets: bool,
     },
     /// Add an example to a request
-    #[command(help_template = HELP, override_usage = "s1post example create <REQUEST> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true)]
+    #[command(help_template = HELP, override_usage = "apivo example create <REQUEST> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true)]
     Create {
         /// Name, ID or file of the request
         #[arg(value_name = "REQUEST", help_heading = "Arguments")]
@@ -427,7 +427,7 @@ pub enum ExampleCommand {
         change: ExampleChange,
     },
     /// Edit an example
-    #[command(help_template = HELP, override_usage = "s1post example update <REQUEST/EXAMPLE|ID> [OPTIONS]", args_override_self = true)]
+    #[command(help_template = HELP, override_usage = "apivo example update <REQUEST/EXAMPLE|ID> [OPTIONS]", args_override_self = true)]
     Update {
         /// Name path of the request followed by the example name, or the example ID
         #[arg(value_name = "EXAMPLE", help_heading = "Arguments")]
@@ -444,7 +444,7 @@ pub enum ExampleCommand {
         change: ExampleChange,
     },
     /// Remove an example from a request
-    #[command(help_template = HELP, override_usage = "s1post example delete <REQUEST/EXAMPLE|ID> [--yes]", visible_alias = "rm")]
+    #[command(help_template = HELP, override_usage = "apivo example delete <REQUEST/EXAMPLE|ID> [--yes]", visible_alias = "rm")]
     Delete {
         /// Name path of the request followed by the example name, or the example ID
         #[arg(value_name = "EXAMPLE", help_heading = "Arguments")]

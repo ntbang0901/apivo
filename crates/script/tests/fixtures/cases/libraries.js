@@ -99,7 +99,7 @@ console.log(atob(''));
 console.log(atob(btoa('\x80\xfe')).charCodeAt(1));
 
 //// base64_beyond_latin1
-//: why: "Both throw InvalidCharacterError; the s1post message says how to fix it"
+//: why: "Both throw InvalidCharacterError; the apivo message says how to fix it"
 //: ours: {"console":[["log","InvalidCharacterError","btoa only takes characters from 0 to 255; encode other text as UTF-8 first"],["log","InvalidCharacterError","the string given to atob is not base64"]]}
 try { btoa('đ'); } catch (e) { console.log(e.name, e.message); }
 try { atob('%%%'); } catch (e) { console.log(e.name, e.message); }

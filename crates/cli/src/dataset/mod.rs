@@ -212,7 +212,7 @@ impl Drop for Folders {
 impl Shelf {
     pub fn new() -> Self {
         Self(Arc::new(Folders {
-            temp: env::temp_dir().join(format!("s1post-{}", new_id())),
+            temp: env::temp_dir().join(format!("apivo-{}", new_id())),
             cache: OnceLock::new(),
             results: OnceLock::new(),
         }))

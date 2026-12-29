@@ -93,9 +93,9 @@ async fn values_stay_on_this_machine() {
         !files.contains("http://a.test") && !files.contains("rat-kin"),
         "{files}"
     );
-    let database = fs::read(here.bench.data_dir().join("s1post.db")).unwrap();
+    let database = fs::read(here.bench.data_dir().join("apivo.db")).unwrap();
     assert!(!database.windows(7).any(|part| part == b"rat-kin"));
-    let log = fs::read(here.bench.data_dir().join("s1post.db-wal")).unwrap_or_default();
+    let log = fs::read(here.bench.data_dir().join("apivo.db-wal")).unwrap_or_default();
     assert!(!log.windows(7).any(|part| part == b"rat-kin"));
 }
 

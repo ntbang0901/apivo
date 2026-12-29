@@ -1,6 +1,6 @@
 //! Records how each value was handled.
 
-use apivo_scan::IGNORE_FILE;
+use apivo_store::{EARLIER_SHARED_FILE, SHARED_FILE};
 use serde::Deserialize;
 use ts_rs::TS;
 
@@ -86,7 +86,10 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
             ));
         }
         // With nothing to remove, create no new file in the workspace.
-        if reason.is_some() || root.join(IGNORE_FILE).exists() {
+        let has_list = [SHARED_FILE, EARLIER_SHARED_FILE]
+            .iter()
+            .any(|name| root.join(name).exists());
+        if reason.is_some() || has_list {
             ignore::write(&there, &root, &ignores)?;
         }
         ctx.db().set_scan_ignored(&id, &touched, reason.is_some())?;

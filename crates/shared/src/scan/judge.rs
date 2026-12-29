@@ -2,7 +2,7 @@ use std::path::Path;
 
 use apivo_local::Db;
 use apivo_scan::{Ignores, Scanner};
-use apivo_store::{Doc, Field, Kind, MANIFEST, parse_file};
+use apivo_store::{Doc, Field, Kind, MANIFEST, manifest_in, parse_file};
 
 use super::{
     ScanStatus, Spot, custom_patterns, read_ignores, salt, scanner, spots, spots_in_comments,
@@ -29,6 +29,7 @@ pub struct Judge {
     handled: Vec<String>,
     salt: String,
     workspace: String,
+    manifest: &'static str,
 }
 
 impl Judge {
@@ -56,6 +57,7 @@ impl Judge {
             handled,
             salt,
             workspace: workspace.to_owned(),
+            manifest: root.map_or(MANIFEST, manifest_in),
         })
     }
 
@@ -101,9 +103,9 @@ impl Judge {
         Ok(self.loud(path, spots_in_comments(&self.scanner, text, doc)?))
     }
 
-    /// The headers of a preset, which lives in `s1post.yaml`.
+    /// The headers of a preset, which lives in the manifest.
     pub fn in_headers(&self, headers: &[Field]) -> Vec<Spot> {
-        self.loud(MANIFEST, spots_in_headers(&self.scanner, headers))
+        self.loud(self.manifest, spots_in_headers(&self.scanner, headers))
     }
 
     /// Number of places still to report in the text of a `kind` file at `path`.

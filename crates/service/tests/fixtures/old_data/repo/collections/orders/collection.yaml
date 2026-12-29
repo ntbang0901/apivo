@@ -1,0 +1,7 @@
+kind: collection
+id: 47da4cc5-08ed-4d6c-8cf3-609c2df2ebce
+name: Orders
+order: 1000
+variables:
+- name: shop
+  value: Đà Nẵng

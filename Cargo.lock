@@ -129,6 +129,7 @@ name = "apivo-app"
 version = "0.2.3"
 dependencies = [
  "apivo-cli",
+ "apivo-core",
  "apivo-local",
  "apivo-service",
  "percent-encoding",
@@ -610,6 +611,7 @@ name = "apivo-server"
 version = "0.2.3"
 dependencies = [
  "apivo-access",
+ "apivo-core",
  "apivo-local",
  "apivo-server",
  "apivo-wire",

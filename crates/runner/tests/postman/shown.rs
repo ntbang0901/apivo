@@ -104,7 +104,7 @@ fn request(sent: &Recorded) -> Value {
         .filter(|boundary| !boundary.is_empty());
     let hide = |text: &str| boundary.map_or(text.to_owned(), |it| text.replace(it, HIDDEN));
     let is_shown = |name: &str, value: &str| match name.to_ascii_lowercase().as_str() {
-        "user-agent" => !value.starts_with("s1post/"),
+        "user-agent" => !value.starts_with("apivo/"),
         "content-length" => boundary.is_none(),
         "x-random" => false,
         _ => true,

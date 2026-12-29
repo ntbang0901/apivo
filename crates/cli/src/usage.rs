@@ -48,7 +48,7 @@ fn describe(error: &Error) -> String {
         ErrorKind::InvalidSubcommand => {
             let name = text(error, ContextKind::InvalidSubcommand);
             let suggestion = if Path::new(&name).is_dir() {
-                format!("s1post open {name}")
+                format!("apivo open {name}")
             } else {
                 text(error, ContextKind::SuggestedSubcommand)
             };
@@ -115,7 +115,7 @@ mod tests {
     use crate::args::Cli;
 
     fn said(args: &[&str]) -> String {
-        let all = ["s1post"].iter().chain(args);
+        let all = ["apivo"].iter().chain(args);
         explain(&Cli::try_parse_from(all).unwrap_err())
     }
 

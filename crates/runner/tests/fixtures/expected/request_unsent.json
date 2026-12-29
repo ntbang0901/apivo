@@ -55,7 +55,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"done","value":1}],
    "globals": []
   },
-  "why": "s1post reports the error while building the URL, before connecting",
+  "why": "apivo reports the error while building the URL, before connecting",
   "postman": {"networkErrors":[{"item":"0 hỏng","code":"ENOTFOUND"}]}
  },
  {
@@ -114,7 +114,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"done","value":1}],
    "globals": []
   },
-  "why": "s1post reports the error while building the URL, before connecting",
+  "why": "apivo reports the error while building the URL, before connecting",
   "postman": {"networkErrors":[{"item":"0 hỏng","code":null}]}
  }
 ]

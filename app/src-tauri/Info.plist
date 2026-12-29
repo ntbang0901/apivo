@@ -7,9 +7,11 @@
   <array>
     <dict>
       <key>CFBundleURLName</key>
-      <string>dev.s1post.desktop</string>
+      <string>dev.apivo.desktop</string>
       <key>CFBundleURLSchemes</key>
       <array>
+        <string>apivo</string>
+        <!-- Links copied before the app was renamed. -->
         <string>s1post</string>
       </array>
     </dict>

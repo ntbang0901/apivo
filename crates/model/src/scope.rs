@@ -120,7 +120,7 @@ pub fn scope_to_value(scope: &Scope, kind: ScopeFile, exported_at: SystemTime) -
     merge(&mut map, &scope.extra);
     map.insert("_postman_variable_scope".into(), json!(tag));
     map.insert("_postman_exported_at".into(), json!(iso_time(exported_at)));
-    let version = concat!("s1post/", env!("CARGO_PKG_VERSION"));
+    let version = concat!("apivo/", env!("CARGO_PKG_VERSION"));
     map.insert("_postman_exported_using".into(), json!(version));
     Value::Object(map)
 }

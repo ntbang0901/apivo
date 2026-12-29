@@ -1,4 +1,4 @@
-//! `s1post mock generate`: generates a JavaScript mock, or regenerates one in place.
+//! `apivo mock generate`: generates a JavaScript mock, or regenerates one in place.
 
 use std::{
     env, fs,
@@ -214,7 +214,7 @@ async fn made(space: &Workspace, from: &MockFrom, typed: bool, outside: bool) ->
                 .map_err(refused)?
                 .with_context(|| DATASET_GONE)?;
             let shelf = Shelf::new();
-            // Dataset sources follow the same rule as `s1post run`.
+            // Dataset sources follow the same rule as `apivo run`.
             let tables = dataset_tables(&pick, &shelf.cache(), &|_| outside).map_err(refused)?;
             Fetched::Tables {
                 name: pick.name,
@@ -398,7 +398,7 @@ async fn work(args: &GenerateArgs) -> Result<()> {
         .await?
     } else {
         if args.output.is_none() && desk.scratch.is_some() {
-            bail!("run inside an s1post workspace, or write to another folder with --output");
+            bail!("run inside an apivo workspace, or write to another folder with --output");
         }
         let (kind, mut source) = detect(&desk.space, &args.sources)?;
         // For a mock outside the workspace relative paths mean nothing.
@@ -477,7 +477,7 @@ async fn work(args: &GenerateArgs) -> Result<()> {
                 Some(_) => format!("\"{shown}\""),
                 None => format!("\"{name}\""),
             };
-            say(&format!("Run it with: s1post mock run {target}"));
+            say(&format!("Run it with: apivo mock run {target}"));
         }
     }
     Ok(())

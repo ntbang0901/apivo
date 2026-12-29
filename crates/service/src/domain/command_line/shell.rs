@@ -16,7 +16,7 @@ use crate::domain::terminal::Shell;
 
 /// Shell config files may stop to wait for the user, for example to ask about updates.
 const PATIENCE: Duration = Duration::from_secs(5);
-const MARK: &str = "<s1post>";
+const MARK: &str = "<apivo>";
 
 /// An app opened from Finder lacks the terminal's `PATH`, so ask the shell itself.
 pub(crate) fn search_path(shell: &Shell) -> Vec<PathBuf> {
@@ -99,10 +99,10 @@ mod tests {
 
     #[test]
     fn only_the_line_after_the_mark_is_the_path() {
-        let printed = "Chào bạn\r\n+ echo <s1post>\r\n<s1post>\r\n/a:/b c\r\n<s1post>\r\n";
+        let printed = "Chào bạn\r\n+ echo <apivo>\r\n<apivo>\r\n/a:/b c\r\n<apivo>\r\n";
         assert_eq!(marked(printed.as_bytes()), Some("/a:/b c".into()));
         assert_eq!(marked("chết giữa chừng\r\n".as_bytes()), None);
-        assert_eq!(marked("<s1post>\r\n$env.PATH\r\n".as_bytes()), None);
+        assert_eq!(marked("<apivo>\r\n$env.PATH\r\n".as_bytes()), None);
     }
 
     #[test]
@@ -144,7 +144,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_shell_that_keeps_talking_after_the_answer_still_ends() {
-        let talk = "trap '' HUP; echo '<s1post>'; echo /a; sleep 0.1; echo còn nữa";
+        let talk = "trap '' HUP; echo '<apivo>'; echo /a; sleep 0.1; echo còn nữa";
         assert_eq!(answer_of(talk), Some("/a".into()));
     }
 }

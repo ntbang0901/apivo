@@ -6,7 +6,7 @@ use serde_json::json;
 #[test]
 fn data_survives_closing_the_app() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     db.set_state("", "theme", Some(&json!("dark"))).unwrap();
     db.remember_workspace("w", "w", "/a", "A").unwrap();
@@ -49,7 +49,7 @@ fn local_value_can_say_the_variable_is_gone() {
 #[test]
 fn secrets_are_unreadable_without_the_key() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     let key = Key::random().unwrap();
     let info = SecretInfo {
@@ -95,7 +95,7 @@ fn file_key_is_created_once_and_private() {
 #[test]
 fn data_from_a_newer_app_is_left_alone() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     drop(Db::open(&path).unwrap());
     let raw = rusqlite::Connection::open(&path).unwrap();
     raw.pragma_update(None, "user_version", 99).unwrap();
@@ -123,7 +123,7 @@ fn a_dotenv_file_is_remembered_for_each_environment() {
 #[test]
 fn data_of_an_older_app_is_kept_when_tables_are_added() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let raw = rusqlite::Connection::open(&path).unwrap();
     raw.execute_batch(include_str!("../src/schema/1.sql"))
         .unwrap();
@@ -139,7 +139,7 @@ fn data_of_an_older_app_is_kept_when_tables_are_added() {
 #[test]
 fn many_programs_opening_a_new_store_agree_on_one_key_and_never_find_it_busy() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let write = |at: usize| {
         let key = Arc::new(FileKey(dir.path().join("key")));
         let db = Db::open_beside(&path, key).unwrap();

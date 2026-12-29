@@ -1,4 +1,4 @@
-//! The `s1post` command for the user's terminal: a link to the app's own program, so updating the
+//! The `apivo` command for the user's terminal: a link to the app's own program, so updating the
 //! app updates the command.
 
 mod shell;
@@ -8,6 +8,7 @@ mod shortcut;
 
 use std::{env, fs, path::PathBuf};
 
+use apivo_core::OLD_NAME;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -114,6 +115,24 @@ fn describe(shortcuts: &Shortcuts, shell: &str) -> CommandLineInfo {
     }
 }
 
+/// Run by the app as it starts, after an update may have renamed its program.
+pub(crate) fn follow_rename(app: &App) {
+    let Some(program) = app.program() else {
+        return;
+    };
+    let shortcuts = Shortcuts {
+        program: program.clone(),
+        places: app.bin_dirs().to_vec(),
+        searched: vec![],
+    };
+    if let Err(error) = shortcuts.follow_rename() {
+        app.diary().note(&format!(
+            "command line: {}",
+            crate::diary::scrub(&error.to_string())
+        ));
+    }
+}
+
 /// Directories often in `PATH` and writable without a password.
 pub fn usual_bin_dirs() -> Vec<PathBuf> {
     let home = env::home_dir().filter(|home| home.is_absolute());
@@ -126,15 +145,18 @@ fn own_folder(app: &App) -> PathBuf {
     app.data_dir().join("bin")
 }
 
-/// A directory holding only the running app's `s1post`, so the integrated terminal can use it
+/// A directory holding only the running app's `apivo`, so the integrated terminal can use it
 /// without installing.
 pub(crate) fn own_tools(app: &App) -> Option<PathBuf> {
     let program = app.program()?;
     let dir = own_folder(app);
-    let path = dir.join(NAME);
-    let is_there = fs::read_link(&path).is_ok_and(|target| target == *program);
-    if !is_there {
-        shortcut::link(program, &path).ok()?;
+    // The earlier name too: it is in the history of this terminal and in scripts run there.
+    for name in [NAME, OLD_NAME] {
+        let path = dir.join(name);
+        let is_there = fs::read_link(&path).is_ok_and(|target| target == *program);
+        if !is_there {
+            shortcut::link(program, &path).ok()?;
+        }
     }
     Some(dir)
 }

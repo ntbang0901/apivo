@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(
             xml,
             r#"<?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="s1post" tests="6" failures="1" errors="2" time="0.150">
+<testsuites name="apivo" tests="6" failures="1" errors="2" time="0.150">
   <testsuite name="Sign in" timestamp="2025-01-02T03:04:05.000Z" tests="1" failures="0" errors="0" skipped="0" time="0.030">
     <testcase name="has a token" classname="Shop.Sign in" time="0.030"/>
     <system-out>undeclared variables: page</system-out>

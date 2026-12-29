@@ -72,7 +72,7 @@ describe('the sync status line', () => {
   });
 });
 
-const invite = 's1post://server?at=https://may-nhom:8443';
+const invite = 'apivo://server?at=https://may-nhom:8443';
 const fingerprint = 'ab'.repeat(32);
 
 it('an unknown certificate requires comparing the fingerprint before asking the password, and a wrong password keeps what was typed', async () => {

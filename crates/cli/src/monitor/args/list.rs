@@ -128,7 +128,7 @@ pub struct RunsArgs {
 #[derive(Subcommand, Debug)]
 pub enum RunsCommand {
     /// View one run by the number in the RUN column
-    #[command(help_template = HELP, override_usage = "s1post monitor runs get <RUN> [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo monitor runs get <RUN> [OPTIONS]")]
     Get {
         /// Run number
         #[arg(value_name = "RUN", help_heading = "Arguments")]

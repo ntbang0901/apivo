@@ -3,6 +3,7 @@ import type { ScanFinding } from '@/engine/api';
 import { t } from '@/i18n';
 import { Dialog } from '@/ui/Dialog';
 import { TextField } from '@/ui/TextField';
+import { scanList } from './presets';
 
 export interface VaultTarget {
   kind: 'vault';
@@ -65,6 +66,7 @@ export function ReasonDialog({ isGone, close }: ReasonProps) {
             )
           : t(
               "The reason goes into the workspace's {scanList} file, readable by the whole team. The file holds no values.",
+              { scanList: scanList() },
             )
       }
       submitLabel={t('Ignore this value')}

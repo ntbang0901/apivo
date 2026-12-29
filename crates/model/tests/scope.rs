@@ -129,7 +129,7 @@ fn unknown_keys_survive_in_a_scope_file() {
         ],
         "_postman_variable_scope": "environment",
         "_postman_exported_at": "1970-01-01T00:00:00.000Z",
-        "_postman_exported_using": concat!("s1post/", env!("CARGO_PKG_VERSION"))
+        "_postman_exported_using": concat!("apivo/", env!("CARGO_PKG_VERSION"))
     });
     let scope = read(source.clone());
     let written = scope_to_value(&scope, ScopeFile::Environment, SystemTime::UNIX_EPOCH);

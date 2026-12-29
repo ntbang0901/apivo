@@ -45,7 +45,7 @@ pub struct Common {
 #[derive(Subcommand, Debug)]
 pub enum ManageCommand {
     /// List, show, create and delete the workspaces on this machine
-    #[command(help_template = HELP, override_usage = "s1post workspace <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = WORKSPACE_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo workspace <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = WORKSPACE_EXAMPLES)]
     Workspace {
         #[command(flatten)]
         common: Common,
@@ -53,13 +53,13 @@ pub enum ManageCommand {
         command: WorkspaceCommand,
     },
     /// Show how this folder is set up: workspace, app and coding agent instructions
-    #[command(help_template = HELP, override_usage = "s1post status [FOLDER]")]
+    #[command(help_template = HELP, override_usage = "apivo status [FOLDER]")]
     Status(Box<StatusArgs>),
     /// Set up a workspace in an existing repo
-    #[command(help_template = HELP, override_usage = "s1post init [FOLDER] [OPTIONS]", after_help = INIT_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo init [FOLDER] [OPTIONS]", after_help = INIT_EXAMPLES)]
     Init(Box<InitArgs>),
     /// Show and edit environments and their variables
-    #[command(help_template = HELP, override_usage = "s1post env <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = ENV_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo env <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = ENV_EXAMPLES)]
     Env {
         #[command(flatten)]
         common: Common,
@@ -67,7 +67,7 @@ pub enum ManageCommand {
         command: EnvCommand,
     },
     /// Show and edit the workspace globals
-    #[command(help_template = HELP, override_usage = "s1post globals <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = GLOBALS_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo globals <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = GLOBALS_EXAMPLES)]
     Globals {
         #[command(flatten)]
         common: Common,
@@ -75,7 +75,7 @@ pub enum ManageCommand {
         command: GlobalsCommand,
     },
     /// Show, create, edit and delete collections
-    #[command(help_template = HELP, override_usage = "s1post collection <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = COLLECTION_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo collection <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = COLLECTION_EXAMPLES)]
     Collection {
         #[command(flatten)]
         common: Common,
@@ -83,7 +83,7 @@ pub enum ManageCommand {
         command: CollectionCommand,
     },
     /// Show, create, edit and delete folders
-    #[command(help_template = HELP, override_usage = "s1post folder <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = FOLDER_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo folder <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = FOLDER_EXAMPLES)]
     Folder {
         #[command(flatten)]
         common: Common,
@@ -91,7 +91,7 @@ pub enum ManageCommand {
         command: FolderCommand,
     },
     /// Show, create, edit and delete saved requests
-    #[command(help_template = HELP, override_usage = "s1post request <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = REQUEST_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo request <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = REQUEST_EXAMPLES)]
     Request {
         #[command(flatten)]
         common: Common,
@@ -99,7 +99,7 @@ pub enum ManageCommand {
         command: RequestCommand,
     },
     /// Show, create, edit and delete request examples
-    #[command(help_template = HELP, override_usage = "s1post example <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = EXAMPLE_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo example <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = EXAMPLE_EXAMPLES)]
     Example {
         #[command(flatten)]
         common: Common,
@@ -107,22 +107,22 @@ pub enum ManageCommand {
         command: ExampleCommand,
     },
     /// Import files, folders, links or pasted text from other apps into a workspace
-    #[command(help_template = HELP, override_usage = "s1post import <SOURCE>... [OPTIONS]", after_help = IMPORT_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo import <SOURCE>... [OPTIONS]", after_help = IMPORT_EXAMPLES)]
     Import(Box<ImportArgs>),
     /// Export collections and environments to Postman files or another format
-    #[command(help_template = HELP, override_usage = "s1post export [ITEM]... [OPTIONS]", after_help = EXPORT_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo export [ITEM]... [OPTIONS]", after_help = EXPORT_EXAMPLES)]
     Export(Box<ExportArgs>),
     /// Convert another app's file to a different format, without a workspace
-    #[command(help_template = HELP, override_usage = "s1post convert <SOURCE>... [OPTIONS]", after_help = CONVERT_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo convert <SOURCE>... [OPTIONS]", after_help = CONVERT_EXAMPLES)]
     Convert(Box<ConvertArgs>),
     /// Describe the commands, or one item, for people and coding agents
-    #[command(help_template = HELP, override_usage = "s1post describe [ITEM] [OPTIONS]", after_help = DESCRIBE_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo describe [ITEM] [OPTIONS]", after_help = DESCRIBE_EXAMPLES)]
     Describe(Box<DescribeArgs>),
     /// Check workspace files before committing or merging
-    #[command(help_template = HELP, override_usage = "s1post lint [ITEM] [OPTIONS]", after_help = LINT_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo lint [ITEM] [OPTIONS]", after_help = LINT_EXAMPLES)]
     Lint(Box<LintArgs>),
     /// Find requests, collections, folders, environments, datasets, mocks, specs and workspaces
-    #[command(help_template = HELP, override_usage = "s1post search [TEXT] [OPTIONS]", after_help = SEARCH_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo search [TEXT] [OPTIONS]", after_help = SEARCH_EXAMPLES)]
     Search(Box<SearchArgs>),
 }
 
@@ -134,7 +134,7 @@ pub struct DescribeArgs {
     /// Print the documentation of every command as Markdown
     #[arg(long, help_heading = "Output", conflicts_with_all = ["place", "json"])]
     pub markdown: bool,
-    /// Print a man page, for example to save as ~/.local/share/man/man1/s1post.1
+    /// Print a man page, for example to save as ~/.local/share/man/man1/apivo.1
     #[arg(long, help_heading = "Output", conflicts_with_all = ["place", "json", "markdown"])]
     pub man: bool,
     #[command(flatten)]
@@ -143,8 +143,8 @@ pub struct DescribeArgs {
 
 const DESCRIBE_EXAMPLES: &str = "\
 Examples:
-  s1post describe --json
-  s1post describe 'Shop/Orders/Get'";
+  apivo describe --json
+  apivo describe 'Shop/Orders/Get'";
 
 #[derive(Args, Debug)]
 pub struct SearchArgs {
@@ -304,13 +304,13 @@ Exit codes:
   2  Invalid command, or the workspace could not be read
 
 Examples:
-  s1post lint
-  s1post lint 'Shop' --fix
-  s1post lint --format github";
+  apivo lint
+  apivo lint 'Shop' --fix
+  apivo lint --format github";
 
 const SEARCH_EXAMPLES: &str = "\
 Examples:
-  s1post search order
-  s1post search /api/v1 --kind request --method POST
-  s1post search --filter 'method IN (PUT, PATCH) AND tag != old' --json
-  s1post search checkout --all-workspaces";
+  apivo search order
+  apivo search /api/v1 --kind request --method POST
+  apivo search --filter 'method IN (PUT, PATCH) AND tag != old' --json
+  apivo search checkout --all-workspaces";

@@ -189,7 +189,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman lacks these; s1post has them so scripts written for Node just run",
+  "why": "Postman lacks these; apivo has them so scripts written for Node just run",
   "postman": {
    "console": [
     ["log","typeof require('node:util').inspect","lỗi","Error"],
@@ -257,7 +257,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman reports an empty url and does not send; s1post reads raw as when opening a collection",
+  "why": "Postman reports an empty url and does not send; apivo reads raw as when opening a collection",
   "postman": {
    "requests": [
     {

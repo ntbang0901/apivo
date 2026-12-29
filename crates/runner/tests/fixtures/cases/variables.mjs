@@ -72,7 +72,7 @@ export default [
   },
   {
     name: 'a variable without value inserts an empty string',
-    why: 's1post treats an unset variable as empty, so scripts read "" instead of undefined',
+    why: 'apivo treats an unset variable as empty, so scripts read "" instead of undefined',
     ours: ({ console, environment, globals, collection }) => {
       console[0][1] = '';
       for (const [variable] of [environment, globals, collection]) variable.value = '';

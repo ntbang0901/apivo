@@ -86,7 +86,7 @@ pub fn check(space: &Space, id: &str, new: &Doc) -> Result<Option<String>> {
     )))
 }
 
-pub const HOW: &str = "Replace it with {{variable-name}} and set the value with s1post env set <ENV> <variable-name> --secret, or mark it in the app as not a secret";
+pub const HOW: &str = "Replace it with {{variable-name}} and set the value with apivo env set <ENV> <variable-name> --secret, or mark it in the app as not a secret";
 
 pub fn lines(places: impl Iterator<Item = String>) -> String {
     let lines: Vec<_> = places.map(|place| format!("  {place}")).collect();

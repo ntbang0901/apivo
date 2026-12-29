@@ -1,4 +1,4 @@
-//! The `s1post send` command.
+//! The `apivo send` command.
 //!
 //! The body goes to stdout and everything else to stderr, so piping passes on only the body.
 

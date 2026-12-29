@@ -98,7 +98,7 @@ impl Random {
         }
     }
 
-    /// The number before each key is the percentage of cases that have it. Sometimes adds a key s1post does
+    /// The number before each key is the percentage of cases that have it. Sometimes adds a key apivo does
     /// not know, with a unique value, to check later that it survived.
     fn object<const N: usize>(&mut self, fields: [(usize, &str, Value); N]) -> Value {
         let mut map = Map::new();

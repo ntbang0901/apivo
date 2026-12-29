@@ -582,7 +582,7 @@
        "listen": "test",
        "script": {
         "exec": [
-         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));"
+         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));"
         ]
        }
       }
@@ -596,7 +596,7 @@
        "listen": "test",
        "script": {
         "exec": [
-         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));"
+         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));"
         ]
        }
       }
@@ -610,7 +610,7 @@
        "listen": "test",
        "script": {
         "exec": [
-         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));"
+         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));"
         ]
        }
       }
@@ -624,7 +624,7 @@
        "listen": "test",
        "script": {
         "exec": [
-         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));"
+         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));"
         ]
        }
       }
@@ -988,7 +988,7 @@
        "listen": "test",
        "script": {
         "exec": [
-         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));"
+         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));"
         ]
        }
       }
@@ -1003,7 +1003,7 @@
        "listen": "test",
        "script": {
         "exec": [
-         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|s1post).*/, 'tự thêm')]));"
+         "console.log(pm.response.json().headers.filter(([name]) => /^user-agent$/i.test(name)).map(([name, value]) => [name, value.replace(/^(PostmanRuntime|apivo).*/, 'tự thêm')]));"
         ]
        }
       }

@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn descriptor_comes_back_and_the_address_is_not_stored() {
         let dir = tempfile::tempdir().unwrap();
-        let db = Db::open(&dir.path().join("s1post.db")).unwrap();
+        let db = Db::open(&dir.path().join("apivo.db")).unwrap();
         let origin = "https://shop.test:8443";
         db.keep_grpc_schema("w", origin, b"descriptor").unwrap();
         let kept = db.grpc_schema("w", origin).unwrap().unwrap();

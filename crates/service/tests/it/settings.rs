@@ -105,7 +105,7 @@ async fn a_new_app_speaks_english() {
 async fn sizes_that_would_make_the_app_unusable_are_pulled_back() {
     let bench = Bench::new().await;
     let path = bench.data_dir().join("sua-tay.json");
-    let text = r#"{ "s1post": "settings", "version": 1, "settings": {
+    let text = r#"{ "apivo": "settings", "version": 1, "settings": {
         "zoom": 0, "editor": { "fontSize": 9000, "indent": 0 } } }"#;
     std::fs::write(&path, text).unwrap();
     let read = bench.call("settings.read", json!({ "path": path })).await;
@@ -127,7 +127,7 @@ async fn a_settings_file_from_elsewhere_gives_what_it_can() {
     let path = bench.data_dir().join("khac.json");
     let write = |text: &str| std::fs::write(&path, text).unwrap();
     write(
-        r#"{ "s1post": "settings", "version": 9, "settings": {
+        r#"{ "apivo": "settings", "version": 9, "settings": {
             "zoom": 90, "theme": "hồng", "laLam": 1, "editor": { "fontSize": 15 } } }"#,
     );
     let read = bench.call("settings.read", json!({ "path": path })).await;
@@ -147,7 +147,7 @@ async fn a_settings_file_from_elsewhere_gives_what_it_can() {
 async fn a_chosen_light_or_dark_from_before_themes_keeps_its_side() {
     let bench = Bench::new().await;
     let path = bench.data_dir().join("cu.json");
-    let text = r#"{ "s1post": "settings", "version": 1, "settings": { "theme": "dark" } }"#;
+    let text = r#"{ "apivo": "settings", "version": 1, "settings": { "theme": "dark" } }"#;
     std::fs::write(&path, text).unwrap();
     let read = bench.call("settings.read", json!({ "path": path })).await;
     assert_eq!(read["settings"]["theme"], "dark");
@@ -187,7 +187,7 @@ async fn a_theme_saved_under_its_old_id_opens_as_the_same_theme() {
 async fn a_settings_file_with_old_theme_ids_is_read_as_the_new_ones() {
     let bench = Bench::new().await;
     let path = bench.data_dir().join("old.json");
-    let text = r#"{ "s1post": "settings", "version": 1, "settings": { "dayTheme": "suong-som", "nightTheme": "vai-cham" } }"#;
+    let text = r#"{ "apivo": "settings", "version": 1, "settings": { "dayTheme": "suong-som", "nightTheme": "vai-cham" } }"#;
     std::fs::write(&path, text).unwrap();
     let read = bench.call("settings.read", json!({ "path": path })).await;
     assert_eq!(read["settings"]["dayTheme"], "morning-mist");

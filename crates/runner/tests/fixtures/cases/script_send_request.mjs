@@ -101,7 +101,7 @@ export default [
   },
   {
     name: 'files cannot be sent: file fields are dropped, text fields still go',
-    why: 'Postman writes the note to the script console; s1post reports it as a run warning',
+    why: 'Postman writes the note to the script console; apivo reports it as a run warning',
     ours: (expected) => {
       expected.console = [];
     },

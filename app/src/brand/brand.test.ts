@@ -3,25 +3,25 @@ import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { addVietnamese, setLanguage, t } from '@/i18n';
-import core from '../../../crates/core/src/lib.rs?raw';
+import core from '../../../crates/core/src/brand.rs?raw';
 import page from '../../index.html?raw';
 import window from '../../src-tauri/tauri.conf.json?raw';
 import { fillPage } from './boot';
 import { Mark } from './Mark';
-import { APP_NAME, COMMAND, MANIFEST } from './name';
+import { APP_NAME, COMMAND, LINK_SCHEME, MANIFEST, OLD_NAME } from './name';
 
 const sources = import.meta.glob<string>(
   ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/brand/**', '!/src/engine/api.ts'],
   { query: '?raw', import: 'default', eager: true },
 );
 
-/** Internal names: drag types, header names, memory keys, format codes. Users never see them. */
-const INTERNAL = /^'(x-s1post[\w-]*|application\/x-s1post-[\w-]+|s1post |s1post\.theme)'$/;
-/** In these files a bare `'s1post'` is the code of an option, not text to read. */
+/** Internal names: drag types and memory keys. Users never see them. */
+const INTERNAL = /^'(x-apivo[\w-]*|application\/x-apivo-[\w-]+|apivo |apivo\.theme)'$/;
+/** In these files a bare `'apivo'` is the code of an option, not text to read. */
 const IDS = ['/src/features/export/index.ts', '/src/features/settings/keyboards.ts'];
 
-/** The old name is still the command, link and file name, so writing it literally has to be caught too. */
-const named = new RegExp(`${APP_NAME}|${COMMAND}`, 'i');
+/** The earlier name is only for reading what carries it, so writing either one literally is caught. */
+const named = new RegExp(`${APP_NAME}|${OLD_NAME}`, 'i');
 
 function written(path: string, source: string): string[] {
   // Parsing every file is slow, and a file that never mentions a name has nothing to find.
@@ -44,8 +44,13 @@ function written(path: string, source: string): string[] {
 afterEach(() => setLanguage('en'));
 
 describe('the app name', () => {
-  it('is apivo, while commands and links keep the name the engine uses', () => {
-    expect([APP_NAME, COMMAND, MANIFEST]).toEqual(['apivo', 's1post', 's1post.yaml']);
+  it('names the command, links and the workspace file', () => {
+    expect([APP_NAME, COMMAND, LINK_SCHEME, MANIFEST]).toEqual([
+      'apivo',
+      'apivo',
+      'apivo',
+      'apivo.yaml',
+    ]);
   });
 
   it('the window, the bundle name and sentences written by the engine use that same name', () => {
@@ -53,6 +58,7 @@ describe('the app name', () => {
     expect([productName, app.windows[0].title]).toEqual([APP_NAME, APP_NAME]);
     expect(core).toContain(`pub const APP_NAME: &str = "${APP_NAME}";`);
     expect(core).toContain(`pub const COMMAND: &str = "${COMMAND}";`);
+    expect(core).toContain(`pub const OLD_NAME: &str = "${OLD_NAME}";`);
   });
 
   it('is not written literally in any interface text', () => {

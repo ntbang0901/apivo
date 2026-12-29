@@ -1,4 +1,4 @@
-//! `s1post scan`: finds hardcoded keys in a workspace, a Postman collection or any file, to stop them before
+//! `apivo scan`: finds hardcoded keys in a workspace, a Postman collection or any file, to stop them before
 //! they get into Git. Only prints masked values.
 
 mod files;
@@ -12,11 +12,10 @@ use std::{
 
 use anyhow::{Context as _, Result};
 use apivo_scan::{
-    Confidence, Context, CustomPattern, Finding, IGNORE_FILE, Ignores, PATTERNS_KEY, Scanner,
-    comments, walk,
+    Confidence, Context, CustomPattern, Finding, Ignores, PATTERNS_KEY, Scanner, comments, walk,
 };
 use apivo_shared::scan::{MockCode, mock_codes, read_ignores, scanner, spots_in_text};
-use apivo_store::{MANIFEST, Parsed, Workspace, kind_of, parse_file};
+use apivo_store::{Parsed, Workspace, is_manifest_path, kind_of, parse_file};
 use serde::Serialize;
 
 use crate::{args::ScanArgs, output, text::clean, vault};
@@ -109,7 +108,7 @@ fn look(target: &Path) -> Result<Report> {
         let space = path
             .ancestors()
             .skip(1)
-            .find(|dir| dir.join("s1post.yaml").is_file());
+            .find(|dir| Workspace::is_workspace(dir));
         let home = space.unwrap_or(base);
         if !ignored.contains_key(home) {
             let read = read_ignores(home).with_context(|| home.display().to_string())?;
@@ -182,7 +181,7 @@ fn own_patterns() -> Vec<CustomPattern> {
 
 /// Workspace items and JSON files are read field by field, other files as text.
 fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
-    if path == MANIFEST {
+    if is_manifest_path(path) {
         let found = spots_in_text(scanner, path, text).into_iter();
         let spots = found.map(|spot| Spot {
             value: spot.value().to_owned(),
@@ -244,7 +243,7 @@ fn describe(report: &Report) -> String {
     lines.push(match report.findings.len() {
         0 => format!("No secrets found. Scanned {}.", plural(scanned, "file")),
         count => format!(
-            "Found {} in {}.\nMove them into secret variables in the app, or mark them as not secret so the app writes them to {IGNORE_FILE}.",
+            "Found {} in {}.\nMove them into secret variables in the app, or mark them as not secret so the app remembers that in the workspace.",
             plural(count, "possible secret"),
             plural(scanned, "file")
         ),

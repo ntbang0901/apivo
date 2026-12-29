@@ -5,19 +5,13 @@
 
 mod auth;
 mod body;
+mod brand;
 mod cookie;
 mod exchange;
 mod headers;
 mod number;
 mod url;
 mod variables;
-
-/// The app name in text users read. Commands, files and links keep the name used in code. Must match
-/// `app/src/brand/name.ts` and `tauri.conf.json`; a UI test enforces this.
-pub const APP_NAME: &str = "apivo";
-
-/// The command users type in a terminal, under the same rule as [`APP_NAME`].
-pub const COMMAND: &str = "s1post";
 
 /// "1 request", "2 requests", for nouns whose plural only adds an "s".
 pub fn plural(count: impl std::fmt::Display, noun: &str) -> String {
@@ -28,6 +22,7 @@ pub fn plural(count: impl std::fmt::Display, noun: &str) -> String {
 
 pub use auth::Auth;
 pub use body::{Body, Part};
+pub use brand::{APP_NAME, COMMAND, OLD_NAME, env_names, env_var, is_link_scheme};
 pub use cookie::{CookieStore, RefusedCookie};
 pub use exchange::{
     CertInfo, ClientAuth, Connection, Exchange, Hop, HttpVersion, Request, Response, SentRequest,

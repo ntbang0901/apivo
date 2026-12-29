@@ -34,21 +34,28 @@ pub struct Space {
     turn: Option<Turn>,
 }
 
-/// The folder `s1post init` creates in a repo that holds other files.
-pub const HOME_IN_REPO: &str = "s1post";
+/// The folder `apivo init` creates in a repo that holds other files.
+pub const HOME_IN_REPO: &str = "apivo";
+/// The same folder as made under the earlier name of the app; repos keep it.
+const EARLIER_HOME_IN_REPO: &str = "s1post";
+
+/// The places in a project where `init` may have put its workspace.
+pub fn homes(project: &Path) -> [PathBuf; 2] {
+    [HOME_IN_REPO, EARLIER_HOME_IN_REPO].map(|name| project.join(name))
+}
 
 /// The workspace holding this folder, or the one `init` placed in the project holding it.
 pub fn root_from(here: &Path) -> Option<PathBuf> {
     let own = root_of(here).map(Path::to_owned);
     own.or_else(|| {
-        let beside = here.ancestors().map(|dir| dir.join(HOME_IN_REPO));
+        let beside = here.ancestors().flat_map(homes);
         beside.into_iter().find(|dir| Workspace::is_workspace(dir))
     })
 }
 
 /// Without the app's store, create one only when the user is present or has said where it goes.
 pub fn may_create_store() -> bool {
-    let asked = env::var_os("S1POST_DATA").is_some_and(|dir| !dir.is_empty());
+    let asked = apivo_core::env_var("DATA").is_some();
     asked || io::stdin().is_terminal()
 }
 
@@ -91,7 +98,7 @@ fn root(chosen: Option<&str>, typed: Option<&str>) -> Result<PathBuf> {
             });
             found.ok_or_else(|| {
                 Fail::not_found(
-                    "this folder is not inside a workspace. Add --workspace <FOLDER|NAME>, or create one with s1post init",
+                    "this folder is not inside a workspace. Add --workspace <FOLDER|NAME>, or create one with apivo init",
                 )
                 .into()
             })
@@ -119,7 +126,7 @@ fn named(chosen: &str) -> Result<PathBuf> {
         let path = real(path);
         return match root_of(&path) {
             Some(root) => Ok(root.to_owned()),
-            None => Err(Fail::not_found(format!("{chosen}: not an s1post workspace")).into()),
+            None => Err(Fail::not_found(format!("{chosen}: not an apivo workspace")).into()),
         };
     }
     let rows = known(vault::open()?.as_ref())?;
@@ -131,7 +138,7 @@ fn named(chosen: &str) -> Result<PathBuf> {
         .collect();
     match found.len() {
         0 => Err(Fail::not_found(format!(
-            "no folder or workspace is named \"{chosen}\". List the names with s1post workspace list"
+            "no folder or workspace is named \"{chosen}\". List the names with apivo workspace list"
         ))
         .into()),
         1 => Ok(PathBuf::from(found.remove(0).path)),
@@ -179,7 +186,7 @@ impl Space {
         }
         if !may_create_store() {
             return Err(Fail::refused(
-                "this machine has no app secret store, so the value cannot be stored. Pass it at run time with --env-var NAME=\"$VAR\", or set S1POST_DATA to create a store",
+                "this machine has no app secret store, so the value cannot be stored. Pass it at run time with --env-var NAME=\"$VAR\", or set APIVO_DATA to create a store",
             )
             .into());
         }

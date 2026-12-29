@@ -32,7 +32,7 @@ async fn each_start_leaves_a_line_with_the_version() {
 #[tokio::test]
 async fn a_failure_inside_the_app_is_logged_with_the_call_that_failed() {
     let bench = Bench::new().await;
-    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let db = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     db.execute_batch("DROP TABLE state").unwrap();
     let error = bench.fails("state.all", json!({})).await;
     let log = bench.log().await;

@@ -127,7 +127,7 @@ impl Writer {
     pub fn start(writing: Writing) -> Result<Self, Trouble> {
         let (queue, jobs) = mpsc::sync_channel(QUEUE);
         let thread = thread::Builder::new()
-            .name("s1post-writer".into())
+            .name("apivo-writer".into())
             .spawn(move || run(writing, &jobs))?;
         Ok(Self {
             queue: Some(queue),

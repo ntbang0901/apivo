@@ -1,4 +1,4 @@
-//! `s1post dataset`: the entry to the subcommands, how results print and how errors are reported.
+//! `apivo dataset`: the entry to the subcommands, how results print and how errors are reported.
 
 use std::{
     fs,
@@ -119,7 +119,7 @@ fn create(args: CreateDatasetArgs, out: &Out) -> Result<()> {
     let file = path.display().to_string();
     out.done(json!({"id": id, "name": name, "file": file}), || {
         format!(
-            "Created dataset {name}: {file}\nAdd data with: s1post dataset source add {} --file FILE\n",
+            "Created dataset {name}: {file}\nAdd data with: apivo dataset source add {} --file FILE\n",
             quoted(&file)
         )
     })
@@ -163,7 +163,7 @@ fn write_new(file: &Path, doc: &DatasetDoc, force: bool) -> Result<String> {
 fn add_to_workspace(doc: DatasetDoc, force: bool) -> Result<(String, PathBuf)> {
     let Some(root) = workspace_near(None) else {
         let said =
-            "no workspace found here; give a file path: s1post dataset create try.yaml --name NAME";
+            "no workspace found here; give a file path: apivo dataset create try.yaml --name NAME";
         return Err(Trouble::missing(said).into());
     };
     let mut space = Workspace::open(&root)?;

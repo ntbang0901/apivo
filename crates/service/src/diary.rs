@@ -78,8 +78,8 @@ impl Diary {
 
     fn aged(&self, age: usize) -> PathBuf {
         self.dir.join(match age {
-            0 => "s1post.log".into(),
-            age => format!("s1post.{age}.log"),
+            0 => "apivo.log".into(),
+            age => format!("apivo.{age}.log"),
         })
     }
 }

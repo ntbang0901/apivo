@@ -124,7 +124,7 @@ pm.test("pm.response.to.not.have.jsonBody('zz')", () => { pm.response.to.not.hav
 
 //// json_body_with_an_object_never_fails
 //: reply: {"status":200,"headers":[["Content-Type","application/json; charset=utf-8"],["X-A","1"],["X-a","2"]],"body":"{\"a\":1,\"b\":{\"c\":[1,2,{\"d\":null}]},\"s\":\"x\"}"}
-//: why: "The reference ignores an object argument, so the test always passes unnoticed; s1post passes it too but warns in the console"
+//: why: "The reference ignores an object argument, so the test always passes unnoticed; apivo passes it too but warns in the console"
 //: ours: {"console":[["warn","jsonBody(object) always passes. To compare content use pm.expect(pm.response.json()).to.eql(...)."]]}
 pm.test("pm.response.to.have.jsonBody({ a: 9 })", () => { pm.response.to.have.jsonBody({ a: 9 }); });
 

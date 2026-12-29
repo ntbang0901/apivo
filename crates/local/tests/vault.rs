@@ -90,7 +90,7 @@ fn two_items_cannot_share_a_name() {
 #[test]
 fn a_removed_item_can_come_back_until_the_app_closes() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     let key = db.vault_key().unwrap().unwrap();
     let id = db.add_vault_item(&key, &item("a", "1")).unwrap();
@@ -109,7 +109,7 @@ fn a_removed_item_can_come_back_until_the_app_closes() {
 #[test]
 fn a_password_replaces_the_automatic_opening() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     let key = db.vault_key().unwrap().unwrap();
     let id = db
@@ -151,7 +151,7 @@ fn a_password_replaces_the_automatic_opening() {
 #[test]
 fn changing_the_password_does_not_touch_the_items() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     let key = db.vault_key().unwrap().unwrap();
     db.add_vault_item(&key, &item("a", "1")).unwrap();
@@ -185,7 +185,7 @@ fn resetting_keeps_names_and_drops_values() {
 #[test]
 fn a_changed_app_key_is_reported_and_can_be_reset() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     let db = Db::open(&path).unwrap();
     db.vault_key().unwrap();
     drop(db);
@@ -250,7 +250,7 @@ fn text_sealed_with_a_password_opens_on_another_machine() {
 #[test]
 fn local_values_of_an_older_app_are_sealed_on_the_first_opening() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("s1post.db");
+    let path = dir.path().join("apivo.db");
     drop(Db::open(&path).unwrap());
     let raw = rusqlite::Connection::open(&path).unwrap();
     raw.execute(

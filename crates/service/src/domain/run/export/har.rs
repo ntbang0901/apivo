@@ -10,7 +10,7 @@ use super::{One, Source, Written, iso};
 use crate::domain::request::report::{HopView, Pair};
 
 pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
-    let creator = json!({"name": "s1post", "version": env!("CARGO_PKG_VERSION")});
+    let creator = json!({"name": "apivo", "version": env!("CARGO_PKG_VERSION")});
     write!(
         out,
         "{{\"log\":{{\"version\":\"1.2\",\"creator\":{creator},\"pages\":[],\"entries\":["

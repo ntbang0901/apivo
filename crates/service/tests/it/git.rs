@@ -129,7 +129,7 @@ async fn a_folder_outside_git_can_become_a_repository() {
         .map(|change| change["key"].as_str().unwrap())
         .collect();
     assert!(
-        names.contains(&".gitignore") && names.contains(&"s1post.yaml"),
+        names.contains(&".gitignore") && names.contains(&"apivo.yaml"),
         "{names:?}"
     );
     let committed = kit.commit("Đầu tiên").await;
@@ -480,7 +480,7 @@ async fn a_commit_without_a_known_author_says_what_to_do() {
     let kit = Kit::new().await;
     fs::write(&kit.config, "[user]\nuseConfigOnly = true\n").unwrap();
     kit.bench.call("git.init", json!({})).await;
-    let params = json!({ "keys": ["s1post.yaml"], "message": "a" });
+    let params = json!({ "keys": ["apivo.yaml"], "message": "a" });
     let error = kit.bench.fails("git.commit", params.clone()).await;
     assert_eq!(error.detail.unwrap()["trouble"], "Identity");
     kit.bench

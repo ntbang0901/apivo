@@ -1,4 +1,4 @@
-//! Exactly the YAML files s1post uses, zipped so importing them again loses nothing.
+//! Exactly the YAML files apivo uses, zipped so importing them again loses nothing.
 
 use std::{collections::HashSet, path::Path, sync::Arc};
 
@@ -13,7 +13,7 @@ pub struct Native;
 
 impl Writer for Native {
     fn id(&self) -> &'static str {
-        "s1post"
+        "apivo"
     }
 
     fn is_archive(&self) -> bool {

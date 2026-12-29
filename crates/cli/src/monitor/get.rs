@@ -20,7 +20,7 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
         match args.json {
             true => show::json(&json!({ "monitor": monitor }))?,
             false => line(&format!(
-                "\"{}\" was deleted at {}. Restore it with: s1post monitor restore {}",
+                "\"{}\" was deleted at {}. Restore it with: apivo monitor restore {}",
                 name_of(&monitor),
                 time.of(&monitor["removedAt"]),
                 id_of(&monitor)
@@ -111,7 +111,7 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
             .map(|one| format!("--keep \"{one}\""))
             .collect();
         line(&format!(
-            "Keep a copy for the monitor: s1post monitor vault \"{}\" {}",
+            "Keep a copy for the monitor: apivo monitor vault \"{}\" {}",
             name_of(&monitor),
             keep.join(" ")
         ))?;
@@ -124,7 +124,7 @@ pub async fn get(session: &Session, args: &OneArgs, time: Time) -> Result<u8> {
             .any(scripts::is_waiting)
     {
         line(&format!(
-            "Review and allow the scripts: s1post monitor vault \"{}\" --allow-scripts",
+            "Review and allow the scripts: apivo monitor vault \"{}\" --allow-scripts",
             name_of(&monitor)
         ))?;
     }

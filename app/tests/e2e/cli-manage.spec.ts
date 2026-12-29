@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { expect, type TestWorkspace, test } from './app';
 import { type Bridge, commandLine } from './bridge';
 
-/** Runs `s1post` in the workspace the app has open, sharing the app's data store. */
-function s1post({ folder }: Bridge, { path }: TestWorkspace, args: string[], stdin = '') {
+/** Runs `apivo` in the workspace the app has open, sharing the app's data store. */
+function apivo({ folder }: Bridge, { path }: TestWorkspace, args: string[], stdin = '') {
   // The fake server runs in the test process, so the command line must not be awaited blocking.
   return new Promise<{ code: unknown; out: string; err: string }>((done) => {
     const child = execFile(
@@ -13,7 +13,7 @@ function s1post({ folder }: Bridge, { path }: TestWorkspace, args: string[], std
       args,
       {
         cwd: path,
-        env: { ...process.env, HOME: join(folder, 'nha'), S1POST_DATA: join(folder, 'data') },
+        env: { ...process.env, HOME: join(folder, 'nha'), APIVO_DATA: join(folder, 'data') },
       },
       (error, out, err) => done({ code: error?.code ?? 0, out, err }),
     );
@@ -31,7 +31,7 @@ test('what is created and edited from the command line shows in the app at once,
 }) => {
   const page = await openApp();
   const run = async (args: string[], stdin?: string) => {
-    const ran = await s1post(bridge, workspace, args, stdin);
+    const ran = await apivo(bridge, workspace, args, stdin);
     expect(ran.code, ran.err).toBe(0);
     return ran;
   };
@@ -72,7 +72,7 @@ test('edits from the command line while the app was closed can be reviewed and r
   workspace,
 }) => {
   const run = async (args: string[]) => {
-    const ran = await s1post(bridge, workspace, args);
+    const ran = await apivo(bridge, workspace, args);
     expect(ran.code, ran.err).toBe(0);
     return ran;
   };

@@ -1,4 +1,4 @@
-//! A two-request workspace and the `s1post monitor` commands run in it.
+//! A two-request workspace and the `apivo monitor` commands run in it.
 #![allow(dead_code)]
 
 use std::fs;
@@ -12,7 +12,7 @@ pub fn workspace() -> Place {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     };
-    put("kho/s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put("kho/apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     put(
         "kho/collections/don-hang/collection.yaml",
         "id: c1\nname: Đơn hàng\n",
@@ -34,6 +34,6 @@ pub fn command(place: &Place, args: &[&str]) -> Ran {
     command
         .args(args)
         .current_dir(place.path("kho"))
-        .env("S1POST_BACKGROUND", place.path("nen"));
+        .env("APIVO_BACKGROUND", place.path("nen"));
     command.output().unwrap().into()
 }

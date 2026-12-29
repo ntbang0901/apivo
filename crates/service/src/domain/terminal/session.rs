@@ -171,7 +171,7 @@ fn command(shell: &Shell, root: &Path) -> Result<CommandBuilder, ApiError> {
     command.cwd(root);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");
-    command.env("TERM_PROGRAM", "s1post");
+    command.env("TERM_PROGRAM", "apivo");
     command.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
     let languages = ["LC_ALL", "LC_CTYPE", "LANG"];
     if languages.iter().all(|name| command.get_env(name).is_none()) {

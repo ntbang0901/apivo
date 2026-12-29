@@ -1,4 +1,4 @@
-//! The `s1post secret` command: this machine's vault, shared with the app. No command prints a value.
+//! The `apivo secret` command: this machine's vault, shared with the app. No command prints a value.
 
 use apivo_core::plural;
 use std::{
@@ -227,7 +227,7 @@ fn list(args: &ListSecretsArgs) -> Result<u8> {
     } else if items.is_empty() {
         let _ = writeln!(
             io::stderr(),
-            "The vault is empty. Add an item with: s1post secret create <NAME>"
+            "The vault is empty. Add an item with: apivo secret create <NAME>"
         );
     } else {
         let rows: Vec<_> = items.iter().map(|item| (item, from(item))).collect();

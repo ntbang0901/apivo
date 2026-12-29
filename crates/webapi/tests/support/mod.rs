@@ -12,7 +12,7 @@ const __loaded = new Map();
 function require(name) {
   if (__loaded.has(name)) return __loaded.get(name);
   const module = { exports: {} };
-  __s1postModules[name](module, module.exports, require);
+  __apivoModules[name](module, module.exports, require);
   __loaded.set(name, module.exports);
   return module.exports;
 }

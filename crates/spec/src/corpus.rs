@@ -1,5 +1,5 @@
 //! Import many real specs and compare request counts, sample bodies and addresses. The specs are not in the repo, so
-//! the test only runs when `S1POST_SPECS` points to the folder holding them.
+//! the test only runs when `APIVO_SPECS` points to the folder holding them.
 
 use std::{
     collections::{BTreeMap, HashSet},
@@ -40,9 +40,9 @@ struct Total {
 }
 
 #[test]
-#[ignore = "needs the folder of real specs in S1POST_SPECS"]
+#[ignore = "needs the folder of real specs in APIVO_SPECS"]
 fn real_specs_are_imported_whole() {
-    let Some(dir) = std::env::var_os("S1POST_SPECS") else {
+    let Some(dir) = std::env::var_os("APIVO_SPECS") else {
         return;
     };
     let mut paths = vec![];
@@ -113,7 +113,7 @@ fn real_specs_are_imported_whole() {
             bundle.notes.len(),
             short(path, &dir)
         );
-        if std::env::var_os("S1POST_NOTES").is_some() {
+        if std::env::var_os("APIVO_NOTES").is_some() {
             for note in &bundle.notes {
                 println!("    [{}] {}", note.place, note.text);
             }

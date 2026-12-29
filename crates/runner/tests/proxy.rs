@@ -11,7 +11,7 @@ use support::{Ran, after, collection, config, get, run_with, scripted};
 const AN: &str = "Basic YW46cyNjcmV0";
 
 fn through(proxy: Value) -> Value {
-    json!({ "s1postProxy": proxy })
+    json!({ "apivoProxy": proxy })
 }
 
 fn custom() -> Value {

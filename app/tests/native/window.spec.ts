@@ -39,14 +39,14 @@ test('reloading the window keeps typed text, and the log knows the app quit prop
   test.setTimeout(120_000);
   const { steps } = await data.run('reload.js');
   expect(steps).toEqual(['the text is still there after reloading']);
-  const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
+  const log = await readFile(join(data.folder, 'data/logs/apivo.log'), 'utf8');
   expect(log.trimEnd().split('\n').at(-1)).toMatch(/ {2}app closed$/);
 });
 
 test('with a hung page pressing close still closes the window', async ({ data }) => {
   test.setTimeout(120_000);
   await data.run('stuck.js');
-  const log = await readFile(join(data.folder, 'data/logs/s1post.log'), 'utf8');
+  const log = await readFile(join(data.folder, 'data/logs/apivo.log'), 'utf8');
   expect(log).toContain('window main did not close on its own and was closed by force');
 });
 
@@ -57,7 +57,7 @@ test('one window per workspace; links and folders reach the right one', async ({
     item: data.items['Thêm sách'] ?? '',
   });
   const report = await data.run<{ afterLink: string; visible: number }>('windows.js', {
-    link: `s1post://open?${link}`,
+    link: `apivo://open?${link}`,
   });
   expect(report.afterLink).toBe('[Cửa hàng sách] Kho hàng');
   expect(report.visible).toBe(0);
@@ -76,7 +76,7 @@ test('macOS can hand folders and links to the app', async ({ data }) => {
   expect(folder.titles).toBe('[Kho hàng]');
 
   const link = new URLSearchParams({ workspace: data.depot.id, item: data.receipts });
-  const linked = await data.run('launch.js', {}, { opened: [`s1post://open?${link}`] });
+  const linked = await data.run('launch.js', {}, { opened: [`apivo://open?${link}`] });
   expect(linked.titles).toBe('[Kho hàng]');
   expect(linked.tab).toBe('Phiếu nhập');
 });

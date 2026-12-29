@@ -1,5 +1,5 @@
 // Reruns the cases with the real Newman and compares with postman-runtime's results in expected/. Users replace Newman with
-// s1post in CI, so where Newman differs from the runtime must be known.
+// apivo in CI, so where Newman differs from the runtime must be known.
 //
 // Usage: in a temporary directory run `npm install newman@6.2.3`, then
 //   NEWMAN=<that directory> node cross-newman.mjs [group names, or paths to files shaped like expected/ ...]
@@ -27,7 +27,7 @@ else await compareAll(process.argv.slice(2));
 async function record(given) {
   const { server, requests, real, port } = await startServer(given);
   const input = real(given);
-  const folder = mkdtempSync(join(tmpdir(), 's1post-'));
+  const folder = mkdtempSync(join(tmpdir(), 'apivo-'));
   for (const [name, content] of Object.entries(input.files ?? {})) writeFileSync(join(folder, name), content);
   const { summary, ...seen } = await drive(input, folder);
   rmSync(folder, { recursive: true });

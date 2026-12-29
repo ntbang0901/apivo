@@ -1,4 +1,4 @@
-//! `s1post collection`, `folder`, `request` and `example`.
+//! `apivo collection`, `folder`, `request` and `example`.
 
 mod space;
 mod support;
@@ -18,7 +18,7 @@ fn run(place: &Place, args: &[&str]) -> Ran {
 fn kept(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     command.output().unwrap().into()
 }
@@ -278,15 +278,15 @@ fn deleting_needs_yes_and_the_trash_keeps_it() {
     assert!(asked.err.contains("--yes"), "{}", asked.err);
     let mut command = place.command(&["folder", "rm", "Đơn hàng", "--yes", "--json"]);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     // With the app's data, what was deleted shows in the app's trash.
     let mut secret = place.command(&["secret", "create", "a"]);
-    secret.env("S1POST_DATA", place.path("data"));
+    secret.env("APIVO_DATA", place.path("data"));
     support::feed(secret, b"giatri123").exits(0);
     let gone: Ran = command.output().unwrap().into();
     assert_eq!(gone.exits(0).json()["inside"], 1);
-    let db = apivo_local::Db::open(&place.path("data/s1post.db")).unwrap();
+    let db = apivo_local::Db::open(&place.path("data/apivo.db")).unwrap();
     let trash = db.trash().unwrap();
     assert_eq!((trash.len(), trash[0].name.as_str()), (1, "Đơn hàng"));
     assert_eq!(ok(&place, &["request", "list"]), json!([]));

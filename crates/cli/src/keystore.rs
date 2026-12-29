@@ -63,7 +63,7 @@ impl Sessions for Desk {
 pub fn settings(row: &VaultStore) -> Result<Settings, String> {
     serde_json::from_str(&row.config).map_err(|_| {
         format!(
-            "store \"{}\" has a configuration this version of s1post cannot read",
+            "store \"{}\" has a configuration this version of apivo cannot read",
             row.name
         )
     })

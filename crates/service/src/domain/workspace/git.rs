@@ -19,8 +19,10 @@ pub(super) fn changes(root: &Path) -> Option<u32> {
         "--porcelain",
         "--untracked-files=all",
         "--",
-        "s1post.yaml",
-        apivo_scan::IGNORE_FILE,
+        apivo_store::MANIFEST,
+        apivo_store::EARLIER_MANIFEST,
+        apivo_store::SHARED_FILE,
+        apivo_store::EARLIER_SHARED_FILE,
         MONITORS,
     ];
     args.extend(Workspace::ITEM_PATHS);

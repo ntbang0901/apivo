@@ -129,7 +129,11 @@ fn unhex(text: &str) -> Option<[u8; 32]> {
 }
 
 fn parse(text: &str) -> Result<Server, ApiError> {
-    if text.trim().starts_with("s1post://") {
+    let scheme = text
+        .trim()
+        .split_once("://")
+        .map_or("", |(scheme, _)| scheme);
+    if apivo_core::is_link_scheme(scheme) {
         return invite(text).ok_or_else(|| {
             ApiError::invalid(
                 "the invite link cannot be read. Copy the whole line from the server owner again",

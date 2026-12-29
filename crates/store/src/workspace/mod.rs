@@ -16,6 +16,7 @@ mod monitor;
 mod naming;
 mod raw;
 mod raw_text;
+mod rename;
 mod shared;
 mod yaml_errors;
 
@@ -49,10 +50,27 @@ pub use mock_files::{
 };
 pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 pub use raw::{Content, Raw, content_from_yaml, content_of, content_yaml, settle_files};
-pub use shared::{SHARED_DIRS, SHARED_FILE, is_shared_path};
+pub use shared::{EARLIER_SHARED_FILE, SHARED_DIRS, SHARED_FILE, is_shared_path, shared_file_in};
 
 /// The file at the root holding the name and what the whole workspace shares.
-pub const MANIFEST: &str = "s1post.yaml";
+pub const MANIFEST: &str = "apivo.yaml";
+/// The manifest of a workspace made under the earlier name. It stays in the user's repository under
+/// that name until they ask to rename it, because the earlier version looks for it.
+pub const EARLIER_MANIFEST: &str = "s1post.yaml";
+
+/// Whether `path`, relative to the workspace root, is a manifest under either name.
+pub fn is_manifest_path(path: &str) -> bool {
+    path == MANIFEST || path == EARLIER_MANIFEST
+}
+
+/// The name of the manifest of the workspace in `root`; the current one when there is none yet.
+pub fn manifest_in(root: &Path) -> &'static str {
+    if !root.join(MANIFEST).is_file() && root.join(EARLIER_MANIFEST).is_file() {
+        EARLIER_MANIFEST
+    } else {
+        MANIFEST
+    }
+}
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
 pub(crate) const DATASETS: &str = "datasets";
@@ -80,12 +98,16 @@ pub enum StoreError {
     Newer(u32),
 }
 
-/// The `s1post.yaml` file at the workspace root.
+/// The manifest file at the workspace root.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Manifest {
-    /// Version of the storage layout.
-    pub s1post: u32,
+    /// Version of the storage layout, in `apivo.yaml`.
+    #[serde(rename = "apivo", skip_serializing_if = "is_unset")]
+    pub format: u32,
+    /// The same in `s1post.yaml`, which keeps its key so the earlier version can still read it.
+    #[serde(rename = "s1post", skip_serializing_if = "is_unset")]
+    pub earlier_format: u32,
     pub id: String,
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -96,10 +118,24 @@ pub struct Manifest {
     pub extra: Map<String, Value>,
 }
 
+fn is_unset(format: &u32) -> bool {
+    *format == 0
+}
+
 impl Manifest {
-    /// Reads the text of an `s1post.yaml`. `None` when it is broken.
+    /// Reads the text of a manifest. `None` when it is broken.
     pub fn parse(text: &str) -> Option<Self> {
         disk::parse(text).ok()
+    }
+
+    /// The current layout version, under the key that the file named `name` uses.
+    fn stamped(self, name: &str) -> Self {
+        let earlier = name == EARLIER_MANIFEST;
+        Self {
+            format: if earlier { 0 } else { FORMAT },
+            earlier_format: if earlier { FORMAT } else { 0 },
+            ..self
+        }
     }
 }
 
@@ -230,14 +266,14 @@ impl Workspace {
     pub fn create(root: impl Into<PathBuf>, name: &str) -> Result<Self, StoreError> {
         let root = root.into();
         let path = root.join(MANIFEST);
-        if path.exists() {
+        if path.exists() || root.join(EARLIER_MANIFEST).exists() {
             return Err(StoreError::Refused(format!(
                 "{} is already a workspace. Open it instead of creating a new one",
                 root.display()
             )));
         }
         let manifest = Manifest {
-            s1post: FORMAT,
+            format: FORMAT,
             id: new_id(),
             name: name.trim().to_owned(),
             ..Manifest::default()
@@ -261,7 +297,7 @@ impl Workspace {
     ];
 
     pub fn is_workspace(root: &Path) -> bool {
-        root.join(MANIFEST).is_file()
+        root.join(manifest_in(root)).is_file()
     }
 
     /// Files and folders at the root that the app creates and that exist on disk. Everything else
@@ -270,6 +306,7 @@ impl Workspace {
         let globals = PathBuf::from(GLOBALS).with_extension(naming::EXTENSION);
         [
             Path::new(MANIFEST),
+            Path::new(EARLIER_MANIFEST),
             Path::new(COLLECTIONS),
             Path::new(ENVIRONMENTS),
             Path::new(MONITORS),
@@ -297,12 +334,13 @@ impl Workspace {
     }
 
     pub fn set_manifest(&mut self, manifest: Manifest) -> Result<(), StoreError> {
+        let name = manifest_in(&self.root);
         let manifest = Manifest {
-            s1post: FORMAT,
             id: self.manifest.id.clone(),
             ..manifest
-        };
-        disk::write(&self.root.join(MANIFEST), &disk::to_yaml(&manifest)?)?;
+        }
+        .stamped(name);
+        disk::write(&self.root.join(name), &disk::to_yaml(&manifest)?)?;
         self.manifest = manifest;
         Ok(())
     }

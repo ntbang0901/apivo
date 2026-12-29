@@ -16,7 +16,7 @@ Usage: {usage}
     name = "apivo-server",
     override_usage = "apivo-server <COMMAND> [OPTIONS]",
     version,
-    about = "s1post's self-hosted server: keeps the team's shared copy",
+    about = "apivo's self-hosted server: keeps the team's shared copy",
     help_template = HELP,
     subcommand_help_heading = "Commands",
     subcommand_value_name = "COMMAND",
@@ -29,7 +29,7 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
 
-    /// Data folder. Defaults to S1POST_SERVER_DATA, then the machine's usual place
+    /// Data folder. Defaults to APIVO_SERVER_DATA, then the machine's usual place
     #[arg(long, global = true, value_name = "DIR", help_heading = "Other")]
     pub data: Option<PathBuf>,
     /// Print help
@@ -111,18 +111,56 @@ fn tls_mode(text: &str) -> Result<TlsMode, String> {
 }
 
 pub fn default_data() -> Result<PathBuf, Trouble> {
-    if let Some(dir) = std::env::var_os("S1POST_SERVER_DATA").filter(|dir| !dir.is_empty()) {
+    if let Some(dir) = apivo_core::env_var("SERVER_DATA") {
         return Ok(dir.into());
     }
-    if cfg!(target_os = "linux") {
-        return Ok("/var/lib/s1post".into());
-    }
-    let (home, under) = if cfg!(target_os = "macos") {
-        ("HOME", "Library/Application Support/apivo-server")
-    } else {
-        ("APPDATA", "apivo-server")
+    let usual = |app: &str| {
+        if cfg!(target_os = "linux") {
+            return Some(PathBuf::from("/var/lib").join(app));
+        }
+        let (home, under) = if cfg!(target_os = "macos") {
+            ("HOME", "Library/Application Support")
+        } else {
+            ("APPDATA", "")
+        };
+        let home = PathBuf::from(std::env::var_os(home)?);
+        Some(home.join(under).join(format!("{app}-server")))
     };
-    std::env::var_os(home)
-        .map(|home| PathBuf::from(home).join(under))
-        .ok_or_else(|| Trouble::invalid("no default location for the data; pass it with --data"))
+    let usual = |app: &str| {
+        usual(app).ok_or_else(|| {
+            Trouble::invalid("no default location for the data; pass it with --data")
+        })
+    };
+    let current = usual(apivo_core::APP_NAME)?;
+    Ok(set_up_at(current, usual(apivo_core::OLD_NAME)?))
+}
+
+/// A server set up under the earlier name keeps its folder: moving a database that others depend on
+/// is the owner's decision.
+fn set_up_at(current: PathBuf, earlier: PathBuf) -> PathBuf {
+    let is_set_up = |dir: &PathBuf| dir.join(crate::config::FILE).exists();
+    if !is_set_up(&current) && is_set_up(&earlier) {
+        earlier
+    } else {
+        current
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_set_up_under_the_earlier_name_is_still_found() {
+        let base = tempfile::tempdir().unwrap();
+        let (current, earlier) = (base.path().join("apivo"), base.path().join("s1post"));
+        let found = || set_up_at(current.clone(), earlier.clone());
+        assert_eq!(found(), current);
+        std::fs::create_dir_all(&earlier).unwrap();
+        std::fs::write(earlier.join(crate::config::FILE), "").unwrap();
+        assert_eq!(found(), earlier);
+        std::fs::create_dir_all(&current).unwrap();
+        std::fs::write(current.join(crate::config::FILE), "").unwrap();
+        assert_eq!(found(), current);
+    }
 }

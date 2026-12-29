@@ -60,7 +60,7 @@ impl ResultStore {
     }
 
     fn in_memory(&self, id: &str) -> PathBuf {
-        format!("file:/s1post-{}-{id}?vfs=memdb", self.held.tag).into()
+        format!("file:/apivo-{}-{id}?vfs=memdb", self.held.tag).into()
     }
 
     fn open(&self) -> MutexGuard<'_, HashMap<String, Connection>> {

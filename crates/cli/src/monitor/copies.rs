@@ -33,7 +33,7 @@ pub async fn vault(session: &Session, args: &VaultArgs) -> Result<u8> {
     session::unlock(&session.app).await?;
     let state = session.call("vault.state", json!({})).await?;
     if state["locked"] == true {
-        bail!("the vault is locked. Set the vault password in S1POST_VAULT_PASSWORD and run again");
+        bail!("the vault is locked. Set the vault password in APIVO_VAULT_PASSWORD and run again");
     }
     let count = args.keep.len();
     if !args.yes {

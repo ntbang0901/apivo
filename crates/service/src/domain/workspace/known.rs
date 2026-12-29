@@ -20,7 +20,7 @@ enum Presence {
     Ready,
     /// The directory was moved, renamed or deleted.
     Missing,
-    /// The directory is there but `s1post.yaml` cannot be read.
+    /// The directory is there but `apivo.yaml` cannot be read.
     Broken,
     /// The disk has not answered yet, so unknown.
     Slow,
@@ -36,7 +36,7 @@ pub(crate) struct KnownWorkspace {
     starred: bool,
     archived_at: Option<i64>,
     presence: Presence,
-    /// Why `s1post.yaml` cannot be read.
+    /// Why `apivo.yaml` cannot be read.
     problem: Option<String>,
     /// The current Git branch, or short commit hash when on none.
     branch: Option<String>,

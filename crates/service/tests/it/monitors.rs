@@ -328,7 +328,7 @@ async fn a_folder_that_cannot_be_read_is_reported_once_per_missed_time() {
 async fn running_in_the_background_is_only_reported_once_the_system_calls() {
     let home = tempfile::tempdir().unwrap();
     let bench = Bench::with(|_, options| {
-        options.program = Some("/Applications/s1post & thử.app/s1post".into());
+        options.program = Some("/Applications/apivo & thử.app/apivo".into());
     })
     .await;
     bench.app.use_background(home.path().to_owned());
@@ -356,9 +356,9 @@ async fn running_in_the_background_is_only_reported_once_the_system_calls() {
 
     let file = running["file"].as_str().unwrap();
     let written = fs::read_to_string(file).unwrap();
-    assert!(written.contains("s1post"), "{written}");
+    assert!(written.contains("apivo"), "{written}");
     if cfg!(target_os = "macos") {
-        assert!(written.contains("s1post &amp; thử.app"), "{written}");
+        assert!(written.contains("apivo &amp; thử.app"), "{written}");
         let lint = std::process::Command::new("plutil")
             .args(["-lint", file])
             .status()

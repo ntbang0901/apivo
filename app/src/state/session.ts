@@ -282,7 +282,12 @@ export async function changeWorkspace(change: UpdateWorkspace): Promise<Workspac
   return workspace;
 }
 
-/** `shared` writes to `s1post.yaml`, otherwise only this machine sees the color. */
+/** Gives a workspace made under the earlier name of the app the current file names. */
+export async function renameManifest(id: string): Promise<void> {
+  show(await call('workspace.renameManifest', { id }));
+}
+
+/** `shared` writes to the workspace file, otherwise only this machine sees the color. */
 export async function paintWorkspace(look: Look | null, shared: boolean): Promise<void> {
   show(await call('workspace.setLook', { look, shared }));
 }

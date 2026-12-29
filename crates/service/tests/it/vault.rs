@@ -449,7 +449,7 @@ async fn an_encrypted_file_brings_the_vault_to_another_machine() {
 async fn an_import_that_fails_halfway_changes_nothing() {
     let bench = Bench::new().await;
     put(&bench, "a", "old-value", json!(["old.test"])).await;
-    let database = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let database = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     database
         .execute_batch(
             "CREATE TRIGGER full_disk BEFORE INSERT ON vault_item WHEN NEW.name = 'c'
@@ -459,7 +459,7 @@ async fn an_import_that_fails_halfway_changes_nothing() {
     let path = bench.dir().join("ket.json");
     let item = |name: &str| json!({ "name": name, "value": "new-value", "enabled": true });
     let file = json!({
-        "format": "s1post-vault", "version": 1,
+        "format": "apivo-vault", "version": 1,
         "items": [item("a"), item("b"), item("c")],
     });
     fs::write(&path, file.to_string()).unwrap();
@@ -487,9 +487,9 @@ async fn broken_files_are_explained() {
         "không phải json",
         "[]",
         r#"{"ciphertext":"x"}"#,
-        r#"{"format":"s1post-vault","version":9}"#,
-        r#"{"format":"s1post-vault","version":1,"items":7}"#,
-        r#"{"format":"s1post-vault","version":1,"sealed":{"kdf":"scrypt"}}"#,
+        r#"{"format":"apivo-vault","version":9}"#,
+        r#"{"format":"apivo-vault","version":1,"items":7}"#,
+        r#"{"format":"apivo-vault","version":1,"sealed":{"kdf":"scrypt"}}"#,
     ] {
         fs::write(&path, text).unwrap();
         let params = json!({ "path": path, "password": "x" });

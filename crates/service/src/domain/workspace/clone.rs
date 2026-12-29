@@ -115,7 +115,7 @@ fn fetch(
     fs::create_dir_all(parent).map_err(failed)?;
     // Clone into a temporary place beside, so stopping midway leaves no half repository where the
     // user chose.
-    let draft = Draft(parent.join(format!(".s1post-clone-{}", apivo_store::new_id())));
+    let draft = Draft(parent.join(format!(".apivo-clone-{}", apivo_store::new_id())));
     run(app, job, url, &draft.0, stop)?;
     if path.exists() {
         fs::remove_dir(path).map_err(failed)?;

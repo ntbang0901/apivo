@@ -176,7 +176,7 @@ fn set_aside<'a>(repo: &Repo, dragged: &'a [Drag]) -> Result<Vec<(String, &'a Dr
     repo.git.unstage(&from)?;
     let mut aside: Vec<(String, &Drag)> = vec![];
     for drag in dragged {
-        let hidden = format!(".s1post-{}", apivo_store::new_id());
+        let hidden = format!(".apivo-{}", apivo_store::new_id());
         if let Err(error) = carry(&repo.root, &drag.from, &hidden) {
             for (hidden, drag) in aside {
                 arrive(repo, &hidden, &drag.from)?;

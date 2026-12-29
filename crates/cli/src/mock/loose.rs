@@ -1,4 +1,4 @@
-//! Runs right away what is not yet a workspace mock: a `.js` file, a Postman mock folder, or an s1post mock
+//! Runs right away what is not yet a workspace mock: a `.js` file, a Postman mock folder, or an apivo mock
 //! folder lying outside. It is copied into a temporary workspace removed when the command ends.
 
 use std::{
@@ -33,7 +33,7 @@ impl Drop for Loose {
     }
 }
 
-/// An s1post mock folder already listed among the mocks of a workspace.
+/// An apivo mock folder already listed among the mocks of a workspace.
 fn is_listed(dir: &Path) -> bool {
     let Some(root) = workspace::root_of(dir) else {
         return false;

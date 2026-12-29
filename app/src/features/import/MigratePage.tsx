@@ -98,7 +98,7 @@ const APPS: App[] = [
   },
 ];
 
-/** Guides for bringing data over from another app. Only lists apps whose files s1post can read. */
+/** Guides for bringing data over from another app. Only lists apps whose files apivo can read. */
 export function MigratePage() {
   const { formats, reading, problem } = useImport();
   const apps = APPS.filter((app) =>

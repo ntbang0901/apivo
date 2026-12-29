@@ -78,7 +78,7 @@ pub(crate) struct PortBusy {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MockRunning {
     pub mock: String,
-    /// `null` when another program on the machine runs this mock, such as `s1post mock run`.
+    /// `null` when another program on the machine runs this mock, such as `apivo mock run`.
     #[ts(type = "number | null")]
     pub run: Option<i64>,
     pub port: u16,

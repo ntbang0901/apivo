@@ -1,0 +1,13 @@
+kind: request
+id: bbdeedcc-a4c6-4f79-9301-941d7eb7f28f
+name: List orders 📦
+order: 1000
+method: GET
+url: "{{base}}/orders"
+headers:
+- name: X-Api-Key
+  value: Ong-Vang_91x
+checks:
+- check: status
+  is: equals
+  value: 200

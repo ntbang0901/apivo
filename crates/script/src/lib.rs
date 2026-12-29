@@ -41,7 +41,7 @@ pub type Extension = for<'js> fn(&Ctx<'js>) -> rquickjs::Result<()>;
 pub type DynamicVariables = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// The name of the global holding modules for `require()`: a name to a `(module, exports, require) => void` function.
-pub const MODULE_REGISTRY: &str = "__s1postModules";
+pub const MODULE_REGISTRY: &str = "__apivoModules";
 
 #[derive(Clone)]
 pub struct EngineConfig {

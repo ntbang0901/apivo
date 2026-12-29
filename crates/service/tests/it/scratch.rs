@@ -235,7 +235,7 @@ async fn making_a_workspace_takes_the_scratch_space_with_it() {
         (&info["name"], &info["scratch"]),
         (&json!("Dự án"), &json!(false))
     );
-    assert!(to.join("s1post.yaml").is_file() && to.join("collections").is_dir());
+    assert!(to.join("apivo.yaml").is_file() && to.join("collections").is_dir());
     let tree = made.tree(&bench).await;
     assert_eq!(tree["collections"], json!([filled.collection]));
     assert_eq!(tree["environments"], json!([filled.environment]));
@@ -428,7 +428,7 @@ async fn a_database_failure_while_moving_leaves_both_sides_as_before() {
     let server = Server::start();
     let filled = filled(&bench, &server).await;
     let target = receiving(&bench, &filled).await;
-    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let db = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER hong BEFORE UPDATE OF workspace ON history
          BEGIN SELECT RAISE(ABORT, 'ổ đĩa hỏng'); END",
@@ -536,12 +536,12 @@ async fn a_damaged_scratch_space_is_reported_instead_of_replaced() {
     let bench = Bench::new().await;
     let first = scratch(&bench).await;
     let bench = bench.restart().await;
-    let manifest = PathBuf::from(&first.path).join("s1post.yaml");
+    let manifest = PathBuf::from(&first.path).join("apivo.yaml");
     let whole = fs::read_to_string(&manifest).unwrap();
     fs::write(&manifest, "<<<<<<< hỏng: [").unwrap();
     let failed = bench.app.call(None, "workspace.scratch", json!({})).await;
     let message = failed.expect_err("file hỏng").message;
-    assert!(message.contains("s1post.yaml"), "{message}");
+    assert!(message.contains("apivo.yaml"), "{message}");
 
     fs::write(&manifest, whole).unwrap();
     assert_eq!(scratch(&bench).await.id, first.id);
@@ -816,7 +816,7 @@ async fn a_failure_while_moving_a_dataset_leaves_no_data_behind() {
     let filled = filled(&bench, &server).await;
     let id = dataset(&bench, &filled.scratch, OUTSIDE).await;
     let target = receiving(&bench, &filled).await;
-    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let db = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER hong BEFORE UPDATE OF workspace ON history
          BEGIN SELECT RAISE(ABORT, 'ổ đĩa hỏng'); END",
@@ -905,7 +905,7 @@ async fn a_failure_while_moving_leaves_no_proto_file_behind() {
     let path = bench.dir().join("nhan");
     let params = json!({ "path": path, "name": "Nhận" });
     let target = space(&bench, "workspace.create", params).await;
-    let db = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    let db = rusqlite::Connection::open(bench.data_dir().join("apivo.db")).unwrap();
     db.execute_batch(
         "CREATE TRIGGER hong BEFORE UPDATE OF workspace ON draft
          BEGIN SELECT RAISE(ABORT, 'ổ đĩa hỏng'); END",

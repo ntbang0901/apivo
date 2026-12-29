@@ -8,7 +8,7 @@ use crate::args::Cli;
 
 #[derive(Serialize)]
 pub struct CommandInfo {
-    /// The words after `s1post`, for example `request update`.
+    /// The words after `apivo`, for example `request update`.
     pub name: String,
     pub about: String,
     pub usage: String,
@@ -117,11 +117,11 @@ fn text(text: Option<&clap::builder::StyledStr>) -> String {
     text.map(ToString::to_string).unwrap_or_default()
 }
 
-/// Documentation of every command, printed by `s1post describe --markdown`.
+/// Documentation of every command, printed by `apivo describe --markdown`.
 pub fn markdown() -> String {
     let mut out = String::from(
-        "# s1post command line\n\n\
-         This file is generated from the argument declarations by `s1post describe --markdown`, do not edit it by hand.\n\n\
+        "# apivo command line\n\n\
+         This file is generated from the argument declarations by `apivo describe --markdown`, do not edit it by hand.\n\n\
          Conventions shared by the commands that work on a workspace:\n\n\
          - The workspace holding the current folder is the one meant. `--workspace <FOLDER|NAME>` picks another.\n\
          - Items are given as a file path, a name path such as `Shop/Orders/Get`, or an ID. When a name matches several, the command lists them and stops.\n\
@@ -150,7 +150,7 @@ pub fn markdown() -> String {
         } else {
             "##"
         };
-        out += &format!("\n{level} s1post {}\n\n{}\n", command.name, command.about);
+        out += &format!("\n{level} apivo {}\n\n{}\n", command.name, command.about);
         if command.group {
             if !command.notes.is_empty() {
                 out += &format!("\n```text\n{}\n```\n", command.notes);
@@ -198,12 +198,12 @@ pub fn man() -> String {
         format!(".nf\n{lines}.fi\n")
     };
     let mut page = format!(
-        ".TH S1POST 1 \"\" \"s1post {}\"\n.SH NAME\ns1post \\- send requests, run collections and manage API workspaces\n\
-         .SH SYNOPSIS\n.B s1post\n.I command\n[options]\n.SH COMMANDS\n",
+        ".TH APIVO 1 \"\" \"apivo {}\"\n.SH NAME\napivo \\- send requests, run collections and manage API workspaces\n\
+         .SH SYNOPSIS\n.B apivo\n.I command\n[options]\n.SH COMMANDS\n",
         env!("CARGO_PKG_VERSION")
     );
     for command in commands() {
-        page += &format!(".SS s1post {}\n{}", command.name, line(&command.about));
+        page += &format!(".SS apivo {}\n{}", command.name, line(&command.about));
         if !command.group {
             page += &block(&command.usage);
         }
@@ -242,7 +242,7 @@ mod tests {
     fn the_markdown_reference_covers_every_command() {
         let text = markdown();
         for command in commands() {
-            let title = format!("# s1post {}\n", command.name);
+            let title = format!("# apivo {}\n", command.name);
             assert!(text.contains(&title), "{}", command.name);
         }
     }

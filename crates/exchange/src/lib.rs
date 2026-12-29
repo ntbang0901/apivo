@@ -1,4 +1,4 @@
-//! Convert data of other apps into the shape of s1post, and back.
+//! Convert data of other apps into the shape of apivo, and back.
 //!
 //! This crate opens no files and makes no network calls: the caller passes the content in and places the result
 //! into the workspace.
@@ -46,6 +46,16 @@ pub use option::{Chosen, OptionKind, OptionSpec};
 pub use own_syntax::own_syntax;
 pub use postman::{PostmanMock, postman_mocks};
 pub use text::{decode, top_keys};
+
+/// The ID a format or snippet language had under the earlier name of the app. It is still typed in
+/// scripts and remembered from earlier choices.
+pub fn current_id(id: &str) -> &str {
+    if id == apivo_core::OLD_NAME {
+        apivo_core::COMMAND
+    } else {
+        id
+    }
+}
 
 /// Supported formats, the specific ones before the general ones.
 pub fn formats() -> &'static [&'static dyn Format] {

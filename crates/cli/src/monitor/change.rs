@@ -23,14 +23,14 @@ async fn when_it_runs(session: &Session, monitor: &Value, time: Time) -> Result<
         return line("The schedule is empty, so it only runs on demand.");
     }
     if monitor["enabled"] != true {
-        return line("Not scheduled on this machine yet. Turn it on with: s1post monitor resume");
+        return line("Not scheduled on this machine yet. Turn it on with: apivo monitor resume");
     }
     line(&format!("Next run: {}", time.of(&monitor["nextAt"])))?;
     let background = session.call("background.status", json!({})).await?;
     line(match background["on"] == true {
         true => "The machine has to be awake for the schedule to run.",
         false => {
-            "The schedule only runs while the app is open. To run with the app closed too: s1post monitor background on"
+            "The schedule only runs while the app is open. To run with the app closed too: apivo monitor background on"
         }
     })
 }
@@ -77,7 +77,7 @@ pub async fn update(session: &Session, args: UpdateArgs) -> Result<u8> {
         clear_environment,
     } = args;
     if settings == Settings::default() && !clear_items && !clear_environment {
-        bail!("nothing to change. See the flags with: s1post monitor update --help");
+        bail!("nothing to change. See the flags with: apivo monitor update --help");
     }
     let monitor = session.monitor(&one.monitor, false).await?;
     if let Some(problem) = unreadable(&monitor) {
@@ -182,7 +182,7 @@ pub async fn delete(session: &Session, args: &DeleteArgs) -> Result<u8> {
     match args.one.json {
         true => show::json(&json!({ "id": id_of(&monitor), "removed": true }))?,
         false => line(&format!(
-            "Deleted \"{name}\". Restore it with: s1post monitor restore {}",
+            "Deleted \"{name}\". Restore it with: apivo monitor restore {}",
             id_of(&monitor)
         ))?,
     }

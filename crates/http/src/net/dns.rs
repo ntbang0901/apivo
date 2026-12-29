@@ -69,7 +69,7 @@ async fn ask_system(host: &str, port: u16) -> Result<Vec<SocketAddr>, HttpError>
     let name = host.replace("%25", "%");
     let (answer, waiting) = oneshot::channel();
     thread::Builder::new()
-        .name("s1post-dns".into())
+        .name("apivo-dns".into())
         .spawn(move || {
             let found = (name.as_str(), port).to_socket_addrs();
             let _ = answer.send(found.map(|list| list.collect::<Vec<_>>()));

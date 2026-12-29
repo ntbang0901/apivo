@@ -86,7 +86,7 @@ async fn differences(file: &Path) -> Vec<String> {
             compare("warnings", expected, &json!(warnings), &mut places);
         }
         if !places.is_empty() && !warnings.is_empty() {
-            places.push(format!("s1post warned: {warnings:?}"));
+            places.push(format!("apivo warned: {warnings:?}"));
         }
         found.extend(
             places
@@ -97,12 +97,12 @@ async fn differences(file: &Path) -> Vec<String> {
     found
 }
 
-/// S1POST_CASES is a file shaped like those in expected/, or a directory of them. Used while writing a new
+/// APIVO_CASES is a file shaped like those in expected/, or a directory of them. Used while writing a new
 /// group and for cases random.mjs generates.
 #[tokio::test]
-#[ignore = "needs S1POST_CASES"]
+#[ignore = "needs APIVO_CASES"]
 async fn cases_from_the_environment() {
-    let path = std::env::var_os("S1POST_CASES").expect("S1POST_CASES is not set");
+    let path = std::env::var_os("APIVO_CASES").expect("APIVO_CASES is not set");
     let path = PathBuf::from(path);
     let files = match fs::read_dir(&path) {
         Ok(entries) => entries.map(|entry| entry.unwrap().path()).collect(),

@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 pub fn command(data: &Path, args: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_apivo-server"));
-    command.args(args).env("S1POST_SERVER_DATA", data);
+    command.args(args).env("APIVO_SERVER_DATA", data);
     command
 }
 
@@ -143,7 +143,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
     assert!(done.status.success(), "{}", text(&done.stderr));
     let pin = fingerprint_of(&data);
     assert!(
-        out.contains(&format!("s1post://server?at=https://{address}&cert={pin}")),
+        out.contains(&format!("apivo://server?at=https://{address}&cert={pin}")),
         "{out}"
     );
     assert!(!out.contains(&password));

@@ -96,7 +96,7 @@ impl Place {
 
     /// Keeps the environment of the machine running the tests out.
     pub fn command(&self, args: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_s1post"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_apivo"));
         command
             .args(args)
             .current_dir(self.dir.path())
@@ -106,11 +106,11 @@ impl Place {
         command
     }
 
-    pub fn s1post(&self, args: &[&str]) -> Ran {
+    pub fn apivo(&self, args: &[&str]) -> Ran {
         self.command(args).output().unwrap().into()
     }
 
-    pub fn s1post_reading(&self, args: &[&str], stdin: &[u8]) -> Ran {
+    pub fn apivo_reading(&self, args: &[&str], stdin: &[u8]) -> Ran {
         feed(self.command(args), stdin)
     }
 }

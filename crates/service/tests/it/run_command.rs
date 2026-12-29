@@ -66,7 +66,7 @@ async fn a_plain_run_is_a_short_command() {
         ..
     } = shop().await;
     let shown = command(&bench, json!({ "targets": [collection], "config": {} })).await;
-    assert_eq!(shown, ("s1post run collections/dat-hang".into(), vec![]));
+    assert_eq!(shown, ("apivo run collections/dat-hang".into(), vec![]));
 
     let params = json!({
         "targets": [folder], "environment": environment, "junit": true,
@@ -74,7 +74,7 @@ async fn a_plain_run_is_a_short_command() {
     });
     let (command, gaps) = command(&bench, params).await;
     let expected = [
-        "s1post run collections/dat-hang",
+        "apivo run collections/dat-hang",
         "--folder 'Khách cũ'",
         "-d 'dữ liệu.csv'",
         "--bail failure",
@@ -83,7 +83,7 @@ async fn a_plain_run_is_a_short_command() {
         "--threads 4",
         "-e environments/thu.yaml",
         "--env-var khóa-api=\"${KH_A_API:?}\"",
-        "--report junit=s1post-junit.xml",
+        "--report junit=apivo-junit.xml",
     ];
     assert_eq!(command, expected.join(" \\\n  "));
     assert_eq!(gaps, ["secrets"]);
@@ -125,7 +125,7 @@ async fn an_untouched_saved_run_is_named() {
     let (named, gaps) = command(&bench, params).await;
     assert_eq!(
         named,
-        "s1post run collections/dat-hang --run 'Chạy nhanh' --env-var khóa-api=\"${KH_A_API:?}\""
+        "apivo run collections/dat-hang --run 'Chạy nhanh' --env-var khóa-api=\"${KH_A_API:?}\""
     );
     assert_eq!(gaps, ["secrets"]);
 
@@ -162,7 +162,7 @@ async fn what_the_command_line_cannot_see_is_said() {
         "config": { "data": "/ngoài/a.csv" },
     });
     let (command, gaps) = command(&bench, params).await;
-    assert_eq!(command.matches("s1post run").count(), 2, "{command}");
+    assert_eq!(command.matches("apivo run").count(), 2, "{command}");
     assert_eq!(gaps, ["secrets", "localValues", "split", "dataOutside"]);
     assert!(!command.contains("nam"), "{command}");
 }
@@ -281,7 +281,7 @@ async fn only_what_is_really_sent_counts_as_missing() {
     // environment variable.
     assert_eq!(
         command,
-        "s1post run collections/kho -e environments/thu.yaml"
+        "apivo run collections/kho -e environments/thu.yaml"
     );
     let vault = json!([{ "kind": "vault", "names": ["khóa"], "unlisted": false }]);
     assert_eq!(gaps, vault);

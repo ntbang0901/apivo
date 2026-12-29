@@ -83,7 +83,7 @@ pub fn overlay(
     Ok(())
 }
 
-/// A collection with a single request, to take the same path as `s1post run`.
+/// A collection with a single request, to take the same path as `apivo run`.
 pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
     let Typed {
         headers,
@@ -111,7 +111,7 @@ pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
         ..Item::default()
     };
     Ok(Collection {
-        name: "s1post send".to_owned(),
+        name: "apivo send".to_owned(),
         nodes: vec![Node::Item(Box::new(item))],
         ..Collection::default()
     })
@@ -334,7 +334,7 @@ mod tests {
     use crate::args::{Cli, Command};
 
     fn item(typed: &[&str], stdin: &str) -> Result<Item> {
-        let cli = Cli::try_parse_from([&["s1post", "send"], typed].concat())?;
+        let cli = Cli::try_parse_from([&["apivo", "send"], typed].concat())?;
         let Command::Send(args) = cli.command else {
             unreachable!()
         };

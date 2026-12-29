@@ -120,7 +120,7 @@ impl Workspace {
     }
 
     /// The files an empty workspace would have after adding these items, without touching disk.
-    /// Paths are relative to the workspace folder, and `s1post.yaml` is not included.
+    /// Paths are relative to the workspace folder, and `apivo.yaml` is not included.
     pub fn files_of(
         collections: Vec<Tree>,
         environments: Vec<Tree>,

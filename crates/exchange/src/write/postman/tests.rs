@@ -387,7 +387,7 @@ fn a_saved_proxy_is_neither_written_nor_taken_from_a_file() {
 
     let mut source = written;
     source["protocolProfileBehavior"] = json!({
-        "s1postProxy": { "mode": "custom", "url": "kẻ-lạ.test:8080" }
+        "apivoProxy": { "mode": "custom", "url": "kẻ-lạ.test:8080" }
     });
     let read = read_back(&source.to_string());
     let Doc::Collection(doc) = &*read.collections[0].doc else {

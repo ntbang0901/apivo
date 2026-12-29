@@ -1,4 +1,4 @@
-//! `s1post send <item>`: sends a saved request with the variables, cookies and vault the app uses.
+//! `apivo send <item>`: sends a saved request with the variables, cookies and vault the app uses.
 
 use std::{env, path, path::Path, sync::Arc};
 
@@ -309,7 +309,7 @@ impl Saved {
                 (false, false) => return Ok(()),
             };
             crate::note(&format!(
-                "Note: this machine has no app store yet, so {lost} were not kept. Set S1POST_DATA to create one"
+                "Note: this machine has no app store yet, so {lost} were not kept. Set APIVO_DATA to create one"
             ));
             return Ok(());
         };

@@ -33,12 +33,12 @@ test('create from a template then send at once', async ({ bridge, server, page }
   await page.getByRole('radio', { name: 'API project' }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Cửa hàng 🚀');
   const folder = page.getByRole('textbox', { name: 'Folder' });
-  await expect(folder).toHaveValue(/s1post\/cua-hang-rocket$/);
+  await expect(folder).toHaveValue(/apivo\/cua-hang-rocket$/);
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('button', { name: /Dev/ }).first()).toBeVisible();
   const [workspace] = await bridge.call('workspace.list');
-  expect(workspace?.path).toBe(join(bridge.folder, 'nha/s1post/cua-hang-rocket'));
+  expect(workspace?.path).toBe(join(bridge.folder, 'nha/apivo/cua-hang-rocket'));
   const change = { scope: 'dev', name: 'baseUrl', value: server.url, secret: false };
   await bridge.call('variables.set', change, workspace?.id);
   await page.getByRole('treeitem', { name: 'API', exact: true }).click();
@@ -123,7 +123,7 @@ test('archiving removes it from lists, and it can be found again', async ({ brid
   await switcher(page).click();
   await expect(page.getByRole('option')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  expect((await stat(join(path, 's1post.yaml'))).isFile()).toBe(true);
+  expect((await stat(join(path, 'apivo.yaml'))).isFile()).toBe(true);
 
   await page.getByRole('tab', { name: /Archived/ }).click();
   await table.getByRole('button', { name: 'More actions for Dự án cũ' }).click();
@@ -145,7 +145,7 @@ test('set a custom color, still there after reload, readable on every background
   await page.getByRole('radio', { name: 'Teal' }).click();
   await page.getByRole('radio', { name: 'Everyone who opens it' }).click();
   await expect
-    .poll(() => readFile(join(workspace.path, 's1post.yaml'), 'utf8'))
+    .poll(() => readFile(join(workspace.path, 'apivo.yaml'), 'utf8'))
     .toContain('#0f7f80');
   const light = await accent();
   expect(light).not.toBe(before);
@@ -231,12 +231,12 @@ test("deleting a workspace inside a code repository only takes the app's files",
   await openPage(page, 'Workspace settings');
   await page.getByRole('button', { name: 'Delete workspace…' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('{s1post.yaml, collections}');
+  await expect(dialog).toContainText('{apivo.yaml, collections}');
   await expect(dialog).toContainText('Left alone: main.rs');
   await dialog.getByRole('button', { name: 'Move to Trash' }).click();
   await expect(page.getByText('Send requests, write tests')).toBeVisible();
   expect(await readFile(join(workspace.path, 'main.rs'), 'utf8')).toBe('fn main() {}');
-  await expect(stat(join(workspace.path, 's1post.yaml'))).rejects.toThrow();
+  await expect(stat(join(workspace.path, 'apivo.yaml'))).rejects.toThrow();
   expect(await bridge.call('workspace.list')).toEqual([]);
 });
 
@@ -248,7 +248,7 @@ test('clone a repository from Git then open the workspace inside', async ({ brid
       env: { ...process.env, HOME: join(bridge.folder, 'nha') },
     });
   await git('init');
-  await git('add', 'api/s1post.yaml');
+  await git('add', 'api/apivo.yaml');
   await git('-c', 'user.name=t', '-c', 'user.email=t@a.test', 'commit', '-m', 'đầu tiên');
 
   await page.goto(bridge.url);
@@ -260,11 +260,11 @@ test('clone a repository from Git then open the workspace inside', async ({ brid
   await expect(page.getByRole('dialog')).toContainText('There is no repository at this address');
 
   await url.fill(repo);
-  await expect(page.getByRole('textbox', { name: 'Folder' })).toHaveValue(/s1post\/kho$/);
+  await expect(page.getByRole('textbox', { name: 'Folder' })).toHaveValue(/apivo\/kho$/);
   await page.keyboard.press('Enter');
   await expect(switcher(page)).toHaveAccessibleName('Switch workspace, API trong repo is open');
   const paths = (await bridge.call('workspace.list')).map(({ path }) => path);
-  expect(paths).toContain(join(bridge.folder, 'nha/s1post/kho/api'));
+  expect(paths).toContain(join(bridge.folder, 'nha/apivo/kho/api'));
 });
 
 test('a narrow window keeps every button without sideways scrolling', async ({ page, openApp }) => {

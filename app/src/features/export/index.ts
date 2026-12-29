@@ -27,7 +27,7 @@ export const exporting: Feature = {
       id: 'export.backup',
       title: () => t('Back up the whole workspace…'),
       icon: Archive,
-      run: () => openExport({ format: 's1post' }),
+      run: () => openExport({ format: 'apivo' }),
     },
     {
       id: 'export.dump',

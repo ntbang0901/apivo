@@ -380,7 +380,7 @@
    ],
    "items": ["0 A"],
    "tests": [],
-   "console": [["log","s1post","User-Agent Accept Cache-Control Host Accept-Encoding Connection"]],
+   "console": [["log","apivo","User-Agent Accept Cache-Control Host Accept-Encoding Connection"]],
    "scriptErrors": [],
    "networkErrors": [],
    "visualizers": [],

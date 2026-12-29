@@ -1,4 +1,4 @@
-// Places s1post deliberately differs from the reference in variables, URLs and headers. Bodies are in request_differs_body.
+// Places apivo deliberately differs from the reference in variables, URLs and headers. Bodies are in request_differs_body.
 import { script, setBody } from '../helpers.mjs';
 
 const B = '__BASE__';
@@ -69,7 +69,7 @@ export default [
   {
     name: 'added headers: a different program name, no Postman-Token',
     why: 'Postman-Token only serves tracking inside Postman\'s systems',
-    ours: ({ console }) => { console[0] = ['log', 's1post', 'User-Agent Accept Cache-Control Host Accept-Encoding Connection']; },
+    ours: ({ console }) => { console[0] = ['log', 'apivo', 'User-Agent Accept Cache-Control Host Accept-Encoding Connection']; },
     collection: { item: [{ name: 'A', event: [script('test', "const { headers } = pm.response.json(); console.log(headers[0][1].split('/')[0], headers.map(([name]) => name).join(' '));")], request: `${B}/a` }] },
   },
   {

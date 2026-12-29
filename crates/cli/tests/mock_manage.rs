@@ -1,4 +1,4 @@
-//! `s1post mock generate`, `list`, `get`, `stop`, `delete`, `log`, and running a `.js` file or a Postman
+//! `apivo mock generate`, `list`, `get`, `stop`, `delete`, `log`, and running a `.js` file or a Postman
 //! mock folder directly, with the real program.
 
 mod support;
@@ -16,7 +16,7 @@ use apivo_local::{DATABASE, Db};
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
-const PROGRAM: &str = env!("CARGO_BIN_EXE_s1post");
+const PROGRAM: &str = env!("CARGO_BIN_EXE_apivo");
 
 fn put(place: &Place, name: &str, text: &str) {
     let path = place.path(name);
@@ -26,7 +26,7 @@ fn put(place: &Place, name: &str, text: &str) {
 
 fn workspace() -> Place {
     let place = Place::new();
-    put(&place, "s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put(&place, "apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     put(
         &place,
         "collections/don-hang/collection.yaml",
@@ -45,12 +45,12 @@ fn command(place: &Place, args: &[&str]) -> Command {
     command
         .args(args)
         .current_dir(place.dir.path())
-        .env("S1POST_DATA", place.path("du-lieu"))
+        .env("APIVO_DATA", place.path("du-lieu"))
         .env("NO_PROXY", "*");
     command
 }
 
-fn s1post(place: &Place, args: &[&str]) -> Ran {
+fn apivo(place: &Place, args: &[&str]) -> Ran {
     Ran::from(command(place, args).output().unwrap())
 }
 
@@ -118,7 +118,7 @@ fn eventually(port: u64, request: &str, wanted: &str) {
 fn generate_writes_code_once_and_updates_it_until_someone_edits_it() {
     let place = workspace();
     let args = ["mock", "generate", "Đơn hàng", "--sync", "--json"];
-    let made = s1post(&place, &args).exits(0).json();
+    let made = apivo(&place, &args).exits(0).json();
     assert_eq!(made["name"], "Đơn hàng", "{made}");
     assert_eq!(made["mode"], "static");
     assert_eq!(made["updated"], false);
@@ -126,7 +126,7 @@ fn generate_writes_code_once_and_updates_it_until_someone_edits_it() {
     let code = fs::read_to_string(home.join("default.js")).unwrap();
     assert!(code.contains("// @endpoint GET /orders/:id"), "{code}");
 
-    let again = s1post(&place, &args).exits(1);
+    let again = apivo(&place, &args).exits(1);
     assert_eq!(again.out, "", "{again:?}");
     let refused: Value = serde_json::from_str(&again.err).unwrap();
     assert_eq!(refused["code"], 1);
@@ -135,7 +135,7 @@ fn generate_writes_code_once_and_updates_it_until_someone_edits_it() {
         "{refused}"
     );
 
-    let same = s1post(
+    let same = apivo(
         &place,
         &["mock", "generate", "--update", "Đơn hàng", "--json"],
     );
@@ -144,20 +144,20 @@ fn generate_writes_code_once_and_updates_it_until_someone_edits_it() {
     let text = fs::read_to_string(&source).unwrap();
     fs::write(&source, text.replace("\"ban\":1", "\"ban\":2")).unwrap();
     let update = ["mock", "generate", "--update", "Đơn hàng", "--json"];
-    assert_eq!(s1post(&place, &update).exits(0).json()["updated"], true);
+    assert_eq!(apivo(&place, &update).exits(0).json()["updated"], true);
     let code = fs::read_to_string(home.join("default.js")).unwrap();
     assert!(code.contains("ban: 2"), "{code}");
 
     fs::write(home.join("default.js"), format!("{code}// của tôi\n")).unwrap();
     fs::write(&source, text.replace("\"ban\":1", "\"ban\":3")).unwrap();
-    let kept = s1post(&place, &update).exits(1);
+    let kept = apivo(&place, &update).exits(1);
     assert!(kept.err.contains("--force"), "{kept:?}");
     assert!(
         fs::read_to_string(home.join("default.js"))
             .unwrap()
             .contains("của tôi")
     );
-    s1post(
+    apivo(
         &place,
         &["mock", "generate", "--update", "Đơn hàng", "--force"],
     )
@@ -193,7 +193,7 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
         ("khach.csv", "khach", "stateful"),
         ("cu.postman_collection.json", "Cũ", "static"),
     ] {
-        let made = s1post(&place, &["mock", "generate", source, "--json"])
+        let made = apivo(&place, &["mock", "generate", source, "--json"])
             .exits(0)
             .json();
         assert_eq!(
@@ -203,7 +203,7 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
         );
         assert_eq!(made["source"], source);
     }
-    let cart = s1post(&place, &["mock", "generate", "--port", "4999", "--json"])
+    let cart = apivo(&place, &["mock", "generate", "--port", "4999", "--json"])
         .exits(0)
         .json();
     assert_eq!(cart["port"], 4999);
@@ -213,17 +213,17 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
     let args = [
         "mock", "generate", "api.yaml", "--mode", "stateful", "--output", output, "--json",
     ];
-    let made = s1post(&place, &args).exits(0).json();
+    let made = apivo(&place, &args).exits(0).json();
     let home = PathBuf::from(made["path"].as_str().unwrap());
     assert!(
         home.starts_with(out.path()) && home.join("lib/rest.js").is_file(),
         "{made}"
     );
-    let refused = s1post(&place, &args).exits(1);
+    let refused = apivo(&place, &args).exits(1);
     assert!(refused.err.contains("--force"), "{refused:?}");
     fs::write(home.join("het-hang.js"), "// viết tay").unwrap();
     let forced = [&args[..], &["--force"]].concat();
-    s1post(&place, &forced).exits(0);
+    apivo(&place, &forced).exits(0);
     assert!(
         home.join("het-hang.js").is_file(),
         "an added file must remain"
@@ -233,14 +233,14 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
     fs::create_dir_all(own.parent().unwrap()).unwrap();
     fs::write(&own, "của người dùng").unwrap();
     let named = [&forced[..], &["--name", "src"]].concat();
-    let refused = s1post(&place, &named).exits(2);
+    let refused = apivo(&place, &named).exits(2);
     assert!(refused.err.contains("is not a mock folder"), "{refused:?}");
     assert_eq!(fs::read_to_string(&own).unwrap(), "của người dùng");
     // A folder outside the workspace runs right away too.
     let served = Served::start(&place, home.to_str().unwrap());
     assert!(call(served.port, "GET /ping", "").contains("pong"));
 
-    let missing = s1post(&place, &["mock", "generate", "không có", "--json"]).exits(2);
+    let missing = apivo(&place, &["mock", "generate", "không có", "--json"]).exits(2);
     assert!(
         missing.err.contains("không có") && missing.out.is_empty(),
         "{missing:?}"
@@ -251,8 +251,8 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
 #[test]
 fn list_get_and_stop_see_the_mock_that_is_running() {
     let place = workspace();
-    s1post(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
-    let stopped = s1post(&place, &["mock", "stop", "Đơn hàng", "--json"])
+    apivo(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
+    let stopped = apivo(&place, &["mock", "stop", "Đơn hàng", "--json"])
         .exits(0)
         .json();
     assert_eq!(
@@ -263,10 +263,10 @@ fn list_get_and_stop_see_the_mock_that_is_running() {
     let mut served = Served::start(&place, "Đơn hàng");
     assert!(call(served.port, "GET /orders/7", "").contains(r#"{"ban":1}"#));
     served.request();
-    let listed = s1post(&place, &["mock", "list", "--json"]).exits(0).json();
+    let listed = apivo(&place, &["mock", "list", "--json"]).exits(0).json();
     assert_eq!(listed[0]["running"]["port"], served.port, "{listed}");
     assert_eq!(listed[0]["running"]["inApp"], false);
-    let found = s1post(&place, &["mock", "get", "Đơn hàng", "--json"])
+    let found = apivo(&place, &["mock", "get", "Đơn hàng", "--json"])
         .exits(0)
         .json();
     assert_eq!(found["collection"], "Đơn hàng", "{found}");
@@ -274,10 +274,10 @@ fn list_get_and_stop_see_the_mock_that_is_running() {
         found["scenarios"][0]["endpoints"][0],
         json!({ "method": "GET", "path": "/orders/:id" })
     );
-    let shown = s1post(&place, &["mock", "get", "Đơn hàng"]).exits(0);
+    let shown = apivo(&place, &["mock", "get", "Đơn hàng"]).exits(0);
     assert!(shown.out.contains("GET     /orders/:id"), "{shown:?}");
 
-    let stopped = s1post(&place, &["mock", "stop", "Đơn hàng", "--json"])
+    let stopped = apivo(&place, &["mock", "stop", "Đơn hàng", "--json"])
         .exits(0)
         .json();
     assert_eq!(stopped["wasRunning"], true, "{stopped}");
@@ -295,7 +295,7 @@ fn list_get_and_stop_see_the_mock_that_is_running() {
             .success()
     );
     let args = ["mock", "stop", "Đơn hàng", "--timeout", "1", "--json"];
-    let stopped = s1post(&place, &args).exits(0).json();
+    let stopped = apivo(&place, &args).exits(0).json();
     assert_eq!(stopped["forced"], true, "{stopped}");
     assert!(!served.child.wait().unwrap().success());
 }
@@ -303,10 +303,10 @@ fn list_get_and_stop_see_the_mock_that_is_running() {
 #[test]
 fn a_deleted_mock_goes_to_the_trash_of_the_app_when_it_knows_the_workspace() {
     let place = workspace();
-    s1post(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
-    let refused = s1post(&place, &["mock", "delete", "Đơn hàng"]).exits(1);
+    apivo(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
+    let refused = apivo(&place, &["mock", "delete", "Đơn hàng"]).exits(1);
     assert!(refused.err.contains("--yes"), "{refused:?}");
-    let gone = s1post(&place, &["mock", "delete", "Đơn hàng", "--yes", "--json"])
+    let gone = apivo(&place, &["mock", "delete", "Đơn hàng", "--yes", "--json"])
         .exits(0)
         .json();
     assert_eq!(gone, json!({ "name": "Đơn hàng", "trashed": false }));
@@ -317,8 +317,8 @@ fn a_deleted_mock_goes_to_the_trash_of_the_app_when_it_knows_the_workspace() {
     let root = place.dir.path().canonicalize().unwrap();
     db.remember_workspace("w1", "w1", root.to_str().unwrap(), "Cửa hàng")
         .unwrap();
-    s1post(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
-    let gone = s1post(&place, &["mock", "delete", "Đơn hàng", "--json"])
+    apivo(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
+    let gone = apivo(&place, &["mock", "delete", "Đơn hàng", "--json"])
         .exits(0)
         .json();
     assert_eq!(gone["trashed"], true, "{gone}");
@@ -356,11 +356,11 @@ fn the_log_is_read_back_from_the_data_of_the_app() {
     served.request();
     call(served.port, "GET /b", "");
     served.request();
-    s1post(&place, &["mock", "stop", "Lỗi"]).exits(0);
+    apivo(&place, &["mock", "stop", "Lỗi"]).exits(0);
     served.child.wait().unwrap();
 
     let lines = |args: &[&str]| -> Vec<Value> {
-        let ran = s1post(&place, args).exits(0);
+        let ran = apivo(&place, args).exits(0);
         ran.out
             .lines()
             .map(|line| serde_json::from_str(line).unwrap())
@@ -382,7 +382,7 @@ fn the_log_is_read_back_from_the_data_of_the_app() {
     assert_eq!(all.len(), 2);
     let told = (all[0]["kind"].as_str(), all[1]["path"].as_str());
     assert_eq!(told, (Some("script"), Some("/b")), "newest first: {all:?}");
-    let shown = s1post(&place, &["mock", "log", "Lỗi"]).exits(0);
+    let shown = apivo(&place, &["mock", "log", "Lỗi"]).exits(0);
     assert!(
         shown.out.contains("đã gọi /a") && shown.out.contains("500"),
         "{shown:?}"
@@ -393,11 +393,11 @@ fn the_log_is_read_back_from_the_data_of_the_app() {
 fn a_running_code_mock_prints_its_addresses_and_says_who_holds_the_busy_port() {
     let place = workspace();
     let args = ["mock", "generate", "Đơn hàng", "--mode", "stateful"];
-    s1post(&place, &args).exits(0);
+    apivo(&place, &args).exits(0);
     let first = Served::start(&place, "Đơn hàng");
     let port = first.port.to_string();
     let args = ["mock", "run", "Đơn hàng", "-p", &port, "--no-history"];
-    let refused = s1post(&place, &args).exits(2);
+    let refused = apivo(&place, &args).exits(2);
     assert!(refused.err.contains("is in use"), "{refused:?}");
     drop(first);
 
@@ -421,7 +421,7 @@ fn a_running_code_mock_prints_its_addresses_and_says_who_holds_the_busy_port() {
         "{opening} {address}"
     );
     assert!(call(port, "GET /missing", "").contains("404"));
-    s1post(&place, &["mock", "stop", "Đơn hàng"]).exits(0);
+    apivo(&place, &["mock", "stop", "Đơn hàng"]).exits(0);
     let last = lines.map(Result::unwrap).last().unwrap();
     assert!(last.contains("Calls: 1, of which 1 returned 404"), "{last}");
     let mut complained = String::new();
@@ -500,7 +500,7 @@ fn shop_dataset(place: &Place, path: &str) {
 fn generate_takes_a_dataset_by_name_or_file_and_the_mock_can_query_it() {
     let place = workspace();
     shop_dataset(&place, "khach.csv");
-    let made = s1post(&place, &["mock", "generate", "Kho khách", "--json"])
+    let made = apivo(&place, &["mock", "generate", "Kho khách", "--json"])
         .exits(0)
         .json();
     assert_eq!(
@@ -519,7 +519,7 @@ fn generate_takes_a_dataset_by_name_or_file_and_the_mock_can_query_it() {
         "Theo file",
         "--json",
     ];
-    assert_eq!(s1post(&place, &args).exits(0).json()["source"], "d1");
+    assert_eq!(apivo(&place, &args).exits(0).json()["source"], "d1");
 
     // Hand-written code queries the workspace dataset, or the file given with --dataset.
     put(
@@ -545,9 +545,9 @@ fn a_file_outside_the_workspace_named_in_a_mock_needs_to_be_allowed() {
     fs::write(&private, "id,mat\n1,chi-rieng-may-nay\n").unwrap();
     // The person typing the command points straight at the file, so it can be read.
     let typed = private.to_str().unwrap();
-    s1post(&place, &["mock", "generate", typed, "--name", "Ngoài"]).exits(0);
+    apivo(&place, &["mock", "generate", typed, "--name", "Ngoài"]).exits(0);
     let update = ["mock", "generate", "--update", "Ngoài"];
-    let refused = s1post(&place, &update).exits(2);
+    let refused = apivo(&place, &update).exits(2);
     assert!(refused.err.contains("--allow-outside-files"), "{refused:?}");
     let allowed = [
         "mock",
@@ -556,14 +556,14 @@ fn a_file_outside_the_workspace_named_in_a_mock_needs_to_be_allowed() {
         "Ngoài",
         "--allow-outside-files",
     ];
-    s1post(&place, &allowed).exits(0);
+    apivo(&place, &allowed).exits(0);
 
-    // A dataset source outside the workspace follows the rule of `s1post run`.
+    // A dataset source outside the workspace follows the rule of `apivo run`.
     shop_dataset(&place, typed);
-    let refused = s1post(&place, &["mock", "generate", "Kho khách"]).exits(2);
+    let refused = apivo(&place, &["mock", "generate", "Kho khách"]).exits(2);
     assert!(refused.err.contains("--allow-outside-files"), "{refused:?}");
     let args = ["mock", "generate", "Kho khách", "--allow-outside-files"];
-    s1post(&place, &args).exits(0);
+    apivo(&place, &args).exits(0);
 }
 
 #[test]
@@ -575,7 +575,7 @@ fn follow_prints_the_calls_that_arrive_later() {
     let root = place.dir.path().canonicalize().unwrap();
     db.remember_workspace("w1", "w1", root.to_str().unwrap(), "Cửa hàng")
         .unwrap();
-    s1post(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
+    apivo(&place, &["mock", "generate", "Đơn hàng"]).exits(0);
     let mut served = Served::start(&place, "Đơn hàng");
     call(served.port, "GET /orders/truoc", "");
     served.request();
@@ -615,10 +615,10 @@ fn two_datasets_of_one_name_are_told_apart_by_id() {
         "datasets/cua-hang-2.yaml",
         "kind: dataset\nid: d2\nname: Kho khách\nsources:\n  - id: n2\n    name: hang\n    path: hang.csv\n",
     );
-    let refused = s1post(&place, &["mock", "generate", "Kho khách"]).exits(2);
+    let refused = apivo(&place, &["mock", "generate", "Kho khách"]).exits(2);
     assert!(refused.err.contains("several datasets"), "{refused:?}");
     for id in ["d1", "d2"] {
         let args = ["mock", "generate", id, "--name", id, "--json"];
-        assert_eq!(s1post(&place, &args).exits(0).json()["source"], id);
+        assert_eq!(apivo(&place, &args).exits(0).json()["source"], id);
     }
 }

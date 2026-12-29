@@ -22,10 +22,10 @@ const test = base.extend<{ vault: FakeVault }>({
     // `sh` reads `.profile` of the fake home, so the fake `op` command is found like the real one.
     const before = process.env.SHELL;
     process.env.SHELL = '/bin/sh';
-    process.env.S1POST_KEYSTORE_STALE_MS = '0';
+    process.env.APIVO_KEYSTORE_STALE_MS = '0';
     const bridge = await startBridge(undefined, { firstRun });
     process.env.SHELL = before;
-    delete process.env.S1POST_KEYSTORE_STALE_MS;
+    delete process.env.APIVO_KEYSTORE_STALE_MS;
     await use(bridge);
     await bridge.stop();
   },
@@ -518,7 +518,7 @@ test('the command line links, tests and runs with the same data', async ({
       env: {
         PATH: process.env.PATH,
         HOME: join(bridge.folder, 'nha'),
-        S1POST_DATA: join(bridge.folder, 'data'),
+        APIVO_DATA: join(bridge.folder, 'data'),
       },
     });
   await run(['secret', 'link', 'Khóa prod', '--from', 'Kho công ty', '--at', 'secret/app/prod']);

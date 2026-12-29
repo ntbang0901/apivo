@@ -65,7 +65,7 @@ fn a_file_edited_from_outside_is_not_written_over() {
     assert!(fs::read_to_string(&monitor).unwrap().contains("Just typed"));
 
     // The same goes for the workspace name.
-    let manifest = ws.root().join("s1post.yaml");
+    let manifest = ws.root().join("apivo.yaml");
     let text = fs::read_to_string(&manifest).unwrap();
     fs::write(&manifest, text.replace("Thử", "Newly typed name")).unwrap();
     let node = seen[MANIFEST].clone();

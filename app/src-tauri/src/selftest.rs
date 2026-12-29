@@ -11,8 +11,8 @@ use crate::{
     windows::{MAIN, Windows},
 };
 
-const PROBE: &str = "S1POST_SELFTEST";
-const REPORT: &str = "S1POST_SELFTEST_REPORT";
+const PROBE: &str = "APIVO_SELFTEST";
+const REPORT: &str = "APIVO_SELFTEST_REPORT";
 
 /// Records errors from the moment the page starts loading.
 const WATCH: &str = r"

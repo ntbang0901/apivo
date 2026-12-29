@@ -15,8 +15,8 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::{
-    Doc, Kind, Manifest, Parsed, Problem, StoreError, Workspace, id_from, kind_of, new_id,
-    parse_file,
+    Doc, EARLIER_MANIFEST, Kind, MANIFEST, Manifest, Parsed, Problem, StoreError, Workspace,
+    id_from, is_manifest_path, kind_of, manifest_in, new_id, parse_file,
     workspace::{is_portable, parse, slug, write_atomically},
 };
 
@@ -69,7 +69,7 @@ pub struct Finding {
     pub fix: Option<Fix>,
 }
 
-/// Keys the app writes into `s1post.yaml` besides the fields of [`Manifest`].
+/// Keys the app writes into the manifest besides the fields of [`Manifest`].
 const MANIFEST_KEYS: [&str; 2] = ["environment", "look"];
 
 /// Where dataset data files live.
@@ -92,7 +92,8 @@ struct Found {
 pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
     let mut findings = vec![];
     let mut files = vec![];
-    for name in ["s1post.yaml", "globals.yaml"] {
+    let manifest_name = manifest_in(root);
+    for name in [manifest_name, "globals.yaml"] {
         if root.join(name).is_file() {
             files.push(Found {
                 path: name.to_owned(),
@@ -108,7 +109,7 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
         let Ok(bytes) = fs::read(root.join(&found.path)) else {
             continue;
         };
-        if found.path == "s1post.yaml" {
+        if found.path == manifest_name {
             manifest(&found.path, &bytes, &mut findings);
         } else if let Some(kind) = kind_of(&found.path) {
             match read_item(&found.path, kind, &bytes) {
@@ -116,6 +117,11 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
                 Err(finding) => findings.push(finding),
             }
         }
+    }
+    if manifest_name == MANIFEST && root.join(EARLIER_MANIFEST).is_file() {
+        let message =
+            format!("this file is left over and not used: {MANIFEST} is the workspace file");
+        findings.push(finding(EARLIER_MANIFEST, FindingCode::UnknownKey, message));
     }
     names(&files, &mut findings);
     for item in &items {
@@ -132,7 +138,7 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
 pub fn lint_text(path: &str, text: &str) -> Vec<Finding> {
     let mut findings = vec![];
     let bytes = text.as_bytes();
-    if path == "s1post.yaml" {
+    if is_manifest_path(path) {
         manifest(path, bytes, &mut findings);
     } else if let Some(kind) = kind_of(path) {
         match read_item(path, kind, bytes) {

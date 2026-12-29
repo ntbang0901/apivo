@@ -1,4 +1,4 @@
-//! Variable syntax of `.http` files into that of s1post.
+//! Variable syntax of `.http` files into that of apivo.
 
 use std::collections::HashMap;
 

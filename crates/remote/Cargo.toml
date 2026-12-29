@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Talking to a s1post server: sign in, push and pull, wait for news, pin its fingerprint"
+description = "Talking to a apivo server: sign in, push and pull, wait for news, pin its fingerprint"
 
 [dependencies]
 apivo-core.workspace = true

@@ -1,4 +1,4 @@
-//! A Postman mock folder (`config.yaml` next to `.js` files) into an s1post mock.
+//! A Postman mock folder (`config.yaml` next to `.js` files) into an apivo mock.
 
 use std::{
     fs,

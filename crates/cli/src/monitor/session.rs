@@ -12,7 +12,11 @@ use apivo_service::{ApiError, App, Options, Shell};
 use apivo_store::Workspace;
 use serde_json::{Value, json};
 
-use crate::{machine, text::clean, vault::PASSWORD};
+use crate::{
+    machine,
+    text::clean,
+    vault::{PASSWORD, given_password},
+};
 
 pub fn failed(error: ApiError) -> anyhow::Error {
     anyhow!(error.message)
@@ -42,7 +46,7 @@ pub fn app() -> Result<App> {
 
 /// Unlocks a password-protected vault when the password is given, so the run can use its values.
 pub async fn unlock(app: &App) -> Result<()> {
-    let Some(password) = env::var(PASSWORD).ok().filter(|text| !text.is_empty()) else {
+    let Some(password) = given_password() else {
         return Ok(());
     };
     let state = app
@@ -62,7 +66,7 @@ pub async fn unlock(app: &App) -> Result<()> {
 pub fn workspace_root(given: Option<&Path>) -> Result<PathBuf> {
     if let Some(given) = given {
         if !Workspace::is_workspace(given) {
-            bail!("{}: not an s1post workspace", given.display());
+            bail!("{}: not an apivo workspace", given.display());
         }
         return Ok(given.to_owned());
     }
@@ -169,7 +173,7 @@ fn pick(all: &[Value], typed: &str) -> Result<Value> {
     match found[..] {
         [one] => Ok(one.clone()),
         [] => bail!(
-            "no monitor \"{}\". List them with: s1post monitor list",
+            "no monitor \"{}\". List them with: apivo monitor list",
             clean(typed)
         ),
         _ => {

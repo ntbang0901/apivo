@@ -1,4 +1,4 @@
-//! `s1post from-newman`: turns a Newman command into the equivalent `s1post` command.
+//! `apivo from-newman`: turns a Newman command into the equivalent `apivo` command.
 
 use std::ffi::OsString;
 
@@ -41,7 +41,7 @@ fn translate(typed: &[String]) -> Result<(String, Vec<String>)> {
             Fail::usage(format!("only newman run can be converted, not \"{verb}\"")).into(),
         );
     }
-    let args = ["s1post", "run"].iter().map(|one| one.to_string());
+    let args = ["apivo", "run"].iter().map(|one| one.to_string());
     let args = args.chain(rest.iter().cloned()).map(OsString::from);
     let (kept, mut notes) = newman::accept(args);
     let kept: Vec<String> = kept
@@ -50,14 +50,14 @@ fn translate(typed: &[String]) -> Result<(String, Vec<String>)> {
         .collect();
     if let Err(error) = Cli::try_parse_from(&kept) {
         return Err(Fail::usage(format!(
-            "s1post does not understand part of this command: {}",
+            "apivo does not understand part of this command: {}",
             crate::usage::explain(&error)
         ))
         .into());
     }
     if rest.iter().any(|word| word.contains("api.getpostman.com")) {
         notes.push(
-            "a Postman API URL needs an API key. Import it once with s1post import, then run from the workspace"
+            "a Postman API URL needs an API key. Import it once with apivo import, then run from the workspace"
                 .to_owned(),
         );
     }
@@ -169,22 +169,22 @@ mod tests {
         for (line, command, notes) in [
             (
                 "npx newman run col.json -e env.json --folder 'Đơn hàng' -r cli,htmlextra",
-                "s1post run col.json -e env.json --folder 'Đơn hàng' -r cli",
+                "apivo run col.json -e env.json --folder 'Đơn hàng' -r cli",
                 1,
             ),
             (
                 "newman run \"my col.json\" \\\n  --env-var \"password=mk 9\" --delay-request 100 -k",
-                "s1post run 'my col.json' --env-var password=\"$PASSWORD\" --delay-request 100 -k",
+                "apivo run 'my col.json' --env-var password=\"$PASSWORD\" --delay-request 100 -k",
                 1,
             ),
             (
                 "newman run c.json --env-var token=$TOKEN",
-                "s1post run c.json --env-var \"token=$TOKEN\"",
+                "apivo run c.json --env-var \"token=$TOKEN\"",
                 0,
             ),
             (
                 r#"newman run c.json --env-var 'url=http://${HOST}/"a"' --folder 'giá $5'"#,
-                r#"s1post run c.json --env-var "url=http://${HOST}/\"a\"" --folder 'giá $5'"#,
+                r#"apivo run c.json --env-var "url=http://${HOST}/\"a\"" --folder 'giá $5'"#,
                 0,
             ),
         ] {

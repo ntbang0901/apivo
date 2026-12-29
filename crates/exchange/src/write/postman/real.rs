@@ -13,14 +13,14 @@ use crate::{
     write::{Export, OutFile, Writer},
 };
 
-/// Run with `S1POST_REAL_COLLECTIONS=<dir>`, each collection at `<dir>/*/collection.json`.
-/// With `S1POST_EXPORT_OUT=<dir>` the exported files are kept for checking with other tools.
+/// Run with `APIVO_REAL_COLLECTIONS=<dir>`, each collection at `<dir>/*/collection.json`.
+/// With `APIVO_EXPORT_OUT=<dir>` the exported files are kept for checking with other tools.
 #[test]
 fn real_collections_come_back_the_same_after_export() {
-    let Ok(folder) = std::env::var("S1POST_REAL_COLLECTIONS") else {
+    let Ok(folder) = std::env::var("APIVO_REAL_COLLECTIONS") else {
         return;
     };
-    let kept = std::env::var("S1POST_EXPORT_OUT").ok();
+    let kept = std::env::var("APIVO_EXPORT_OUT").ok();
     let mut count = 0;
     let mut wrong = BTreeMap::new();
     for entry in std::fs::read_dir(folder).unwrap() {
@@ -73,7 +73,7 @@ fn export(collections: &[Tree]) -> Vec<OutFile> {
     Collections.write(&export, &options).unwrap().files
 }
 
-/// Two deliberate changes: `{{vault:…}}` becomes a plain variable since Postman cannot read the s1post vault,
+/// Two deliberate changes: `{{vault:…}}` becomes a plain variable since Postman cannot read the apivo vault,
 /// and a URL with an extra `/` after the scheme is rewritten correctly.
 fn expected(doc: &Doc) -> Value {
     let mut value = serde_json::to_value(doc).unwrap();

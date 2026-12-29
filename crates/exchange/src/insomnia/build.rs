@@ -164,7 +164,7 @@ fn elements_in(tree: &mut Tree) -> BTreeSet<String> {
     found
 }
 
-/// s1post variables cannot index into an array, so each element used gets its own variable.
+/// apivo variables cannot index into an array, so each element used gets its own variable.
 fn add_elements(names: &BTreeSet<String>, variables: &mut Vec<VariableDoc>) {
     for name in names {
         let found = variables.iter().find_map(|one| {
@@ -181,7 +181,7 @@ fn add_elements(names: &BTreeSet<String>, variables: &mut Vec<VariableDoc>) {
     }
 }
 
-/// Things of a workspace that s1post has no place for: say so rather than drop them silently.
+/// Things of a workspace that apivo has no place for: say so rather than drop them silently.
 fn left_behind(id: &str, name: &str, source: &Source, bundle: &mut Bundle) {
     let has_spec = source
         .of(id, "api_spec")

@@ -96,7 +96,7 @@ test('the Git panel: the whole list has to be opened before ignoring in bulk, in
 test('a key in a header preset names the header and opens that preset', async () => {
   const [one] = found('auto').findings;
   if (!one) throw new Error('thiếu mẫu');
-  const inPreset = { ...one, item: 's1post.yaml', pointer: '', field: 'X-Api-Key' };
+  const inPreset = { ...one, item: 'apivo.yaml', pointer: '', field: 'X-Api-Key' };
   const header = { name: 'X-Api-Key', value: 'viết thẳng', description: '', enabled: true };
   fakeEngine({
     'scan.commit': () => ({ ...found('auto'), findings: [inPreset], names: {} }),
@@ -106,7 +106,7 @@ test('a key in a header preset names the header and opens that preset', async ()
   if (!Check) throw new Error('thiếu khung');
   render(
     <>
-      <Check keys={['s1post.yaml']} reads={1} />
+      <Check keys={['apivo.yaml']} reads={1} />
       <DialogHost />
     </>,
   );

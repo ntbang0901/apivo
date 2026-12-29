@@ -43,10 +43,11 @@ pub use pick::{Picked, passed_over, picks};
 pub use spots::{Spot, Step, choose};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Content, Entry, GLOBALS, MANIFEST, MONITOR_KIND, MONITORS, Manifest, MonitorEntry,
-    Place, Placed, Problem, Raw, Removed, SHARED_DIRS, SHARED_FILE, Save, StoreError, Workspace,
-    as_yaml, carries_only_its_files, carry_mock_files, content_from_yaml, content_of, content_yaml,
-    dataset_file, is_mock_helper, is_mock_scenario, is_portable, is_shared_path, mock_files_at_run,
-    parse_monitor, read_monitors, settle_files, shared_mock_files, write_atomically,
+    Change, Content, EARLIER_MANIFEST, EARLIER_SHARED_FILE, Entry, GLOBALS, MANIFEST, MONITOR_KIND,
+    MONITORS, Manifest, MonitorEntry, Place, Placed, Problem, Raw, Removed, SHARED_DIRS,
+    SHARED_FILE, Save, StoreError, Workspace, as_yaml, carries_only_its_files, carry_mock_files,
+    content_from_yaml, content_of, content_yaml, dataset_file, is_manifest_path, is_mock_helper,
+    is_mock_scenario, is_portable, is_shared_path, manifest_in, mock_files_at_run, parse_monitor,
+    read_monitors, settle_files, shared_file_in, shared_mock_files, write_atomically,
     write_dataset_file,
 };

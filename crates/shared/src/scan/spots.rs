@@ -1,7 +1,7 @@
 //! Suspected secrets in one document.
 
 use apivo_scan::{Context, Finding, NamedField, SHORT, Scanner, comments, hash, walk};
-use apivo_store::{Doc, Field, MANIFEST, Manifest};
+use apivo_store::{Doc, EARLIER_MANIFEST, Field, Manifest, is_manifest_path};
 
 use crate::Error;
 
@@ -28,6 +28,13 @@ impl Spot {
     /// The place used to remember values too short to remember by hash. `item` is the item ID, or
     /// the path when the whole file is checked as raw text.
     pub fn place(&self, item: &str) -> String {
+        // The place is hashed into this machine's results and written into the team's list, so the
+        // manifest keeps the ID it was first recorded under, whatever its file is called.
+        let item = if is_manifest_path(item) {
+            EARLIER_MANIFEST
+        } else {
+            item
+        };
         format!("{item}{}", self.pointer)
     }
 
@@ -63,9 +70,11 @@ pub fn spots(scanner: &Scanner, doc: &Doc) -> Result<Vec<Spot>, Error> {
 }
 
 /// Suspect places when the file at `path` is read as raw text, because it is not an item or is
-/// broken. For header presets in `s1post.yaml`, the header name says which field holds a secret.
+/// broken. For header presets in the manifest, the header name says which field holds a secret.
 pub fn spots_in_text(scanner: &Scanner, path: &str, text: &str) -> Vec<Spot> {
-    let manifest = (path == MANIFEST).then(|| Manifest::parse(text)).flatten();
+    let manifest = is_manifest_path(path)
+        .then(|| Manifest::parse(text))
+        .flatten();
     let Some(manifest) = manifest else {
         let is_code = path.ends_with(".js");
         let context = if is_code {

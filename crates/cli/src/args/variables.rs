@@ -6,29 +6,29 @@ use super::HELP;
 
 pub(super) const ENV_EXAMPLES: &str = "\
 Examples:
-  s1post env list
-  s1post env create Staging url=https://staging.example.com --extends Shared
-  s1post env set Prod url=https://api.example.com
-  echo \"$TOKEN\" | s1post env set Prod token --secret
-  s1post env get Prod url";
+  apivo env list
+  apivo env create Staging url=https://staging.example.com --extends Shared
+  apivo env set Prod url=https://api.example.com
+  echo \"$TOKEN\" | apivo env set Prod token --secret
+  apivo env get Prod url";
 
 pub(super) const GLOBALS_EXAMPLES: &str = "\
 Examples:
-  s1post globals get
-  s1post globals set version=2 region=vn
-  s1post globals unset region";
+  apivo globals get
+  apivo globals set version=2 region=vn
+  apivo globals unset region";
 
 #[derive(Subcommand, Debug)]
 pub enum EnvCommand {
     /// List environments
-    #[command(help_template = HELP, override_usage = "s1post env list [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo env list [OPTIONS]")]
     List {
         /// Only environments whose name contains this text
         #[arg(short, long, value_name = "TEXT", help_heading = "Filter")]
         filter: Option<String>,
     },
     /// Show an environment, or the value of one of its variables
-    #[command(help_template = HELP, override_usage = "s1post env get <ENV> [VARIABLE]")]
+    #[command(help_template = HELP, override_usage = "apivo env get <ENV> [VARIABLE]")]
     Get {
         /// Name, ID or file of the environment
         #[arg(value_name = "ENV", help_heading = "Arguments")]
@@ -38,7 +38,7 @@ pub enum EnvCommand {
         name: Option<String>,
     },
     /// Create an environment
-    #[command(help_template = HELP, override_usage = "s1post env create <NAME> [NAME=VALUE]... [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo env create <NAME> [NAME=VALUE]... [OPTIONS]")]
     Create {
         /// Name of the new item
         #[arg(value_name = "NAME", help_heading = "Arguments")]
@@ -70,7 +70,7 @@ pub enum EnvCommand {
         force: bool,
     },
     /// Set variable values, adding variables that do not exist
-    #[command(help_template = HELP, override_usage = "s1post env set <ENV> <NAME=VALUE>... [OPTIONS]", after_help = SET_EXAMPLES)]
+    #[command(help_template = HELP, override_usage = "apivo env set <ENV> <NAME=VALUE>... [OPTIONS]", after_help = SET_EXAMPLES)]
     Set {
         /// Name, ID or file of the environment
         #[arg(value_name = "ENV", help_heading = "Arguments")]
@@ -79,7 +79,7 @@ pub enum EnvCommand {
         change: SetArgs,
     },
     /// Remove variables from an environment
-    #[command(help_template = HELP, override_usage = "s1post env unset <ENV> <VARIABLE>...")]
+    #[command(help_template = HELP, override_usage = "apivo env unset <ENV> <VARIABLE>...")]
     Unset {
         /// Name, ID or file of the environment
         #[arg(value_name = "ENV", help_heading = "Arguments")]
@@ -89,7 +89,7 @@ pub enum EnvCommand {
         names: Vec<String>,
     },
     /// Delete an environment. The file goes to the app's trash
-    #[command(help_template = HELP, override_usage = "s1post env delete <ENV> [--yes]")]
+    #[command(help_template = HELP, override_usage = "apivo env delete <ENV> [--yes]")]
     Delete {
         /// Name, ID or file of the environment
         #[arg(value_name = "ENV", help_heading = "Arguments")]
@@ -107,20 +107,20 @@ impl EnvCommand {
 #[derive(Subcommand, Debug)]
 pub enum GlobalsCommand {
     /// Show all globals, or the value of one
-    #[command(help_template = HELP, override_usage = "s1post globals get [VARIABLE]", visible_alias = "list")]
+    #[command(help_template = HELP, override_usage = "apivo globals get [VARIABLE]", visible_alias = "list")]
     Get {
         /// Print only the value of this variable
         #[arg(value_name = "VARIABLE", help_heading = "Arguments")]
         name: Option<String>,
     },
     /// Set global variable values, adding variables that do not exist
-    #[command(help_template = HELP, override_usage = "s1post globals set <NAME=VALUE>... [OPTIONS]")]
+    #[command(help_template = HELP, override_usage = "apivo globals set <NAME=VALUE>... [OPTIONS]")]
     Set {
         #[command(flatten)]
         change: SetArgs,
     },
     /// Remove globals
-    #[command(help_template = HELP, override_usage = "s1post globals unset <VARIABLE>...")]
+    #[command(help_template = HELP, override_usage = "apivo globals unset <VARIABLE>...")]
     Unset {
         /// Variable names
         #[arg(value_name = "VARIABLE", required = true, help_heading = "Arguments")]
@@ -165,6 +165,6 @@ pub struct SetArgs {
 
 const SET_EXAMPLES: &str = "\
 Examples:
-  s1post env set Prod url=https://api.example.com timeout=30
-  echo \"$TOKEN\" | s1post env set Prod token --secret
-  s1post env set Prod apiKey --vault prod-key";
+  apivo env set Prod url=https://api.example.com timeout=30
+  echo \"$TOKEN\" | apivo env set Prod token --secret
+  apivo env set Prod apiKey --vault prod-key";

@@ -16,6 +16,7 @@ import { Button } from '@/ui/Button';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { FileName } from './FileName';
 import { LookPicker } from './LookPicker';
 import { useTyped } from './useTyped';
 import styles from './WorkspaceSettings.module.css';
@@ -30,11 +31,14 @@ export function WorkspaceSettings() {
         <header>
           <h2 className={styles.title}>{t('Workspace settings')}</h2>
           <p className={styles.about}>
-            {t('Changes are saved to {manifest} right away, unless noted otherwise.')}
+            {t('Changes are saved to {manifest} right away, unless noted otherwise.', {
+              manifest: workspace.manifest,
+            })}
           </p>
         </header>
         {workspace.scratch ? <ScratchOnly /> : <Name workspace={workspace} />}
         {!workspace.scratch && <Folder workspace={workspace} />}
+        {!workspace.scratch && <FileName workspace={workspace} />}
         <DefaultEnvironment workspace={workspace} />
         <Part title={t('Own color')}>
           <LookPicker workspace={workspace} />

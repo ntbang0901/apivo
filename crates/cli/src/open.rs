@@ -8,16 +8,14 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail, ensure};
-use apivo_core::APP_NAME;
+use apivo_core::{APP_NAME, is_link_scheme};
 use url::Url;
-
-const SCHEME: &str = "s1post";
 
 fn no_app() -> String {
     format!("the {APP_NAME} app was not found; install it and open it once first")
 }
 
-/// `s1post .` is short for `s1post open .`. A name without a slash is still a command name, so adding
+/// `apivo .` is short for `apivo open .`. A name without a slash is still a command name, so adding
 /// commands later does not change what a familiar line means.
 pub fn shorthand(mut args: Vec<OsString>) -> Vec<OsString> {
     if args.get(1).is_some_and(|first| is_place(first)) {
@@ -29,7 +27,8 @@ pub fn shorthand(mut args: Vec<OsString>) -> Vec<OsString> {
 fn is_place(arg: &OsStr) -> bool {
     let text = arg.to_string_lossy();
     if is_address(&text) {
-        return text.starts_with(&format!("{SCHEME}:"));
+        let scheme = text.split_once(':').map_or("", |(scheme, _)| scheme);
+        return is_link_scheme(scheme);
     }
     !text.starts_with('-') && (matches!(&*text, "." | "..") || text.contains(path::is_separator))
 }
@@ -41,7 +40,7 @@ fn is_address(text: &str) -> bool {
 pub fn open(targets: &[OsString]) -> Result<u8> {
     let targets = targets.iter().map(|target| place(target));
     let targets = targets.collect::<Result<Vec<_>>>()?;
-    let program = std::env::current_exe().context("cannot tell where s1post is")?;
+    let program = std::env::current_exe().context("cannot tell where apivo is")?;
     // The command is usually called through a link on the PATH, while the app sits next to the real program.
     let program = program.canonicalize().unwrap_or(program);
     call(launch(&program, &targets))?;
@@ -71,7 +70,10 @@ fn place(target: &OsStr) -> Result<OsString> {
 
 fn leads_somewhere(url: &Url) -> bool {
     let has = |wanted: &str| url.query_pairs().any(|(name, _)| name == wanted);
-    url.scheme() == SCHEME && url.host_str() == Some("open") && has("workspace") && has("item")
+    is_link_scheme(url.scheme())
+        && url.host_str() == Some("open")
+        && has("workspace")
+        && has("item")
 }
 
 /// A command bundled in the app calls that very app, so two installed copies do not get mixed up.
@@ -84,7 +86,7 @@ fn launch(program: &Path, targets: &[OsString]) -> Command {
     });
     match bundle {
         Some(bundle) => command.arg("-a").arg(bundle),
-        None => command.args(["-b", "dev.s1post.desktop"]),
+        None => command.args(["-b", "dev.apivo.desktop"]),
     };
     command.args(targets);
     command
@@ -132,22 +134,26 @@ mod tests {
 
     #[test]
     fn a_folder_or_link_alone_means_open() {
-        assert_eq!(typed(&["s1post", "."]), ["s1post", "open", "."]);
-        assert_eq!(typed(&["s1post", "/tmp"]), ["s1post", "open", "/tmp"]);
-        assert_eq!(typed(&["s1post", "./api"]), ["s1post", "open", "./api"]);
+        assert_eq!(typed(&["apivo", "."]), ["apivo", "open", "."]);
+        assert_eq!(typed(&["apivo", "/tmp"]), ["apivo", "open", "/tmp"]);
+        assert_eq!(typed(&["apivo", "./api"]), ["apivo", "open", "./api"]);
+        let link = "apivo://open?workspace=a&item=b";
+        assert_eq!(typed(&["apivo", link]), ["apivo", "open", link]);
+        // Copied before the app was renamed.
         let link = "s1post://open?workspace=a&item=b";
-        assert_eq!(typed(&["s1post", link]), ["s1post", "open", link]);
+        assert_eq!(typed(&["apivo", link]), ["apivo", "open", link]);
+        assert!(place(link.as_ref()).is_ok());
     }
 
     #[test]
     fn everything_else_is_left_as_typed() {
         for args in [
-            &["s1post"][..],
-            &["s1post", "run", "./c.json"],
-            &["s1post", "send", "https://a.test/"],
-            &["s1post", "--help"],
-            &["s1post", "nope"],
-            &["s1post", "https://a.test/"],
+            &["apivo"][..],
+            &["apivo", "run", "./c.json"],
+            &["apivo", "send", "https://a.test/"],
+            &["apivo", "--help"],
+            &["apivo", "nope"],
+            &["apivo", "https://a.test/"],
         ] {
             assert_eq!(typed(args), args);
         }
@@ -165,12 +171,12 @@ mod tests {
             args.collect::<Vec<_>>()
         };
         assert_eq!(
-            args("/Applications/s1post.app/Contents/MacOS/apivo-app"),
-            ["-a", "/Applications/s1post.app", "/home/api"]
+            args("/Applications/apivo.app/Contents/MacOS/apivo-app"),
+            ["-a", "/Applications/apivo.app", "/home/api"]
         );
         assert_eq!(
-            args("/usr/local/bin/s1post"),
-            ["-b", "dev.s1post.desktop", "/home/api"]
+            args("/usr/local/bin/apivo"),
+            ["-b", "dev.apivo.desktop", "/home/api"]
         );
     }
 
@@ -182,9 +188,9 @@ mod tests {
             .path()
             .join(format!("apivo-app{}", std::env::consts::EXE_SUFFIX));
         std::fs::write(&app, "").unwrap();
-        let command = launch(&dir.path().join("s1post"), &["/home/api".into()]);
+        let command = launch(&dir.path().join("apivo"), &["/home/api".into()]);
         assert_eq!(command.get_program(), app);
-        let command = launch(Path::new("/nowhere/s1post"), &[]);
+        let command = launch(Path::new("/nowhere/apivo"), &[]);
         assert_eq!(command.get_program(), "apivo-app");
     }
 }

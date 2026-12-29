@@ -17,4 +17,4 @@ export function requestedLink(message: unknown): string | null {
 
 /** The page introduces its channel with this message. */
 export const isHandshake = (message: unknown): boolean =>
-  (message as { s1post?: unknown } | null)?.s1post === 'visualizer';
+  (message as { apivo?: unknown } | null)?.apivo === 'visualizer';

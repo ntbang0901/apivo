@@ -154,7 +154,7 @@ impl Picked {
                 },
             });
         }
-        // TODO: remove once the s1post format can hold mocks, datasets and monitors.
+        // TODO: remove once the apivo format can hold mocks, datasets and monitors.
         let homeless = files.mocks().iter().chain(files.datasets());
         for id in homeless.filter(|_| is_everything) {
             let entry = files.get(id)?;

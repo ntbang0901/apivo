@@ -1,4 +1,4 @@
-//! `s1post mock stop` and `delete`.
+//! `apivo mock stop` and `delete`.
 
 use std::{
     env,
@@ -41,7 +41,7 @@ async fn gone(found: &[Running], within: Duration) -> Result<bool> {
     }
 }
 
-/// Kills an `s1post mock run` process that will not stop by itself.
+/// Kills an `apivo mock run` process that will not stop by itself.
 #[cfg(unix)]
 async fn end_process(one: &Running) -> Result<bool> {
     use rustix::process::{Pid, Signal, kill_process};
@@ -171,7 +171,7 @@ pub async fn delete(args: DeleteMockArgs) -> Result<u8> {
             if !args.yes {
                 confirmed(&name).await?;
             }
-            let scratch = env::temp_dir().join(format!("s1post-delete-{}", running::new_token()));
+            let scratch = env::temp_dir().join(format!("apivo-delete-{}", running::new_token()));
             space.remove(&id, &scratch)?;
             let _ = std::fs::remove_dir_all(scratch);
         }

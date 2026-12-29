@@ -168,7 +168,7 @@ function submitLabel(isGit: boolean, opens: boolean): string {
   return opens ? t('Open') : t('Create');
 }
 
-/** A still-empty folder in `~/s1post`, named after the name. */
+/** A still-empty folder in `~/apivo`, named after the name. */
 const suggest = (name: string) => call('workspace.suggest', { name: name || 'workspace' });
 
 function useSuggestion(name: string): string {

@@ -4,7 +4,7 @@ import { wearTheme } from '@/styles/look';
 import { type ThemeKind, type ThemeSettings, themeById, themeFor, themeOr } from '@/styles/themes';
 
 /** `public/theme-boot.js` reads this key before the page draws. */
-const BOOT = 's1post.theme';
+const BOOT = 'apivo.theme';
 const DARK = '(prefers-color-scheme: dark)';
 
 export const systemKind = (): ThemeKind => (window.matchMedia?.(DARK).matches ? 'dark' : 'light');

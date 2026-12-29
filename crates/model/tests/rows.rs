@@ -40,7 +40,7 @@ fn reads_data_files_like_newman() {
             Ok(rows) => pairs(&rows),
             Err(_) => json!("error"),
         };
-        let want = match (&case["s1post"], &case["newman"]) {
+        let want = match (&case["apivo"], &case["newman"]) {
             (Value::Object(own), _) => {
                 assert!(own["reason"].is_string());
                 own["rows"].clone()

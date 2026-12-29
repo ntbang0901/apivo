@@ -6,7 +6,7 @@ use apivo_core::value_to_text;
 use apivo_local::{Key, NewVaultItem, check_vault_name, vault_name};
 use apivo_runner::{HostRule, VAULT_PREFIX};
 use apivo_scan::{SHORT, Scanner};
-use apivo_store::{Doc, Field, GLOBALS, HeaderPreset, MANIFEST, Save, VariableDoc, Workspace};
+use apivo_store::{Doc, Field, GLOBALS, HeaderPreset, Save, VariableDoc, Workspace, manifest_in};
 use serde_json::Value;
 
 use super::{
@@ -29,6 +29,8 @@ type Kept = (String, String, String);
 pub(super) struct Move<'a> {
     ctx: &'a Ctx,
     scanner: &'a Scanner,
+    /// The file that holds the header presets.
+    manifest: &'static str,
     sources: Vec<Source>,
     pub undo: Undo,
     moved: Vec<MovedSecret>,
@@ -45,6 +47,7 @@ impl<'a> Move<'a> {
         Ok(Self {
             ctx,
             scanner,
+            manifest: manifest_in(&ctx.space()?.root),
             names: names(&sources),
             kept: kept(ctx, &sources)?,
             undo: Undo::new(ctx.space()?.id.clone()),
@@ -317,7 +320,7 @@ impl<'a> Move<'a> {
                 }
             })
             .chain(self.presets.iter().map(|name| ScanLeft {
-                item: MANIFEST.to_owned(),
+                item: self.manifest.to_owned(),
                 name: name.clone(),
                 pointer: String::new(),
             }))

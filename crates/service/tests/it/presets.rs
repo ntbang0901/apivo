@@ -1,4 +1,4 @@
-//! Header presets live in `s1post.yaml` and read back after outside edits.
+//! Header presets live in `apivo.yaml` and read back after outside edits.
 
 use serde_json::{Value, json};
 
@@ -32,7 +32,7 @@ async fn presets_are_saved_in_the_workspace_file_and_can_be_edited_and_removed()
     assert_eq!(names(&saved), ["Đăng nhập"]);
     assert_eq!(saved[0]["headers"].as_array().unwrap().len(), 2);
     let id = saved[0]["id"].as_str().unwrap().to_owned();
-    let manifest = std::fs::read_to_string(bench.root().join("s1post.yaml")).unwrap();
+    let manifest = std::fs::read_to_string(bench.root().join("apivo.yaml")).unwrap();
     assert!(manifest.contains("headerPresets:"), "{manifest}");
     assert!(manifest.contains("Bearer {{token}}"), "{manifest}");
 
@@ -103,7 +103,7 @@ async fn searching_the_workspace_finds_presets() {
 #[tokio::test(flavor = "multi_thread")]
 async fn presets_pulled_from_git_show_up_and_blank_ones_are_refused() {
     let bench = Bench::new().await;
-    let path = bench.root().join("s1post.yaml");
+    let path = bench.root().join("apivo.yaml");
     let mut manifest = std::fs::read_to_string(&path).unwrap();
     manifest.push_str(
         "headerPresets:\n- id: a\n  name: Của đồng đội\n  headers:\n  - name: X-Team\n    value: '1'\n",
@@ -124,13 +124,13 @@ async fn a_backup_says_that_presets_stay_behind() {
         .await;
     let notes = |plan: &Value| plan["omissions"].to_string();
     let whole = bench
-        .call("export.plan", json!({ "format": "s1post" }))
+        .call("export.plan", json!({ "format": "apivo" }))
         .await;
     assert!(notes(&whole).contains("Kênh web"), "{whole}");
     let part = bench
         .call(
             "export.plan",
-            json!({ "items": ["globals"], "format": "s1post" }),
+            json!({ "items": ["globals"], "format": "apivo" }),
         )
         .await;
     assert!(!notes(&part).contains("Kênh web"), "{part}");
@@ -140,7 +140,7 @@ async fn a_backup_says_that_presets_stay_behind() {
 async fn presets_written_by_hand_without_their_own_id_are_still_told_apart() {
     let bench = Bench::new().await;
     bench.call("presets.save", preset("", "Một", auth())).await;
-    let path = bench.root().join("s1post.yaml");
+    let path = bench.root().join("apivo.yaml");
     let mut manifest = std::fs::read_to_string(&path).unwrap();
     let written = "headerPresets:\n";
     manifest = manifest.replace(

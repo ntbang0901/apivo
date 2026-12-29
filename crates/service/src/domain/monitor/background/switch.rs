@@ -72,7 +72,7 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
 
 pub(super) fn uninstall(app: &App) -> Result<BackgroundStatus, ApiError> {
     if let Some((system, _)) = system(app) {
-        remove(&system, kind(&system)).map_err(ApiError::refused)?;
+        remove(&system, kind(&system), app.data_dir()).map_err(ApiError::refused)?;
     }
     let mark = serde_json::json!({ "at": now() });
     app.db().set_state("", TURNED_OFF, Some(&mark))?;

@@ -52,7 +52,7 @@ async fn stars_and_archives_survive_a_restart() {
         (&json!(true), &json!("ready"))
     );
     assert!(row["archivedAt"].is_number(), "{row}");
-    assert!(bench.root().join("s1post.yaml").exists());
+    assert!(bench.root().join("apivo.yaml").exists());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -170,7 +170,7 @@ async fn a_forgotten_workspace_comes_back_as_it_was() {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unreadable_manifest_is_not_a_missing_folder() {
     let bench = Bench::new().await;
-    let path = bench.root().join("s1post.yaml");
+    let path = bench.root().join("apivo.yaml");
     let good = fs::read_to_string(&path).unwrap();
     let copied = bench.dir().join("ban-chep");
     copy(&bench.root(), &copied);
@@ -179,12 +179,12 @@ async fn an_unreadable_manifest_is_not_a_missing_folder() {
     let row = known(&bench, &bench.workspace).await;
     assert_eq!(row["presence"], "broken");
     assert!(
-        row["problem"].as_str().unwrap().contains("s1post.yaml"),
+        row["problem"].as_str().unwrap().contains("apivo.yaml"),
         "{row}"
     );
     let ask = json!({ "id": bench.workspace });
     let error = bench.fails("workspace.removal", ask).await;
-    assert!(error.message.contains("s1post.yaml"), "{}", error.message);
+    assert!(error.message.contains("apivo.yaml"), "{}", error.message);
     // The copy must not receive the drafts and secret values of the original whose file broke.
     let open = json!({ "path": copied });
     let other = bench.call("workspace.open", open).await;
@@ -314,13 +314,7 @@ async fn removing_says_what_goes_and_puts_the_folder_in_the_trash() {
     heard(&mut events, |event| matches!(event, AppEvent::TrashChanged)).await;
     assert!(!bench.root().exists());
     let bin = fs::read_dir(bench.dir().join("thung-rac")).unwrap().next();
-    assert!(
-        bin.unwrap()
-            .unwrap()
-            .path()
-            .join("kho/s1post.yaml")
-            .exists()
-    );
+    assert!(bin.unwrap().unwrap().path().join("kho/apivo.yaml").exists());
     let list = bench.call("workspace.list", json!({})).await;
     assert_eq!(list, json!([]));
     let kept = bench.data_dir().join("trash").join(&bench.workspace);
@@ -342,18 +336,18 @@ async fn only_the_apps_files_are_removed_from_a_code_repo() {
         .await;
     let ask = json!({ "id": bench.workspace });
     let plan = bench.call("workspace.removal", ask).await;
-    let own = json!(["s1post.yaml", "collections", ".apivo-scan"]);
+    let own = json!(["apivo.yaml", "collections", ".apivo-scan"]);
     assert_eq!(plan["entries"], own);
     assert_eq!(plan["others"], json!(["src"]));
     let whole = json!({ "id": bench.workspace, "whole": true });
     let error = bench.fails("workspace.remove", whole).await;
     assert_eq!(error.code, ErrorCode::Refused);
-    assert!(root.join("s1post.yaml").exists());
+    assert!(root.join("apivo.yaml").exists());
 
     let part = json!({ "id": bench.workspace, "whole": false });
     bench.call("workspace.remove", part).await;
     assert!(root.join("src/main.rs").exists() && root.join(".git").exists());
-    assert!(!root.join("s1post.yaml").exists() && !root.join("collections").exists());
+    assert!(!root.join("apivo.yaml").exists() && !root.join("collections").exists());
     assert!(!root.join(".apivo-scan").exists());
 }
 

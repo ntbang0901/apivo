@@ -10,7 +10,7 @@ pub fn format(sql: &str) -> String {
     for token in scan(sql, Dialect::Sqlite) {
         let text = &sql[token.start..token.end];
         if matches!(token.kind, TokenKind::Variable | TokenKind::Placeholder) {
-            masked.push_str(&format!("s1post_{}_", kept.len()));
+            masked.push_str(&format!("apivo_{}_", kept.len()));
             kept.push(text);
         } else {
             masked.push_str(text);
@@ -22,7 +22,7 @@ pub fn format(sql: &str) -> String {
     };
     let mut laid_out = sqlformat::format(&masked, &QueryParams::None, &options);
     for (at, text) in kept.iter().enumerate().rev() {
-        laid_out = laid_out.replace(&format!("s1post_{at}_"), text);
+        laid_out = laid_out.replace(&format!("apivo_{at}_"), text);
     }
     laid_out
 }

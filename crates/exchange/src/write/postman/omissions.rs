@@ -1,4 +1,4 @@
-//! What s1post has that Postman files cannot hold.
+//! What apivo has that Postman files cannot hold.
 
 use apivo_core::Auth;
 use apivo_oauth::missing_in_postman;

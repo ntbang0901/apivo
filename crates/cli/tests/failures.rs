@@ -31,7 +31,7 @@ fn a_request_a_script_could_not_send_is_a_failure() {
     let before = json!({"listen": "prerequest", "script": {"exec": send}});
     item["event"].as_array_mut().unwrap().push(before);
     place.collection(json!([item]));
-    let ran = place.s1post(&run(&[])).exits(1);
+    let ran = place.apivo(&run(&[])).exits(1);
     assert!(ran.out.contains("Requests  2, 1 failed"), "{}", ran.out);
     assert!(ran.out.contains("127.0.0.1:1"), "{}", ran.out);
 
@@ -54,7 +54,7 @@ fn failures_are_listed_in_the_order_they_happened() {
         {"listen": "test", "script": {"exec": "pm.test('sau', () => { throw new Error('ba'); });"}},
     ]);
     place.collection(json!([item]));
-    let ran = place.s1post(&run(&[])).exits(1);
+    let ran = place.apivo(&run(&[])).exits(1);
     let summary = ran.out.split("Failures").nth(1).unwrap();
     let report = place.read("r.xml");
     for (text, marks) in [
@@ -88,7 +88,7 @@ fn a_run_that_is_cut_off_says_so_in_every_report() {
         get("D", "/a", PASS)
     ]);
     place.collection(json!([{"name": "F", "item": items}]));
-    place.s1post(&run(&["--timeout", "1s"])).exits(1);
+    place.apivo(&run(&["--timeout", "1s"])).exits(1);
 
     let reason = r#"the run timed out while "F / Chậm" was still running"#;
     let report = place.read_json("r.json");
@@ -112,7 +112,7 @@ fn a_reminder_is_in_the_reports_ci_reads() {
     place.collection(json!([item, get("B", "/b", PASS)]));
     let secret = json!({"key": "s", "value": "khóa-bí-mật-1", "type": "secret"});
     place.file("e.json", json!({"name": "E", "values": [secret]}));
-    place.s1post(&run(&["-e", "e.json"])).exits(0);
+    place.apivo(&run(&["-e", "e.json"])).exits(0);
 
     let executions = place.read_json("r.json")["run"]["executions"].take();
     let warnings = &executions[0]["warnings"];

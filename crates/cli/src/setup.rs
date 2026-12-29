@@ -20,7 +20,7 @@ use crate::{
     load::{self, Loader},
     masks::Masks,
     network, output,
-    vault::{self, MachineVault},
+    vault::MachineVault,
 };
 
 const LOGIN_HINT: &str = "The command line does not open a browser to sign in. Get the token elsewhere, set the \
@@ -143,7 +143,11 @@ fn named_values(
             known.filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))),
         );
         // A collection that can read this password could open the whole vault, and the two tokens open the store.
-        for name in [vault::PASSWORD, "VAULT_TOKEN", "OP_SERVICE_ACCOUNT_TOKEN"] {
+        let [current, earlier] = apivo_core::env_names("VAULT_PASSWORD");
+        for name in [&current, &earlier] {
+            values.remove(name);
+        }
+        for name in ["VAULT_TOKEN", "OP_SERVICE_ACCOUNT_TOKEN"] {
             values.remove(name);
         }
     }

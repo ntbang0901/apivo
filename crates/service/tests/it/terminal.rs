@@ -132,7 +132,7 @@ async fn a_shell_runs_in_the_workspace_folder() {
     window.until(&bench, &id, "thư mục kho, 42").await;
     enter(&bench, &id, "echo $TERM $COLORTERM $TERM_PROGRAM").await;
     window
-        .until(&bench, &id, "xterm-256color truecolor s1post")
+        .until(&bench, &id, "xterm-256color truecolor apivo")
         .await;
 }
 
@@ -147,14 +147,14 @@ async fn the_command_of_this_app_works_without_being_installed() {
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
         // An old app copy was deleted and left this link behind.
         fs::create_dir_all(dir.join("may-nay/bin")).unwrap();
-        std::os::unix::fs::symlink("/khong/con/apivo-app", dir.join("may-nay/bin/s1post")).unwrap();
+        std::os::unix::fs::symlink("/khong/con/apivo-app", dir.join("may-nay/bin/apivo")).unwrap();
         options.shell = Shell::Program("/bin/sh".into());
         options.program = Some(program);
     })
     .await;
     let mut window = Window::default();
     let id = start(&bench).await;
-    enter(&bench, &id, "s1post chạy-thử").await;
+    enter(&bench, &id, "apivo chạy-thử").await;
     window.until(&bench, &id, "lệnh của app: chạy-thử").await;
 }
 

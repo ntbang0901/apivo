@@ -56,7 +56,7 @@ pub struct ExportArgs {
     /// A collection, folder, request, environment or "globals". Defaults to the whole workspace
     #[arg(value_name = "ITEM", help_heading = "Arguments")]
     pub places: Vec<String>,
-    /// Format: postman, postman-dump, s1post, http
+    /// Format: postman, postman-dump, apivo, http
     #[arg(
         long,
         value_name = "FORMAT",
@@ -78,7 +78,7 @@ pub struct ConvertArgs {
     /// Files, folders, archives, web addresses, or - for stdin
     #[arg(value_name = "SOURCE", required = true, help_heading = "Arguments")]
     pub sources: Vec<String>,
-    /// Target format: postman, postman-dump, s1post, http
+    /// Target format: postman, postman-dump, apivo, http
     #[arg(
         long,
         value_name = "FORMAT",
@@ -98,7 +98,7 @@ pub struct ConvertArgs {
 /// Where and how `export` and `convert` write their result.
 #[derive(Args, Debug)]
 pub struct OutputArgs {
-    /// File to write, or a folder when there are several files. With s1post, a name ending in .zip is a ZIP
+    /// File to write, or a folder when there are several files. With apivo, a name ending in .zip is a ZIP
     /// file, anything else a folder. Prints to stdout when omitted
     #[arg(short = 'o', long, value_name = "FILE", help_heading = "Write")]
     pub output: Option<PathBuf>,
@@ -115,24 +115,24 @@ pub struct OutputArgs {
 
 pub(super) const EXPORT_EXAMPLES: &str = "\
 Examples:
-  s1post export 'Shop' -o shop.postman_collection.json
-  s1post export 'Shop/Orders' Staging --format postman -o out/
-  s1post export --format s1post -o backup.zip";
+  apivo export 'Shop' -o shop.postman_collection.json
+  apivo export 'Shop/Orders' Staging --format postman -o out/
+  apivo export --format apivo -o backup.zip";
 
 pub(super) const CONVERT_EXAMPLES: &str = "\
 No workspace needed.
 
 Examples:
-  s1post convert openapi.yaml -o api.postman_collection.json
-  s1post convert old.postman_v1.json --to postman -o new.json
-  s1post convert shop.postman_collection.json --to s1post -o shop/";
+  apivo convert openapi.yaml -o api.postman_collection.json
+  apivo convert old.postman_v1.json --to postman -o new.json
+  apivo convert shop.postman_collection.json --to apivo -o shop/";
 
 pub(super) const IMPORT_EXAMPLES: &str = "\
 Reads: Postman (v1, v2, environment, data dump), OpenAPI, Swagger, RAML, WSDL, WADL, cURL, HAR, \
 Insomnia, Bruno, JMeter, SoapUI, Hoppscotch, Thunder Client, .http files, .env files.
 
 Examples:
-  s1post import shop.postman_collection.json
-  s1post import openapi.yaml --into 'Shop'
-  pbpaste | s1post import - --format curl
-  s1post import ./bruno-collection --dry-run --json";
+  apivo import shop.postman_collection.json
+  apivo import openapi.yaml --into 'Shop'
+  pbpaste | apivo import - --format curl
+  apivo import ./bruno-collection --dry-run --json";

@@ -3,7 +3,7 @@ use serde_json::{Map, Value, json};
 
 use crate::Note;
 
-/// Turn a request file into a v2.1 `item`. `None` for a kind of request s1post cannot send yet.
+/// Turn a request file into a v2.1 `item`. `None` for a kind of request apivo cannot send yet.
 pub(super) fn request(
     name: &str,
     file: &Value,

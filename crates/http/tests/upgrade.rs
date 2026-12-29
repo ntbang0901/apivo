@@ -167,7 +167,7 @@ async fn an_http_proxy_is_always_asked_for_a_tunnel() {
 
 #[tokio::test]
 async fn tls_with_own_authority_and_client_certificate_stays_on_http1() {
-    let root = authority("s1post Root");
+    let root = authority("apivo Root");
     let identity = issue(Spec::default(), Some(&root));
     let client_side = issue(
         Spec {

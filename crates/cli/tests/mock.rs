@@ -1,4 +1,4 @@
-//! `s1post mock run` and `s1post run --use-mock` against the real program.
+//! `apivo mock run` and `apivo run --use-mock` against the real program.
 
 mod support;
 
@@ -13,7 +13,7 @@ use apivo_local::{DATABASE, Db};
 use serde_json::Value;
 use support::{Place, Ran};
 
-const PROGRAM: &str = env!("CARGO_BIN_EXE_s1post");
+const PROGRAM: &str = env!("CARGO_BIN_EXE_apivo");
 
 fn workspace() -> Place {
     let place = Place::new();
@@ -22,7 +22,7 @@ fn workspace() -> Place {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, text).unwrap();
     };
-    put("s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
+    put("apivo.yaml", "apivo: 1\nid: w1\nname: Cửa hàng\n");
     put(
         "collections/don-hang/collection.yaml",
         "id: c1\nname: Đơn hàng\n",
@@ -50,7 +50,7 @@ fn command(place: &Place, args: &[&str]) -> Command {
     command
         .args(args)
         .current_dir(place.dir.path())
-        .env("S1POST_DATA", place.path("du-lieu"))
+        .env("APIVO_DATA", place.path("du-lieu"))
         .env("NO_PROXY", "*");
     command
 }

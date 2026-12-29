@@ -1,4 +1,4 @@
-//! Runs monitors with the app closed: the operating system calls `s1post monitor tick` every
+//! Runs monitors with the app closed: the operating system calls `apivo monitor tick` every
 //! minute.
 //!
 //! One switch per machine. Tests do not call the real `launchctl`, `systemctl` or `crontab`: they
@@ -15,7 +15,7 @@ use std::{
     time::Duration,
 };
 
-use apivo_local::now;
+use apivo_local::{home, now};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
@@ -26,7 +26,7 @@ pub(super) use switch::{repoint, turned_off_since};
 use system::System;
 
 /// Directory standing in for home in tests.
-pub(crate) const ENV: &str = "S1POST_BACKGROUND";
+pub(crate) const ENV: &str = "APIVO_BACKGROUND";
 /// Called every minute, so older than this means the system stopped calling.
 const STALE: i64 = 150_000;
 
@@ -58,6 +58,12 @@ pub(super) struct BackgroundStatus {
     file: Option<String>,
     /// What the user needs to know or still do.
     note: Option<String>,
+}
+
+/// The folders a schedule made under the earlier name of the app may name for this data.
+fn earlier_data(data: &Path) -> Vec<PathBuf> {
+    let own = Some(data.to_owned());
+    own.into_iter().chain(home::earlier_of(data)).collect()
 }
 
 /// What a scheduler needs to call the app.
@@ -110,23 +116,28 @@ fn system(app: &App) -> Option<(System, Option<Duration>)> {
 }
 
 /// Installed files. On Linux check both ways, since the one chosen depends on the session.
-fn installed(system: &System, kind: Kind) -> Option<String> {
-    let timer = || file_at(systemd::timer(system));
+fn installed(system: &System, kind: Kind, data: &Path) -> Option<String> {
+    let timer = || {
+        let earlier = || systemd::earlier_timer(system, data);
+        file_at(systemd::timer(system)).or_else(|| file_at(earlier()?))
+    };
     let line = || cron::installed(system).then(|| "crontab".to_owned());
     match kind {
-        Kind::Launchd => file_at(launchd::path(system)),
+        Kind::Launchd => {
+            file_at(launchd::path(system)).or_else(|| file_at(launchd::earlier_path(system, data)?))
+        }
         Kind::Systemd => timer().or_else(line),
         Kind::Cron => line().or_else(timer),
         Kind::None => None,
     }
 }
 
-fn remove(system: &System, kind: Kind) -> Result<(), String> {
+fn remove(system: &System, kind: Kind, data: &Path) -> Result<(), String> {
     match kind {
-        Kind::Launchd => launchd::uninstall(system),
+        Kind::Launchd => launchd::uninstall(system, data),
         Kind::Systemd | Kind::Cron => {
             cron::uninstall(system)?;
-            systemd::uninstall(system)
+            systemd::uninstall(system, data)
         }
         Kind::None => Ok(()),
     }
@@ -149,7 +160,7 @@ fn read(app: &App) -> BackgroundStatus {
     if matches!(kind, Kind::None) || app.program().is_none() {
         return BackgroundStatus::default();
     }
-    let file = installed(&system, kind);
+    let file = installed(&system, kind, app.data_dir());
     let on = file.is_some();
     // Only timers stop when the user logs out; crontab does not.
     let is_timer = file.as_deref().is_some_and(|file| file.ends_with(".timer"));
@@ -195,20 +206,20 @@ mod tests {
             record: true,
         };
         let call = Call {
-            program: Path::new("/opt/s1post"),
+            program: Path::new("/opt/apivo"),
             data: Path::new("/du-lieu"),
         };
         cron::install(&system, &call).unwrap();
         assert_eq!(
-            installed(&system, Kind::Systemd).as_deref(),
+            installed(&system, Kind::Systemd, call.data).as_deref(),
             Some("crontab")
         );
-        remove(&system, Kind::Systemd).unwrap();
-        assert_eq!(installed(&system, Kind::Systemd), None);
+        remove(&system, Kind::Systemd, call.data).unwrap();
+        assert_eq!(installed(&system, Kind::Systemd, call.data), None);
 
         systemd::install(&system, &call).unwrap();
-        assert!(installed(&system, Kind::Cron).is_some());
-        remove(&system, Kind::Cron).unwrap();
-        assert_eq!(installed(&system, Kind::Cron), None);
+        assert!(installed(&system, Kind::Cron, call.data).is_some());
+        remove(&system, Kind::Cron, call.data).unwrap();
+        assert_eq!(installed(&system, Kind::Cron, call.data), None);
     }
 }

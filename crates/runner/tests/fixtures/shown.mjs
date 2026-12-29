@@ -41,7 +41,7 @@ export function test(item, { name, status, error }) {
 }
 
 /**
- * A console value in the JSON form s1post emits. Deliberately not reusing s1post's inspect.js: sharing it
+ * A console value in the JSON form apivo emits. Deliberately not reusing apivo's inspect.js: sharing it
  * would hide any bug in that file from the comparison.
  */
 export function printed(value, above = []) {
@@ -70,7 +70,7 @@ export function printed(value, above = []) {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, inner(item)]));
 }
 
-/** The reference's deprecation warnings mean nothing to s1post. */
+/** The reference's deprecation warnings mean nothing to apivo. */
 export const isOwnAdvice = (level, values) => level === 'warn' && String(values[0]).startsWith('Using "');
 
 export function variables(list) {

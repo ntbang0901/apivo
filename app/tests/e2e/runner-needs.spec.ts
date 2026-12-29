@@ -14,8 +14,8 @@ import { startSelfSigned } from './secure';
 const VALUE = 'gia-tri/rat+bi mat=2026';
 const PASSWORD = 'mat khau dai';
 const program = join(
-  dirname(process.env.S1POST_BRIDGE_BIN ?? join(import.meta.dirname, '../../../target/debug/x')),
-  's1post',
+  dirname(process.env.APIVO_BRIDGE_BIN ?? join(import.meta.dirname, '../../../target/debug/x')),
+  'apivo',
 );
 
 const button = (page: Page, name: string | RegExp) =>
@@ -275,7 +275,7 @@ test('a script meets a locked vault: set the question aside with Escape; without
   expect(await page.content()).not.toContain(VALUE);
 });
 
-test('the CI command runs with the real s1post and exactly the environment variables it lists', async ({
+test('the CI command runs with the real apivo and exactly the environment variables it lists', async ({
   openApp,
   workspace,
   bridge,
@@ -308,13 +308,13 @@ test('the CI command runs with the real s1post and exactly the environment varia
   expect(command).not.toContain(VALUE);
 
   const run = (answers: Record<string, string>) =>
-    promisify(execFile)('/bin/sh', ['-c', `s1post() { "${program}" "$@"; }; ${command}`], {
+    promisify(execFile)('/bin/sh', ['-c', `apivo() { "${program}" "$@"; }; ${command}`], {
       cwd: workspace.path,
       env: {
         PATH: process.env.PATH,
         HOME: join(bridge.folder, 'nha'),
-        S1POST_DATA: join(bridge.folder, 'data'),
-        S1POST_VAULT_PASSWORD: PASSWORD,
+        APIVO_DATA: join(bridge.folder, 'data'),
+        APIVO_VAULT_PASSWORD: PASSWORD,
         ...answers,
       },
     });

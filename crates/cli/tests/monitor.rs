@@ -1,4 +1,4 @@
-//! `s1post monitor` on a real workspace, with the app data in a fake home folder.
+//! `apivo monitor` on a real workspace, with the app data in a fake home folder.
 
 mod support;
 
@@ -288,9 +288,9 @@ fn a_monitor_may_keep_a_copy_of_vault_items_to_run_while_the_vault_is_locked() {
         let mut command = place.command(args);
         command
             .current_dir(place.path("kho"))
-            .env("S1POST_DATA", &data);
+            .env("APIVO_DATA", &data);
         if let Some(password) = password {
-            command.env("S1POST_VAULT_PASSWORD", password);
+            command.env("APIVO_VAULT_PASSWORD", password);
         }
         support::feed(command, format!("{VALUE}\n").as_bytes())
     };
@@ -315,12 +315,12 @@ fn a_monitor_may_keep_a_copy_of_vault_items_to_run_while_the_vault_is_locked() {
     ran(&run, None).exits(1);
     assert!(place.server.requests().is_empty());
     let shown = ran(&["monitor", "get", "Đơn hàng"], None).exits(0);
-    assert!(shown.out.contains("s1post monitor vault"), "{}", shown.out);
+    assert!(shown.out.contains("apivo monitor vault"), "{}", shown.out);
 
     let keep = ["monitor", "vault", "Đơn hàng", "--keep", "khóa"];
     let closed = ran(&keep, None).exits(2);
     assert!(
-        closed.err.contains("S1POST_VAULT_PASSWORD"),
+        closed.err.contains("APIVO_VAULT_PASSWORD"),
         "{}",
         closed.err
     );

@@ -1,4 +1,4 @@
-//! Find the parts of a collection that s1post reads differently or cannot do yet.
+//! Find the parts of a collection that apivo reads differently or cannot do yet.
 
 use apivo_core::APP_NAME;
 use apivo_model::{BodyMode, Collection, Event, Listen, Node};

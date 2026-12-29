@@ -58,7 +58,7 @@ async fn secrets_typed_into_a_request_stay_covered_until_asked_for() {
     mine["auth"] = json!({ "type": "basic", "username": "an", "password": "mat-khau-1" });
     mine["headers"] = json!([
         { "name": "Authorization", "value": "Bearer the-rat-dai-1" },
-        { "name": "X-Client", "value": "s1post" },
+        { "name": "X-Client", "value": "apivo" },
         { "name": "X-Token", "value": "{{token}}" }
     ]);
     mine["body"] = json!({ "type": "json", "text": "{\"password\": \"mat-khau-2\"}" });
@@ -77,7 +77,7 @@ async fn secrets_typed_into_a_request_stay_covered_until_asked_for() {
     ] {
         assert!(!text.contains(secret), "{text}");
     }
-    assert!(text.contains("s1post") && text.contains("{{token}}") && text.contains("an"));
+    assert!(text.contains("apivo") && text.contains("{{token}}") && text.contains("an"));
     assert_eq!(covered["hidden"], true);
     let open = compare(true).await;
     assert!(open["mine"].as_str().unwrap().contains("mat-khau-1"));
@@ -93,7 +93,7 @@ async fn secrets_typed_into_a_grpc_item_stay_covered_too() {
         "metadata": [
             { "name": "authorization", "value": "Bearer the-rat-dai-2" },
             { "name": "cookie", "value": "phien=the-rat-dai-3" },
-            { "name": "x-nguon", "value": "s1post" },
+            { "name": "x-nguon", "value": "apivo" },
         ],
         "messages": [{ "name": "Vào", "text": "{\"password\": \"mat-khau-2\"}" }],
     });
@@ -109,7 +109,7 @@ async fn secrets_typed_into_a_grpc_item_stay_covered_too() {
     ] {
         assert!(!text.contains(secret), "{text}");
     }
-    for shown in ["s1post", "Vào", "Bearer ****"] {
+    for shown in ["apivo", "Vào", "Bearer ****"] {
         assert!(text.contains(shown), "{text}");
     }
 }

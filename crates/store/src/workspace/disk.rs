@@ -271,7 +271,7 @@ pub(super) fn read(path: &Path) -> Result<Vec<u8>, StoreError> {
 pub(super) fn draft(dir: &Path) -> PathBuf {
     static COUNT: AtomicU64 = AtomicU64::new(0);
     let number = COUNT.fetch_add(1, Ordering::Relaxed);
-    dir.join(format!(".s1post-{}-{number}.tmp", process::id()))
+    dir.join(format!(".apivo-{}-{number}.tmp", process::id()))
 }
 
 /// Writes to a temporary file then renames, so a power cut does not leave a truncated file.

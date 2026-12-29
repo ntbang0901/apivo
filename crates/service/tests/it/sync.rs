@@ -21,7 +21,7 @@ use crate::support::{
 
 pub(crate) fn link(server: &TestServer) -> String {
     format!(
-        "s1post://server?at=https://{}&cert={}",
+        "apivo://server?at=https://{}&cert={}",
         server.address, server.pin
     )
 }
@@ -532,7 +532,7 @@ async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
     let binh = binh.bench;
     let moved = CuttingProxy::start(server.address).await;
     let invite = format!(
-        "s1post://server?at=https://{}&cert={}",
+        "apivo://server?at=https://{}&cert={}",
         moved.address, server.pin
     );
     let peeked = an.call("remote.peek", json!({ "text": invite })).await;
@@ -1206,15 +1206,15 @@ async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
     assert!(item(&an, &env).await["doc"]["variables"][0]["name"] == "token");
 
     let token = server.owner.token.clone();
-    let db = fs::read(an.data_dir().join("s1post.db")).unwrap();
-    let diary = fs::read_to_string(an.data_dir().join("logs/s1post.log")).unwrap_or_default();
+    let db = fs::read(an.data_dir().join("apivo.db")).unwrap();
+    let diary = fs::read_to_string(an.data_dir().join("logs/apivo.log")).unwrap_or_default();
     let server_db = fs::read(server.data().join("server.db")).unwrap();
     for secret in [
         server.owner.password.as_str(),
         "go-tay-bi-mat-77",
         token.as_str(),
     ] {
-        assert!(!contains(&db, secret), "s1post.db");
+        assert!(!contains(&db, secret), "apivo.db");
         assert!(!diary.contains(secret), "diary");
         assert!(!contains(&server_db, secret), "server.db");
     }

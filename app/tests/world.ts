@@ -9,8 +9,8 @@ export const appInfo: AppInfo = {
   version: '0.1.0',
   platform: 'macos',
   dataDir: '/may',
-  workspacesDir: '/nha/s1post',
-  logFile: '/may/logs/s1post.log',
+  workspacesDir: '/nha/apivo',
+  logFile: '/may/logs/apivo.log',
 };
 
 /** Settings as just installed. */

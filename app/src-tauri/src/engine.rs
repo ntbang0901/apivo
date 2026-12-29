@@ -1,17 +1,15 @@
 use std::{
     env,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
 };
 
-use apivo_local::FileKey;
+use apivo_core::env_var;
+use apivo_local::{FileKey, home};
 use apivo_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell, usual_bin_dirs};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::windows::Windows;
-
-/// Runs the app on another data folder, for example while testing.
-const DATA: &str = "S1POST_DATA";
 
 /// The core, opened on the first call. If opening fails that call reports why to the UI, and the next
 /// call tries again.
@@ -24,7 +22,7 @@ impl Engine {
         if let Some(app) = &*opened {
             return Ok(app.clone());
         }
-        let data_dir = data_dir(handle)?;
+        let (data_dir, moved) = ready_data_dir(handle)?;
         let app = App::start(Options {
             key: Arc::new(FileKey(data_dir.join("key"))),
             data_dir,
@@ -32,6 +30,10 @@ impl Engine {
             program: program(),
             bin_dirs: usual_bin_dirs(),
         })?;
+        if moved {
+            app.diary()
+                .note("data copied from the folder of the earlier app name");
+        }
         tauri::async_runtime::spawn(forward(app.events(), handle.clone()));
         // The monitor clock needs a runtime, and the first call can come from a plain thread.
         let clock = app.clone();
@@ -48,23 +50,53 @@ impl Engine {
     }
 }
 
-/// This same program is also the `s1post` command, except on Windows, where the app cannot print to the
+/// This same program is also the `apivo` command, except on Windows, where the app cannot print to the
 /// command line.
 fn program() -> Option<PathBuf> {
     env::current_exe().ok().filter(|_| !cfg!(windows))
 }
 
+/// The folder named to run the app on other data, for example while testing.
+fn asked() -> Option<PathBuf> {
+    env_var("DATA").map(PathBuf::from)
+}
+
+fn base(handle: &AppHandle) -> Result<PathBuf, ApiError> {
+    let own = handle.path().app_data_dir().map_err(ApiError::internal)?;
+    let base = own.parent().map(Path::to_owned);
+    base.ok_or_else(|| ApiError::internal("the app data folder has no parent"))
+}
+
+/// Where the data is or will be, without bringing anything over. For the log, which must not wait.
 pub fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {
-    if let Some(dir) = env::var_os(DATA) {
-        return Ok(dir.into());
+    if let Some(dir) = asked() {
+        return Ok(dir);
     }
-    let dir = handle.path().app_data_dir().map_err(ApiError::internal)?;
     // A development build must not touch real data.
-    Ok(if cfg!(debug_assertions) {
-        dir.join("dev")
-    } else {
-        dir
-    })
+    Ok(home::usual(&base(handle)?, cfg!(debug_assertions)))
+}
+
+/// The data folder, holding what the app kept under its earlier name. Also says whether that was
+/// copied over just now.
+fn ready_data_dir(handle: &AppHandle) -> Result<(PathBuf, bool), ApiError> {
+    let base = base(handle)?;
+    let dev = cfg!(debug_assertions);
+    let done = home::database_in(&home::usual(&base, dev)).exists();
+    let dir = home::data_dir(Some(&base), asked().as_deref(), dev)
+        .map_err(|error| ApiError::refused(error.to_string()))?;
+    let moved = !done
+        && dir == home::usual(&base, dev)
+        && home::database_in(&home::earlier(&base, dev)).exists();
+    Ok((dir, moved))
+}
+
+/// Before the window is made, which reads where it was last.
+pub fn bring_window_state() {
+    if let Some(base) = home::config_base_dir()
+        && asked().is_none()
+    {
+        home::bring_window_state(&base);
+    }
 }
 
 async fn forward(mut events: Events, handle: AppHandle) {

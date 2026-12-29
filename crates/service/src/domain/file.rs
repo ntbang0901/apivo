@@ -249,7 +249,7 @@ fn others(root: &Path, dir: &str, depth: usize, found: &mut Vec<String>) {
             }
         } else if !is_env(&name)
             && name != ".DS_Store"
-            && path != "s1post.yaml"
+            && !apivo_store::is_manifest_path(&path)
             && kind_of(&path).is_none()
         {
             found.push(path);

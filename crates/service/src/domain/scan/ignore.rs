@@ -1,4 +1,4 @@
-//! The workspace's `.apivo-scan` file: values declared not secret.
+//! The workspace's scan list file: values declared not secret.
 
 use std::{
     collections::BTreeSet,
@@ -7,28 +7,37 @@ use std::{
 };
 
 use apivo_git::{Git, Limit};
-use apivo_scan::{IGNORE_FILE, Ignores};
+use apivo_scan::Ignores;
 pub(super) use apivo_shared::scan::read_ignores as read;
-use apivo_store::{kind_of, parse_file, write_atomically};
+use apivo_store::{
+    EARLIER_SHARED_FILE, SHARED_FILE, kind_of, parse_file, shared_file_in, write_atomically,
+};
 use serde::Deserialize;
 use ts_rs::TS;
 
 use super::{ScanItem, docs, spots};
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
-/// Writes the list. The team shares this file, so if the repository ignores it (the `.s1post-*`
+/// Writes the list. The team shares this file, so if the repository ignores it (the `.apivo-*`
 /// temporary file pattern) add an exception.
 pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), ApiError> {
+    let name = shared_file_in(root);
     if ignores.ignored.is_empty() {
-        // With nothing left to remember, return the workspace to before any value was ignored.
-        return match fs::remove_file(root.join(IGNORE_FILE)) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(ApiError::refused(
-                format!("could not write the {IGNORE_FILE} file: {error}"),
-            )),
-            _ => Ok(()),
-        };
+        // With nothing left to remember, return the workspace to before any value was ignored. A
+        // list under the other name would otherwise come back into force.
+        for name in [SHARED_FILE, EARLIER_SHARED_FILE] {
+            match fs::remove_file(root.join(name)) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                    return Err(ApiError::refused(format!(
+                        "could not write the {name} file: {error}"
+                    )));
+                }
+                _ => {}
+            }
+        }
+        return Ok(());
     }
-    write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
+    write_atomically(&root.join(name), &ignores.to_text())?;
     let git = Git::new(root).with_config(ctx.app.git_config());
     // `check-ignore` fails when git is forced to read paths literally, so ask through the list of
     // ignored files.
@@ -41,7 +50,7 @@ pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), Api
     ];
     let is_hidden = Git::repo_of(root).is_some()
         && git
-            .run(&[&ignored[..], &[IGNORE_FILE]].concat(), Limit::default())
+            .run(&[&ignored[..], &[name]].concat(), Limit::default())
             .is_ok_and(|listed| !listed.is_empty());
     if is_hidden {
         let path = root.join(".gitignore");
@@ -49,7 +58,7 @@ pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), Api
         if !text.is_empty() && !text.ends_with('\n') {
             text.push('\n');
         }
-        text.push_str(&format!("!{IGNORE_FILE}\n"));
+        text.push_str(&format!("!{name}\n"));
         write_atomically(&path, &text)?;
     }
     Ok(())

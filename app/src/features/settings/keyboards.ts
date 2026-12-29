@@ -9,7 +9,7 @@ export interface KeyboardSet {
 }
 
 export const KEYBOARD_SETS: KeyboardSet[] = [
-  { id: 's1post', title: () => t('{app} default'), keys: {} },
+  { id: 'apivo', title: () => t('{app} default'), keys: {} },
   {
     id: 'postman',
     title: () => t('Like Postman'),

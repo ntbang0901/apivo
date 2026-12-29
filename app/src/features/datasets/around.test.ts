@@ -70,7 +70,7 @@ it('Git groups a dataset with its data file, and trash and history name it in wo
   const groups = grouped([
     change('dataset', 'datasets/khach.yaml'),
     change(null, 'datasets/files/khach.csv'),
-    change(null, 's1post.yaml'),
+    change(null, 'apivo.yaml'),
   ]);
   expect(groups.map(({ name, changes }) => [name, changes.length])).toEqual([
     ['Data', 2],

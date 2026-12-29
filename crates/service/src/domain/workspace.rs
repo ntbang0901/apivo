@@ -18,7 +18,9 @@ use std::{
 };
 
 use apivo_core::APP_NAME;
-use apivo_store::{Doc, Entry, GLOBALS, Kind, Manifest, MockAnswers, StoreError, Workspace};
+use apivo_store::{
+    Doc, Entry, GLOBALS, Kind, Manifest, MockAnswers, StoreError, Workspace, manifest_in,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -35,7 +37,7 @@ pub(crate) use clone::Clones;
 use entry::enter;
 pub(crate) use entry::{real, visit};
 use look::Look;
-pub(crate) use place::{expand, refuse_home};
+pub(crate) use place::{expand, refuse_home, usual_folder};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -64,13 +66,14 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("workspace.info", info),
         Route::new("workspace.update", update),
         Route::new("workspace.setLook", look::set),
+        Route::new("workspace.renameManifest", rename_manifest),
         Route::new("workspace.tree", tree),
         Route::new("workspace.nodes", nodes),
         Route::new("workspace.reload", reload),
     ]
 }
 
-/// The `s1post.yaml` key holding the environment preselected for newcomers.
+/// The `apivo.yaml` key holding the environment preselected for newcomers.
 const ENVIRONMENT: &str = "environment";
 
 #[derive(Clone, Debug, Serialize, TS)]
@@ -80,10 +83,12 @@ pub(crate) struct WorkspaceInfo {
     id: String,
     name: String,
     path: String,
+    /// The name of the file at the root that marks the workspace.
+    manifest: String,
     description: String,
-    /// The preselected environment, in `s1post.yaml`.
+    /// The preselected environment, in `apivo.yaml`.
     environment: Option<String>,
-    /// The colour in `s1post.yaml`, seen by everyone.
+    /// The colour in `apivo.yaml`, seen by everyone.
     shared_look: Option<Look>,
     /// The colour used only on this machine, over the shared one.
     own_look: Option<Look>,
@@ -99,6 +104,7 @@ impl WorkspaceInfo {
             id: id.to_owned(),
             name: manifest.name.clone(),
             path: files.root().display().to_string(),
+            manifest: manifest_in(files.root()).to_owned(),
             description: manifest.description.clone(),
             environment: environment.map(str::to_owned),
             shared_look: Look::shared(manifest),
@@ -237,20 +243,36 @@ async fn update(ctx: Ctx, params: UpdateWorkspace) -> Result<WorkspaceInfo, ApiE
     .await
 }
 
-/// Edits `s1post.yaml` of a known workspace and tells every window.
+/// Edits the manifest of a known workspace and tells every window.
 async fn change_manifest(
     ctx: &Ctx,
     id: &str,
     change: impl FnOnce(&mut Manifest) + Send + 'static,
 ) -> Result<WorkspaceInfo, ApiError> {
-    let row = known::row(ctx, id)?;
-    let key = row.id.clone();
-    let work = move |files: &mut Workspace| {
+    on_manifest(ctx, id, |files| {
         // Keeps what was just edited by hand or pulled by Git.
         files.reload_manifest()?;
         let mut manifest = files.manifest().clone();
         change(&mut manifest);
-        files.set_manifest(manifest)?;
+        files.set_manifest(manifest)
+    })
+    .await
+}
+
+/// Gives the manifest of a workspace made under the earlier name its current one.
+async fn rename_manifest(ctx: Ctx, params: known::WorkspaceId) -> Result<WorkspaceInfo, ApiError> {
+    on_manifest(&ctx, &params.id, Workspace::rename_manifest).await
+}
+
+async fn on_manifest(
+    ctx: &Ctx,
+    id: &str,
+    change: impl FnOnce(&mut Workspace) -> Result<(), StoreError> + Send + 'static,
+) -> Result<WorkspaceInfo, ApiError> {
+    let row = known::row(ctx, id)?;
+    let key = row.id.clone();
+    let work = move |files: &mut Workspace| {
+        change(files)?;
         Ok::<_, StoreError>(WorkspaceInfo::of(&key, files))
     };
     let info = match ctx.app.space(&row.id) {

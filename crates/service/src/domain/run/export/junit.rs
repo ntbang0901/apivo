@@ -1,4 +1,4 @@
-//! A JUnit file in the same layout as `s1post run`, so CI reads both alike.
+//! A JUnit file in the same layout as `apivo run`, so CI reads both alike.
 
 use std::{io::Write, time::Duration};
 

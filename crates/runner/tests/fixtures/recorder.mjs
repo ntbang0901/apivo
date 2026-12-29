@@ -21,7 +21,7 @@ async function run(given) {
   const { server, requests, real, port } = await startServer(given);
   const input = real(given);
   const [environment, globals] = [scope(input.environment), scope(input.globals)];
-  const folder = mkdtempSync(join(tmpdir(), 's1post-'));
+  const folder = mkdtempSync(join(tmpdir(), 'apivo-'));
   for (const [name, content] of Object.entries(input.files ?? {})) writeFileSync(join(folder, name), content);
   const seen = await drive(input, { environment, globals, folder });
   rmSync(folder, { recursive: true });

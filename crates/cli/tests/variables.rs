@@ -1,4 +1,4 @@
-//! `s1post env` and `s1post globals`.
+//! `apivo env` and `apivo globals`.
 
 mod space;
 mod support;
@@ -10,14 +10,14 @@ use support::{Place, Ran};
 fn run(place: &Place, args: &[&str]) -> Ran {
     let mut all = args.to_vec();
     all.extend(["--workspace", "w"]);
-    place.s1post(&all)
+    place.apivo(&all)
 }
 
 /// Commands run on a machine with the app's data, reading `stdin`.
 fn keeping(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
-        .env("S1POST_DATA", place.path("data"))
+        .env("APIVO_DATA", place.path("data"))
         .current_dir(place.path("w"));
     support::feed(command, stdin.as_bytes())
 }
@@ -141,9 +141,9 @@ fn wrong_names_and_twins_say_what_to_do() {
     let near = run(&place, &["env", "get", "Giốn"]).exits(2);
     assert!(near.err.contains("did you mean: Giống"), "{}", near.err);
 
-    let outside = place.s1post(&["env", "list", "--json"]).exits(2);
+    let outside = place.apivo(&["env", "list", "--json"]).exits(2);
     assert_eq!(outside.json()["error"]["code"], "not_found");
-    let typed = place.s1post(&["env", "lits", "--json"]).exits(2);
+    let typed = place.apivo(&["env", "lits", "--json"]).exits(2);
     assert_eq!(typed.json()["error"]["code"], "usage");
     assert!(typed.err.contains("list"), "{}", typed.err);
 }
@@ -190,7 +190,7 @@ fn a_secret_value_never_reaches_a_file_or_the_screen() {
     .exits(2);
     assert!(plain.err.contains("--secret"), "{}", plain.err);
 
-    let data = place.path("data/s1post.db");
+    let data = place.path("data/apivo.db");
     let stored = std::fs::read(data).unwrap();
     assert!(!String::from_utf8_lossy(&stored).contains(&value));
     let text = space::everything(&place);

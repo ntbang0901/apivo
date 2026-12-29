@@ -12,7 +12,7 @@ interface State {
 }
 
 /**
- * The terminal's `s1post` command. Each query starts the user's shell, so the answer is kept until they ask
+ * The terminal's `apivo` command. Each query starts the user's shell, so the answer is kept until they ask
  * again.
  */
 export const useCommandLine = create<State>(() => ({ info: undefined, isBusy: false }));

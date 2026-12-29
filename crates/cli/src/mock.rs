@@ -1,4 +1,4 @@
-//! The `s1post mock` command, and the mocks used by `s1post run --use-mock`.
+//! The `apivo mock` command, and the mocks used by `apivo run --use-mock`.
 
 mod generate;
 mod logs;
@@ -69,7 +69,7 @@ struct Up {
     live: Live,
 }
 
-/// Mocks started for one `s1post run`, stopped when the command ends.
+/// Mocks started for one `apivo run`, stopped when the command ends.
 #[derive(Default)]
 pub struct ForRun(Vec<Up>);
 
@@ -215,7 +215,7 @@ fn locate(text: &str) -> Result<(PathBuf, String)> {
     if path.exists() {
         let place = path.canonicalize()?;
         let root = workspace::root_of(&place)
-            .with_context(|| format!("{text}: not inside an s1post workspace"))?;
+            .with_context(|| format!("{text}: not inside an apivo workspace"))?;
         let space = Workspace::open(root).with_context(|| text.to_owned())?;
         let is_here = |id: &&String| {
             space.get(id).is_ok_and(|entry| {

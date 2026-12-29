@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { COMMAND, OLD_NAME } from '@/brand/name';
 import type { JsonValue, SnippetTarget } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { recall, useMemory } from '@/state/memory';
@@ -9,13 +10,18 @@ type Styles = Record<string, Record<string, JsonValue>>;
 const NO_STYLES: Styles = {};
 export const CURL = 'curl';
 
+/** A choice remembered from before the app was renamed names the app's own command the old way. */
+const current = (target: string) => (target === OLD_NAME ? COMMAND : target);
+
 /** Converting from a cURL command wants another language, so it is remembered separately. */
-export const useTarget = (fromCurl: boolean) =>
-  useMemory(
+export function useTarget(fromCurl: boolean) {
+  const [chosen, choose] = useMemory(
     fromCurl ? 'curl target' : 'snippet target',
     fromCurl ? 'python-requests' : CURL,
     'app',
   );
+  return [current(chosen), choose] as const;
+}
 export const useStyles = () => useMemory('snippet styles', NO_STYLES, 'app');
 export const useResolve = () => useMemory('snippet resolve', true, 'app');
 

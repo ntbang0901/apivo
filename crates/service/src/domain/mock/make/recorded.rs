@@ -215,6 +215,7 @@ fn example_from_call(call: &CallRecord, request: &RequestDoc, matched: bool) -> 
             .filter(|(name, value)| {
                 !name.to_ascii_lowercase().starts_with("access-control-")
                     && !name.eq_ignore_ascii_case(apivo_mock::MOCK_HEADER)
+                    && !name.eq_ignore_ascii_case(apivo_mock::EARLIER_MOCK_HEADER)
                     && !name.eq_ignore_ascii_case("vary")
                     && !value.contains(MASK)
             })

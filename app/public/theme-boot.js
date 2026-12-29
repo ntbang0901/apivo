@@ -13,7 +13,7 @@ const renamed = {
   'neon-than': 'neon-charcoal',
 };
 try {
-  const worn = JSON.parse(localStorage.getItem('s1post.theme'));
+  const worn = JSON.parse(localStorage.getItem('apivo.theme'));
   if (worn) {
     const night = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const id = worn.fixed || (night ? worn.night : worn.day);

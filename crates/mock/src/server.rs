@@ -49,15 +49,20 @@ use crate::{
 };
 
 /// A header identifying this call in the log, as `<run number>-<sequence number>`.
-pub const MOCK_HEADER: &str = "X-S1post-Mock";
+pub const MOCK_HEADER: &str = "X-Apivo-Mock";
+/// The same header in responses kept from before the app was renamed.
+pub const EARLIER_MOCK_HEADER: &str = "X-S1post-Mock";
 /// Picks the scenario for one call.
 pub const SCENARIO_HEADER: &str = "x-mock-scenario";
 /// The session of a call when mock code keeps state per session. Without the header the cookie is used.
 pub const SESSION_HEADER: &str = "x-mock-session";
 pub const SESSION_COOKIE: &str = "pm_mock_session";
-pub(crate) const TOKEN_HEADER: &str = "x-s1post-token";
-pub(crate) const PING: &str = "/__s1post/ping";
-pub(crate) const STOP: &str = "/__s1post/stop";
+pub(crate) const TOKEN_HEADER: &str = "x-apivo-token";
+pub(crate) const PING: &str = "/__apivo/ping";
+pub(crate) const STOP: &str = "/__apivo/stop";
+/// The token header and reserved paths of a mock still running from before the rename.
+pub(crate) const EARLIER_CALLS: (&str, &str, &str) =
+    ("x-s1post-token", "/__s1post/ping", "/__s1post/stop");
 
 const LARGEST_BODY: usize = 32 << 20;
 /// Keeps the unmasked copy of this many latest calls.

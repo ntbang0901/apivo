@@ -1,4 +1,4 @@
-// The app was started with a folder, as `s1post open <folder>` does.
+// The app was started with a folder, as `apivo open <folder>` does.
 const { found, probe, titles, until, withText } = window.bench;
 
 probe(async () => {

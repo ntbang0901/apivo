@@ -3,16 +3,18 @@
 use std::{
     fs,
     io::Write as _,
+    path::Path,
     process::{Command, Stdio},
 };
 
-use super::{Call, System};
+use super::{Call, System, earlier_data};
 
-const BEGIN: &str = "# s1post monitor: begin";
-const END: &str = "# s1post monitor: end";
-/// Markers written by earlier versions, still in users' crontabs.
-const OLD_BEGIN: &str = "# s1post monitor: bắt đầu";
-const OLD_END: &str = "# s1post monitor: kết thúc";
+const BEGIN: &str = "# apivo monitor: begin";
+const END: &str = "# apivo monitor: end";
+/// Markers written by earlier versions, under the earlier name of the app, still in users'
+/// crontabs.
+const OLD_BEGINS: [&str; 2] = ["# s1post monitor: begin", "# s1post monitor: bắt đầu"];
+const OLD_ENDS: [&str; 2] = ["# s1post monitor: end", "# s1post monitor: kết thúc"];
 /// Present in every schedule line the app writes.
 const CALL: &str = "monitor tick";
 
@@ -74,8 +76,8 @@ fn without_ours(table: &str) -> String {
     let mut kept = String::new();
     for line in table.lines() {
         match line {
-            BEGIN | OLD_BEGIN => inside = true,
-            END | OLD_END => inside = false,
+            line if line == BEGIN || OLD_BEGINS.contains(&line) => inside = true,
+            line if line == END || OLD_ENDS.contains(&line) => inside = false,
             line if inside && line.contains(CALL) => inside = false,
             line => {
                 inside = false;
@@ -95,14 +97,16 @@ fn shell_quoted(text: &str) -> String {
 fn block(call: &Call<'_>) -> String {
     let data = shell_quoted(&call.data.to_string_lossy());
     let program = shell_quoted(&call.program.to_string_lossy());
-    // `sh` cannot set a program's name, and the app needs that name to act as the `s1post` command.
+    // `sh` cannot set a program's name, and the app needs that name to act as the `apivo` command.
     format!(
-        "{BEGIN}\n* * * * * S1POST_DATA={data} /bin/bash -c 'exec -a s1post \"$0\" {CALL}' {program}\n{END}\n"
+        "{BEGIN}\n* * * * * APIVO_DATA={data} /bin/bash -c 'exec -a apivo \"$0\" {CALL}' {program}\n{END}\n"
     )
 }
 
 fn has_ours(table: &str) -> bool {
-    table.lines().any(|line| line == BEGIN || line == OLD_BEGIN)
+    table
+        .lines()
+        .any(|line| line == BEGIN || OLD_BEGINS.contains(&line))
 }
 
 pub(super) fn installed(system: &System) -> bool {
@@ -124,22 +128,24 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
 
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
     let table = read(system).unwrap_or_default();
-    let ours = format!(
-        "S1POST_DATA={} ",
-        shell_quoted(&call.data.to_string_lossy())
-    );
-    has_ours(&table) && !table.contains(&block(call)) && table.contains(&ours)
+    let names = |key: &str, data: &Path| {
+        let quoted = shell_quoted(&data.to_string_lossy());
+        table.contains(&format!("{key}={quoted} "))
+    };
+    let is_earlier = earlier_data(call.data)
+        .iter()
+        .any(|data| names("S1POST_DATA", data));
+    let ours = is_earlier || names("APIVO_DATA", call.data);
+    has_ours(&table) && !table.contains(&block(call)) && ours
 }
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
 
     #[test]
     fn only_the_lines_of_the_app_are_replaced() {
-        let ours = "* * * * * /bin/bash -c 'exec -a s1post \"$0\" monitor tick' '/opt/s1post'";
+        let ours = "* * * * * /bin/bash -c 'exec -a apivo \"$0\" monitor tick' '/opt/apivo'";
         let table = format!("0 1 * * * sao-luu\n{BEGIN}\n{ours}\n{END}\n@daily don\n");
         assert_eq!(without_ours(&table), "0 1 * * * sao-luu\n@daily don\n");
     }
@@ -147,7 +153,7 @@ mod tests {
     #[test]
     fn lines_of_the_user_survive_a_lost_end_mark() {
         let call = Call {
-            program: Path::new("/opt/s1post"),
+            program: Path::new("/opt/apivo"),
             data: Path::new("/du-lieu"),
         };
         let cut = block(&call).replace(&format!("{END}\n"), "");
@@ -161,9 +167,33 @@ mod tests {
     #[test]
     fn lines_written_by_an_earlier_version_are_still_ours() {
         let ours = "* * * * * /bin/bash -c 'exec -a s1post \"$0\" monitor tick' '/opt/s1post'";
-        let table = format!("{OLD_BEGIN}\n{ours}\n{OLD_END}\n@daily don\n");
-        assert!(has_ours(&table));
-        assert_eq!(without_ours(&table), "@daily don\n");
+        for (begin, end) in OLD_BEGINS.into_iter().zip(OLD_ENDS) {
+            let table = format!("{begin}\n{ours}\n{end}\n@daily don\n");
+            assert!(has_ours(&table));
+            assert_eq!(without_ours(&table), "@daily don\n");
+        }
+    }
+
+    #[test]
+    fn a_line_of_the_earlier_name_is_replaced_for_the_same_data() {
+        let home = tempfile::tempdir().unwrap();
+        let system = System {
+            home: home.path().to_owned(),
+            record: true,
+        };
+        let call = Call {
+            program: Path::new("/opt/apivo"),
+            data: Path::new("/base/dev.apivo.desktop"),
+        };
+        let line = "* * * * * S1POST_DATA='/base/dev.s1post.desktop' /bin/bash -c 'exec -a s1post \"$0\" monitor tick' '/opt/s1post'";
+        let [begin, end] = [OLD_BEGINS[0], OLD_ENDS[0]];
+        write(&system, &format!("{begin}\n{line}\n{end}\n")).unwrap();
+        assert!(is_stale(&system, &call));
+
+        install(&system, &call).unwrap();
+
+        assert_eq!(read(&system).unwrap(), block(&call));
+        assert!(!is_stale(&system, &call));
     }
 
     #[test]
