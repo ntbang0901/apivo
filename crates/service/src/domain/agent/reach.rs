@@ -425,6 +425,15 @@ pub(crate) fn record_user_send(
     collection: &Collection,
     scopes: &Scopes,
     wanted: &dyn Fn(&str) -> bool,
+) {
+    noted(ctx, sent_by_user(ctx, collection, scopes, wanted));
+}
+
+fn sent_by_user(
+    ctx: &Ctx,
+    collection: &Collection,
+    scopes: &Scopes,
+    wanted: &dyn Fn(&str) -> bool,
 ) -> Result<(), ApiError> {
     if ctx.agent.is_some() || ctx.monitor.is_some() {
         return Ok(());
@@ -493,10 +502,21 @@ pub(crate) fn record_user_send(
 
 /// Every address the user's own send reached, script requests and redirects included. No secret
 /// is tied to these: only what the user addressed receives one.
-pub(crate) fn record_reached<'a>(
-    ctx: &Ctx,
-    urls: impl Iterator<Item = &'a str>,
-) -> Result<(), ApiError> {
+pub(crate) fn record_reached<'a>(ctx: &Ctx, urls: impl Iterator<Item = &'a str>) {
+    noted(ctx, reached(ctx, urls));
+}
+
+/// Not being able to remember only means an agent asks again, so the user's send goes on.
+fn noted(ctx: &Ctx, done: Result<(), ApiError>) {
+    if let Err(error) = done {
+        let why = crate::diary::scrub(&error.message);
+        ctx.app
+            .diary()
+            .note(&format!("could not record what was sent: {why}"));
+    }
+}
+
+fn reached<'a>(ctx: &Ctx, urls: impl Iterator<Item = &'a str>) -> Result<(), ApiError> {
     if ctx.agent.is_some() || ctx.monitor.is_some() {
         return Ok(());
     }

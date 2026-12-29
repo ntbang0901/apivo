@@ -1,9 +1,9 @@
 //! Scripts nobody has reviewed run sealed: they see `•••` where a secret would be, cannot open the
 //! vault, and send only to addresses the person already uses.
 
-use std::{fmt, sync::Arc};
+use std::{collections::HashSet, fmt, sync::Arc};
 
-use apivo_core::{Auth, Request, Scope, WireUrl};
+use apivo_core::{Auth, Request, Scope, Scopes, WireUrl};
 use apivo_http::{Barred, Guard};
 use apivo_model::RequestDef;
 use apivo_script::{COVERED, CookieView, ResponseView, Veil};
@@ -29,15 +29,19 @@ pub trait Seal: fmt::Debug + Send + Sync {
 #[derive(Debug)]
 pub(crate) struct Cover {
     redactor: Redactor,
+    /// Variables addresses are written with. A sealed script changing one would send the user's own
+    /// next request elsewhere.
+    addresses: HashSet<String>,
     released: Arc<Released>,
 }
 
 impl Cover {
     pub fn new(
-        scopes: &apivo_core::Scopes,
+        scopes: &Scopes,
         request: &RequestDef,
         inherited: Option<&Auth>,
         released: Arc<Released>,
+        urls: impl Iterator<Item = String>,
     ) -> Self {
         let mut redactor = Redactor::new();
         if let Some(auth) = inherited {
@@ -45,7 +49,11 @@ impl Cover {
         }
         redactor.learn_request(request);
         redactor.learn(scopes);
-        Self { redactor, released }
+        Self {
+            redactor,
+            addresses: address_names(urls, scopes),
+            released,
+        }
     }
 
     pub fn text(&self, text: &str) -> String {
@@ -116,7 +124,42 @@ impl Cover {
     }
 }
 
+/// The variables named in `urls`, and those their values name.
+fn address_names(urls: impl Iterator<Item = String>, scopes: &Scopes) -> HashSet<String> {
+    fn named(text: &str, into: &mut Vec<String>) {
+        for part in text.split("{{").skip(1) {
+            if let Some((name, _)) = part.split_once("}}") {
+                into.push(name.trim().to_owned());
+            }
+        }
+    }
+    let mut wanted = vec![];
+    urls.for_each(|url| named(&url, &mut wanted));
+    let all = [
+        &scopes.local,
+        &scopes.data,
+        &scopes.environment,
+        &scopes.collection,
+        &scopes.globals,
+    ];
+    let mut found = HashSet::new();
+    while let Some(name) = wanted.pop() {
+        if found.insert(name.clone()) {
+            for scope in all {
+                if let Some(Value::String(value)) = scope.get(&name) {
+                    named(value, &mut wanted);
+                }
+            }
+        }
+    }
+    found
+}
+
 impl Veil for Cover {
+    fn keeps(&self, name: &str) -> bool {
+        self.addresses.contains(name)
+    }
+
     fn hide(&self, scope: &mut Scope) {
         for variable in &mut scope.values {
             let is_secret =

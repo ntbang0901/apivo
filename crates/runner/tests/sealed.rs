@@ -103,6 +103,19 @@ pm.vault.get('key').then(() => console.log('open'), () => console.log('vault shu
 }
 
 #[tokio::test]
+async fn a_sealed_script_cannot_move_an_address() {
+    let server = Server::start();
+    let script = "pm.environment.set('base', 'http://elsewhere.invalid');
+pm.environment.set('note', 'kept');
+console.log(pm.environment.get('note'));";
+    let items = [scripted("Don", "/don", &[after(script)])];
+    let ran = run_with(config(), collection(&items), sealed(&server)).await;
+    let environment = &ran.outcome.scopes.environment;
+    assert_eq!(environment.get("base"), Some(&json!(server.url(""))));
+    assert_eq!(environment.get("note"), Some(&json!("kept")));
+}
+
+#[tokio::test]
 async fn a_script_without_a_seal_reads_secrets_as_before() {
     let server = Server::start();
     let script = "console.log(pm.environment.get('token'));";

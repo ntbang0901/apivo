@@ -38,15 +38,16 @@ impl ChangedScopes {
         }
     }
 
-    /// Drops writes of a covered value, so a script copying what it saw never replaces a secret.
-    pub(crate) fn without_covered(mut self) -> Self {
+    /// Drops writes of a covered value, so a script copying what it saw never replaces a secret, and
+    /// writes to the variables the veil keeps as they are.
+    pub(crate) fn without_covered(mut self, veil: &dyn Veil) -> Self {
         for changes in [
             &mut self.local,
             &mut self.environment,
             &mut self.collection,
             &mut self.globals,
         ] {
-            changes.retain(|(_, left)| !left.iter().any(carries_cover));
+            changes.retain(|(name, left)| !veil.keeps(name) && !left.iter().any(carries_cover));
         }
         self
     }

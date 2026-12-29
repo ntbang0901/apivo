@@ -164,7 +164,7 @@ pub(crate) async fn send_composed(
     let options = plan.options_among(&ctx, &replies);
     let target = plan.target.clone();
     let sent = |id: &str| id == target;
-    agent::record_user_send(&ctx, &plan.collection, &plan.scopes(), &sent)?;
+    agent::record_user_send(&ctx, &plan.collection, &plan.scopes(), &sent);
     let stop = space.begin(send_name);
     let arriving = ctx.app.responses().begin(live.clone());
     let mut running = std::pin::pin!(runner.run(&plan.collection, options, recorder.clone()));
@@ -192,7 +192,7 @@ pub(crate) async fn send_composed(
     }
     drop(arriving);
     report.arrivals = arrivals;
-    agent::record_reached(&ctx, report.hops.iter().map(|hop| hop.url.as_str()))?;
+    agent::record_reached(&ctx, report.hops.iter().map(|hop| hop.url.as_str()));
     if recorder.answer().is_some() {
         space.save_cookies(&ctx.app)?;
     }

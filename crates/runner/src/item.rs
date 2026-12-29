@@ -578,6 +578,10 @@ impl<'a> Work<'a> {
             &self.step.request,
             self.step.inherited_auth.as_ref(),
             self.session.released.clone(),
+            self.session
+                .steps
+                .iter()
+                .map(|step| step.request.url.text()),
         )
     }
 

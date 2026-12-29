@@ -10,6 +10,8 @@ pub const COVERED: &str = "•••";
 /// Covers secret values before a script can read them. The script still changes the real variables.
 pub trait Veil: fmt::Debug + Send + Sync {
     fn hide(&self, scope: &mut Scope);
+    /// A variable the script may read but not change.
+    fn keeps(&self, name: &str) -> bool;
 }
 
 pub(crate) fn covered(veil: &dyn Veil, scopes: &Scopes) -> Scopes {

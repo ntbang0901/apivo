@@ -138,16 +138,16 @@ impl Session {
     }
 
     fn accepted(&self, changes: ChangedScopes) -> ChangedScopes {
-        match self.veil {
-            Some(_) => changes.without_covered(),
+        match &self.veil {
+            Some(veil) => changes.without_covered(&**veil),
             None => changes,
         }
     }
 
     /// Starts something outside. The result comes back later as [`Message::Reply`] with the same number.
     pub(crate) fn call(&self, kind: &str, payload: &str) -> serde_json::Result<u32> {
-        let is_covered = self.veil.is_some();
-        let call = Call::parse(kind, payload, &mut self.scopes.borrow_mut(), is_covered)?;
+        let veil = self.veil.as_deref();
+        let call = Call::parse(kind, payload, &mut self.scopes.borrow_mut(), veil)?;
         let id = self.calls.get();
         self.calls.set(id + 1);
         self.pending.set(self.pending.get() + 1);
@@ -258,11 +258,11 @@ impl Call {
         kind: &str,
         payload: &str,
         scopes: &mut Scopes,
-        is_covered: bool,
+        veil: Option<&dyn Veil>,
     ) -> serde_json::Result<Self> {
-        let accept = |changes: ChangedScopes| match is_covered {
-            true => changes.without_covered(),
-            false => changes,
+        let accept = |changes: ChangedScopes| match veil {
+            Some(veil) => changes.without_covered(veil),
+            None => changes,
         };
         Ok(match kind {
             "send" => Self::Send(wire::parse(payload)?),
