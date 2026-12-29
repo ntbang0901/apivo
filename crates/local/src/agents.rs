@@ -353,13 +353,23 @@ impl Db {
 
     /// Steps of one turn, oldest first.
     pub fn agent_steps(&self, key: &Key, turn: i64) -> Result<Vec<AgentStep>, DbError> {
+        self.steps(key, turn, "sealed")
+    }
+
+    /// As [`Db::agent_steps`], with `detail` only on what was sent. The rest holds whole items, too
+    /// much to open for a list read again on every change.
+    pub fn agent_steps_listed(&self, key: &Key, turn: i64) -> Result<Vec<AgentStep>, DbError> {
+        self.steps(key, turn, "CASE kind WHEN 'send' THEN sealed END")
+    }
+
+    fn steps(&self, key: &Key, turn: i64, sealed: &str) -> Result<Vec<AgentStep>, DbError> {
         let connection = self.lock();
-        let mut query = connection.prepare_cached(
-            "SELECT id, turn, at, kind, item, name, sealed, done, state FROM agent_step
+        let mut query = connection.prepare_cached(&format!(
+            "SELECT id, turn, at, kind, item, name, {sealed}, done, state FROM agent_step
              WHERE turn = ?1 ORDER BY id",
-        )?;
+        ))?;
         let rows = query.query_map([turn], |row| {
-            let sealed: Vec<u8> = row.get(6)?;
+            let sealed: Option<Vec<u8>> = row.get(6)?;
             let step = AgentStep {
                 id: row.get(0)?,
                 turn: row.get(1)?,
@@ -375,7 +385,9 @@ impl Db {
         })?;
         rows.map(|row| {
             let (mut step, sealed) = row?;
-            step.detail = key.open(&place(turn), &sealed)?;
+            if let Some(sealed) = sealed {
+                step.detail = key.open(&place(turn), &sealed)?;
+            }
             Ok(step)
         })
         .collect()
@@ -413,6 +425,11 @@ mod tests {
             (true, "secret-before-after")
         );
         assert_eq!(db.agent_turns("w", 10).unwrap().len(), 1);
+        db.add_agent_step(&key, turn, "send", "a", "Đơn", "GET /")
+            .unwrap();
+        let listed = db.agent_steps_listed(&key, turn).unwrap();
+        let details: Vec<_> = listed.iter().map(|step| &*step.detail).collect();
+        assert_eq!(details, ["", "GET /"]);
     }
 
     #[test]

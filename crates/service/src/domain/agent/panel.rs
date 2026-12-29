@@ -145,7 +145,7 @@ async fn activity(ctx: Ctx, _: Nothing) -> Result<AgentActivity, ApiError> {
             let turns = ctx.db().agent_turns(&workspace, TURNS)?;
             let mut found = vec![];
             for turn in turns {
-                let steps = ctx.db().agent_steps(key, turn.id)?;
+                let steps = ctx.db().agent_steps_listed(key, turn.id)?;
                 // It only read.
                 if !steps.is_empty() {
                     found.push(AgentTurnView {

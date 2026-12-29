@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use super::{UNDO, UNDONE, said, steps_of};
+use super::{UNDO, UNDONE, said};
 use crate::{ctx::Ctx, space::lock};
 
 /// How far back to look for other changes to the same items.
@@ -17,9 +17,14 @@ pub(super) fn marked(ctx: &Ctx) -> Result<HashSet<String>, String> {
 /// An item that is as it was before the agent carries no mark, unless another turn left one that
 /// nobody has looked at. `before` holds the marks from before the undo.
 pub(super) fn unmark(ctx: &Ctx, turn: i64, before: &HashSet<String>) -> Result<(), String> {
+    let key = ctx.app.key().map_err(said)?;
+    let steps = |turn| {
+        let found = ctx.db().agent_steps_listed(key, turn);
+        found.map_err(|error| error.to_string())
+    };
     let mut back = HashSet::new();
     let mut left = HashSet::new();
-    for step in steps_of(ctx, turn)? {
+    for step in steps(turn)? {
         match step.state == UNDONE {
             true => back.insert(step.item),
             false => left.insert(step.item),
@@ -32,8 +37,7 @@ pub(super) fn unmark(ctx: &Ctx, turn: i64, before: &HashSet<String>) -> Result<(
         .map_err(|error| error.to_string())?;
     for other in turns {
         if other.id != turn && other.by != UNDO && other.undone_at.is_none() {
-            let steps = steps_of(ctx, other.id)?;
-            left.extend(steps.into_iter().map(|step| step.item));
+            left.extend(steps(other.id)?.into_iter().map(|step| step.item));
         }
     }
     if let Some(marks) = lock(&ctx.app.agents().touched).get_mut(workspace) {
