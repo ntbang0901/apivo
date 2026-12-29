@@ -42,6 +42,7 @@ mod serving;
 mod setup;
 mod text;
 mod translate;
+mod unreviewed;
 mod usage;
 mod vault;
 mod workspace;

@@ -20,7 +20,7 @@ use crate::{
     fail::Fail,
     load,
     manage::{find, out::Out, space},
-    vault, workspace,
+    unreviewed, vault, workspace,
 };
 
 /// The item kinds the typed text may point at.
@@ -72,6 +72,7 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     let target = entry.id.clone();
     let method = typed_method.or_else(|| args.method.clone());
     let mut collection = workspace::with_local_values(&files, &files.tree(&top.id)?)?;
+    unreviewed::refuse(&files, &collection, std::slice::from_ref(&target))?;
 
     let db = match vault::open()? {
         Some(db) => Some(db),

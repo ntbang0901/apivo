@@ -17,6 +17,7 @@ use crate::{
     args::{Bail, RowsEnd, RunArgs},
     load, local,
     manage::{find, space::root_from},
+    unreviewed,
 };
 
 /// A collection and the part of it that will run.
@@ -278,6 +279,7 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
         // The order typed wins, and a request listed twice runs twice.
         ids = typed.into_iter().filter(|id| ids.contains(id)).collect();
     }
+    unreviewed::refuse(&space, &collection, &ids)?;
     Ok(Course {
         collection,
         selection: Selection::InOrder(ids),

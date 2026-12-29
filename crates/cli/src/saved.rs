@@ -16,7 +16,9 @@ use apivo_runner::{
 use apivo_store::Workspace;
 use async_trait::async_trait;
 
-use crate::{load, masks::Masks, report::terminal::Terminal, setup::Everyone, workspace};
+use crate::{
+    load, masks::Masks, report::terminal::Terminal, setup::Everyone, unreviewed, workspace,
+};
 
 /// Shared by the whole command, across every collection that runs.
 pub struct Shared {
@@ -127,6 +129,8 @@ impl SavedRequests for Neighbours {
             .tree(&top.id)
             .map_err(|error| error.to_string())?;
         let collection = workspace::with_local_values(&self.space, &tree)
+            .map_err(|error| format!("{error:#}"))?;
+        unreviewed::refuse(&self.space, &collection, std::slice::from_ref(&id))
             .map_err(|error| format!("{error:#}"))?;
         let shared = &self.shared;
         if let Some(screen) = &shared.screen {

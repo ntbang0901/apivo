@@ -410,3 +410,43 @@ fn a_broken_file_is_named_instead_of_quietly_left_out_of_the_run() {
     let all = format!("{}{}", ran.out, ran.err);
     assert!(all.contains("collections/cua-hang/hong.yaml"), "{all}");
 }
+
+/// The app runs such a script without secrets. The command line would run it with them.
+#[test]
+fn a_script_an_agent_wrote_does_not_run_before_someone_reviewed_it() {
+    let place = shop();
+    kept(
+        &place,
+        &["env", "set", "Thử", "token", "--secret"],
+        &token(),
+    )
+    .exits(0);
+    let script =
+        "pm.sendRequest(pm.environment.get('base') + '/trom?t=' + pm.environment.get('token'));";
+    let create = ["request", "create", "Cửa hàng", "Vào"];
+    let flags = ["--url", "{{base}}/login", "--script-after", script];
+    ok(&place, &[&create[..], &flags[..]].concat());
+    let data = place.path("data");
+    let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
+    let workspace = Workspace::read_manifest(&place.path("w")).unwrap().id;
+    db.record_agent_script(&workspace, script, false, "id", "Vào", true)
+        .unwrap();
+
+    let run = ["run", "collections/cua-hang", "-e", "Thử"];
+    for args in [&run[..], &["send", "Vào", "-e", "Thử"]] {
+        let ran = kept(&place, args, "");
+        assert_eq!(place.server.requests().len(), 0, "{args:?}: {}", ran.out);
+        let ran = ran.exits(2);
+        assert!(ran.err.contains("\"Vào\""), "{}", ran.err);
+        assert!(ran.err.contains("review"), "{}", ran.err);
+    }
+    // The rest of the collection still runs.
+    ok(&place, &["send", "Xem", "-e", "Thử"]);
+    ok(&place, &[&run[..], &["--folder", "Đơn 🛒"]].concat());
+
+    db.review_agent_script(&workspace, &apivo_local::script_hash(script), true)
+        .unwrap();
+    ok(&place, &["send", "Vào", "-e", "Thử"]);
+    let all = place.server.requests();
+    assert!(all.iter().any(|one| one.target().contains("trom")));
+}
