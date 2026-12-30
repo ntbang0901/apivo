@@ -473,4 +473,14 @@ async fn the_program_backs_up_checks_and_restores() {
         said.contains("Run the server with: docker compose up -d"),
         "{said}"
     );
+    let done = command(&data, &["restore", file])
+        .env("APIVO_SERVER_COMPOSE", "server")
+        .output()
+        .unwrap();
+    let said = text(&done.stderr);
+    assert!(
+        !done.status.success() && said.contains("docker compose down -v"),
+        "{said}"
+    );
+    assert!(!said.contains("mv "), "{said}");
 }

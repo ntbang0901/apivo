@@ -107,9 +107,15 @@ fn refuse_data(data: &Path) -> Result<(), Trouble> {
         return Ok(());
     }
     let shown = data.display();
+    // Under Compose the folder is a volume, which cannot be moved.
+    let instead = match apivo_core::env_var("SERVER_COMPOSE") {
+        Some(_) => "copy its backups out of the volume first, then delete it with: docker compose \
+                    down -v"
+            .into(),
+        None => format!("move it away first, for example: mv \"{shown}\" \"{shown}.old\""),
+    };
     Err(Trouble::conflict(&format!(
-        "{shown} already holds a server's data and is never overwritten. To replace it, move it \
-         away first, for example: mv \"{shown}\" \"{shown}.old\""
+        "{shown} already holds a server's data and is never overwritten. To replace it, {instead}"
     )))
 }
 
