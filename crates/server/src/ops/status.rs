@@ -50,21 +50,24 @@ fn reading(data: &Path) -> Result<Connection, Trouble> {
 pub fn facts(look: &Look) -> Result<Facts, Trouble> {
     let (data, config, now) = (look.data, look.config, look.now);
     let db = reading(data)?;
-    let shelf = Shelf::of(data, config)?;
     let record = Record::read(data);
     let corrupt = match &look.checked {
         Some(found) => found.clone(),
         None => {
-            let said: String = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+            let said = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0));
+            let said: String = said.unwrap_or_else(|error| error.to_string());
             (said != "ok").then_some(said)
         }
     };
+    let is_corrupt = corrupt.is_some();
+    let shelf = shelf(look, is_corrupt)?;
     let since = db.query_row(
         "SELECT ifnull(min(created_at), ?1) FROM account",
         [now],
         |r| r.get(0),
-    )?;
+    );
     Ok(Facts {
+        data: data.to_owned(),
         writable: can_write(data),
         exposed: exposed(data),
         space: look.disk.space(data),
@@ -78,9 +81,9 @@ pub fn facts(look: &Look) -> Result<Facts, Trouble> {
         automatic: config.backup.enabled,
         newest_backup: shelf.newest(now).map(|one| one.at),
         failure: record.failure.map(|failure| failure.message),
-        since,
+        since: spared(since, is_corrupt, now)?,
         left_at: record::left_at(data),
-        remind: reminds(&db)?,
+        remind: spared(reminds(&db), is_corrupt, true)?,
         recovery_code: data.join(sealed::FILE).exists(),
         backups_beside_data: same_disk(data, &shelf.folder),
         schema: (
@@ -94,8 +97,9 @@ pub fn facts(look: &Look) -> Result<Facts, Trouble> {
 pub fn gather(look: &Look, facts: &Facts) -> Result<ServerStatus, Trouble> {
     let (data, config) = (look.data, look.config);
     let db = reading(data)?;
-    let count = |sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0));
-    let shelf = Shelf::of(data, config)?;
+    let is_corrupt = facts.corrupt.is_some();
+    let count = |sql: &str| spared(db.query_row(sql, [], |r| r.get::<_, i64>(0)), is_corrupt, 0);
+    let shelf = shelf(look, is_corrupt)?;
     let record = Record::read(data);
     let files: Vec<BackupFile> = shelf
         .list()
@@ -148,6 +152,24 @@ pub fn gather(look: &Look, facts: &Facts) -> Result<ServerStatus, Trouble> {
         errors: beat.map_or_else(Vec::new, |beat| beat.errors.clone()),
         checks: doctor::checks(facts),
     })
+}
+
+/// What was read, or `instead` when the damage already found kept it from being read: then the
+/// checks have to be seen more than ever.
+fn spared<T, E: Into<Trouble>>(
+    found: Result<T, E>,
+    is_corrupt: bool,
+    instead: T,
+) -> Result<T, Trouble> {
+    match found {
+        Err(_) if is_corrupt => Ok(instead),
+        found => found.map_err(Into::into),
+    }
+}
+
+fn shelf(look: &Look, is_corrupt: bool) -> Result<Shelf, Trouble> {
+    let whole = Shelf::whole(look.config.backups_in(look.data));
+    spared(Shelf::of(look.data, look.config), is_corrupt, whole)
 }
 
 pub fn reminds(db: &Connection) -> Result<bool, Trouble> {

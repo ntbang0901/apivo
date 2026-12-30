@@ -4456,7 +4456,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'automatic backups are off and there is no recent one',
     'đang tắt tự sao lưu và không có bản nào mới',
   ],
-  ['run apivo-server backup and read what it says', 'chạy apivo-server backup rồi đọc thông báo'],
+  ['run {shown} and read what it says', 'chạy {shown} rồi đọc thông báo'],
   [
     'a backup was copied away from this server lately',
     'gần đây đã có bản sao lưu được chép khỏi server này',
@@ -4469,7 +4469,14 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'download one in the app, or copy a file from the backup folder to another machine',
     'tải một bản trong app, hoặc chép một file trong folder sao lưu sang máy khác',
   ],
-  ['backups are copied to another place', 'bản sao lưu có được chép sang nơi khác'],
+  [
+    'the owner copies the backups away another way',
+    'chủ server tự chép bản sao lưu đi bằng cách khác',
+  ],
+  [
+    'the backups are on the same disk as the data, and copied to another place',
+    'bản sao lưu nằm cùng đĩa với dữ liệu, và có được chép sang nơi khác',
+  ],
   ['backups are kept on the same disk as the data', 'bản sao lưu nằm cùng đĩa với dữ liệu'],
   [
     'set backup.dir in server.yaml to a folder on another disk, or download them',
@@ -4484,8 +4491,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'server này chưa có recovery code nên bản sao lưu không chứa key',
   ],
   [
-    'run apivo-server recovery-code and write the code down',
-    'chạy apivo-server recovery-code rồi ghi mã lại',
+    'run {shown} and write the code down',
+    'chạy {shown} rồi ghi mã lại',
   ],
   ['the data matches this version', 'dữ liệu khớp với phiên bản này'],
   [

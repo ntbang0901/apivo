@@ -56,6 +56,11 @@ impl Shelf {
         Ok(Self::new(config.backups_in(data), &server_id(data)?))
     }
 
+    /// Every server's, to look at when the database that knows the ID cannot be read.
+    pub fn whole(folder: PathBuf) -> Self {
+        Self::new(folder, "")
+    }
+
     /// The file name of a backup made at `now`. UTC, so names sort in the order they were made.
     pub fn name_at(&self, now: i64) -> String {
         let time = utc(now).replace(['-', ':'], "");
@@ -65,12 +70,11 @@ impl Shelf {
 
     /// `None` for a file this server did not name, which is never touched.
     fn made_at(&self, name: &str) -> Option<i64> {
-        let stamp = name
-            .strip_prefix("apivo-")?
-            .strip_prefix(&self.server)?
-            .strip_prefix('-')?
-            .strip_suffix(EXTENSION)?
-            .strip_suffix('.')?;
+        let (server, stamp) = name.strip_prefix("apivo-")?.split_once('-')?;
+        if !self.server.is_empty() && self.server != server {
+            return None;
+        }
+        let stamp = stamp.strip_suffix(EXTENSION)?.strip_suffix('.')?;
         let time = DateTime::strptime("%Y%m%d-%H%M%S", stamp).ok()?;
         let zoned = time.to_zoned_datetime(TimeZone::UTC).ok()?;
         Some(zoned.timestamp().as_millisecond())

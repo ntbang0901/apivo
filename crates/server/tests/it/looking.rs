@@ -5,7 +5,7 @@ use std::{path::Path, process::Stdio, time::Duration};
 use apivo_server::testing::TestServer;
 use serde_json::Value;
 
-use crate::binary::{run, serve, set_up, text};
+use crate::binary::{command, run, serve, set_up, text};
 
 const PASSWORD: &str = "a sentence long enough to test";
 
@@ -116,4 +116,68 @@ async fn a_new_recovery_code_opens_the_backups_made_from_then_on() {
     };
     assert!(check(&later, &new) && !check(&later, &server.recovery));
     assert!(check(&old, &server.recovery) && !check(&old, &new));
+}
+
+/// Writes over the first page of a table, as a failing disk would.
+fn ruin(data: &Path, table: &str) {
+    use std::io::{Seek, SeekFrom, Write};
+    let path = data.join("server.db");
+    let db = rusqlite::Connection::open(&path).unwrap();
+    let page: u32 = db
+        .query_row(
+            "SELECT rootpage FROM sqlite_schema WHERE name = ?1",
+            [table],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let size: u32 = db
+        .pragma_query_value(None, "page_size", |r| r.get(0))
+        .unwrap();
+    db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
+        .unwrap();
+    drop(db);
+    let mut file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+    file.seek(SeekFrom::Start(u64::from(page - 1) * u64::from(size)))
+        .unwrap();
+    file.write_all(&vec![0xff; size as usize]).unwrap();
+}
+
+#[test]
+fn a_damaged_database_is_one_of_the_checks_and_does_not_hide_the_others() {
+    let dir = tempfile::tempdir().unwrap();
+    for table in ["item", "workspace", "setting", "meta"] {
+        let data = dir.path().join(table);
+        set_up(&data, PASSWORD);
+        assert_eq!(typed(&data, &["backup"]).0, 0);
+        ruin(&data, table);
+        let (code, said) = typed(&data, &["doctor"]);
+        assert!(
+            code == 1 && said.contains("[!!] the database is damaged"),
+            "{table}: {said}"
+        );
+        assert!(said.contains("[ok] there is a recent backup"), "{said}");
+        let (code, said) = typed(&data, &["status"]);
+        assert!(
+            code == 0 && said.contains("Last backup: apivo-"),
+            "{table}: {said}"
+        );
+    }
+}
+
+#[test]
+fn under_compose_the_commands_to_type_go_through_docker() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    set_up(&data, PASSWORD);
+    for args in [["doctor"], ["status"]] {
+        let done = command(&data, &args)
+            .env("APIVO_SERVER_COMPOSE", "server")
+            .output()
+            .unwrap();
+        let said = text(&done.stdout);
+        assert!(
+            said.contains("docker compose exec server apivo-server "),
+            "{said}"
+        );
+    }
 }

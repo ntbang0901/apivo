@@ -1,13 +1,17 @@
 //! Looks for what will hurt later, and says what to do about each thing.
 
+use std::path::PathBuf;
+
 use apivo_wire::HealthCheck;
 
 use super::disk::{LOW, Space};
-use crate::clock::DAY;
+use crate::{clock::DAY, command::typed};
 
 /// What the checks look at. `None` where something could not be found out, or was not asked.
 #[derive(Clone, Debug)]
 pub struct Facts {
+    /// The data folder, named in the commands to type.
+    pub data: PathBuf,
     pub writable: bool,
     /// Files or folders others on the machine can read.
     pub exposed: Vec<String>,
@@ -40,6 +44,7 @@ impl Facts {
     /// A server with nothing wrong; checks start from here in tests.
     pub fn healthy(now: i64) -> Self {
         Self {
+            data: "/data".into(),
             writable: true,
             exposed: vec![],
             space: Some(Space {
@@ -66,7 +71,7 @@ impl Facts {
     }
 }
 
-fn check(id: &str, ok: bool, good: &str, bad: String, fix: &str) -> HealthCheck {
+fn check(id: &str, ok: bool, good: &str, bad: String, fix: impl Into<String>) -> HealthCheck {
     HealthCheck {
         id: id.into(),
         ok,
@@ -166,32 +171,21 @@ pub fn checks(facts: &Facts) -> Vec<HealthCheck> {
             None if facts.automatic => "no backup was made in the last two days".into(),
             None => "automatic backups are off and there is no recent one".into(),
         },
-        "run apivo-server backup and read what it says",
+        {
+            let shown = typed(&facts.data, "backup");
+            format!("run {shown} and read what it says")
+        },
     ));
-    let left = facts.left_at.unwrap_or(facts.since);
-    found.push(check(
-        "off-site",
-        !facts.remind || now - left <= 7 * DAY,
-        "a backup was copied away from this server lately",
-        "no backup has left this server in the last seven days; if the disk dies, they die with it"
-            .into(),
-        "download one in the app, or copy a file from the backup folder to another machine",
-    ));
-    if facts.backups_beside_data {
-        found.push(check(
-            "backup-disk",
-            !facts.remind,
-            "backups are copied to another place",
-            "backups are kept on the same disk as the data".into(),
-            "set backup.dir in server.yaml to a folder on another disk, or download them",
-        ));
-    }
+    found.extend(copies(facts));
     found.push(check(
         "recovery-code",
         facts.recovery_code,
         "backups hold the server's keys, wrapped with the recovery code",
         "this server has no recovery code, so its backups hold no keys".into(),
-        "run apivo-server recovery-code and write the code down",
+        {
+            let shown = typed(&facts.data, "recovery-code");
+            format!("run {shown} and write the code down")
+        },
     ));
     let (data, program) = facts.schema;
     found.push(check(
@@ -201,6 +195,37 @@ pub fn checks(facts: &Facts) -> Vec<HealthCheck> {
         format!("the data is at version {data} and this apivo-server writes version {program}"),
         "run the newest apivo-server; it upgrades the data when it starts",
     ));
+    found
+}
+
+/// Whether a backup would outlive the disk. Not asked of a server in its first week.
+fn copies(facts: &Facts) -> Vec<HealthCheck> {
+    let recent = |at: i64| facts.now - at <= 7 * DAY;
+    if facts.left_at.is_none() && recent(facts.since) {
+        return vec![];
+    }
+    let good = match facts.remind {
+        true => "a backup was copied away from this server lately",
+        false => "the owner copies the backups away another way",
+    };
+    let ok = !facts.remind || facts.left_at.is_some_and(recent);
+    let mut found = vec![check(
+        "off-site",
+        ok,
+        good,
+        "no backup has left this server in the last seven days; if the disk dies, they die with it"
+            .into(),
+        "download one in the app, or copy a file from the backup folder to another machine",
+    )];
+    if facts.backups_beside_data {
+        found.push(check(
+            "backup-disk",
+            ok,
+            "the backups are on the same disk as the data, and copied to another place",
+            "backups are kept on the same disk as the data".into(),
+            "set backup.dir in server.yaml to a folder on another disk, or download them",
+        ));
+    }
     found
 }
 
@@ -231,7 +256,7 @@ mod tests {
     #[test]
     fn each_thing_that_goes_wrong_is_named() {
         type Change = fn(&mut Facts);
-        let cases: [(&str, Change); 17] = [
+        let cases: [(&str, Change); 16] = [
             ("data-folder", |f| f.writable = false),
             ("permissions", |f| f.exposed = vec!["server.db".into()]),
             ("disk", |f| {
@@ -257,7 +282,6 @@ mod tests {
             ("backup", |f| f.failure = Some("a file is missing".into())),
             ("off-site", |f| f.left_at = None),
             ("off-site", |f| f.left_at = Some(f.now - 8 * DAY)),
-            ("backup-disk", |f| f.backups_beside_data = true),
             ("recovery-code", |f| f.recovery_code = false),
             ("version", |f| f.schema = (1, 2)),
         ];
@@ -271,6 +295,7 @@ mod tests {
         let new = failing(|f| {
             f.left_at = None;
             f.since = f.now - DAY;
+            f.backups_beside_data = true;
         });
         assert!(new.is_empty(), "{new:?}");
         let other_way = failing(|f| {
@@ -279,5 +304,23 @@ mod tests {
             f.backups_beside_data = true;
         });
         assert!(other_way.is_empty(), "{other_way:?}");
+    }
+
+    #[test]
+    fn a_shared_disk_is_no_trouble_while_copies_leave_it() {
+        let copied = failing(|f| f.backups_beside_data = true);
+        assert!(copied.is_empty(), "{copied:?}");
+        let not = failing(|f| {
+            f.backups_beside_data = true;
+            f.left_at = Some(f.now - 8 * DAY);
+        });
+        assert_eq!(not, ["off-site", "backup-disk"]);
+    }
+
+    #[test]
+    fn a_new_server_is_not_said_to_have_copies_elsewhere() {
+        let mut facts = Facts::healthy(NOW);
+        (facts.left_at, facts.since) = (None, NOW - DAY);
+        assert!(checks(&facts).iter().all(|one| one.id != "off-site"));
     }
 }

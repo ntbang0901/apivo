@@ -8,7 +8,7 @@ use std::{
 
 use serde_json::json;
 
-use super::{ask, folder, read_password, run_command, typed_once};
+use super::{ask, folder, read_password, run_command, typed, typed_once};
 use crate::{
     clock::{Clock, utc},
     config::Config,
@@ -66,8 +66,11 @@ pub async fn backup(data: &Path, to: Option<PathBuf>, json: bool) -> Result<Stri
         made.bytes >> 10
     );
     if !made.sealed {
-        text += "\nIt holds no server keys, because this server has no recovery code yet. Make one \
-                 with: apivo-server recovery-code";
+        text += &format!(
+            "\nIt holds no server keys, because this server has no recovery code yet. Make one \
+             with: {}",
+            typed(&data_dir, "recovery-code")
+        );
     }
     Ok(text)
 }

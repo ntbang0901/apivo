@@ -10,7 +10,7 @@ use std::{
 use apivo_wire::ServerStatus;
 use openssl::ssl::{SslConnector, SslMethod, SslVerifyMode};
 
-use super::{is_set_up, say};
+use super::{is_set_up, say, typed};
 use crate::{
     clock::{Clock, DAY, HOUR, utc},
     config::Config,
@@ -35,6 +35,7 @@ fn require(data: &Path) -> Result<Config, Trouble> {
 
 pub async fn status(data: &Path, json: bool) -> Result<String, Trouble> {
     let config = require(data)?;
+    let shown_for = data.to_owned();
     let data = data.to_owned();
     let found = blocking(move || {
         let now = Clock::default().now();
@@ -53,11 +54,11 @@ pub async fn status(data: &Path, json: bool) -> Result<String, Trouble> {
     let (status, now) = found;
     match json {
         true => Ok(serde_json::to_string(&status)?),
-        false => Ok(shown(&status, now)),
+        false => Ok(shown(&status, now, &typed(&shown_for, "doctor"))),
     }
 }
 
-fn shown(status: &ServerStatus, now: i64) -> String {
+fn shown(status: &ServerStatus, now: i64, doctor: &str) -> String {
     let running = match status.running_for {
         Some(age) => format!("running for {}", span(age)),
         None => "not running".to_owned(),
@@ -89,7 +90,7 @@ fn shown(status: &ServerStatus, now: i64) -> String {
     }
     let wrong = status.checks.iter().filter(|one| !one.ok).count();
     if wrong > 0 {
-        text += &format!("\n{}: apivo-server doctor", attention(wrong));
+        text += &format!("\n{}: {doctor}", attention(wrong));
     }
     text
 }

@@ -131,7 +131,7 @@ fn compose_service() -> Option<String> {
 }
 
 /// A command for the user to copy, run next to a running server.
-fn typed(data: &Path, rest: &str) -> String {
+pub(crate) fn typed(data: &Path, rest: &str) -> String {
     match compose_service() {
         Some(service) => format!("docker compose exec {service} apivo-server {rest}"),
         None => typed_here(data, rest),
