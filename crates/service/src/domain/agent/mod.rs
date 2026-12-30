@@ -48,7 +48,31 @@ pub(crate) use reach::{record_reached, record_user_send};
 pub(crate) use scripts::{Changed, adds_any_of, follow_draft, follow_scripts, unreviewed};
 pub(crate) use seal::{seal_for, seal_for_run};
 
-use crate::{route::Route, space::lock};
+use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
+
+/// What covers every known secret in whatever leaves for, or comes from, an agent.
+pub(crate) struct Covering(outward::Outward);
+
+/// The secrets known now; taken again after work that may have learned new ones.
+pub(crate) async fn covering(ctx: &Ctx) -> Result<Covering, ApiError> {
+    Ok(Covering(outward::Outward::new(ctx).await?))
+}
+
+impl Covering {
+    /// Covers known secrets and leaves the rest as written.
+    pub fn text(&self, text: &str) -> String {
+        self.0.text(text)
+    }
+
+    /// For content a server sent: also covers fields named like a secret.
+    pub fn server(&self, text: &str) -> String {
+        self.0.server(text)
+    }
+
+    pub fn json(&self, value: serde_json::Value) -> serde_json::Value {
+        self.0.value(value)
+    }
+}
 
 /// Who a call is made for, and how far they may go.
 pub(crate) struct Seat {

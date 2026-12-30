@@ -19,6 +19,7 @@ import { takeOver } from './handover';
 import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { NodeName } from './NodeName';
+import { Parts } from './Parts';
 import { PathText } from './PathText';
 import { editorFor, itemKindOf } from './registry';
 import { keepAsNew } from './saving';
@@ -86,6 +87,7 @@ export function ItemLabel({ tab }: { tab: TabData }) {
         </span>
       )}
       {place && <span className={styles.place}>{place}</span>}
+      <Parts of="itemMarks" id={id} />
     </>
   );
 }

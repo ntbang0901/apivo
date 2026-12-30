@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { recall, remember, useMemory } from '@/state/memory';
+import { useSettings } from '@/state/settings';
 import { type TabData, useTabs } from '@/state/tabs';
 import { isFocusing, leaveFocusMode } from './layout';
 import { isSection, openSection } from './openSections';
@@ -69,6 +70,8 @@ export const useDrawer = () => useArea('drawer');
 export function useSidePanel(): ReturnType<typeof useArea> {
   const [id, show] = useArea('sidePanel');
   const active = useTabs((state) => state.active);
+  // Which sections there are also depends on what is turned on.
+  useSettings(({ agents }) => agents?.enabled);
   return [fits(id, active) ? id : null, show];
 }
 

@@ -1,6 +1,6 @@
 import { Popover as Base } from '@base-ui/react/popover';
 import clsx from 'clsx';
-import type { ReactElement, ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import styles from './Popover.module.css';
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   /** Only needed when something else can open this panel too, such as a shortcut. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Where the keyboard goes on closing, when not back to the button. */
+  finalFocus?: ComponentProps<typeof Base.Popup>['finalFocus'];
 }
 
 /**
@@ -28,6 +30,7 @@ export function Popover({
   trigger,
   children,
   align = 'end',
+  finalFocus,
   ...control
 }: Props) {
   return (
@@ -35,7 +38,10 @@ export function Popover({
       <Base.Trigger render={trigger as ReactElement<Record<string, unknown>>} />
       <Base.Portal>
         <Base.Positioner className={styles.positioner} sideOffset={4} align={align}>
-          <Base.Popup className={clsx(styles.popup, bare && styles.bare, wide && styles.wide)}>
+          <Base.Popup
+            className={clsx(styles.popup, bare && styles.bare, wide && styles.wide)}
+            {...(finalFocus !== undefined && { finalFocus })}
+          >
             <Base.Title className={bare ? 'sr-only' : styles.title}>{title}</Base.Title>
             {children}
           </Base.Popup>

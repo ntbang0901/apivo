@@ -5,19 +5,22 @@ import type { AgentConnectionView, AgentReachView, AgentStatus } from '@/engine/
 import { call, errorMessage, whileHere } from '@/engine/client';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
-import { useSettings } from '@/state/settings';
+import { changeSettings, useSettings } from '@/state/settings';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { namedOr } from '@/ui/ItemName';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { Skeleton } from '@/ui/Skeleton';
+import { NumberField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { review } from '../../parts/AgentReview';
 import { useAgents } from '../../parts/agentState';
 import { agentCommands } from '../agentCommands';
+import { titleOf } from '../catalog';
 import { check, useCommandLine } from '../commandLine';
 import { FlagLine, Group, Line } from '../Line';
+import { useTypedNumber } from '../useTypedNumber';
 import { CommandActions, CommandFix, describe } from './commandLineParts';
 import styles from './pages.module.css';
 
@@ -87,6 +90,7 @@ export function AgentsPage() {
             "When off, agents can't connect. Scripts they wrote stay sealed until you approve them.",
           )}
         />
+        <KeepChats />
       </Group>
       {isOn && problem && !lists && (
         <Banner
@@ -110,6 +114,28 @@ export function AgentsPage() {
         </>
       )}
     </>
+  );
+}
+
+function KeepChats() {
+  const saved = useSettings((settings) => settings.agents.keepDays);
+  const days = useTypedNumber(saved, (keepDays) =>
+    changeSettings({ agents: { ...useSettings.getState().agents, keepDays } }),
+  );
+  return (
+    <Line
+      of="agents.keepDays"
+      hint={t('Older conversations are deleted when the app starts. 0 keeps them forever.')}
+    >
+      <NumberField
+        label={titleOf('agents.keepDays')}
+        showLabel={false}
+        max={3650}
+        unit={t('days')}
+        placeholder={String(saved)}
+        {...days}
+      />
+    </Line>
   );
 }
 

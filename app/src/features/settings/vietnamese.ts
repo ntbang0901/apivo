@@ -323,6 +323,9 @@ export const vietnamese: Dictionary = {
     'Bản app này không hiểu, nên bỏ qua: {names}',
   'to§into': 'thành',
   'Keep deleted items in the trash': 'Giữ thứ đã xóa trong thùng rác',
+  'Keep AI chats': 'Giữ cuộc chat với AI',
+  'Older conversations are deleted when the app starts. 0 keeps them forever.':
+    'Cuộc chat cũ hơn sẽ bị xóa khi app khởi động. Đặt 0 để giữ mãi.',
   'Older items are deleted permanently when you open a workspace. 0 keeps them forever.':
     'Quá hạn thì bị xóa hẳn khi bạn mở một workspace. 0 là giữ mãi.',
   days: 'ngày',

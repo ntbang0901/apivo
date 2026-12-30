@@ -80,19 +80,35 @@ export interface TabKind {
   leave?: (tabs: TabData[]) => Promise<boolean>;
 }
 
-/** The right panel says more about what is open: code, documentation, information. */
-export interface SidePanel {
+interface SidePanelBase {
   id: string;
   title: Text;
   icon: LucideIcon;
   order: number;
   accepts: (tab: TabData | null) => boolean;
-  component: ComponentType<{ tab: TabData }>;
   /** The name at the panel top, when it needs to say more than `title`, the icon's name. */
   heading?: Text;
+}
+
+interface TabPanel extends SidePanelBase {
+  anywhere?: false;
+  component: ComponentType<{ tab: TabData }>;
   /** Beside the panel name, for example a search box. */
   tools?: ComponentType<{ tab: TabData }>;
 }
+
+/**
+ * A section that does not talk about the open tab: it shows with no tab too, and switching tabs keeps
+ * what it holds.
+ */
+interface AnywherePanel extends SidePanelBase {
+  anywhere: true;
+  component: ComponentType<{ tab: TabData | null }>;
+  tools?: ComponentType<{ tab: TabData | null }>;
+}
+
+/** The right panel says more about what is open: code, documentation, information. */
+export type SidePanel = TabPanel | AnywherePanel;
 
 /** The panel pulled up from the bottom of the window. */
 export interface Drawer {

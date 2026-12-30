@@ -50,9 +50,9 @@ mod workspace;
 
 use std::{
     env,
-    ffi::OsStr,
+    ffi::{OsStr, OsString},
     io::{self, Write},
-    path::Path,
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 
@@ -72,6 +72,45 @@ const UNUSABLE: u8 = 2;
 pub fn is_command_name(name: Option<&OsStr>) -> bool {
     let name = name.and_then(|name| Path::new(name).file_name());
     name.is_some_and(|name| name == COMMAND || name == OLD_NAME)
+}
+
+/// The subcommands the app itself writes into other programs' settings, by its own path.
+const WRITTEN_OUT: [&str; 2] = ["mcp", "monitor"];
+
+/// Whether the desktop program was started to be the command line: by that name, or with one of the
+/// commands it hands to agents and schedulers, which call it by whatever its file is named.
+/// `in_appimage` is the name an AppImage was started under, which the program inside does not get.
+pub fn is_command(args: &[OsString], in_appimage: Option<&OsStr>) -> bool {
+    let first = args.get(1).and_then(|arg| arg.to_str());
+    is_command_name(args.first().map(OsString::as_os_str))
+        || is_command_name(in_appimage)
+        || first.is_some_and(|first| WRITTEN_OUT.contains(&first))
+}
+
+/// The AppImage this program runs from. `APPIMAGE` alone proves nothing: it is inherited, so it may name
+/// another app that started this one.
+fn appimage_of(
+    program: &Path,
+    appimage: Option<OsString>,
+    appdir: Option<OsString>,
+) -> Option<PathBuf> {
+    let appimage = PathBuf::from(appimage?);
+    (program.starts_with(appdir?) && appimage.is_file()).then_some(appimage)
+}
+
+/// The path other programs can start this one by. Inside an AppImage the program itself sits in a
+/// folder under `/tmp` that is gone when the app closes.
+pub fn own_program() -> Option<PathBuf> {
+    let program = env::current_exe().ok()?;
+    let var = env::var_os;
+    Some(appimage_of(&program, var("APPIMAGE"), var("APPDIR")).unwrap_or(program))
+}
+
+/// The name an AppImage was started under, when this program runs from one.
+pub fn appimage_name() -> Option<OsString> {
+    let program = env::current_exe().ok()?;
+    appimage_of(&program, env::var_os("APPIMAGE"), env::var_os("APPDIR"))?;
+    env::var_os("ARGV0")
 }
 
 /// Runs the command the user typed. Must be called before the program has a second thread.
@@ -186,5 +225,48 @@ mod name_tests {
         assert!(called("/usr/local/bin/s1post"));
         assert!(!called("/Applications/apivo.app/Contents/MacOS/apivo-app"));
         assert!(!is_command_name(None));
+    }
+
+    fn args(all: &[&str]) -> Vec<OsString> {
+        all.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn the_commands_the_app_hands_out_work_by_any_file_name() {
+        let bundled = "/Applications/apivo.app/Contents/MacOS/apivo-app";
+        assert!(is_command(&args(&[bundled, "mcp"]), None));
+        assert!(is_command(
+            &args(&["/a/apivo_0.2.5.AppImage", "monitor", "tick"]),
+            None
+        ));
+        assert!(!is_command(&args(&[bundled]), None));
+        assert!(!is_command(&args(&[bundled, "/home/a/mcp"]), None));
+        assert!(!is_command(&args(&[bundled, "apivo://open"]), None));
+        // The shortcut on the PATH, once the AppImage runtime has replaced the name.
+        let link = OsStr::new("/home/a/.local/bin/apivo");
+        assert!(is_command(
+            &args(&["/tmp/.mount/apivo-app", "run"]),
+            Some(link)
+        ));
+    }
+
+    #[test]
+    fn an_appimage_is_named_by_its_file_not_by_where_it_is_mounted() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("apivo.AppImage");
+        std::fs::write(&file, "").unwrap();
+        let mount = dir.path().join(".mount_apivo");
+        let program = mount.join("usr/bin/apivo-app");
+        let found = |appimage: &Path, appdir: &Path| {
+            appimage_of(&program, Some(appimage.into()), Some(appdir.into()))
+        };
+        assert_eq!(found(&file, &mount), Some(file.clone()));
+        // Inherited from another AppImage that started this program, or a file since removed.
+        assert_eq!(found(&file, &dir.path().join(".mount_editor")), None);
+        assert_eq!(found(&dir.path().join("gone.AppImage"), &mount), None);
+        assert_eq!(
+            appimage_of(&program, None, Some(mount.clone().into())),
+            None
+        );
     }
 }

@@ -501,4 +501,6 @@ export const vietnamese: Dictionary = {
   'Nothing here yet. It will go here.': 'Chưa có gì ở đây, sẽ đặt thẳng vào đây.',
   'Add description': 'Thêm mô tả',
   'Markdown is supported': 'Viết được Markdown',
+  "Not sent: a value you changed couldn't be stored.":
+    'Chưa gửi: một giá trị bạn vừa đổi chưa lưu được.',
 };

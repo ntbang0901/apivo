@@ -12,6 +12,7 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
+apivo-acp = { path = "crates/acp" }
 apivo-agent = { path = "crates/agent" }
 apivo-auth = { path = "crates/auth" }
 apivo-bridge = { path = "crates/bridge" }
@@ -49,6 +50,7 @@ apivo-wire = { path = "crates/wire" }
 apivo-access = { path = "crates/access" }
 apivo-server = { path = "crates/server" }
 
+agent-client-protocol-schema = { version = "=1.26.1", default-features = false }
 async-trait = "0.1"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
 base64 = "0.22"

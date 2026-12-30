@@ -65,7 +65,8 @@ it('when the first question is a choice list focus sits there; choose by key and
   const first = await screen.findByRole('combobox', { name: 'Miền' });
   await waitFor(() => expect(first).toHaveFocus());
   await userEvent.keyboard('{ArrowDown}');
-  await screen.findByRole('option', { name: 'Nam' });
+  // The list shows a moment before it takes the keyboard, and a key in between is lost.
+  await waitFor(() => expect(screen.getByRole('option', { name: 'Bắc' })).toHaveFocus());
   await userEvent.keyboard('{ArrowDown}{Enter}');
   await waitFor(() => expect(first).toHaveTextContent('Nam'));
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());

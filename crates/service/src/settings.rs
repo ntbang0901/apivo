@@ -116,11 +116,16 @@ pub struct AppSettings {
 pub struct AgentSettings {
     /// Off closes the door agents connect through and hides everything about them.
     pub enabled: bool,
+    /// Days to keep a conversation in the chat panel, 0 forever.
+    pub keep_days: u32,
 }
 
 impl Default for AgentSettings {
     fn default() -> Self {
-        Self { enabled: true }
+        Self {
+            enabled: true,
+            keep_days: 90,
+        }
     }
 }
 

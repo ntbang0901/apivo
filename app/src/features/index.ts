@@ -2,6 +2,7 @@ import type { Feature } from '@/shell/registry';
 import { vietnamese as shellVietnamese } from '@/shell/vietnamese';
 import { agent } from './agent';
 import { changes } from './changes';
+import { chat } from './chat';
 import { checks } from './checks';
 import { collections } from './collections';
 import { console } from './console';
@@ -67,6 +68,7 @@ export const FEATURES: Feature[] = [
   exporting,
   console,
   agent,
+  chat,
   terminal,
   snippets,
   info,

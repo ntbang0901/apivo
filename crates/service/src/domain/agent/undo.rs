@@ -119,7 +119,8 @@ pub(super) async fn tool(ctx: &Ctx, given: UndoTool) -> Result<Reply, String> {
         None => {
             let mine = turns
                 .iter()
-                .filter(|turn| turn.session == seat.session && turn.undone_at.is_none());
+                .filter(|turn| same_session(&turn.session, &seat.session))
+                .filter(|turn| turn.undone_at.is_none());
             let mut found = None;
             for turn in mine {
                 if steps_of(ctx, turn.id)?
@@ -153,6 +154,15 @@ pub(super) async fn tool(ctx: &Ctx, given: UndoTool) -> Result<Reply, String> {
     Ok(Reply::Data(
         serde_json::to_value(report).map_err(|error| error.to_string())?,
     ))
+}
+
+/// A conversation of the chat panel journals a line for each message, all of them its own.
+fn same_session(turn: &str, seat: &str) -> bool {
+    let chat = |session: &str| {
+        let message = session.strip_prefix("chat:")?;
+        Some(message.split_once(':')?.0.to_owned())
+    };
+    turn == seat || chat(turn).is_some_and(|one| chat(seat) == Some(one))
 }
 
 /// What the user is shown: the change the other way round.

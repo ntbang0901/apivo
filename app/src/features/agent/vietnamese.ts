@@ -6,6 +6,7 @@ export const vietnamese: Dictionary = {
   'Access of {agent}': 'Quyền của {agent}',
   'Add this to opencode.jsonc.': 'Thêm đoạn này vào opencode.jsonc.',
   After: 'Sau',
+  'An agent is working on this': 'Agent đang làm trên mục này',
   'Agent activity': 'Hoạt động của agent',
   Agents: 'Agent',
   'Agents such as coding assistants in your terminal can read, edit and send the requests of your workspace. They never see the secrets you saved, and you are asked before they change data.':

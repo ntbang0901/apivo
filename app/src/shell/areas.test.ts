@@ -74,3 +74,14 @@ test('the first opening of the right panel shows variables, later the last viewe
   toggleArea('sidePanel');
   expect(shown()).toBe('info');
 });
+
+test('a section for anywhere is shown with no tab open, and stays shown from tab to tab', () => {
+  const talk = { id: 'talk', title: () => 'Trò chuyện', icon: Info, order: 3, component };
+  register({ id: 'trò chuyện', sidePanels: [{ ...talk, anywhere: true, accepts: () => true }] });
+  act(() => showArea('sidePanel', 'talk'));
+  act(() => useTabs.setState({ active: null }));
+  expect(shown()).toBe('talk');
+  expect(hasSidePanel()).toBe(true);
+  act(() => useTabs.setState({ active: settings }));
+  expect(shown()).toBe('talk');
+});

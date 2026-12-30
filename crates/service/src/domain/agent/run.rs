@@ -31,7 +31,7 @@ use super::{
     undo::{self, UNDO},
     variables,
 };
-use crate::{ApiError, App, AppEvent, ctx::Ctx, space::lock};
+use crate::{ApiError, App, AppEvent, ctx::Ctx, domain::chat, space::lock};
 
 /// Quiet for longer than this and the next change starts a new turn.
 const IDLE: i64 = 5 * 60 * 1000;
@@ -139,7 +139,7 @@ impl App {
 
     async fn start_tool(
         &self,
-        call: Call,
+        mut call: Call,
         client: Option<Arc<dyn AgentClient>>,
         progress: Option<UnboundedSender<String>>,
     ) -> Result<Outcome, String> {
@@ -148,6 +148,19 @@ impl App {
         }
         if !tools::all().iter().any(|tool| tool.name == call.tool) {
             return Err(format!("there is no tool named {}", call.tool));
+        }
+        // What its turn is journalled under, when the call comes from the chat panel.
+        let mut journal = None;
+        if let Some(chat) = self.chats().caller(&call.session) {
+            if chat.stopped {
+                return Err(STOPPED.into());
+            }
+            call.session = chat.label;
+            call.by.name = chat.name.into();
+            journal = Some(chat.journal);
+        } else if chat::is_reserved(&call.session) {
+            // The code of a conversation that is over, or an outside agent posing as one.
+            call.session = "ended".into();
         }
         let ctx = self.agent_ctx(call.workspace.as_deref()).await?;
         let workspace = ctx.space().map_err(said)?.id.clone();
@@ -174,6 +187,9 @@ impl App {
             app,
             workspace: on,
         };
+        if let Some(journal) = journal {
+            call.session = journal;
+        }
         let task = tokio::spawn(async move {
             let outcome = perform(ctx, call, client, progress, asked).await;
             if let Some(sender) = &running.sender {
@@ -274,6 +290,9 @@ impl App {
 
     /// Stops the calls of one session, or of every session in a workspace.
     pub(crate) fn stop_agents(&self, workspace: Option<&str>, session: Option<&str>) {
+        // The socket knows a conversation of the chat panel by its code.
+        let chat = session.and_then(|code| self.chats().caller(code));
+        let session = chat.as_ref().map(|chat| &*chat.label).or(session);
         for job in lock(&self.agents().jobs).values() {
             let here = workspace.is_none_or(|id| job.workspace == id);
             if here && session.is_none_or(|one| job.session == one) {
