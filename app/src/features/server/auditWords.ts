@@ -85,7 +85,10 @@ export function sentenceOf(line: AuditLine, names: Map<string, string>): string 
   ) as Record<string, unknown>;
   const [kind, id = ''] = line.place.split(':');
   const known = names.get(id) ?? '';
-  const who = line.actorName ?? (line.actor ? t('Someone') : t('Server machine'));
+  // Only the program on the server itself writes a line without an address: someone at the door who
+  // gave a name nobody has is not it.
+  const isMachine = !line.actor && !line.ip;
+  const who = line.actorName ?? (isMachine ? t('Server machine') : t('Someone'));
   const about =
     kind === 'key'
       ? [text(detail.name), text(detail.account) !== who ? text(detail.account) : '']
@@ -107,5 +110,9 @@ export function sentenceOf(line: AuditLine, names: Map<string, string>): string 
               .join(' · ')
           : text(detail.name);
   const times = line.times > 1 ? ` (${t('{count} times', { count: line.times })})` : '';
-  return `${who}: ${actName(line.act)}${about ? ` — ${about}` : ''}${times}`;
+  // The act's own name says it was done, which a refused one was not.
+  const what =
+    !line.allowed && line.act === 'login' ? t('Was refused a sign-in') : actName(line.act);
+  const reach = detail.takeover === true ? ` (${t("a workspace they couldn't open")})` : '';
+  return `${who}: ${what}${about ? ` — ${about}` : ''}${reach}${times}`;
 }

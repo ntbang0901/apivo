@@ -237,6 +237,8 @@ export const vietnamese: Dictionary = {
     'Những nơi tài khoản của bạn đang đăng nhập. Mất laptop? Đăng xuất nó ở đây.',
   Device: 'Thiết bị',
   'Signed in': 'Đã đăng nhập',
+  'Was refused a sign-in': 'Bị từ chối đăng nhập',
+  "a workspace they couldn't open": 'workspace mà họ vốn không mở được',
   'Unnamed device': 'Thiết bị không tên',
   'This device': 'Thiết bị này',
   'Not yet': 'Chưa lần nào',

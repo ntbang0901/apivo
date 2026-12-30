@@ -91,14 +91,17 @@ export function Audit({ server }: { server: string }) {
   };
   const log = useLog(server, filter);
   const members = useRemote(server, () => call('remote.members', { server }));
+  const services = useRemote(server, () => call('remote.services', { server }));
   const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
+  const actors = [...(members.data?.people ?? []), ...(services.data ?? [])];
   const names = useMemo(
     () =>
       new Map([
         ...(members.data?.people ?? []).map((one) => [one.id, one.name] as const),
+        ...(services.data ?? []).map((one) => [one.id, one.name] as const),
         ...(workspaces.data ?? []).map((one) => [one.id, one.name ?? one.id] as const),
       ]),
-    [members.data, workspaces.data],
+    [members.data, services.data, workspaces.data],
   );
   const save = async (format: 'csv' | 'json') => {
     const path = await platform.pickSavePath({
@@ -141,7 +144,7 @@ export function Audit({ server }: { server: string }) {
           value={actor}
           options={[
             { value: '', label: t('Everyone') },
-            ...(members.data?.people ?? []).map((one) => ({ value: one.id, label: one.name })),
+            ...actors.map((one) => ({ value: one.id, label: one.name })),
           ]}
           onChange={setActor}
         />
