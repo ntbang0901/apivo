@@ -88,6 +88,7 @@ export const vietnamese: Dictionary = {
   'Type the next message; Enter queues it': 'Gõ tin tiếp theo; Enter để xếp hàng',
   'Ask {agent}. @ attaches, / for commands': 'Hỏi {agent}. @ để đính kèm, / để xem lệnh',
   'Force quit': 'Buộc thoát',
+  'Queue message': 'Xếp hàng tin này',
   'Send§message': 'Gửi',
   'Use {agent}': 'Dùng {agent}',
   'Not found on this computer': 'Chưa thấy trên máy này',

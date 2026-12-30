@@ -17,7 +17,7 @@ function visit(url: string): void {
 /** What an agent is missing, and the one thing to do about it. */
 function State({ agent }: { agent: ChatAgent }) {
   const chosen = useChat((state) => state.agent);
-  const isLooking = useChat((state) => state.isLooking);
+  const installing = useChat((state) => state.installing);
   const { name, state, needs, page, bridge } = agent;
   switch (state) {
     case 'ready':
@@ -82,7 +82,7 @@ function State({ agent }: { agent: ChatAgent }) {
               <dd className="selectable">{bridge.folder}</dd>
             </dl>
           )}
-          <Button size="sm" busy={isLooking} onClick={() => void install(agent.id)}>
+          <Button size="sm" busy={installing === agent.id} onClick={() => void install(agent.id)}>
             {t('Install§bridge')}
           </Button>
         </>
@@ -104,7 +104,13 @@ export function Agents({ agents }: { agents: ChatAgent[] }) {
           </li>
         ))}
       </ul>
-      <Button size="sm" variant="ghost" busy={isLooking} onClick={() => void look(true)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        className={styles.again}
+        busy={isLooking}
+        onClick={() => void look(true)}
+      >
         {t('Look again')}
       </Button>
       <p className={styles.note}>

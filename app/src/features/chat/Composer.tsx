@@ -1,5 +1,14 @@
 import { ArrowUp, AtSign, Square, X } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { ChatItem } from '@/engine/api';
 import { t } from '@/i18n';
 import { useTabs } from '@/state/tabs';
@@ -14,9 +23,11 @@ import {
   openRequest,
   typing,
 } from './choices';
-import { Choices, Options } from './Options';
+import { isWritingElsewhere } from './focus';
+import { ItemMark } from './ItemMark';
+import { Choices, Options, Usage } from './Options';
 import { say } from './sending';
-import { attach, detach, keyOf, setDraft, start, stop, unqueue, useChat } from './store';
+import { attach, detach, keyOf, setDraft, start, stop, unqueue, useChat, wantField } from './store';
 
 const NONE: never[] = [];
 /** An agent that has not stopped by then is not going to on its own. */
@@ -47,12 +58,53 @@ function Queue() {
             tooltip={t('Do not send')}
             icon={X}
             size="sm"
-            onClick={() => unqueue(one.id)}
+            onClick={() => {
+              unqueue(one.id);
+              wantField();
+            }}
           />
         </li>
       ))}
     </ul>
   );
+}
+
+/** As tall as what is written, wrapped lines included. The limits are in the style sheet. */
+function useFitting(field: RefObject<HTMLTextAreaElement | null>, text: string): void {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the text decides the height
+  useLayoutEffect(() => {
+    if (field.current) fit(field.current);
+  }, [field, text]);
+  // Text wraps differently in a wider or narrower panel.
+  useEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      fit(element);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [field]);
+}
+
+function fit(element: HTMLTextAreaElement): void {
+  const { scrollTop } = element;
+  element.style.height = 'auto';
+  element.style.height = `${element.scrollHeight}px`;
+  element.scrollTop = scrollTop;
+}
+
+/** Takes the keyboard when something in the chat asked for it, unless the user is writing elsewhere. */
+function useWanted(field: RefObject<HTMLTextAreaElement | null>): void {
+  const isWanted = useChat((state) => state.isFieldWanted);
+  useEffect(() => {
+    if (!isWanted) return;
+    useChat.setState({ isFieldWanted: false });
+    if (!isWritingElsewhere()) field.current?.focus();
+  }, [isWanted, field]);
 }
 
 export function Composer({ agent }: { agent: string }) {
@@ -85,6 +137,16 @@ export function Composer({ agent }: { agent: string }) {
       ? narrowed(word.sign === '@' ? all : commandChoices(commands), word.query)
       : NONE;
   const isPicking = found.length > 0;
+  /** Where the caret goes once the text put in for the user is in the field. */
+  const put = useRef<number | null>(null);
+
+  useFitting(field, text);
+  useWanted(field);
+  useLayoutEffect(() => {
+    if (put.current === null) return;
+    field.current?.setSelectionRange(put.current, put.current);
+    put.current = null;
+  });
 
   const sign = word?.sign;
   useEffect(() => {
@@ -102,16 +164,27 @@ export function Composer({ agent }: { agent: string }) {
     setDraft(next);
     setCaret(position);
   };
+  /** Changes the text for the user, whose caret would otherwise jump to the end. */
+  const insert = (next: string, position: number) => {
+    field.current?.focus();
+    put.current = position;
+    change(next, position);
+  };
   const choose = (picked: Choice) => {
     if (picked.command) {
       const typed = `/${picked.command.name} `;
-      change(typed, typed.length);
+      insert(typed, typed.length);
     } else if (picked.item) {
       attach(picked.item);
       const start = text.slice(0, caret).lastIndexOf('@');
-      change(text.slice(0, start) + text.slice(caret), start);
+      insert(text.slice(0, start) + text.slice(caret), start);
     }
-    field.current?.focus();
+  };
+  const mention = () => {
+    const position = field.current?.selectionStart ?? text.length;
+    const before = text.slice(0, position);
+    const sign = before && !/\s$/.test(before) ? ' @' : '@';
+    insert(before + sign + text.slice(position), position + sign.length);
   };
   const submit = () => {
     void say(items);
@@ -136,8 +209,17 @@ export function Composer({ agent }: { agent: string }) {
     }
   };
 
+  // The whole block looks like the field, so pressing anywhere in it writes in the field.
+  const onMouseDown = (event: MouseEvent) => {
+    if ((event.target as Element).closest('button, textarea, [role="listbox"]')) return;
+    event.preventDefault();
+    field.current?.focus();
+  };
+  const canSend = text.trim() !== '';
+
   return (
-    <div className={styles.composer}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the field in it is reached by keyboard
+    <div className={styles.composer} onMouseDown={onMouseDown}>
       <Queue />
       {isPicking && (
         <div
@@ -167,6 +249,7 @@ export function Composer({ agent }: { agent: string }) {
               onMouseMove={() => setAt(index)}
               onClick={() => choose(one)}
             >
+              {one.item && <ItemMark item={one.item} />}
               <span>{one.label}</span>
               <small>{one.hint}</small>
             </button>
@@ -181,11 +264,15 @@ export function Composer({ agent }: { agent: string }) {
               className={styles.chip}
               title={`${kindWords(item.kind)}: ${item.name}`}
             >
+              <ItemMark item={item} />
               <span>{item.name}</span>
               <button
                 type="button"
                 aria-label={t('Remove {name}', { name: item.name })}
-                onClick={() => detach(item.id)}
+                onClick={() => {
+                  detach(item.id);
+                  wantField();
+                }}
               >
                 <X size={11} aria-hidden />
               </button>
@@ -197,7 +284,7 @@ export function Composer({ agent }: { agent: string }) {
         ref={field}
         data-chat-input
         className={styles.input}
-        rows={Math.min(10, Math.max(2, text.split('\n').length))}
+        rows={2}
         value={text}
         aria-label={t('Message to {agent}', { agent })}
         placeholder={
@@ -219,16 +306,32 @@ export function Composer({ agent }: { agent: string }) {
           label={t('Attach')}
           icon={AtSign}
           size="sm"
-          onClick={() => {
-            const next = `${text}${text && !/\s$/.test(text) ? ' ' : ''}@`;
-            change(next, next.length);
-            field.current?.focus();
-          }}
+          // The caret stays where it is, which is where the sign goes.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={mention}
         />
         <Choices />
         <span className={styles.spring} />
+        <Usage />
+        {running && canSend && !canForce && (
+          <IconButton
+            label={t('Queue message')}
+            shortcut="Enter"
+            icon={ArrowUp}
+            size="sm"
+            className={styles.send}
+            onClick={submit}
+          />
+        )}
         {canForce ? (
-          <Button size="sm" variant="danger" onClick={() => void stop(true)}>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => {
+              void stop(true);
+              wantField();
+            }}
+          >
             {t('Force quit')}
           </Button>
         ) : running ? (
@@ -237,8 +340,11 @@ export function Composer({ agent }: { agent: string }) {
             shortcut="Escape"
             icon={Square}
             size="sm"
-            className={styles.send}
-            onClick={() => void stop()}
+            className={styles.stop}
+            onClick={() => {
+              void stop();
+              wantField();
+            }}
           />
         ) : (
           <IconButton
@@ -247,7 +353,7 @@ export function Composer({ agent }: { agent: string }) {
             icon={ArrowUp}
             size="sm"
             className={styles.send}
-            disabled={!text.trim()}
+            disabled={!canSend}
             onClick={submit}
           />
         )}

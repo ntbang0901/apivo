@@ -33,7 +33,8 @@ export const conversation = (panel: Locator) => panel.getByRole('region', { name
 /** Answers a question of the app in the conversation. One ignores answers given as it comes up. */
 export async function answerInChat(panel: Locator, name: string): Promise<void> {
   const button = panel.getByRole('button', { name, exact: true });
-  await expect(button).toBeVisible();
+  // The first program the agent starts after a build takes the system seconds to let run.
+  await expect(button).toBeVisible({ timeout: 15_000 });
   await panel.page().waitForTimeout(600);
   await button.click();
 }

@@ -8,6 +8,8 @@ import { copyText } from '@/ui/copy';
 import { plainText } from '@/ui/Markdown';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
+import { RenameInput } from '@/ui/RenameInput';
+import { Skeleton } from '@/ui/Skeleton';
 import { Asking } from './Asking';
 import { asText } from './blocks';
 import { Composer } from './Composer';
@@ -21,10 +23,12 @@ import {
   chooseAgent,
   ensureRead,
   read,
+  rename,
   show,
   startOver,
   stop,
   useChat,
+  wantField,
 } from './store';
 import { Thread } from './Thread';
 import { useItemDrop } from './useItemDrop';
@@ -66,6 +70,35 @@ function useRequest(): void {
   }, [request, isKnown]);
 }
 
+/** The name of the conversation, which pressing changes. */
+function Title({ id, name }: { id: string; name: string }) {
+  const [isRenaming, setRenaming] = useState(false);
+  if (isRenaming) {
+    return (
+      <RenameInput
+        name={name}
+        onDone={(next) => {
+          setRenaming(false);
+          if (next) void rename(id, next);
+          // Left by a key, the keyboard went with the field. Left by pressing elsewhere, it is there.
+          requestAnimationFrame(() => document.activeElement === document.body && wantField());
+        }}
+      />
+    );
+  }
+  return (
+    <h3 title={name}>
+      <button
+        type="button"
+        aria-label={t('Rename {name}', { name })}
+        onClick={() => setRenaming(true)}
+      >
+        {name}
+      </button>
+    </h3>
+  );
+}
+
 export function ChatPanel() {
   const open = useChat((state) => state.open);
   const view = useChat((state) => (state.view?.id === state.open ? state.view : null));
@@ -73,6 +106,9 @@ export function ChatPanel() {
   const chosen = useChat((state) => state.agent);
   const failure = useChat((state) => state.failure);
   const problem = useChat((state) => state.problem);
+  const isOpening = useChat((state) => state.isOpening);
+  // Known before its messages are, so the name does not blink on the way.
+  const listed = useChat((state) => state.chats.find((one) => one.id === state.open));
   const box = useRef<HTMLDivElement>(null);
   const drop = useItemDrop(() =>
     box.current?.querySelector<HTMLElement>('[data-chat-input]')?.focus(),
@@ -86,11 +122,12 @@ export function ChatPanel() {
     return () => useChatAsks.setState({ onScreen: null });
   }, [open]);
 
-  const id = view?.agent ?? chosen;
+  const id = view?.agent ?? listed?.agent ?? chosen;
   const agent = agents?.find((one) => one.id === id);
   const agentName = (of: string) => agents?.find((one) => one.id === of)?.name ?? of;
   const known = { name: agentName(id ?? ''), signIn: agent?.signIn ?? '' };
-  const isNew = !view?.messages.length;
+  const isNew = !isOpening && !view?.messages.length;
+  const title = view?.title || listed?.title;
   const ready = agents?.filter((one) => one.state === 'ready') ?? [];
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -105,9 +142,13 @@ export function ChatPanel() {
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Esc stops the agent from anywhere in the chat
-    <div ref={box} className={styles.panel} onKeyDown={onKeyDown} {...drop}>
+    <div ref={box} className={styles.panel} data-chat-panel onKeyDown={onKeyDown} {...drop}>
       <header className={styles.head}>
-        <h3 title={view?.title}>{view?.title || t('New chat')}</h3>
+        {open && title && !isNew ? (
+          <Title key={open} id={open} name={title} />
+        ) : (
+          <h3>{isOpening ? '' : t('New chat')}</h3>
+        )}
         {isNew && agent ? (
           <Menu
             items={[
@@ -131,21 +172,29 @@ export function ChatPanel() {
               className={styles.choose}
               aria-label={t('Agent: {name}', { name: agent.name })}
             >
-              {agent.name}
-              <ChevronDown size={12} aria-hidden />
+              <span>{agent.name}</span>
+              <ChevronDown size={11} aria-hidden />
             </button>
           </Menu>
         ) : (
-          view && <span className={styles.note}>{known.name}</span>
+          !isNew && <span className={styles.note}>{known.name}</span>
         )}
         <IconButton
           label={t('Copy conversation')}
           icon={Copy}
           size="sm"
-          disabled={isNew}
+          disabled={!view?.messages.length}
           onClick={() => view && void copyText(asText(view.messages, known.name))}
         />
-        <IconButton label={t('New chat')} icon={SquarePen} size="sm" onClick={() => show(null)} />
+        <IconButton
+          label={t('New chat')}
+          icon={SquarePen}
+          size="sm"
+          onClick={() => {
+            show(null);
+            wantField();
+          }}
+        />
         <History agentName={agentName} />
       </header>
 
@@ -161,7 +210,11 @@ export function ChatPanel() {
           {problem}
         </Banner>
       )}
-      {view && !isNew ? (
+      {isOpening ? (
+        <div className={styles.opening}>
+          <Skeleton shape="lines" />
+        </div>
+      ) : view && !isNew ? (
         <>
           <Thread key={view.id} view={view} agent={known} />
           <Announce key={`said:${view.id}`} view={view} />
@@ -189,7 +242,7 @@ export function ChatPanel() {
               <Notice
                 entry={failure}
                 agent={known}
-                retry={() => void restart(view.id, view.agent)}
+                retry={() => restart(view.id, view.agent)}
                 isStuck
               />
             )}
@@ -197,13 +250,6 @@ export function ChatPanel() {
             <Composer agent={known.name} />
           </>
         )
-      )}
-      {view?.state.usage && view.state.usage.size > 0 && (
-        <p className={styles.usage}>
-          {t('Context {percent}% used', {
-            percent: Math.round((view.state.usage.used / view.state.usage.size) * 100),
-          })}
-        </p>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ChatQuestion } from '@/engine/api';
 import { useChatAsks } from '@/features/parts/chatAsks';
 import { t } from '@/i18n';
@@ -6,7 +6,7 @@ import { answerAsk, useAsks } from '@/state/asks';
 import { Button } from '@/ui/Button';
 import { visible } from '@/ui/visible';
 import styles from './chat.module.css';
-import { answer, keyOf, useChat } from './store';
+import { answer, keyOf, useChat, wantField } from './store';
 import { Diffs } from './ToolCall';
 import { asksWords, commandOf } from './words';
 
@@ -33,20 +33,22 @@ export function OwnQuestion({
   return (
     <section className={styles.own} aria-label={asksWords(tool, agent)}>
       <h3>{asksWords(tool, agent)}</h3>
-      {command ? (
-        <pre className="selectable">{visible(command)}</pre>
-      ) : (
-        <p className="selectable">{visible(tool.title ?? '')}</p>
-      )}
-      {tool.locations
-        ?.filter((path) => !changed.has(path))
-        .map((path) => (
-          <code key={path} className="selectable">
-            {visible(path)}
-          </code>
-        ))}
-      <Diffs call={tool} />
-      <p className={styles.note}>{t("{app} doesn't control this and can't undo it.")}</p>
+      <div className={styles.ownBody}>
+        {command ? (
+          <pre className="selectable">{visible(command)}</pre>
+        ) : (
+          <p className="selectable">{visible(tool.title ?? '')}</p>
+        )}
+        {tool.locations
+          ?.filter((path) => !changed.has(path))
+          .map((path) => (
+            <code key={path} className="selectable">
+              {visible(path)}
+            </code>
+          ))}
+        <Diffs call={tool} />
+        <p className={styles.note}>{t("{app} doesn't control this and can't undo it.")}</p>
+      </div>
       <div className={styles.answers}>
         {ordered.length === 0 && (
           <Button data-safe onClick={() => reply(undefined)}>
@@ -95,9 +97,32 @@ export function Asking({ chat, agent }: { chat: string; agent: string }) {
     });
   }, [newest]);
 
-  if (!own.length && !ofApp.length) return null;
+  const isHeld = useRef(false);
+  const count = own.length + ofApp.length;
+  // An answered question goes with the keyboard in it, and a removed element sends no blur.
+  useLayoutEffect(() => {
+    if (count || !isHeld.current) return;
+    isHeld.current = false;
+    if (document.activeElement === document.body) wantField();
+  }, [count]);
+
+  if (!count) return null;
   return (
-    <div ref={box} className={styles.asking}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only follows where the keyboard is
+    <div
+      ref={box}
+      className={styles.asking}
+      onFocus={() => {
+        isHeld.current = true;
+      }}
+      // WebKit does not focus a button pressed by mouse.
+      onClickCapture={() => {
+        isHeld.current = true;
+      }}
+      onBlur={() => {
+        isHeld.current = false;
+      }}
+    >
       <p className={styles.waiting} role="status">
         {t('Waiting for your answer')}
       </p>

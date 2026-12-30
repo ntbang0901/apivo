@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react';
+import { ChevronDown, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import type { AgentConnectionView, Setting } from '@/engine/api';
 import { call } from '@/engine/client';
@@ -105,6 +105,30 @@ const choicesOf = (setting: Setting): MenuEntry[] =>
     onSelect: () => void configure({ setting: { id: setting.id, value: one.value } }),
   }));
 
+/** How full the memory of the conversation is, in the room beside the buttons so nothing moves. */
+export function Usage() {
+  const usage = useChat((state) => state.view?.state.usage);
+  if (!usage || usage.size <= 0) return null;
+  const percent = Math.round((usage.used / usage.size) * 100);
+  const words = t('Context {percent}% used', { percent });
+  return (
+    <span className={styles.usage} title={words}>
+      <span className="sr-only">{words}</span>
+      <span aria-hidden>{percent}%</span>
+    </span>
+  );
+}
+
+/** A name that gives way when the bar is narrow, and the sign that it opens a menu. */
+function Chosen({ children }: { children: string }) {
+  return (
+    <>
+      <span>{children}</span>
+      <ChevronDown size={11} aria-hidden />
+    </>
+  );
+}
+
 const currentOf = (setting: Setting): string =>
   setting.choices.find((one) => one.value === setting.current)?.name ?? '';
 
@@ -123,7 +147,7 @@ export function Choices() {
             aria-label={`${setting.name}: ${currentOf(setting)}`}
             title={setting.name}
           >
-            {currentOf(setting) || setting.name}
+            <Chosen>{currentOf(setting) || setting.name}</Chosen>
           </button>
         </Menu>
       ))}
@@ -140,7 +164,7 @@ export function Choices() {
             className={styles.choose}
             aria-label={t('Mode: {name}', { name: mode.name })}
           >
-            {mode.name}
+            <Chosen>{mode.name}</Chosen>
           </button>
         </Menu>
       )}

@@ -8,7 +8,7 @@ import { Agents } from './Connect';
 import styles from './chat.module.css';
 import { openRequest } from './choices';
 import { Notice } from './Entries';
-import { setDraft, start, useChat } from './store';
+import { look, setDraft, start, useChat, wantField } from './store';
 
 const TOLD = 'chat told';
 
@@ -28,6 +28,7 @@ function Told() {
         onClick={() => {
           remember(TOLD, true, 'app');
           setTold(true);
+          wantField();
         }}
       >
         {t('Got it')}
@@ -55,7 +56,7 @@ function suggestions(): string[] {
 
 function fill(text: string): void {
   setDraft(text);
-  requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-chat-input]')?.focus());
+  wantField();
 }
 
 /** What a new conversation shows before anything is said. */
@@ -65,6 +66,7 @@ export function Start() {
   const chosen = useChat((state) => agents?.find((one) => one.id === state.agent));
   const failure = useChat((state) => state.failure);
   const isStarting = useChat((state) => state.isStarting);
+  const isLooking = useChat((state) => state.isLooking);
   const isListed = useChat((state) => state.isListed);
   // Subscribed so the suggestions follow the tab being looked at.
   useTabs((state) => state.active);
@@ -73,9 +75,14 @@ export function Start() {
     return (
       <div className={styles.start}>
         {problem ? (
-          <p className={styles.problem} role="alert">
-            {problem}
-          </p>
+          <div className={styles.problem} role="alert">
+            <p>{problem}</p>
+            <div className={styles.actions}>
+              <Button size="sm" busy={isLooking} onClick={() => void look(true)}>
+                {t('Try again')}
+              </Button>
+            </div>
+          </div>
         ) : (
           <BusyLine size={12}>{t('Looking for agents…')}</BusyLine>
         )}
@@ -86,7 +93,7 @@ export function Start() {
   return (
     <div className={styles.start}>
       <Told />
-      {failure && failed && <Notice entry={failure} agent={failed} retry={() => void start()} />}
+      {failure && failed && <Notice entry={failure} agent={failed} retry={start} />}
       {isStarting && chosen && (
         <BusyLine size={12}>{t('Starting {agent}…', { agent: chosen.name })}</BusyLine>
       )}

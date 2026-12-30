@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { act } from 'react';
 import { beforeEach, expect, it } from 'vitest';
 import type { ChatView } from '@/engine/api';
 import { Asking } from './Asking';
@@ -34,4 +35,28 @@ it.each([
   await frame();
   await frame();
   expect(at).toHaveFocus();
+});
+
+const answered = () =>
+  act(() =>
+    useChat.setState({ view: { ...asked, state: { questions: [] } } as unknown as ChatView }),
+  );
+
+it('gives the keyboard back to the message field once the question is answered', async () => {
+  useChat.setState({ isFieldWanted: false });
+  render(<Asking chat="c1" agent="Codex" />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus());
+  answered();
+  expect(useChat.getState().isFieldWanted).toBe(true);
+});
+
+it('leaves the keyboard where the user took it while the question was open', async () => {
+  useChat.setState({ isFieldWanted: false });
+  render(<input />);
+  render(<Asking chat="c1" agent="Codex" />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Reject' })).toHaveFocus());
+  screen.getByRole('textbox').focus();
+  answered();
+  expect(useChat.getState().isFieldWanted).toBe(false);
+  expect(screen.getByRole('textbox')).toHaveFocus();
 });

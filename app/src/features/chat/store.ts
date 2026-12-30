@@ -69,6 +69,12 @@ interface Store extends Typed {
   isListed: boolean;
   failure: Failure | null;
   isStarting: boolean;
+  /** An earlier conversation is on its way to the screen. */
+  isOpening: boolean;
+  /** The agent whose bridge is being installed. */
+  installing: string | null;
+  /** The keyboard belongs in the message field as soon as there is one. */
+  isFieldWanted: boolean;
 }
 
 /** What a workspace just opened starts from. The agents are those of the machine. */
@@ -80,12 +86,15 @@ const NOTHING_OPEN = {
   isListed: false,
   failure: null,
   isStarting: false,
+  isOpening: false,
 };
 
 export const useChat = create<Store>(() => ({
   ...NOTHING_OPEN,
   agents: null,
   isLooking: false,
+  installing: null,
+  isFieldWanted: false,
   agent: null,
   drafts: {},
   attached: {},
@@ -183,14 +192,15 @@ export async function look(refresh = false): Promise<void> {
 }
 
 export async function install(agent: string): Promise<void> {
-  useChat.setState({ isLooking: true });
+  if (useChat.getState().installing) return;
+  useChat.setState({ installing: agent });
   try {
     useChat.setState({ agents: await call('chat.install', { agent }) });
     await look();
   } catch (error) {
     toastError(t("Couldn't install the bridge"), error);
   } finally {
-    useChat.setState({ isLooking: false });
+    useChat.setState({ installing: null });
   }
 }
 
@@ -237,7 +247,7 @@ async function readOnce(): Promise<void> {
     if (!isHere() || useChat.getState().open !== open) return;
     const messages = merged(known?.messages ?? [], told.messages);
     isStale = false;
-    useChat.setState({ view: { ...told, messages }, problem: null });
+    useChat.setState({ view: { ...told, messages }, problem: null, isOpening: false });
     const { queue, alive, starting } = told.state;
     // Its process ended before their turn came, so nothing will send them.
     if (queue.length && !alive && !starting) void stop();
@@ -247,7 +257,7 @@ async function readOnce(): Promise<void> {
       // Removed in another window. What was typed for it is not.
       moveTyped(open, NEW);
       show(null);
-    } else useChat.setState({ problem: errorMessage(error) });
+    } else useChat.setState({ problem: errorMessage(error), isOpening: false });
   }
 }
 
@@ -262,8 +272,23 @@ export function show(chat: string | null): void {
   // A start nobody has written to yet serves the next new conversation just as well.
   if (chat || beginning?.hasMessage) letGo();
   remember(OPEN, chat ?? '');
-  useChat.setState({ open: chat, view: null, failure: null, isListed: false });
+  useChat.setState({
+    open: chat,
+    view: null,
+    failure: null,
+    isListed: false,
+    isOpening: chat !== null,
+  });
   void read();
+}
+
+/** Puts the keyboard in the message field, also when the panel or the agents are still on their way. */
+export const wantField = (): void => useChat.setState({ isFieldWanted: true });
+
+/** Opens the conversation left on screen the last time. */
+function reopen(): void {
+  const open = recall<string>(OPEN, '') || null;
+  useChat.setState({ open, view: null, isOpening: open !== null });
 }
 
 export const codeFolder = (): string => recall<string>(FOLDER, '');
@@ -322,6 +347,8 @@ async function begin(agent: string, mine: Beginning): Promise<string | null> {
       if (id) {
         moveTyped(NEW, id);
         show(id);
+        // There is nothing in it yet, so what a new one shows stays.
+        useChat.setState({ isOpening: false });
       } else if (problem) useChat.setState({ failure: { agent, ...problem } });
     } else if (!mine.hasMessage) {
       // The user has gone elsewhere, and nothing was said in it.
@@ -428,7 +455,7 @@ export function startOver(): void {
 
 function follow(): void {
   void readList();
-  useChat.setState({ open: recall<string>(OPEN, '') || null, view: null });
+  reopen();
   void read();
 }
 
@@ -464,7 +491,7 @@ useSession.subscribe(({ workspace }, before) => {
 export function ensureRead(): void {
   const { agents, isLooking, open } = useChat.getState();
   if (agents === null && !isLooking) {
-    if (!open) useChat.setState({ open: recall<string>(OPEN, '') || null });
+    if (!open) reopen();
     void read();
     void readList();
     void look();

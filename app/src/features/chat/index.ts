@@ -1,11 +1,12 @@
 import { MessageSquarePlus, Sparkles } from 'lucide-react';
 import { t } from '@/i18n';
 import { showArea, toggleView } from '@/shell/areas';
+import { focusEditor } from '@/shell/regions';
 import type { Feature } from '@/shell/registry';
 import { agentsOn } from '../parts/agentState';
 import './away';
 import { ChatPanel } from './ChatPanel';
-import { show } from './store';
+import { show, wantField } from './store';
 import { vietnamese } from './vietnamese';
 
 export const chat: Feature = {
@@ -30,7 +31,13 @@ export const chat: Feature = {
       shortcut: 'Mod+Alt+I',
       menu: ['view', 239],
       enabled: agentsOn,
-      run: () => toggleView('sidePanel', 'chat'),
+      run: () => {
+        const isOpen = document.querySelector('[data-chat-panel]') !== null;
+        toggleView('sidePanel', 'chat');
+        if (!isOpen) wantField();
+        // The panel took the keyboard with it.
+        else requestAnimationFrame(() => document.activeElement === document.body && focusEditor());
+      },
     },
     {
       id: 'chat.new',
@@ -40,6 +47,7 @@ export const chat: Feature = {
       run: () => {
         showArea('sidePanel', 'chat');
         show(null);
+        wantField();
       },
     },
   ],
