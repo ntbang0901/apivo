@@ -2839,7 +2839,7 @@ export type KeyInfo = { id: string, name: string, account: string, accountName: 
 /**
  * The owner is a service account, whose keys the people looking after it may rotate.
  */
-service: boolean,
+service: boolean, 
 /**
  * Last four characters of the token.
  */
