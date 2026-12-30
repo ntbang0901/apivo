@@ -21,6 +21,10 @@
   overflow-wrap: anywhere;
 }
 
+.notice {
+  padding: 8px 16px 0;
+}
+
 .body {
   display: flex;
   flex: 1;

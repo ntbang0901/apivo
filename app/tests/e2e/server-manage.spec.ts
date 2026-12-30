@@ -192,6 +192,25 @@ test('a pipeline gets an account of its own, which a developer cannot manage', a
   await expect(second.call('remote.members', { server })).rejects.toThrow();
 });
 
+test('a machine signed out from another one says so', async ({
+  bridge,
+  page,
+  workspace,
+  openApp,
+  team,
+  second,
+}) => {
+  test.setTimeout(90_000);
+  const server = await signIn(bridge, team, team.login, team.password);
+  await bridge.call('sync.connect', { server }, workspace.id);
+  await openApp();
+  const bar = page.getByRole('contentinfo');
+  await expect(bar).toContainText('Synced');
+  await signIn(second, team, team.login, team.password);
+  await second.call('remote.endOtherSessions', { server });
+  await expect(bar).toContainText('Signed out', { timeout: 40_000 });
+});
+
 test('a lost device is signed out from the list of devices', async ({
   bridge,
   page,

@@ -11,17 +11,20 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import { call } from '@/engine/client';
+import { useToday } from '@/features/parts/days';
 import { t } from '@/i18n';
 import { useMemory } from '@/state/memory';
 import { openSettings } from '@/state/settingsPage';
 import type { TabData } from '@/state/tabs';
 import { Button } from '@/ui/Button';
-import { EmptyState } from '@/ui/Notice';
+import { Banner, EmptyState } from '@/ui/Notice';
 import { Account } from './Account';
 import { Audit } from './Audit';
 import { Devices } from './Devices';
 import { Keys } from './Keys';
+import { expiresSoon } from './keyWords';
 import { Members } from './Members';
 import { Overview } from './Overview';
 import { Answer } from './Parts';
@@ -92,6 +95,44 @@ export function ServerTab({ tab }: { tab: TabData }) {
   );
 }
 
+/** A line at the top of the tab while one of the person's own keys is about to stop working. */
+function Expiring({
+  server,
+  section,
+  go,
+}: {
+  server: string;
+  section: SectionId | null;
+  go: (section: SectionId) => void;
+}) {
+  const mine = useRemote(server, () => call('remote.keys', { server, team: false }));
+  const now = useToday();
+  const { reload } = mine;
+  // Read again on leaving a section, where the key may have been rotated or revoked.
+  useEffect(() => {
+    if (section) reload();
+  }, [section, reload]);
+  const soon = (mine.data ?? []).filter((key) => expiresSoon(key, now));
+  if (!soon.length || section === 'keys') return null;
+  return (
+    <div className={styles.notice}>
+      <Banner
+        kind="warn"
+        actions={
+          <Button size="sm" onClick={() => go('keys')}>
+            {t('Show keys')}
+          </Button>
+        }
+      >
+        {t('{names} {count:expires|expire} within 7 days. Rotate to keep pipelines running.', {
+          names: soon.map((key) => key.name).join(', '),
+          count: soon.length,
+        })}
+      </Banner>
+    </div>
+  );
+}
+
 function Signed({ id, name, address }: { id: string; name: string; address: string }) {
   const account = useRemote(id, () => call('remote.account', { server: id }));
   const [chosen, choose] = useMemory<SectionId | null>(`server.section.${id}`, null);
@@ -106,6 +147,7 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
           </span>
         )}
       </header>
+      <Expiring server={id} section={chosen} go={choose} />
       <Answer from={account}>
         {({ manages }) => {
           const sections = SECTIONS.filter((section) => manages || !section.managing);
