@@ -4266,4 +4266,65 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['this change is no longer in the journal', 'thay đổi này không còn trong nhật ký'],
   ['this connection was already removed', 'kết nối này đã được gỡ'],
   ['this script changed; open it again', 'script này đã đổi, hãy mở lại'],
+  ['this is not a mail address', 'đây không phải địa chỉ email'],
+  [
+    'this server sends no mail; ask the server owner for a one-time code',
+    'server này không gửi mail; hãy xin chủ server một mã dùng một lần',
+  ],
+  ['a device name can be at most 200 characters', 'tên máy dài tối đa 200 ký tự'],
+  ['there is no account named {login}', 'không có tài khoản tên {login}'],
+  ['two-factor sign-in is already on; turn it off first', '2FA đang bật; hãy tắt trước'],
+  ['two-factor sign-in is already on', '2FA đang bật'],
+  ['wrong two-factor code', 'sai mã 2FA'],
+  ['the name must be 1 to {LONGEST_NAME} characters', 'tên phải dài từ 1 tới {LONGEST_NAME} ký tự'],
+  [
+    'role must be developer, viewer, editor or admin with a workspace, or viewer or editor with a workspace and a collection',
+    'role phải là developer, hoặc viewer, editor, admin kèm một workspace, hoặc viewer, editor kèm workspace và collection',
+  ],
+  [
+    'you cannot give a role that reaches further than your own',
+    'bạn không cấp được role rộng hơn role của mình',
+  ],
+  [
+    'only an API key of a service account can be traded for a short token',
+    'chỉ API key của service account mới đổi được token ngắn hạn',
+  ],
+  [
+    'role must be developer, admin or teamManager',
+    'role phải là developer, admin hoặc teamManager',
+  ],
+  [
+    'you cannot give that role; ask an owner of the server',
+    'bạn không cấp được role này; hãy nhờ chủ server',
+  ],
+  [
+    'you cannot change this account; ask an owner of the server',
+    'bạn không sửa được tài khoản này; hãy nhờ chủ server',
+  ],
+  [
+    'role must be viewer, editor, admin or empty',
+    'role phải là viewer, editor, admin hoặc để trống',
+  ],
+  [
+    'you cannot give a role with more rights than your own',
+    'bạn không cấp được role nhiều quyền hơn mình',
+  ],
+  [
+    'this sign-in code is wrong, used or too old; start signing in again',
+    'mã đăng nhập sai, đã dùng hoặc quá hạn; hãy đăng nhập lại từ đầu',
+  ],
+  ['cannot write {}: {error}', 'không ghi được {}: {error}'],
+  [
+    'this server has no sign-in page; type your password here instead',
+    'server này không có trang đăng nhập; hãy gõ mật khẩu ngay tại đây',
+  ],
+  ['cannot wait for the browser: {error}', 'không chờ được trình duyệt: {error}'],
+  ['this sign-in was cancelled', 'lượt đăng nhập này đã bị hủy'],
+  ['nobody signed in within 5 minutes; start again', 'quá 5 phút chưa ai đăng nhập; hãy làm lại'],
+  ['cannot hear the browser: {error}', 'không nghe được trình duyệt trả lời: {error}'],
+  [
+    'this is not a reset link. Copy the whole link from the mail',
+    'đây không phải link đặt lại mật khẩu. Hãy chép cả link trong thư',
+  ],
+  ['the sign-in code is too long', 'mã đăng nhập quá dài'],
 ];

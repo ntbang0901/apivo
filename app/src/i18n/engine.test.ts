@@ -111,6 +111,20 @@ describe('messages from the engine', () => {
   });
 });
 
+it('cover what a sync server refuses', () => {
+  setLanguage('vi');
+  for (const said of [
+    'wrong two-factor code',
+    'there is no account named minh',
+    'the name must be 1 to 200 characters',
+    'cannot write /tmp/audit.csv: permission denied',
+    'you cannot give a role that reaches further than your own',
+    'this is not a reset link. Copy the whole link from the mail',
+  ]) {
+    expect(inVietnamese(said), said).not.toBe(said);
+  }
+});
+
 it('are translated on an error the engine throws', () => {
   setLanguage('vi');
   const error = new EngineError({
