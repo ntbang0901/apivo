@@ -75,9 +75,14 @@ Who can open a workspace is chosen per workspace in the app, under **Sync**: the
 
 ```sh
 docker compose logs -f                                     # what the server is doing
+docker compose exec server apivo-server status             # how it is doing: people, disk, last backup
+docker compose exec server apivo-server doctor             # what needs attention, and how to fix it
+docker compose exec server apivo-server audit --since 7d   # who did what
 docker compose exec server apivo-server invite             # the address and invite link again
 docker compose exec server apivo-server reset-password an  # a forgotten password
 ```
+
+You do not have to use the command line for this. In the app, the server's tab has an **Operations** section for the owner: the same checks, the backups, and how long history, the audit log and sign-ins are kept.
 
 Add `--also-2fa` to `reset-password` when the phone and the recovery codes are both gone.
 
@@ -139,25 +144,68 @@ docker compose up -d
 
 Your data stays in the `apivo_data` volume. If you changed `compose.yaml`, make the same change in the new one.
 
-### Back up and restore
+When a release stores data differently, the server first keeps a copy, tries the change on another copy, and only then changes your data. If that fails, your data is left as it was, `docker compose logs` says why, and you can go back to the earlier `compose.yaml`.
 
-Stop the server first. A copy taken while it runs can miss the latest changes.
+### Backups
+
+The server backs itself up while it runs: once when it first starts, then every night at 03:00. It keeps the last 7 days and one backup of each of the 4 weeks before, and once a week it opens one to see that it can be restored.
+
+A backup holds the shared workspaces, the accounts and the settings. Whoever has the file can read your collections. Passwords, sign-in keys and sealed secrets cannot be read from it: the server's keys are inside only wrapped with the **recovery code** that `setup` showed. Keep that code somewhere else than the server. A server set up before this release has none yet, so make one:
 
 ```sh
-docker compose stop
-docker run --rm -v apivo_data:/data:ro -v "$PWD":/backup alpine sh -c 'umask 077 && tar -czf /backup/apivo-data.tar.gz -C /data .'
-docker compose start
+docker compose exec server apivo-server recovery-code
 ```
 
-The backup holds the server's keys and certificate. Keep it as private as the server itself.
+**Keep copies away from the server.** Backups in the data volume are lost together with the disk. Any of these will do:
 
-To restore, on this machine or a new one with the same `compose.yaml`:
+- In the app, under **Operations**, turn on **Download one copy to this computer every day**.
+- Fetch one from a script, for example from `cron` on another machine:
+
+  ```sh
+  docker compose exec -T server apivo-server backup --to - &gt; team.apivobackup
+  ```
+
+- Have the server write them to another disk. Make a folder there for it (`sudo mkdir /mnt/backups &amp;&amp; sudo chown 65532:65532 /mnt/backups`), add `- /mnt/backups:/backups` under `volumes` in `compose.yaml`, add this to `server.yaml` and run `docker compose up -d`:
+
+  ```yaml
+  backup:
+    dir: /backups
+  ```
+
+Under `backup:` you can also set `at`, `days` and `weeks`, or write `backup: off`. The time is UTC unless you add `TZ: Europe/Berlin` (your zone) under `environment` in `compose.yaml`.
 
 ```sh
-docker compose down
-docker compose create
-docker run --rm -v apivo_data:/data -v "$PWD":/backup alpine sh -c 'find /data -mindepth 1 -delete && tar -xzf /backup/apivo-data.tar.gz -C /data'
+docker compose exec server apivo-server backup                                     # one now
+docker compose exec server apivo-server check-backup /data/backups/&lt;file&gt;          # can it be restored?
+docker compose cp server:/data/backups/. ./backups                                 # copy them all out
+```
+
+### Restore
+
+A restore only goes into an empty data folder. It never writes over a server, so to go back on the same machine, first copy the backup you want **out of the volume**, then delete the volume. `docker compose down -v` deletes the backups kept in it too.
+
+On a new machine, or after `docker compose down -v`, with the same `compose.yaml`:
+
+```sh
+sudo chown 65532 team.apivobackup    # the server runs as this user and has to read the file
+docker compose run --rm -v "$PWD/team.apivobackup":/restore.apivobackup:ro server restore /restore.apivobackup
 docker compose up -d
+```
+
+It asks for the recovery code. Then:
+
+- Everyone signs in again. What the team changed after the backup was made is sent again by their apps once they do, as long as it is still on their machines.
+- Accounts and API keys are as they were in the backup, so one you turned off or revoked since works again. `restore` lists them for you to check; add `--revoke-keys` to revoke every key.
+- Without the recovery code everything still comes back, but the server gets new keys: two-factor sign-in is off for everyone, secrets of monitors have to be entered again, and each person connects with the new invite link.
+
+### Take a workspace out
+
+`export` writes a shared workspace as the folder of YAML files the app opens, with or without a server:
+
+```sh
+docker compose exec server apivo-server export "Shop" --to /data/export-shop
+docker compose cp server:/data/export-shop ./shop
+docker compose exec server apivo-server export "Shop" --to /data/export-old --from /data/backups/&lt;file&gt;
 ```
 
 ### Remove
@@ -189,41 +237,28 @@ A server that already runs without a domain moves over by editing its `server.ya
 
 ## Without Docker
 
-Each release also has the program by itself, `apivo-server-linux-amd64` and `apivo-server-linux-arm64`. It needs no library on the machine. Check it against `SHA256SUMS.txt`, then:
+Each release also has the program by itself, `apivo-server-linux-amd64` and `apivo-server-linux-arm64`. It needs no library on the machine. Check it against `SHA256SUMS.txt`, then, on a machine with systemd:
 
 ```sh
-sudo install -m 755 apivo-server-linux-amd64 /usr/local/bin/apivo-server
-sudo useradd --system --home-dir /var/lib/apivo --shell /usr/sbin/nologin apivo
-sudo install -d -o apivo -g apivo -m 700 /var/lib/apivo
-sudo -u apivo apivo-server setup
+chmod +x apivo-server-linux-amd64
+sudo ./apivo-server-linux-amd64 install
 ```
 
-Save this as `/etc/systemd/system/apivo.service`:
+`install` asks who will use the server (only you, your network, or the Internet), your username and a password. It copies itself to `/usr/local/bin/apivo-server`, adds a service that starts by itself and runs as its own user `apivo`, keeps the data in `/var/lib/apivo`, and ends with the invite link and the recovery code. It does not change your firewall.
 
-```ini
-[Unit]
-Description=apivo server
-After=network-online.target
-Wants=network-online.target
+Running `install` again, for example with the program of a newer release, keeps the data and renews the program and the service. Run it again after you change `backup.dir` too, so the service is allowed to write there.
 
-[Service]
-User=apivo
-ExecStart=/usr/local/bin/apivo-server serve
-Restart=on-failure
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-ReadWritePaths=/var/lib/apivo
-
-[Install]
-WantedBy=multi-user.target
-```
+Run the other commands as the service's user:
 
 ```sh
-sudo systemctl enable --now apivo
+sudo -u apivo apivo-server status
+sudo -u apivo apivo-server member add linh
+journalctl -u apivo-server               # logs
+sudo systemctl disable --now apivo-server   # stop it and keep the data
 ```
 
-Run the other commands as the same user, for example `sudo -u apivo apivo-server member add linh`. Logs are in `journalctl -u apivo`.
+To move a server to a new machine, restore the backup first and install afterwards: `sudo ./apivo-server-linux-amd64 restore team.apivobackup`, then `sudo ./apivo-server-linux-amd64 install`.
+
+Without systemd, run `apivo-server setup` once and then `apivo-server serve`. A program built from this repository on macOS installs itself for your user with `apivo-server install`, without `sudo`; it runs while you are logged in.
 
 `server.yaml` in the data folder holds the settings, such as `listen`, `address`, your own certificate (`tls: files`) or how long history is kept. Restart the server after editing it.
