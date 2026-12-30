@@ -9,6 +9,7 @@ mod crash;
 mod doors;
 mod export;
 mod inbox;
+mod install;
 mod keys;
 mod leak;
 mod looking;

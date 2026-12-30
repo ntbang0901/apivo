@@ -77,6 +77,29 @@ pub fn check(data: &Path) -> Result<(), Trouble> {
     Ok(())
 }
 
+/// Root can write into the folder of the service, and whatever it makes there the service could
+/// not read afterwards: a backup folder, a restored database.
+pub fn not_as_root(data: &Path) -> Result<(), Trouble> {
+    #[cfg(unix)]
+    kept_from_root(data, rustix::process::geteuid().as_raw())?;
+    let _ = data;
+    Ok(())
+}
+
+#[cfg(unix)]
+fn kept_from_root(data: &Path, me: u32) -> Result<(), Trouble> {
+    use std::os::unix::fs::MetadataExt as _;
+    match fs::metadata(data) {
+        Ok(found) if me == 0 && found.uid() != 0 => Err(Trouble::invalid(format!(
+            "{} belongs to another user, who could not read what root writes there. Run it as that \
+             user, with sudo -u '#{}' before the command",
+            data.display(),
+            found.uid()
+        ))),
+        _ => Ok(()),
+    }
+}
+
 /// What setup writes only its author can read, so a folder made for another user, the service's,
 /// would be left unreadable to it.
 #[cfg(unix)]
@@ -106,6 +129,18 @@ mod tests {
 
     /// `sudo apivo-server setup` on the folder made for the service user would write files that
     /// only root can read, and report success.
+    #[test]
+    fn root_does_not_write_into_the_folder_of_the_service() {
+        let dir = tempfile::tempdir().unwrap();
+        let owner = fs::metadata(dir.path()).unwrap().uid();
+        kept_from_root(dir.path(), owner).unwrap();
+        kept_from_root(&dir.path().join("not there yet"), 0).unwrap();
+        if owner != 0 {
+            let said = kept_from_root(dir.path(), 0).unwrap_err().to_string();
+            assert!(said.contains(&format!("sudo -u '#{owner}'")), "{said}");
+        }
+    }
+
     #[test]
     fn a_folder_of_another_user_is_not_set_up() {
         let dir = tempfile::tempdir().unwrap();

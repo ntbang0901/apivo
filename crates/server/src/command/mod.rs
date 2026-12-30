@@ -7,12 +7,14 @@ mod doors;
 mod export;
 mod folder;
 mod health;
+mod install;
 mod interview;
 mod invite;
 mod logs;
 mod member;
 mod reset_password;
 mod serve;
+mod service;
 mod settings;
 mod setup;
 mod status;
@@ -65,8 +67,20 @@ pub fn run(typed: Vec<OsString>) -> ExitCode {
 
 async fn execute(cli: args::Cli) -> Result<String, Trouble> {
     let data = cli.data.map_or_else(args::default_data, Ok)?;
+    if matches!(
+        cli.command,
+        args::Command::Serve
+            | args::Command::Backup { .. }
+            | args::Command::Restore { .. }
+            | args::Command::RecoveryCode
+            | args::Command::Member { .. }
+            | args::Command::ResetPassword { .. }
+    ) {
+        folder::not_as_root(&data)?;
+    }
     match cli.command {
         args::Command::Setup(asked) => setup::from_command(data, *asked).await,
+        args::Command::Install(asked) => install::from_command(data, *asked).await,
         args::Command::Backup { to, json } => backup::backup(&data, to, json).await,
         args::Command::CheckBackup {
             file,

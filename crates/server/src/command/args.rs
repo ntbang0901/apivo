@@ -2,7 +2,11 @@ use std::{net::SocketAddr, path::PathBuf};
 
 use clap::{ArgAction, Args, Parser, Subcommand};
 
-use super::member::MemberCommand;
+use super::{
+    install::{Reach, reach_named},
+    member::MemberCommand,
+    service::USUAL_NAME,
+};
 use crate::{config::TlsMode, door::error::Trouble};
 
 pub const HELP: &str = "\
@@ -46,6 +50,9 @@ pub enum Command {
     /// Set up an empty folder: configuration, certificate and the owner account
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server setup [OPTIONS]", after_help = "In a terminal, setup asks for what the options leave out.")]
     Setup(Box<SetupArgs>),
+    /// Set up and run as a service that starts by itself (Linux with systemd, or macOS)
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server install [OPTIONS]", after_help = "In a terminal, install asks for what the options leave out. Running it again keeps the data and renews the program and the service.")]
+    Install(Box<InstallArgs>),
     /// Run the server until Ctrl-C
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server serve [OPTIONS]")]
     Serve,
@@ -176,6 +183,18 @@ pub enum Command {
         #[arg(long = "also-2fa")]
         also_two_factor: bool,
     },
+}
+
+#[derive(Args)]
+pub struct InstallArgs {
+    /// Who will use the server: me (this machine only), lan (the same network) or internet
+    #[arg(long = "for", value_name = "WHO", value_parser = reach_named)]
+    pub reach: Option<Reach>,
+    /// Name of the service, for a second server on one machine
+    #[arg(long, value_name = "NAME", default_value = USUAL_NAME)]
+    pub service: String,
+    #[command(flatten)]
+    pub setup: SetupArgs,
 }
 
 #[derive(Args)]

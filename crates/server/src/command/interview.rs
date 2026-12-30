@@ -17,7 +17,7 @@ const PORT: u16 = 8443;
 
 /// What was typed as the address, made into the URL others use. Without a port it gets the server's
 /// own, even after `https://`: nothing answers on 443 unless a proxy stands in front.
-fn address(typed: &str, proxied: bool) -> Result<String, String> {
+pub(super) fn address(typed: &str, proxied: bool) -> Result<String, String> {
     let typed = typed.trim();
     let rest = match typed.split_once("://") {
         Some((scheme, rest)) if scheme.eq_ignore_ascii_case("https") => rest,
@@ -99,6 +99,11 @@ pub async fn interview(options: &mut Options, has_settings: bool) -> Result<(), 
     if !has_settings && options.listen.is_none() && !proxied {
         options.listen = options.address.as_deref().and_then(listen_for);
     }
+    account(options).await
+}
+
+/// The owner's name, unless a flag gave it, and password.
+pub async fn account(options: &mut Options) -> Result<(), Trouble> {
     if options.login.is_empty() {
         say("\nYour own account, the owner of this server.\n");
         options.login = loop {

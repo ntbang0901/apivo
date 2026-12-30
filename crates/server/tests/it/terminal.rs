@@ -211,6 +211,31 @@ fn a_server_waiting_for_setup_says_so_at_once_and_stops_when_asked() {
     assert!(started.elapsed() < Duration::from_secs(5));
 }
 
+/// Stops before the password is typed: anything further would add a real service to this machine.
+#[cfg(target_os = "macos")]
+#[test]
+fn install_at_a_terminal_asks_who_the_server_is_for() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let home = [("HOME", dir.path().to_str().unwrap())];
+    let mut terminal = Terminal::start(&data, &["install"], &home);
+    terminal.answers("Type 1, 2 or 3: ", "4");
+    terminal.waits_for("Type a number from 1 to 3");
+    terminal.answers("Type 1, 2 or 3: ", "3");
+    terminal.waits_for("How will connections be encrypted?");
+    terminal.answers("Type 1, 2 or 3: ", "2");
+    terminal.waits_for("reverse_proxy 127.0.0.1:8443");
+    terminal.answers("Address: ", "apivo.example.com");
+    terminal.answers("Username: ", "an");
+    terminal.waits_for("not shown): ");
+    terminal.keys.write_all(b"\x03").unwrap();
+    terminal.keys.flush().unwrap();
+    let (ok, shown) = terminal.ends();
+    assert!(!ok, "{shown}");
+    assert!(!data.exists(), "{shown}");
+    assert!(!dir.path().join("Library").exists(), "{shown}");
+}
+
 #[cfg(unix)]
 #[test]
 fn ctrl_c_during_setup_writes_nothing() {

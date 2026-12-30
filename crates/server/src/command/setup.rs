@@ -61,7 +61,7 @@ pub struct Made {
 }
 
 /// Refuses a folder that cannot become a new server.
-fn check_free(data: &std::path::Path) -> Result<(), Trouble> {
+pub(super) fn check_free(data: &std::path::Path) -> Result<(), Trouble> {
     if is_set_up(data)? {
         return Err(Trouble::conflict(
             "this folder already holds a server's data; it will not be overwritten",
@@ -154,6 +154,13 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     })
 }
 
+pub(super) fn recovery_words(code: &str) -> String {
+    format!(
+        "\nRecovery code: {code}\nWrite it down or put it in your password manager. It is shown only now. \
+         Without it, restoring a backup on another machine turns everyone's two-factor sign-in off.\n"
+    )
+}
+
 /// Trims a name; an empty one counts as not given.
 fn written(name: Option<String>) -> Option<String> {
     name.map(|name| name.trim().to_owned())
@@ -224,11 +231,7 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
         text += &format!("Certificate fingerprint: {pin}\n");
     }
     text += &format!("Invite link: {}\n", made.invite);
-    text += &format!(
-        "\nRecovery code: {}\nWrite it down or put it in your password manager. It is shown only now. \
-         Without it, restoring a backup on another machine turns everyone's two-factor sign-in off.\n",
-        made.recovery
-    );
+    text += &recovery_words(&made.recovery);
     if made.proxy_unnamed {
         text += &format!(
             "\nNo proxy is declared, so the server sees everyone at one address: when one person mistypes a password many times, \
