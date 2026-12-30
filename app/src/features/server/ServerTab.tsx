@@ -75,7 +75,6 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
     choose(section);
     // A key may have been rotated or revoked on the page being left.
     void mine.reload();
-    void upkeep.reload();
   };
   return (
     <div className={styles.tab}>

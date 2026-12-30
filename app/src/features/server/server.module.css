@@ -59,6 +59,8 @@
   background: none;
   text-align: start;
   white-space: nowrap;
+  /* Brought into sight with room to spare: flush with the edge, a fraction of it stays cut off. */
+  scroll-margin: 8px;
 }
 
 .entries svg {
