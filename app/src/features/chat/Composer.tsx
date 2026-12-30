@@ -15,8 +15,8 @@ import {
   typing,
 } from './choices';
 import { Choices, Options } from './Options';
-import { howToSend } from './secretQuestion';
-import { attach, detach, keyOf, send, setDraft, start, stop, unqueue, useChat } from './store';
+import { say } from './sending';
+import { attach, detach, keyOf, setDraft, start, stop, unqueue, useChat } from './store';
 
 const NONE: never[] = [];
 /** An agent that has not stopped by then is not going to on its own. */
@@ -113,11 +113,8 @@ export function Composer({ agent }: { agent: string }) {
     }
     field.current?.focus();
   };
-  const submit = async () => {
-    const written = text.trim();
-    if (!written) return;
-    const how = await howToSend(written);
-    if (how) await send(written, items, how === 'name');
+  const submit = () => {
+    void say(items);
     field.current?.focus();
   };
 
@@ -135,7 +132,7 @@ export function Composer({ agent }: { agent: string }) {
       event.stopPropagation();
     } else if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
-      void submit();
+      submit();
     }
   };
 
@@ -251,7 +248,7 @@ export function Composer({ agent }: { agent: string }) {
             size="sm"
             className={styles.send}
             disabled={!text.trim()}
-            onClick={() => void submit()}
+            onClick={submit}
           />
         )}
       </div>

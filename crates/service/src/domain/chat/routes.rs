@@ -214,7 +214,7 @@ fn enabled(ctx: &Ctx) -> Result<&Arc<Space>, ApiError> {
 fn found(ctx: &Ctx, chat: &str) -> Result<Chat, ApiError> {
     let space = enabled(ctx)?;
     let chat = ctx.db().chat(&space.id, chat)?;
-    chat.ok_or_else(|| ApiError::invalid("there is no such conversation"))
+    chat.ok_or_else(|| ApiError::not_found("there is no such conversation"))
 }
 
 fn messages(

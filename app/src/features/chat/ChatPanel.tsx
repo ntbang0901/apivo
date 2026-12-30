@@ -8,17 +8,18 @@ import { copyText } from '@/ui/copy';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Asking } from './Asking';
-import { deliver } from './asked';
 import { asText } from './blocks';
 import { Composer } from './Composer';
 import styles from './chat.module.css';
 import { Notice, restart } from './Entries';
 import { History } from './History';
 import { Start } from './Start';
+import { deliver } from './sending';
 import {
   type Conversation,
   chooseAgent,
   ensureRead,
+  read,
   show,
   startOver,
   stop,
@@ -61,6 +62,7 @@ export function ChatPanel() {
   const agents = useChat((state) => state.agents);
   const chosen = useChat((state) => state.agent);
   const failure = useChat((state) => state.failure);
+  const problem = useChat((state) => state.problem);
   const box = useRef<HTMLDivElement>(null);
   const drop = useItemDrop(() =>
     box.current?.querySelector<HTMLElement>('[data-chat-input]')?.focus(),
@@ -137,6 +139,18 @@ export function ChatPanel() {
         <History agentName={agentName} />
       </header>
 
+      {open && problem && (
+        <Banner
+          kind="error"
+          actions={
+            <Button size="sm" onClick={() => void read()}>
+              {t('Try again')}
+            </Button>
+          }
+        >
+          {problem}
+        </Banner>
+      )}
       {view && !isNew ? (
         <>
           <Thread key={view.id} view={view} agent={known} />

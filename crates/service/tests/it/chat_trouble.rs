@@ -165,7 +165,7 @@ async fn an_agent_started_for_a_place_that_closed_does_not_stay() {
         ),
         close
     );
-    assert!(started.is_err(), "{started:?}");
+    assert!(started.unwrap()["id"].is_null());
     all_gone(&bench).await;
 }
 
@@ -188,7 +188,7 @@ async fn an_agent_starting_when_agents_are_turned_off_or_the_chat_is_removed_doe
         bench.call("chat.remove", json!({ "chat": chat })).await;
     };
     let (started, ()) = tokio::join!(begin, remove);
-    assert!(started.is_err(), "{started:?}");
+    assert!(started.unwrap()["id"].is_null());
     all_gone(&bench).await;
 
     bench.call("chat.restore", json!({ "chat": chat })).await;
@@ -199,7 +199,7 @@ async fn an_agent_starting_when_agents_are_turned_off_or_the_chat_is_removed_doe
         bench.call("settings.change", off).await;
     };
     let (started, ()) = tokio::join!(begin, turn_off);
-    assert!(started.is_err(), "{started:?}");
+    assert!(started.unwrap()["id"].is_null());
     all_gone(&bench).await;
 }
 

@@ -234,7 +234,11 @@ async fn started(ctx: &Ctx, place: &Place, wanted: For<'_>) -> Result<ChatStarte
             })
         }
         Begun::Not(problem, _) => not_started(ctx, problem).await,
-        Begun::CalledOff(_) => Err(ApiError::refused("the agent is not needed any more")),
+        // Whoever called it off knows.
+        Begun::CalledOff(_) => Ok(ChatStarted {
+            id: None,
+            problem: None,
+        }),
     }
 }
 

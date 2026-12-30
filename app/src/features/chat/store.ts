@@ -7,13 +7,22 @@ import type {
   ChatState,
   ChatSummary,
 } from '@/engine/api';
-import { call, errorMessage, whileHere } from '@/engine/client';
+import {
+  call,
+  callIn,
+  currentWorkspace,
+  EngineError,
+  errorMessage,
+  whileHere,
+} from '@/engine/client';
 import { t } from '@/i18n';
+import { keepApart } from '@/state/apart';
 import { onEngine } from '@/state/events';
 import { recall, remember } from '@/state/memory';
 import { useSession } from '@/state/session';
 import { undoable } from '@/state/undo';
 import { toastError } from '@/ui/toast';
+import { noticeWords } from './words';
 
 export interface Conversation {
   id: string;
@@ -36,7 +45,16 @@ const OPEN = 'chat open';
 const AGENT = 'chat agent';
 const FOLDER = 'chat folder';
 
-interface Store {
+/** What is typed, attached and put away, by conversation, so switching loses none of it. */
+interface Typed {
+  drafts: Record<string, string>;
+  attached: Record<string, ChatItem[]>;
+  dropped: Record<string, string[]>;
+  /** Folded parts the user opened, which a virtual list would otherwise forget. */
+  unfolded: Record<string, boolean>;
+}
+
+interface Store extends Typed {
   agents: ChatAgent[] | null;
   isLooking: boolean;
   /** Why the last read of agents or of the conversation failed. */
@@ -51,32 +69,37 @@ interface Store {
   isListed: boolean;
   failure: Failure | null;
   isStarting: boolean;
-  /** What is typed, attached and put away, by conversation, so switching loses none of it. */
-  drafts: Record<string, string>;
-  attached: Record<string, ChatItem[]>;
-  dropped: Record<string, string[]>;
-  /** Folded parts the user opened, which a virtual list would otherwise forget. */
-  unfolded: Record<string, boolean>;
 }
 
-const EMPTY: Store = {
-  agents: null,
-  isLooking: false,
+/** What a workspace just opened starts from. The agents are those of the machine. */
+const NOTHING_OPEN = {
   problem: null,
   chats: [],
   open: null,
   view: null,
-  agent: null,
   isListed: false,
   failure: null,
   isStarting: false,
+};
+
+export const useChat = create<Store>(() => ({
+  ...NOTHING_OPEN,
+  agents: null,
+  isLooking: false,
+  agent: null,
   drafts: {},
   attached: {},
   dropped: {},
   unfolded: {},
-};
+}));
 
-export const useChat = create<Store>(() => EMPTY);
+const changeTyped = keepApart<Typed>(
+  () => {
+    const { drafts, attached, dropped, unfolded } = useChat.getState();
+    return { drafts, attached, dropped, unfolded };
+  },
+  (typed) => useChat.setState(typed),
+);
 
 export const keyOf = (state: Pick<Store, 'open'>): string => state.open ?? NEW;
 
@@ -102,15 +125,50 @@ export const detach = (id: string): void =>
     };
   });
 
+/** Empties the composer of a conversation. */
+export const clearTyped = (key: string): void =>
+  useChat.setState(({ drafts, attached, dropped }) => ({
+    drafts: { ...drafts, [key]: '' },
+    attached: { ...attached, [key]: [] },
+    dropped: { ...dropped, [key]: [] },
+  }));
+
+/** Puts what was not sent back in front of what has been typed since, also while its workspace is away. */
+export function giveBack(
+  workspace: string | null,
+  key: string,
+  text: string,
+  items: ChatItem[],
+): void {
+  changeTyped(workspace, (typed) => {
+    const since = (typed.attached[key] ?? []).filter(
+      (one) => !items.some((item) => item.id === one.id && item.kind === one.kind),
+    );
+    return {
+      ...typed,
+      drafts: { ...typed.drafts, [key]: [text, typed.drafts[key]].filter(Boolean).join('\n') },
+      attached: { ...typed.attached, [key]: [...items, ...since] },
+    };
+  });
+}
+
+/** Moves what is typed for one conversation into the composer of another. */
+function moveTyped(from: string, to: string): void {
+  const { drafts, attached, dropped } = useChat.getState();
+  clearTyped(from);
+  giveBack(currentWorkspace(), to, drafts[from] ?? '', attached[from] ?? []);
+  useChat.setState((state) => ({
+    dropped: { ...state.dropped, [to]: [...(state.dropped[to] ?? []), ...(dropped[from] ?? [])] },
+  }));
+}
+
 export const setUnfolded = (key: string, isOpen: boolean): void =>
   useChat.setState(({ unfolded }) => ({ unfolded: { ...unfolded, [key]: isOpen } }));
 
 export async function look(refresh = false): Promise<void> {
   useChat.setState({ isLooking: true });
-  const isHere = whileHere();
   try {
     const agents = await call('chat.agents', refresh ? { refresh } : {});
-    if (!isHere()) return;
     useChat.setState(({ agent }) => {
       const ready = agents.filter((one) => one.state === 'ready');
       const last = agent ?? recall<string | null>(AGENT, null, 'app');
@@ -118,7 +176,7 @@ export async function look(refresh = false): Promise<void> {
       return { agents, agent: chosen?.id ?? null, problem: null };
     });
   } catch (error) {
-    if (isHere()) useChat.setState({ problem: errorMessage(error) });
+    useChat.setState({ problem: errorMessage(error) });
   } finally {
     useChat.setState({ isLooking: false });
   }
@@ -148,6 +206,8 @@ export async function readList(): Promise<void> {
 
 let reading = false;
 let again = false;
+/** What is on screen may be of an engine that is gone, so all of it is read again. */
+let isStale = false;
 
 /** Takes what changed since the last read. News arriving during a read is read once more after it. */
 export async function read(): Promise<void> {
@@ -170,18 +230,24 @@ async function readOnce(): Promise<void> {
   const { open, view } = useChat.getState();
   if (!open) return;
   const isHere = whileHere();
-  const known = view?.id === open ? view : null;
+  const known = view?.id === open && !isStale ? view : null;
   const after = known ? Math.max(0, ...known.messages.map((one) => one.rev)) : 0;
   try {
     const told = await call('chat.read', { chat: open, after });
     if (!isHere() || useChat.getState().open !== open) return;
     const messages = merged(known?.messages ?? [], told.messages);
+    isStale = false;
     useChat.setState({ view: { ...told, messages }, problem: null });
+    const { queue, alive, starting } = told.state;
+    // Its process ended before their turn came, so nothing will send them.
+    if (queue.length && !alive && !starting) void stop();
   } catch (error) {
     if (!isHere() || useChat.getState().open !== open) return;
-    // Removed in another window.
-    if (!known) show(null);
-    useChat.setState({ problem: errorMessage(error) });
+    if (error instanceof EngineError && error.code === 'notFound') {
+      // Removed in another window. What was typed for it is not.
+      moveTyped(open, NEW);
+      show(null);
+    } else useChat.setState({ problem: errorMessage(error) });
   }
 }
 
@@ -193,6 +259,8 @@ export function merged(known: ChatMessage[], changed: ChatMessage[]): ChatMessag
 }
 
 export function show(chat: string | null): void {
+  // A start nobody has written to yet serves the next new conversation just as well.
+  if (chat || beginning?.hasMessage) letGo();
   remember(OPEN, chat ?? '');
   useChat.setState({ open: chat, view: null, failure: null, isListed: false });
   void read();
@@ -202,6 +270,7 @@ export const codeFolder = (): string => recall<string>(FOLDER, '');
 
 export function chooseAgent(agent: string): void {
   remember(AGENT, agent, 'app');
+  letGo();
   const { view } = useChat.getState();
   // A conversation nothing was said in belongs to the agent chosen before.
   if (view && !view.messages.length) discard(view.id);
@@ -213,96 +282,75 @@ function discard(chat: string): void {
   void call('chat.remove', { chat }).catch(() => {});
 }
 
-let starting: Promise<string | null> | null = null;
+/** The process being started for a conversation that does not exist yet. */
+interface Beginning {
+  /** The conversation is wanted wherever the user goes meanwhile. */
+  hasMessage: boolean;
+  id: Promise<string | null>;
+}
+
+let beginning: Beginning | null = null;
+
+function letGo(): void {
+  beginning = null;
+  useChat.setState({ isStarting: false });
+}
 
 /** Starts the agent for a new conversation, moving what was typed into it. */
-export function start(): Promise<string | null> {
+export function start(hasMessage = false): Promise<string | null> {
   const { agent, open } = useChat.getState();
   if (open) return Promise.resolve(open);
   if (!agent) return Promise.resolve(null);
-  starting ??= (async () => {
-    useChat.setState({ isStarting: true, failure: null });
-    const isHere = whileHere();
-    try {
-      const folder = codeFolder();
-      const { id, problem } = await call('chat.start', { agent, ...(folder && { folder }) });
-      if (!isHere()) return null;
-      if (!id) {
-        if (problem) useChat.setState({ failure: { agent, ...problem } });
-        return null;
-      }
-      useChat.setState((state) => ({
-        drafts: { ...state.drafts, [id]: state.drafts[NEW] ?? '', [NEW]: '' },
-        attached: { ...state.attached, [id]: state.attached[NEW] ?? [], [NEW]: [] },
-        dropped: { ...state.dropped, [id]: state.dropped[NEW] ?? [], [NEW]: [] },
-      }));
-      show(id);
-      return id;
-    } catch (error) {
-      toastError(t("Couldn't start the agent"), error);
-      return null;
-    } finally {
-      useChat.setState({ isStarting: false });
-      starting = null;
-    }
-  })();
-  return starting;
+  if (!beginning) {
+    const mine: Beginning = { hasMessage, id: Promise.resolve(null) };
+    beginning = mine;
+    mine.id = begin(agent, mine);
+  }
+  beginning.hasMessage ||= hasMessage;
+  return beginning.id;
 }
 
-/** Sends to the conversation on screen, starting one first. `false` when nothing left. */
-export async function send(
-  text: string,
-  items: ChatItem[],
-  replaceSecrets = false,
-): Promise<boolean> {
-  const chat = await start();
-  if (!chat) return false;
-  const key = chat;
-  // Emptied first: the reply can take as long as starting a process.
-  useChat.setState((state) => ({
-    drafts: { ...state.drafts, [key]: '' },
-    attached: { ...state.attached, [key]: [] },
-    dropped: { ...state.dropped, [key]: [] },
-  }));
-  if (await post(chat, text, items, replaceSecrets)) return true;
-  useChat.setState((state) => ({
-    drafts: { ...state.drafts, [key]: state.drafts[key] || text },
-    attached: { ...state.attached, [key]: items },
-  }));
-  return false;
-}
-
-/** Hands a message to the agent of a conversation, telling why when it did not go. */
-export async function post(
-  chat: string,
-  text: string,
-  items: ChatItem[],
-  replaceSecrets: boolean,
-): Promise<boolean> {
+async function begin(agent: string, mine: Beginning): Promise<string | null> {
+  useChat.setState({ isStarting: true, failure: null });
+  const workspace = currentWorkspace();
   try {
-    await call('chat.send', { chat, text, items, replaceSecrets });
-    void read();
-    void readList();
-    return true;
+    const folder = codeFolder();
+    const given = { agent, ...(folder && { folder }) };
+    const { id, problem } = await callIn(workspace, 'chat.start', given);
+    if (beginning === mine) {
+      letGo();
+      if (id) {
+        moveTyped(NEW, id);
+        show(id);
+      } else if (problem) useChat.setState({ failure: { agent, ...problem } });
+    } else if (!mine.hasMessage) {
+      // The user has gone elsewhere, and nothing was said in it.
+      if (id) void callIn(workspace, 'chat.remove', { chat: id }).catch(() => {});
+    } else if (problem) {
+      const { agents } = useChat.getState();
+      const name = agents?.find((one) => one.id === agent)?.name ?? agent;
+      toastError(t("Couldn't send the message"), new Error(noticeWords(problem.notice, name)));
+    }
+    return id;
   } catch (error) {
-    toastError(t("Couldn't send the message"), error);
-    return false;
+    if (beginning === mine) {
+      letGo();
+      toastError(t("Couldn't start the agent"), error);
+    }
+    return null;
   }
 }
 
 export async function stop(force = false): Promise<void> {
   const chat = useChat.getState().open;
   if (!chat) return;
+  const workspace = currentWorkspace();
   try {
     const waiting = await call('chat.stop', { chat, force });
-    if (waiting.length) {
-      // Messages never sent go back to where they were typed.
-      useChat.setState((state) => ({
-        drafts: {
-          ...state.drafts,
-          [chat]: [...waiting, state.drafts[chat]].filter(Boolean).join('\n'),
-        },
-      }));
+    if (waiting?.length) {
+      const text = waiting.map((one) => one.text).join('\n');
+      const items = waiting.flatMap((one) => one.items);
+      giveBack(workspace, chat, text, items);
     }
     void read();
   } catch (error) {
@@ -328,7 +376,11 @@ export async function configure(change: {
   setting?: { id: string; value: string };
   folder?: string;
 }): Promise<void> {
-  if (change.folder !== undefined) remember(FOLDER, change.folder);
+  if (change.folder !== undefined) {
+    remember(FOLDER, change.folder);
+    // One already under way is in the folder before.
+    if (!beginning?.hasMessage) letGo();
+  }
   const { view, open } = useChat.getState();
   if (!open || !view) return;
   // An empty conversation is simply started over in the new folder.
@@ -385,7 +437,7 @@ onEngine('chatChanged', ({ chat }) => {
   listSoon();
 });
 onEngine('resync', () => {
-  useChat.setState({ view: null });
+  isStale = true;
   void read();
   void readList();
 });
@@ -403,7 +455,8 @@ function listSoon(): void {
 
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
-  useChat.setState({ ...EMPTY, agents: useChat.getState().agents });
+  letGo();
+  useChat.setState(NOTHING_OPEN);
   if (workspace) follow();
 });
 
