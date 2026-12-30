@@ -1,89 +1,14 @@
 //! A forgotten password: the address on the account, the mailed link and the page it opens.
 
-use std::{
-    sync::{Arc, Mutex},
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 use apivo_server::{
     config::{Mail, Security},
     testing::{Person, Reply, TestServer},
 };
 use serde_json::{Value, json};
-use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    net::TcpListener,
-};
 
-use crate::support::confirmed;
-
-/// A mail server that keeps what it is given.
-#[derive(Clone, Default)]
-struct Inbox(Arc<Mutex<Vec<String>>>);
-
-impl Inbox {
-    async fn serve() -> (Self, u16) {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let kept = Self::default();
-        let keep = kept.clone();
-        tokio::spawn(async move {
-            while let Ok((stream, _)) = listener.accept().await {
-                let keep = keep.clone();
-                tokio::spawn(async move {
-                    let (read, mut write) = stream.into_split();
-                    let mut lines = BufReader::new(read).lines();
-                    let mut data: Option<String> = None;
-                    write.write_all(b"220 test\r\n").await.ok();
-                    while let Ok(Some(line)) = lines.next_line().await {
-                        let answer = match &mut data {
-                            Some(body) if line != "." => {
-                                body.push_str(&line);
-                                body.push('\n');
-                                continue;
-                            }
-                            Some(_) => {
-                                keep.0.lock().unwrap().extend(data.take());
-                                "250 kept"
-                            }
-                            None if line == "DATA" => {
-                                data = Some(String::new());
-                                "354 go on"
-                            }
-                            None if line == "QUIT" => "221 bye",
-                            None => "250 ok",
-                        };
-                        write
-                            .write_all(format!("{answer}\r\n").as_bytes())
-                            .await
-                            .ok();
-                    }
-                });
-            }
-        });
-        (kept, port)
-    }
-
-    /// The mails so far, unfolded from quoted-printable.
-    fn mails(&self) -> Vec<String> {
-        let raw = self.0.lock().unwrap().clone();
-        raw.iter()
-            .map(|mail| mail.replace("=\n", "").replace("=3D", "="))
-            .collect()
-    }
-
-    /// Waits for mail number `count`, then a moment longer in case there are more.
-    async fn wait(&self, count: usize) -> Vec<String> {
-        for _ in 0..200 {
-            if self.mails().len() >= count {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-        self.mails()
-    }
-}
+use crate::{inbox::Inbox, support::confirmed};
 
 async fn mailing() -> (TestServer, Inbox) {
     let (mails, port) = Inbox::serve().await;
@@ -96,6 +21,7 @@ async fn mailing() -> (TestServer, Inbox) {
                 user: None,
                 password_file: None,
                 from: "apivo <no-reply@example.test>".into(),
+                ca: None,
             });
         },
         false,

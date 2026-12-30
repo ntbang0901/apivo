@@ -56,6 +56,8 @@ pub struct Mail {
     pub password_file: Option<PathBuf>,
     /// Such as `apivo <no-reply@example.com>`.
     pub from: String,
+    /// PEM certificates to trust the mail server by, besides the ones this system lists.
+    pub ca: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]

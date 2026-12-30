@@ -79,6 +79,8 @@ docker compose exec server apivo-server invite             # the address and inv
 docker compose exec server apivo-server reset-password an  # a forgotten password
 ```
 
+Add `--also-2fa` to `reset-password` when the phone and the recovery codes are both gone.
+
 The server starts again by itself after a reboot.
 
 ### Change the address or another setting
@@ -92,6 +94,40 @@ docker compose exec server apivo-server invite
 ```
 
 Leave `listen` as it is: it is the address inside the container.
+
+### Send reset mails
+
+Without this, a forgotten password needs you and `reset-password`. With a mail server, people send themselves a link.
+
+Keep the password of the mail account in the data volume. Type it, press Enter, then Ctrl-D:
+
+```sh
+docker run --rm -i -v apivo_data:/data alpine sh -c 'umask 077 && cat > /data/smtp-password && chown 65532:65532 /data/smtp-password'
+```
+
+Add this to `server.yaml`, the way shown above:
+
+```yaml
+mail:
+  host: smtp.example.com
+  port: 587
+  security: starttls      # or tls, usually on port 465
+  user: apivo@example.com
+  passwordFile: /data/smtp-password
+  from: "apivo <no-reply@example.com>"
+```
+
+The image holds no list of certificate authorities, so lend it the one of your machine. Add a line under `volumes` of the server in `compose.yaml`:
+
+```yaml
+    volumes:
+      - data:/data
+      - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro
+```
+
+On Fedora and RHEL the file on your machine is `/etc/pki/tls/certs/ca-bundle.crt`: put that before the first colon. A mail server with a certificate from your own authority needs that authority named too: `ca: /data/mail-ca.pem` under `mail`.
+
+Run `docker compose up -d`. Each person then adds their address in the app: on the server's tab, under **My account**. When a mail does not arrive, `docker compose logs` says why.
 
 ### Upgrade
 

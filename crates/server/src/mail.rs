@@ -1,12 +1,17 @@
 //! The one mail this server sends: a link to choose a new password.
 
-use std::{collections::HashMap, sync::Mutex, sync::PoisonError, time::Duration};
+use std::{collections::HashMap, fs, path::Path, sync::Mutex, sync::PoisonError, time::Duration};
 
 use lettre::{
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
     message::{Mailbox, header::ContentType},
-    transport::smtp::{authentication::Credentials, extension::ClientId},
+    transport::smtp::{
+        authentication::Credentials,
+        client::{Certificate, Tls, TlsParameters},
+        extension::ClientId,
+    },
 };
+use openssl::x509::X509;
 
 use crate::{
     clock::HOUR,
@@ -40,6 +45,15 @@ impl Mailer {
         // Left to itself the library greets the mail server with this machine's name.
         .hello_name(ClientId::Domain("localhost".into()))
         .timeout(Some(Duration::from_secs(30)));
+        if let Some(file) = &mail.ca
+            && mail.security != Security::None
+        {
+            let trust = trusting(host, file).map_err(|error| wrong(format!("ca: {error}")))?;
+            transport = transport.tls(match mail.security {
+                Security::Tls => Tls::Wrapper(trust),
+                _ => Tls::Required(trust),
+            });
+        }
         if let (Some(user), Some(file)) = (&mail.user, &mail.password_file) {
             let password = std::fs::read_to_string(file)
                 .map_err(|error| wrong(format!("could not read passwordFile: {error}")))?;
@@ -80,10 +94,57 @@ impl Mailer {
             .header(ContentType::TEXT_PLAIN)
             .body(body)
             .map_err(|error| error.to_string())?;
-        self.transport
-            .send(message)
-            .await
-            .map_err(|error| error.to_string())?;
+        self.transport.send(message).await.map_err(|error| {
+            let said = error.to_string();
+            // The usual cause in a container, which lists no authorities at all.
+            if said.contains("certificate") {
+                format!(
+                    "{said} Check which authorities this system lists, or name one in mail.ca \
+                     (see the server guide)"
+                )
+            } else {
+                said
+            }
+        })?;
         Ok(())
+    }
+}
+
+/// The system's authorities and every certificate in `file`.
+fn trusting(host: &str, file: &Path) -> Result<TlsParameters, String> {
+    let pem = fs::read(file).map_err(|error| format!("could not read it: {error}"))?;
+    let listed = X509::stack_from_pem(&pem).unwrap_or_default();
+    if listed.is_empty() {
+        return Err("it holds no PEM certificate".into());
+    }
+    let mut trust = TlsParameters::builder(host.to_owned());
+    for one in listed {
+        let der = one.to_der().map_err(|error| error.to_string())?;
+        let one = Certificate::from_der(der).map_err(|error| error.to_string())?;
+        trust = trust.add_root_certificate(one);
+    }
+    trust.build().map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_ca_file_without_a_certificate_is_named_and_stops_the_server() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("ca.pem");
+        fs::write(&file, "not a certificate\n").unwrap();
+        let mail = Mail {
+            host: "smtp.example.test".into(),
+            port: 587,
+            security: Security::Starttls,
+            user: None,
+            password_file: None,
+            from: "apivo <no-reply@example.test>".into(),
+            ca: Some(file),
+        };
+        let error = Mailer::new(&mail).err().unwrap().to_string();
+        assert!(error.contains("mail: ca"), "{error}");
     }
 }

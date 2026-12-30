@@ -11,21 +11,67 @@ use openssl::{
     pkey::{PKey, Private},
     x509::{
         X509, X509Builder, X509Name,
-        extension::{BasicConstraints, SubjectAlternativeName},
+        extension::{BasicConstraints, ExtendedKeyUsage, SubjectAlternativeName},
     },
 };
 
 use super::TestServer;
 use crate::config::TlsMode;
 
-/// The authority's file, to hand to whatever is to trust the server. Removed when dropped.
+/// An authority with one certificate for 127.0.0.1. Its files are removed when dropped.
 pub struct Authority {
     dir: tempfile::TempDir,
 }
 
 impl Authority {
+    pub fn new() -> Self {
+        let dir = tempfile::tempdir().expect("temporary folder");
+        let (root_name, root_key) = (named("test authority"), key());
+        let mut root = certificate(&root_name, &root_name, &root_key);
+        let is_authority = BasicConstraints::new().critical().ca().build();
+        root.append_extension(is_authority.expect("constraints"))
+            .expect("constraints");
+        root.sign(&root_key, MessageDigest::sha256()).expect("sign");
+        let leaf_key = key();
+        let mut leaf = certificate(&named("test server"), &root_name, &leaf_key);
+        let names = SubjectAlternativeName::new()
+            .ip("127.0.0.1")
+            .build(&leaf.x509v3_context(None, None))
+            .expect("names");
+        leaf.append_extension(names).expect("names");
+        // macOS refuses a server certificate that does not say it is one.
+        let serves = ExtendedKeyUsage::new().server_auth().build();
+        leaf.append_extension(serves.expect("usage"))
+            .expect("usage");
+        leaf.sign(&root_key, MessageDigest::sha256()).expect("sign");
+
+        let pem = |cert: X509Builder| cert.build().to_pem().expect("pem");
+        let authority = Self { dir };
+        fs::write(authority.file(), pem(root)).expect("write");
+        fs::write(authority.server_certificate(), pem(leaf)).expect("write");
+        let private = leaf_key.private_key_to_pem_pkcs8().expect("pem");
+        fs::write(authority.server_key(), private).expect("write");
+        authority
+    }
+
+    /// The authority's file, to hand to whatever is to trust the certificate.
     pub fn file(&self) -> PathBuf {
         self.dir.path().join("ca.pem")
+    }
+
+    /// The certificate it issued, for 127.0.0.1.
+    pub fn server_certificate(&self) -> PathBuf {
+        self.dir.path().join("server.pem")
+    }
+
+    pub fn server_key(&self) -> PathBuf {
+        self.dir.path().join("server.key")
+    }
+}
+
+impl Default for Authority {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -55,32 +101,8 @@ fn certificate(subject: &X509Name, issuer: &X509Name, public: &PKey<Private>) ->
 impl TestServer {
     /// A server whose certificate, for 127.0.0.1, comes from the returned authority.
     pub async fn start_trusted() -> (Self, Authority) {
-        let dir = tempfile::tempdir().expect("temporary folder");
-        let (root_name, root_key) = (named("test authority"), key());
-        let mut root = certificate(&root_name, &root_name, &root_key);
-        let is_authority = BasicConstraints::new().critical().ca().build();
-        root.append_extension(is_authority.expect("constraints"))
-            .expect("constraints");
-        root.sign(&root_key, MessageDigest::sha256()).expect("sign");
-        let leaf_key = key();
-        let mut leaf = certificate(&named("test server"), &root_name, &leaf_key);
-        let names = SubjectAlternativeName::new()
-            .ip("127.0.0.1")
-            .build(&leaf.x509v3_context(None, None))
-            .expect("names");
-        leaf.append_extension(names).expect("names");
-        leaf.sign(&root_key, MessageDigest::sha256()).expect("sign");
-
-        let pem = |cert: X509Builder| cert.build().to_pem().expect("pem");
-        let authority = Authority { dir };
-        let (cert, secret) = (
-            authority.dir.path().join("server.pem"),
-            authority.dir.path().join("server.key"),
-        );
-        fs::write(authority.file(), pem(root)).expect("write");
-        fs::write(&cert, pem(leaf)).expect("write");
-        let private = leaf_key.private_key_to_pem_pkcs8().expect("pem");
-        fs::write(&secret, private).expect("write");
+        let authority = Authority::new();
+        let (cert, secret) = (authority.server_certificate(), authority.server_key());
         let server = Self::start_with(
             |config| {
                 config.tls = TlsMode::Files;
