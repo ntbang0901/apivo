@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test as base, expect } from './app';
 import { type Bridge, commandLine } from './bridge';
 import { type SyncServer, startSyncServer } from './syncServer';
@@ -82,6 +82,56 @@ test('a week without a copy elsewhere is said on every page, until another way i
   await expect(said).toBeHidden();
 });
 
+test('nothing moves while a backup leaves the server, and the keyboard stays where it was', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+  folder,
+}) => {
+  test.setTimeout(90_000);
+  await team.stop();
+  const aged = 'UPDATE account SET created_at = created_at - 10 * 86400000';
+  execFileSync('sqlite3', [join(team.data, 'server.db'), aged]);
+  await team.start();
+  await openOperations(bridge, page, openApp, team);
+  const operations = page.getByRole('region', { name: 'Operations', exact: true });
+  const newest = operations.getByRole('button', { name: 'Download newest…' });
+  const placeOf = (what: Locator) => what.evaluate((one) => one.getBoundingClientRect().y);
+  await expect(operations.getByRole('button', { name: 'Save' })).toBeVisible();
+  const before = await placeOf(newest);
+  await newest.focus();
+  await page.keyboard.press('Enter');
+  await givePath(page, 'Save the backup', join(folder, 'one.apivobackup'));
+  const asked = page.getByRole('dialog', { name: 'Confirm your password' });
+  await asked.getByLabel('Password').fill(team.password);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/A backup has left this server/)).toBeVisible();
+  expect(await placeOf(newest)).toBe(before);
+  await expect(newest).toBeFocused();
+
+  // The line above the page goes away; what is read further down stays.
+  const remind = operations.getByRole('switch', { name: /Remind me/ });
+  await operations.evaluate((one) => {
+    one.scrollTop = 100;
+  });
+  const scrolled = await placeOf(remind);
+  const said = page.getByRole('status').filter({ hasText: 'A backup has left this server' });
+  await said.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText(/A backup has left this server/)).toBeHidden();
+  expect(Math.abs((await placeOf(remind)) - scrolled)).toBeLessThan(1);
+
+  const longest = operations.getByRole('textbox', { name: 'Always sign out after' });
+  await longest.fill('200');
+  await page.keyboard.press('Tab');
+  const save = operations.getByRole('button', { name: 'Save' });
+  await expect(save).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(operations.getByText('Changed here')).toBeVisible();
+  await expect(save).toBeFocused();
+});
+
 test('the owner backs up, keeps a daily copy, and is told when its key stops working', async ({
   bridge,
   page,
@@ -108,17 +158,17 @@ test('the owner backs up, keeps a daily copy, and is told when its key stops wor
   await asked.getByRole('button', { name: 'Confirm' }).click();
   await expect(asked).toBeHidden();
   await expect(daily).toBeChecked();
-  await expect(operations).toContainText(/Last copy .*apivo-/);
+  await expect(operations).toContainText(/Last copy.*apivo-/);
   const [copy = ''] = await readdir(folder);
   expect(copy).toMatch(/^apivo-.*\.apivobackup$/);
   check(join(folder, copy));
 
   const chosen = join(folder, 'by-hand.apivobackup');
-  await operations.getByRole('button', { name: 'Download to this computer…' }).click();
+  await operations.getByRole('button', { name: 'Download newest…' }).click();
   await givePath(page, 'Save the backup', chosen);
-  await expect(page.getByText(`Saved the backup to ${chosen}`)).toBeVisible();
+  await expect(page.getByText(chosen)).toBeVisible();
   check(chosen);
-  await expect(operations).toContainText('Last copied away');
+  await expect(operations).toContainText('Last copied off the server');
 
   const keys = await bridge.call('remote.keys', { server, team: false });
   const ids = keys.map((key) => key.id);

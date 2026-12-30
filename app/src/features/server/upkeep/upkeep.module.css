@@ -5,18 +5,67 @@
   overflow-wrap: anywhere;
 }
 
-.daily {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+/* On the colored ground of a notice the dimmest text is too faint. */
+.fix {
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }
 
-.number {
-  max-width: 160px;
+.error {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: baseline;
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.request {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.daily {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.daily > .wide {
+  grid-column: 1 / -1;
+}
+
+.daily > .deeds {
+  justify-content: flex-end;
+}
+
+.name {
+  color: var(--text-3);
+  font-size: var(--text-sm);
 }
 
 .days {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
+}
+
+@container (max-width: 520px) {
+  .error {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .daily {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .daily > .deeds {
+    justify-content: flex-start;
+    margin-bottom: 8px;
+  }
 }

@@ -1,24 +1,24 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import type { ServerSettings, SettingFrom, WouldForget } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
+import { useHeld } from '@/state/held';
 import { Button } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { NumberField } from '@/ui/TextField';
-import { Switch } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
-import { act, guarded } from '../confirm';
+import { guarded } from '../confirm';
 import { Outcome } from '../Outcome';
 import { Answer } from '../Parts';
-import { useRemote } from '../remote';
+import { type Loaded, SignedAs } from '../remote';
 import styles from '../server.module.css';
 import own from './upkeep.module.css';
 
 const FIELDS = [
   { name: 'history', label: () => t('Earlier versions and deleted items') },
   { name: 'audit', label: () => t('Audit log') },
-  { name: 'sessionIdle', label: () => t('Sign-in left unused') },
-  { name: 'sessionMax', label: () => t('Sign-in at most') },
+  { name: 'sessionIdle', label: () => t('Sign out when unused for') },
+  { name: 'sessionMax', label: () => t('Always sign out after') },
 ] as const;
 
 type Name = (typeof FIELDS)[number]['name'];
@@ -38,42 +38,13 @@ function forgotten({ versions, items, workspaces }: WouldForget) {
     : t('Right now that is {list}.', { list: parts.join(', ') });
 }
 
-export function Keep({
-  server,
-  remind,
-  changed,
-}: {
-  server: string;
-  remind: boolean;
-  changed: () => Promise<void>;
-}) {
-  const settings = useRemote(`${server}/upkeepSettings`, () =>
-    call('remote.upkeepSettings', { server }),
-  );
-  const [busy, setBusy] = useState(false);
-  const toggle = async (wanted: boolean) => {
-    setBusy(true);
-    await act(server, t("Couldn't change the reminder"), () =>
-      call('remote.setUpkeepSettings', { server, remind: wanted }),
-    );
-    await changed();
-    setBusy(false);
-  };
+export function Keep({ server, settings }: { server: string; settings: Loaded<ServerSettings> }) {
   return (
     <section className={styles.section} aria-label={t('How long things are kept')}>
       <h3 className={styles.subtitle}>{t('How long things are kept')}</h3>
       <Answer from={settings}>
-        {(found) => (
-          // Saved values start the form over.
-          <Days key={JSON.stringify(found)} server={server} found={found} saved={settings.reload} />
-        )}
+        {(found) => <Days server={server} found={found} saved={settings.reload} />}
       </Answer>
-      <Switch
-        label={t('Remind me when no backup leaves the server for a week')}
-        checked={remind}
-        disabled={busy}
-        onChange={(wanted) => void toggle(wanted)}
-      />
     </section>
   );
 }
@@ -87,19 +58,36 @@ function Days({
   found: ServerSettings;
   saved: () => Promise<void>;
 }) {
-  const [days, setDays] = useState<Record<Name, number | null>>({
-    history: found.history.days,
-    audit: found.audit.days,
-    sessionIdle: found.sessionIdle.days,
-    sessionMax: found.sessionMax.days,
-  });
+  /** Only what was typed, so an answer coming in changes the fields nobody touched. */
+  const [typed, setTyped] = useHeld<Partial<Record<Name, number | null>>>(
+    `days ${server}`,
+    {},
+    use(SignedAs),
+  );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const type = (name: Name, value: number | null) => {
+    setFailure(null);
+    setTyped((old) => ({ ...old, [name]: value }));
+  };
+  const drop = (name: Name) =>
+    setTyped((old) => Object.fromEntries(Object.entries(old).filter(([key]) => key !== name)));
+  const daysOf = (name: Name) => {
+    const own = typed[name];
+    return own === undefined ? found[name].days : own;
+  };
   const changes: Partial<Record<Name, number>> = {};
   for (const { name } of FIELDS) {
-    const value = days[name];
+    const value = daysOf(name);
     if (value !== null && value !== found[name].days) changes[name] = value;
   }
+
+  const isChanged = Object.keys(changes).length > 0;
+  const idle = daysOf('sessionIdle');
+  const longest = daysOf('sessionMax');
+  // The server refuses it too, but only after the click and without saying which number.
+  const isTooShort = idle !== null && longest !== null && longest < idle;
+  const canSave = isChanged && !isTooShort;
 
   /** What is removed for good is said first. */
   const agreed = async () => {
@@ -131,6 +119,7 @@ function Days({
   };
 
   const save = async () => {
+    if (busy || !canSave) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -141,6 +130,12 @@ function Days({
         if (done) {
           toast(t('Saved'), { kind: 'ok' });
           await saved();
+          // What was typed while the server answered is not saved yet.
+          setTyped((old) =>
+            Object.fromEntries(
+              Object.entries(old).filter(([key, value]) => value !== changes[key as Name]),
+            ),
+          );
         }
       }
     } catch (error) {
@@ -163,16 +158,24 @@ function Days({
             key={name}
             label={label()}
             hint={fromWords(found[name].from)}
-            unit={t('days')}
+            error={
+              name === 'sessionMax' && isTooShort
+                ? t('Must be at least {count}', { count: idle })
+                : null
+            }
+            unit={daysOf(name) === 1 ? t('day') : t('days')}
             min={1}
             max={3650}
-            value={days[name]}
-            onChange={(value) => setDays((old) => ({ ...old, [name]: value }))}
+            value={daysOf(name)}
+            onChange={(value) => type(name, value)}
+            onDone={() => daysOf(name) === null && drop(name)}
+            onCancel={() => drop(name)}
           />
         ))}
       </div>
       <div className={styles.actions}>
-        <Button type="submit" busy={busy} disabled={Object.keys(changes).length === 0}>
+        {/* `disabled` would drop the keyboard on the page once the save has gone through. */}
+        <Button type="submit" busy={busy} aria-disabled={busy || !canSave || undefined}>
           {t('Save')}
         </Button>
       </div>

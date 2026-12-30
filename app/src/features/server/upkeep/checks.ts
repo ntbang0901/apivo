@@ -1,5 +1,8 @@
 import { t } from '@/i18n';
 
+/** Whether a backup left the server lately. The line above every page is about this one. */
+export const OFF_SITE = 'off-site';
+
 const NAMES: Record<string, () => string> = {
   'data-folder': () => t('Data folder'),
   permissions: () => t('File permissions'),
@@ -10,7 +13,7 @@ const NAMES: Record<string, () => string> = {
   address: () => t('Server address'),
   exposure: () => t('Open to the Internet'),
   backup: () => t('Backups'),
-  'off-site': () => t('Copies elsewhere'),
+  [OFF_SITE]: () => t('Copies elsewhere'),
   'backup-disk': () => t('Where backups are kept'),
   'recovery-code': () => t('Server recovery code'),
   version: () => t('Version'),

@@ -260,6 +260,11 @@
   width: 40px;
 }
 
+/* A button with words, rather than a menu. */
+.table[data-many] th.wide {
+  width: 112px;
+}
+
 /* The row's menu stays in reach while a narrow window scrolls the table sideways. */
 .table td:last-child,
 .table th:last-child {
@@ -329,6 +334,12 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+
+@container (min-width: 521px) {
+  .cards:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .card {
@@ -528,6 +539,11 @@
 @container (max-width: 520px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Three: the last takes the whole second line. */
+  .cards > :nth-child(3):last-child {
+    grid-column: 1 / -1;
   }
 
   .entry > button {

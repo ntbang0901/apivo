@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { BackupFile, ServerStatus } from '@/engine/api';
 import { call } from '@/engine/client';
-import { sentence, t } from '@/i18n';
+import { fromEngine, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
+import { Switch } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
 import { act } from '../confirm';
 import { Badge } from '../Parts';
@@ -23,10 +24,13 @@ function Tried({ sound }: { sound: boolean | null }) {
   );
 }
 
-function Download({ start }: { start: () => Promise<unknown> }) {
+type Take = (working: (busy: boolean) => void) => Promise<unknown>;
+
+function Download({ take }: { take: Take }) {
   const run = useRowWork();
+  const [busy, setBusy] = useState(false);
   return (
-    <Button size="sm" onClick={() => run(start)}>
+    <Button size="sm" busy={busy} onClick={() => run(() => take(setBusy))}>
       {t('Download…')}
     </Button>
   );
@@ -42,7 +46,8 @@ export function Backups({
   reload: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState<'make' | 'download' | null>(null);
-  const { automatic, folder, files, failure, leftAt } = status.backups;
+  const [switching, setSwitching] = useState(false);
+  const { automatic, folder, files, failure, leftAt, remind } = status.backups;
   const make = async () => {
     setBusy('make');
     const done = await act(server, t("Couldn't back the server up"), () =>
@@ -52,13 +57,16 @@ export function Backups({
     await reload();
     setBusy(null);
   };
-  const newest = async () => {
-    setBusy('download');
-    if (await download(server)) await reload();
-    setBusy(null);
+  const take = async (working: (busy: boolean) => void, file?: BackupFile) => {
+    if (await download(server, { working, ...(file && { name: file.name }) })) await reload();
   };
-  const one = async (file: BackupFile) => {
-    if (await download(server, file.name)) await reload();
+  const toggle = async (wanted: boolean) => {
+    setSwitching(true);
+    await act(server, t("Couldn't change the reminder"), () =>
+      call('remote.setUpkeepSettings', { server, remind: wanted }),
+    );
+    await reload();
+    setSwitching(false);
   };
   return (
     <section className={styles.section} aria-label={t('Backups')}>
@@ -77,19 +85,19 @@ export function Backups({
             size="sm"
             busy={busy === 'download'}
             disabled={busy === 'make'}
-            onClick={() => void newest()}
+            onClick={() => void take((on) => setBusy(on ? 'download' : null))}
           >
-            {t('Download to this computer…')}
+            {t('Download newest…')}
           </Button>
         </div>
       </div>
-      <p className={own.line}>
+      <p className={`${own.line} selectable`}>
         {automatic
           ? t('Made every night into {folder} on the server.', { folder })
           : t('Automatic backups are off. They go into {folder} on the server.', { folder })}{' '}
         {leftAt === null
-          ? t('None has been copied away yet.')
-          : t('Last copied away {when}.', { when: momentOf(leftAt) })}
+          ? t('None has been copied off the server yet.')
+          : t('Last copied off the server: {when}.', { when: momentOf(leftAt) })}
       </p>
       <p className={own.line}>
         {t(
@@ -99,7 +107,7 @@ export function Backups({
       {failure && (
         <Banner kind="error">
           {t('The last automatic backup failed: {message}', {
-            message: sentence(failure.message),
+            message: fromEngine(failure.message),
           })}
         </Banner>
       )}
@@ -113,24 +121,30 @@ export function Backups({
               <th>{t('Made')}</th>
               <th className={styles.end}>{t('Size')}</th>
               <th>{t('Can be opened')}</th>
-              <th aria-label={t('Actions')} />
+              <th aria-label={t('Actions')} className={styles.wide} />
             </>
           }
         >
           {(file, place) => (
             <Row key={file.id} name={momentOf(file.at)} place={place}>
-              <td className={styles.nowrap}>{momentOf(file.at)}</td>
+              <td>{momentOf(file.at)}</td>
               <td className={`${styles.end} ${styles.nowrap}`}>{formatBytes(file.bytes)}</td>
               <td>
                 <Tried sound={file.sound} />
               </td>
               <td className={styles.end}>
-                <Download start={() => one(file)} />
+                <Download take={(working) => take(working, file)} />
               </td>
             </Row>
           )}
         </Rows>
       )}
+      <Switch
+        label={t('Remind me when no backup leaves the server for a week')}
+        checked={remind}
+        disabled={switching}
+        onChange={(wanted) => void toggle(wanted)}
+      />
     </section>
   );
 }

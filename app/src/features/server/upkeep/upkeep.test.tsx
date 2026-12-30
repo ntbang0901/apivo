@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BackupCopies, ServerSettings, ServerStatus, ServerView } from '@/engine/api';
 import { platform } from '@/platform';
 import { HeldIn } from '@/state/held';
 import { DialogHost } from '@/ui/dialogs';
+import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../../tests/engine';
 import { fillWorld } from '../../../../tests/world';
 import { ServerTab } from '../ServerTab';
@@ -46,6 +47,12 @@ const status: ServerStatus = {
       message: 'no backup has left this server in the last seven days',
       fix: 'download one in the app',
     },
+    {
+      id: 'backup-disk',
+      ok: false,
+      message: 'backups are kept on the same disk as the data',
+      fix: 'download them',
+    },
   ],
 };
 
@@ -86,6 +93,7 @@ function open(role: string, more: Handlers = {}) {
   render(
     <>
       <DialogHost />
+      <ToastHost />
       <HeldIn value={tab}>
         <ServerTab tab={tab} />
       </HeldIn>
@@ -124,14 +132,55 @@ describe('looking after a server', () => {
       expect(screen.queryByText(/No backup has left this server/)).not.toBeInTheDocument(),
     );
     expect(engine.paramsOf('remote.setUpkeepSettings')).toEqual([{ server: 's', remind: false }]);
+    const page = screen.getByRole('region', { name: 'Overview' });
+    await waitFor(() => expect(within(page).getByRole('heading', { level: 2 })).toHaveFocus());
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await waitFor(() =>
+      expect(engine.paramsOf('remote.setUpkeepSettings')).toContainEqual({
+        server: 's',
+        remind: true,
+      }),
+    );
+  });
+
+  it('keeps every line in its place once a backup has left the server', async () => {
+    platform.pickSavePath = async () => '/copies/x.apivobackup';
+    platform.reveal = vi.fn(async () => {});
+    let left = false;
+    open('owner', {
+      'remote.upkeep': () => ({
+        ...status,
+        checks: status.checks.map((check) =>
+          left ? { ...check, ok: true, message: 'fine now', fix: null } : check,
+        ),
+      }),
+      'remote.downloadBackup': () => {
+        left = true;
+        return { path: '/copies/x.apivobackup', bytes: 1024 };
+      },
+    });
+    const page = await operations();
+    expect(within(page).getByText('1 of 2 checks passed.')).toBeVisible();
+    await userEvent.click(within(page).getByRole('button', { name: 'Download newest…' }));
+    expect(await screen.findByText(/A backup has left this server/)).toBeVisible();
+    expect(within(page).getByText('All 2 checks passed.')).toBeVisible();
+    expect(within(page).getByText('Where backups are kept')).toBeVisible();
+    expect(within(page).getByText('No longer a problem.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Show file' }));
+    expect(platform.reveal).toHaveBeenCalledWith('/copies/x.apivobackup');
+    const line = screen.getByText(/A backup has left this server/).closest('[role=status]');
+    await userEvent.click(within(line as HTMLElement).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText(/A backup has left this server/)).not.toBeInTheDocument();
   });
 
   it('shows what is wrong and which backup does not open', async () => {
     open('owner');
     const page = await operations();
-    expect(await within(page).findByText('Copies elsewhere')).toBeVisible();
+    expect(await within(page).findByText('Where backups are kept')).toBeVisible();
     expect(within(page).getByText("Doesn't open")).toBeVisible();
-    expect(within(page).getByText(/None has been copied away yet/)).toBeVisible();
+    // The line above every page says that one, with what to do about it.
+    expect(within(page).queryByText('Copies elsewhere')).not.toBeInTheDocument();
+    expect(within(page).getByText(/None has been copied off the server yet/)).toBeVisible();
   });
 
   it('says the daily copies stopped, and turns them on again into the same folder', async () => {
@@ -227,6 +276,10 @@ describe('looking after a server', () => {
     expect(dialog).toHaveTextContent('older than 1 day are removed. Nothing is that old yet.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(engine.paramsOf('remote.setUpkeepSettings')).toHaveLength(1);
+    // What was typed stays for another try, on this page and after a look at another one.
+    expect(field).toHaveValue('1');
+    await userEvent.type(field, '{Backspace}{Escape}');
+    expect(field).toHaveValue('90');
   });
 
   it('tells who can read a backup and what the recovery code is for', async () => {
@@ -247,6 +300,111 @@ describe('looking after a server', () => {
     };
     open('owner', { 'remote.backupCopies': () => already });
     const page = await operations();
-    expect(await within(page).findByText(/^Last copy .*\.$/)).toBeVisible();
+    const copies = within(page).getByRole('region', { name: 'Copies on this computer' });
+    expect(await within(copies).findByText(/1970/)).not.toHaveTextContent('·');
+  });
+
+  const copying: BackupCopies = {
+    folder: '/copies',
+    keep: 7,
+    doneAt: 1,
+    file: 'apivo-1.apivobackup',
+    error: null,
+    stopped: false,
+  };
+
+  it('saves how many copies to keep once, and Escape takes the typing back', async () => {
+    const engine = open('owner', {
+      'remote.backupCopies': () => copying,
+      'remote.keepBackupCopies': () => copying,
+    });
+    const page = await operations();
+    const count = await within(page).findByRole('textbox', { name: 'Copies to keep' });
+    await userEvent.clear(count);
+    await userEvent.type(count, '3{Escape}');
+    expect(count).toHaveValue('7');
+    await userEvent.tab();
+    expect(engine.paramsOf('remote.keepBackupCopies')).toEqual([]);
+    await userEvent.clear(count);
+    await userEvent.type(count, '3{Enter}');
+    await userEvent.tab();
+    await waitFor(() => expect(count).toHaveValue('7'));
+    expect(engine.paramsOf('remote.keepBackupCopies')).toEqual([
+      { server: 's', folder: '/copies', keep: 3 },
+    ]);
+  });
+
+  it('answers a copy asked for, also when there was nothing new to copy', async () => {
+    let file = 'apivo-1.apivobackup';
+    open('owner', {
+      'remote.backupCopies': () => ({ ...copying, file }),
+      'remote.copyBackupNow': () => ({ ...copying, file }),
+    });
+    const page = await operations();
+    const now = await within(page).findByRole('button', { name: 'Copy now' });
+    await userEvent.click(now);
+    expect(await screen.findByText('The newest backup is already here')).toBeVisible();
+    file = 'apivo-2.apivobackup';
+    await userEvent.click(now);
+    expect(await screen.findByText('Copied the newest backup')).toBeVisible();
+    expect(within(page).getByText(/apivo-2/)).toBeVisible();
+  });
+
+  it('keeps the keyboard and the typed days through a save and another page', async () => {
+    let now = settings;
+    open('owner', {
+      'remote.upkeepSettings': () => now,
+      'remote.setUpkeepSettings': () => {
+        now = { ...settings, sessionMax: { days: 200, from: 'app' } };
+        return now;
+      },
+    });
+    const page = await operations();
+    const longest = await within(page).findByRole('textbox', { name: 'Always sign out after' });
+    await userEvent.clear(longest);
+    await userEvent.type(longest, '200{Enter}');
+    expect(await within(page).findByText('Changed here')).toBeVisible();
+    expect(longest).toHaveFocus();
+    expect(longest).toHaveValue('200');
+
+    const idle = within(page).getByRole('textbox', { name: 'Sign out when unused for' });
+    await userEvent.clear(idle);
+    await userEvent.type(idle, '1');
+    expect(within(page).getByText('day')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'My account' }));
+    const again = await operations();
+    const field = await within(again).findByRole('textbox', { name: 'Sign out when unused for' });
+    expect(field).toHaveValue('1');
+    await userEvent.type(field, '{Backspace}{Escape}');
+    expect(field).toHaveValue('30');
+    expect(within(again).getByRole('button', { name: 'Save' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('says which number is wrong before asking the server', async () => {
+    const engine = open('owner');
+    const page = await operations();
+    const longest = await within(page).findByRole('textbox', { name: 'Always sign out after' });
+    await userEvent.clear(longest);
+    await userEvent.type(longest, '10{Enter}');
+    expect(longest).toBeInvalid();
+    expect(longest).toHaveAccessibleDescription('Must be at least 30');
+    expect(engine.paramsOf('remote.setUpkeepSettings')).toEqual([]);
+    await userEvent.type(longest, '{Escape}');
+    expect(longest).toBeValid();
+    expect(longest).toHaveAccessibleDescription('Default');
+  });
+
+  it('reads everything on the page again when refreshed', async () => {
+    const engine = open('owner');
+    const page = await operations();
+    await within(page).findByRole('button', { name: 'Save' });
+    const refresh = within(page).getByRole('button', { name: 'Refresh' });
+    await waitFor(() => expect(refresh).not.toHaveAttribute('aria-disabled'));
+    const before = engine.paramsOf('remote.upkeepSettings').length;
+    await userEvent.click(refresh);
+    expect(engine.paramsOf('remote.upkeepSettings')).toHaveLength(before + 1);
   });
 });
