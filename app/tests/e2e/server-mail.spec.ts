@@ -18,6 +18,9 @@ const test = base.extend<{ mail: Mail; team: SyncServer }>({
   },
 });
 
+// The page behind the link is on the server's own certificate.
+test.use({ ignoreHTTPSErrors: true });
+
 test('a forgotten password is chosen again with the link from the mail', async ({
   bridge,
   page,
@@ -74,6 +77,13 @@ test('a forgotten password is chosen again with the link from the mail', async (
   const sent = page.getByRole('dialog', { name: 'Check your mail' });
   await expect.poll(() => mail.mails.length).toBe(1);
   const link = /https:\S+\/reset\?code=\S+/.exec(mail.mails[0] ?? '')?.[0] ?? '';
+
+  // The page behind the link asks for the new password and nothing else.
+  const web = await page.context().newPage();
+  await web.goto(link);
+  await expect(web.getByLabel('New password', { exact: true })).toBeVisible();
+  await expect(web.locator('input[name="login"]')).toBeHidden();
+  await web.close();
 
   await sent.getByRole('button', { name: 'I have a reset link' }).click();
   const paste = page.getByRole('dialog', { name: 'I have a reset link' });
