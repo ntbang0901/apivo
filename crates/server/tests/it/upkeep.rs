@@ -6,7 +6,7 @@ use apivo_server::{
     config::Backups,
     ops::{
         disk::{Disk, Space},
-        kept,
+        kept::Shelf,
         record::Record,
         schedule,
     },
@@ -36,10 +36,8 @@ fn folder(server: &TestServer) -> PathBuf {
 }
 
 fn backups(server: &TestServer) -> Vec<String> {
-    kept::list(&folder(server))
-        .into_iter()
-        .map(|one| one.name)
-        .collect()
+    let shelf = Shelf::new(folder(server), &server.app().server_id);
+    shelf.list().into_iter().map(|one| one.name).collect()
 }
 
 async fn stored_file(server: &TestServer) -> PathBuf {
@@ -69,6 +67,37 @@ async fn after_forty_nights_seven_daily_and_four_weekly_backups_are_left() {
     let record = Record::read(server.data());
     assert!(record.failure.is_none());
     assert!(record.tried.values().all(|one| one.sound) && !record.tried.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_servers_keep_their_backups_apart_in_one_folder() {
+    let shared = tempfile::tempdir().unwrap();
+    let start = || {
+        TestServer::start_with(
+            |config| {
+                config.backup = Backups {
+                    dir: Some(shared.path().to_owned()),
+                    ..Backups::default()
+                }
+            },
+            false,
+        )
+    };
+    let (one, other) = (start().await, start().await);
+    // Left by the other server, which is in the middle of a backup.
+    let half = shared.path().join(".apivo-backup-of-another");
+    fs::create_dir(&half).unwrap();
+    for _ in 0..40 {
+        for server in [&one, &other] {
+            server.clock.advance(NIGHT);
+            schedule::tick(server.app()).await.unwrap();
+        }
+    }
+    assert!(half.exists(), "work of another server was removed");
+    fs::remove_dir(&half).unwrap();
+    assert_eq!(fs::read_dir(shared.path()).unwrap().count(), 22);
+    let (_, status) = one.owner.get("/server/status").await;
+    assert_eq!(status["backups"]["files"].as_array().unwrap().len(), 11);
 }
 
 #[tokio::test(flavor = "multi_thread")]

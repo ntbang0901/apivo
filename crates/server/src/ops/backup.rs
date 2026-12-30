@@ -11,11 +11,10 @@ use std::{
 use rusqlite::{Connection, OpenFlags};
 
 use super::{
-    archive::{self, EXTENSION, Manifest, Packing},
-    disk, sealed,
+    archive::{self, Manifest, Packing},
+    disk, kept, sealed,
 };
 use crate::{
-    clock::utc,
     data::open::{self, RUNS_DB, SERVER_DB},
     door::error::Trouble,
     random,
@@ -56,13 +55,6 @@ impl Turn {
     }
 }
 
-/// The file name of a backup made at `now`. UTC, so names sort in the order they were made.
-pub fn name_at(now: i64) -> String {
-    let time = utc(now).replace(['-', ':'], "");
-    let time = time.split('.').next().unwrap_or_default().replace('T', "-");
-    format!("apivo-{time}.{EXTENSION}")
-}
-
 /// Writes a backup of `data` to `target`. Blocking.
 pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     let _turn = Turn::take(data, PATIENCE)?;
@@ -73,10 +65,11 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     if !folder.exists() {
         open::private_dir(folder).map_err(|error| cannot_write(folder, &error))?;
     }
-    clear_leftovers(folder);
+    let unfinished = format!(".apivo-{}-", kept::short(&kept::server_id(data)?));
+    clear_leftovers(folder, &unfinished);
     room(data, folder)?;
     let work = tempfile::Builder::new()
-        .prefix(".apivo-backup-")
+        .prefix(&unfinished)
         .tempdir_in(folder)
         .map_err(|error| cannot_write(folder, &error))?;
     let server = work.path().join(SERVER_DB);
@@ -84,7 +77,7 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     snapshot(&data.join(SERVER_DB), &server)?;
     snapshot(&data.join(RUNS_DB), &runs)?;
 
-    let part = Part(folder.join(format!(".apivo-{}.part", random::hex_id::<8>()?)));
+    let part = Part(folder.join(format!("{unfinished}{}.part", random::hex_id::<8>()?)));
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -118,15 +111,16 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     })
 }
 
-/// What a run that was killed left behind. Only one backup runs at a time, so nothing here is in use.
-fn clear_leftovers(folder: &Path) {
+/// What a run of this server that was killed left behind. Only one of its backups runs at a time, so
+/// nothing here is in use.
+fn clear_leftovers(folder: &Path, unfinished: &str) {
     for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if name.starts_with(".apivo-backup-") {
-            let _ = fs::remove_dir_all(entry.path());
-        } else if name.starts_with(".apivo-") && name.ends_with(".part") {
-            let _ = fs::remove_file(entry.path());
+        let path = entry.path();
+        if entry.file_name().to_string_lossy().starts_with(unfinished) {
+            let _ = match path.is_dir() {
+                true => fs::remove_dir_all(path),
+                false => fs::remove_file(path),
+            };
         }
     }
 }

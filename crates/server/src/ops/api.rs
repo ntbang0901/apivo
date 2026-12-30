@@ -23,12 +23,14 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use super::{
     backup,
     heartbeat::Heartbeat,
-    kept, record,
+    kept::Shelf,
+    record,
     settings::{self, Change},
     status::{Look, facts, gather},
 };
 use crate::{
     account::me::Nothing,
+    app::App,
     audit,
     clock::HOUR,
     door::{Call, Endpoint, Target, error::Trouble},
@@ -214,6 +216,10 @@ async fn note(call: &Call, act: &'static str) -> Result<(), Trouble> {
     .await
 }
 
+fn shelf(app: &App) -> Shelf {
+    Shelf::new(app.config.backups_in(&app.store.dir), &app.server_id)
+}
+
 /// Once an hour: whoever holds a key must not be able to make the server copy gigabytes over and
 /// over.
 async fn make(call: Call, _: Pass<need::Backup>, _: Nothing) -> Result<BackupFile, Trouble> {
@@ -231,8 +237,8 @@ async fn make(call: Call, _: Pass<need::Backup>, _: Nothing) -> Result<BackupFil
             ((free_again - now).max(1000) / 1000) as u64,
         ));
     }
-    let folder = app.config.backups_in(&app.store.dir);
-    let target = folder.join(backup::name_at(now));
+    let shelf = shelf(&app);
+    let target = shelf.folder.join(shelf.name_at(now));
     let data = app.store.dir.clone();
     let made = tokio::task::spawn_blocking(move || backup::make(&data, &target, now))
         .await
@@ -282,8 +288,7 @@ async fn download(
     request: Request,
 ) -> Result<Response, Trouble> {
     call.confirmed()?;
-    let data = call.app.store.dir.clone();
-    let all = kept::list(&call.app.config.backups_in(&data));
+    let all = shelf(&call.app).list();
     let wanted = request
         .uri()
         .query()

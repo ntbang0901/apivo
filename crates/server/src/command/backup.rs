@@ -14,7 +14,9 @@ use crate::{
     config::Config,
     door::error::Trouble,
     ops::{
-        backup, check, record,
+        backup, check,
+        kept::Shelf,
+        record,
         restore::{self, Asked, Restored},
         sealed,
     },
@@ -30,11 +32,11 @@ pub async fn backup(data: &Path, to: Option<PathBuf>, json: bool) -> Result<Stri
         ));
     }
     let now = Clock::default().now();
-    let folder = Config::load(data)?.backups_in(data);
+    let shelf = Shelf::of(data, &Config::load(data)?)?;
     let to_output = to.as_deref() == Some(Path::new("-"));
     let target = match to {
         Some(file) if !to_output => file,
-        _ => folder.join(backup::name_at(now)),
+        _ => shelf.folder.join(shelf.name_at(now)),
     };
     let data_dir = data.to_owned();
     let data = data.to_owned();

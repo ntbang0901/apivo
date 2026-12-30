@@ -15,7 +15,7 @@ use super::{
     disk::{self, Disk},
     doctor::{self, Facts},
     heartbeat::Heartbeat,
-    kept,
+    kept::Shelf,
     record::{self, Record},
     sealed,
 };
@@ -50,7 +50,7 @@ fn reading(data: &Path) -> Result<Connection, Trouble> {
 pub fn facts(look: &Look) -> Result<Facts, Trouble> {
     let (data, config, now) = (look.data, look.config, look.now);
     let db = reading(data)?;
-    let folder = config.backups_in(data);
+    let shelf = Shelf::of(data, config)?;
     let record = Record::read(data);
     let corrupt = match &look.checked {
         Some(found) => found.clone(),
@@ -76,13 +76,13 @@ pub fn facts(look: &Look) -> Result<Facts, Trouble> {
         address: config.address(),
         now,
         automatic: config.backup.enabled,
-        newest_backup: kept::list(&folder).first().map(|one| one.at),
+        newest_backup: shelf.list().first().map(|one| one.at),
         failure: record.failure.map(|failure| failure.message),
         since,
         left_at: record::left_at(data),
         remind: reminds(&db)?,
         recovery_code: data.join(sealed::FILE).exists(),
-        backups_beside_data: same_disk(data, &folder),
+        backups_beside_data: same_disk(data, &shelf.folder),
         schema: (
             db.pragma_query_value(None, "user_version", |r| r.get(0))?,
             SERVER_STEPS.len() as u32,
@@ -95,9 +95,10 @@ pub fn gather(look: &Look, facts: &Facts) -> Result<ServerStatus, Trouble> {
     let (data, config) = (look.data, look.config);
     let db = reading(data)?;
     let count = |sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0));
-    let folder = config.backups_in(data);
+    let shelf = Shelf::of(data, config)?;
     let record = Record::read(data);
-    let files: Vec<BackupFile> = kept::list(&folder)
+    let files: Vec<BackupFile> = shelf
+        .list()
         .into_iter()
         .map(|one| BackupFile {
             sound: record.tried.get(&one.name).map(|tried| tried.sound),
@@ -133,7 +134,7 @@ pub fn gather(look: &Look, facts: &Facts) -> Result<ServerStatus, Trouble> {
         workspaces: count("SELECT count(*) FROM workspace WHERE removed_at IS NULL")?,
         backups: BackupState {
             automatic: config.backup.enabled,
-            folder: folder.display().to_string(),
+            folder: shelf.folder.display().to_string(),
             bytes: files.iter().map(|one| one.bytes).sum(),
             files,
             failure: record.failure.map(|failure| ServerProblem {

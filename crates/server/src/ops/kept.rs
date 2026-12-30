@@ -4,11 +4,23 @@ use std::{
     collections::HashSet,
     fs,
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 use jiff::{Timestamp, ZonedDateTime, civil::DateTime, tz::TimeZone};
+use rusqlite::{Connection, OpenFlags};
 
 use super::archive::EXTENSION;
+use crate::{clock::utc, config::Config, data::open::SERVER_DB, door::error::Trouble};
+
+/// The backup folder as one server sees it. Several servers may keep their backups in one folder,
+/// so each names its own and never touches the others.
+#[derive(Clone, Debug)]
+pub struct Shelf {
+    pub folder: PathBuf,
+    /// The start of the server's ID, enough to tell apart the servers of one team.
+    server: String,
+}
 
 /// One backup in the folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,38 +32,72 @@ pub struct Kept {
     pub bytes: u64,
 }
 
-/// `None` for a file this server did not name, which is never touched.
-pub fn made_at(name: &str) -> Option<i64> {
-    let stamp = name
-        .strip_prefix("apivo-")?
-        .strip_suffix(EXTENSION)?
-        .strip_suffix('.')?;
-    let time = DateTime::strptime("%Y%m%d-%H%M%S", stamp).ok()?;
-    let zoned = time.to_zoned_datetime(TimeZone::UTC).ok()?;
-    Some(zoned.timestamp().as_millisecond())
+/// The server's own ID, which stays when its address changes and when it is restored.
+pub fn server_id(data: &Path) -> Result<String, Trouble> {
+    let db = Connection::open_with_flags(data.join(SERVER_DB), OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    db.busy_timeout(Duration::from_secs(5))?;
+    Ok(db.query_row("SELECT server FROM meta", [], |r| r.get(0))?)
 }
 
-/// Newest first. An unreadable folder holds nothing.
-pub fn list(folder: &Path) -> Vec<Kept> {
-    let Ok(entries) = fs::read_dir(folder) else {
-        return vec![];
-    };
-    let mut found: Vec<Kept> = entries
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name().into_string().ok()?;
-            let at = made_at(&name)?;
-            let bytes = entry.metadata().ok()?.len();
-            Some(Kept {
-                path: entry.path(),
-                name,
-                at,
-                bytes,
+/// What the names of one server's files share.
+pub fn short(server: &str) -> &str {
+    server.get(..8).unwrap_or(server)
+}
+
+impl Shelf {
+    pub fn new(folder: PathBuf, server: &str) -> Self {
+        Self {
+            folder,
+            server: short(server).to_owned(),
+        }
+    }
+
+    pub fn of(data: &Path, config: &Config) -> Result<Self, Trouble> {
+        Ok(Self::new(config.backups_in(data), &server_id(data)?))
+    }
+
+    /// The file name of a backup made at `now`. UTC, so names sort in the order they were made.
+    pub fn name_at(&self, now: i64) -> String {
+        let time = utc(now).replace(['-', ':'], "");
+        let time = time.split('.').next().unwrap_or_default().replace('T', "-");
+        format!("apivo-{}-{time}.{EXTENSION}", self.server)
+    }
+
+    /// `None` for a file this server did not name, which is never touched.
+    fn made_at(&self, name: &str) -> Option<i64> {
+        let stamp = name
+            .strip_prefix("apivo-")?
+            .strip_prefix(&self.server)?
+            .strip_prefix('-')?
+            .strip_suffix(EXTENSION)?
+            .strip_suffix('.')?;
+        let time = DateTime::strptime("%Y%m%d-%H%M%S", stamp).ok()?;
+        let zoned = time.to_zoned_datetime(TimeZone::UTC).ok()?;
+        Some(zoned.timestamp().as_millisecond())
+    }
+
+    /// Newest first. An unreadable folder holds nothing.
+    pub fn list(&self) -> Vec<Kept> {
+        let Ok(entries) = fs::read_dir(&self.folder) else {
+            return vec![];
+        };
+        let mut found: Vec<Kept> = entries
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().into_string().ok()?;
+                let at = self.made_at(&name)?;
+                let about = entry.metadata().ok()?;
+                about.is_file().then(|| Kept {
+                    path: entry.path(),
+                    name,
+                    at,
+                    bytes: about.len(),
+                })
             })
-        })
-        .collect();
-    found.sort_by_key(|one| std::cmp::Reverse(one.at));
-    found
+            .collect();
+        found.sort_by_key(|one| std::cmp::Reverse(one.at));
+        found
+    }
 }
 
 fn local(at: i64, zone: &TimeZone) -> Option<ZonedDateTime> {
@@ -115,17 +161,18 @@ pub fn is_due(newest: Option<i64>, now: i64, at: (u8, u8), zone: &TimeZone) -> b
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        clock::{DAY, HOUR},
-        ops::backup::name_at,
-    };
+    use crate::clock::{DAY, HOUR};
 
     /// 2026-12-30T12:00:00Z, a Wednesday.
     const NOW: i64 = 1_798_632_000_000;
 
+    fn shelf() -> Shelf {
+        Shelf::new("backups".into(), "0123456789abcdef")
+    }
+
     fn made(at: i64) -> Kept {
-        let name = name_at(at);
-        assert_eq!(made_at(&name), Some(at), "{name}");
+        let name = shelf().name_at(at);
+        assert_eq!(shelf().made_at(&name), Some(at), "{name}");
         Kept {
             path: name.clone().into(),
             name,
@@ -156,8 +203,10 @@ mod tests {
             "apivo-notes.txt",
             "apivo-2026.apivobackup",
             "team.apivobackup",
+            "apivo-20261230-120000.apivobackup",
+            "apivo-89abcdef-20261230-120000.apivobackup",
         ] {
-            assert_eq!(made_at(name), None, "{name}");
+            assert_eq!(shelf().made_at(name), None, "{name}");
         }
     }
 

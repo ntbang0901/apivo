@@ -5,7 +5,8 @@ use std::{fs, path::Path};
 use jiff::tz::TimeZone;
 
 use super::{
-    backup, check, kept,
+    backup, check,
+    kept::{self, Shelf},
     record::{Failure, Record, Tried},
 };
 use crate::{app::App, config::Config, door::error::Trouble};
@@ -27,10 +28,10 @@ pub async fn tick(app: &App) -> Result<(), Trouble> {
 }
 
 fn run(data: &Path, config: &Config, now: i64, full: bool) -> Result<(), Trouble> {
-    let folder = config.backups_in(data);
+    let shelf = Shelf::of(data, config)?;
     let zone = TimeZone::system();
     let mut record = Record::read(data);
-    let newest = kept::list(&folder).first().map(|one| one.at);
+    let newest = shelf.list().first().map(|one| one.at);
     let waiting = record
         .failure
         .as_ref()
@@ -46,16 +47,16 @@ fn run(data: &Path, config: &Config, now: i64, full: bool) -> Result<(), Trouble
             "the disk is almost full, so no backup was made",
         );
     }
-    let target = folder.join(backup::name_at(now));
+    let name = shelf.name_at(now);
+    let target = shelf.folder.join(&name);
     if let Err(error) = backup::make(data, &target, now) {
         return fail(data, record, now, &error.to_string());
     }
     record.failure = None;
-    let all = kept::list(&folder);
+    let all = shelf.list();
     let due = record.last_try().is_none_or(|at| now - at >= WEEK);
     if due || record.is_broken() {
         let checked = check::check(&target, None);
-        let name = backup::name_at(now);
         let sound = checked.is_ok();
         record.tried.insert(name, Tried { at: now, sound });
         if let Err(error) = checked {
@@ -68,7 +69,9 @@ fn run(data: &Path, config: &Config, now: i64, full: bool) -> Result<(), Trouble
             fs::remove_file(&old.path)?;
         }
     }
-    record.tried.retain(|name, _| folder.join(name).exists());
+    record
+        .tried
+        .retain(|name, _| shelf.folder.join(name).exists());
     record.write(data)
 }
 
