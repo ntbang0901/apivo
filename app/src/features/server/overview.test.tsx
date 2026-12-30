@@ -33,6 +33,16 @@ describe('the overview of a server', () => {
     expect(behind()).toHaveTextContent('This server runs 0.2.9 and this app is 0.2.10.');
   });
 
+  it('leaves out the keys the tab already warns about', async () => {
+    fakeEngine({ 'remote.overview': () => ({ ...found, keysExpiring: 2 }) });
+    fillWorld([]);
+    const { rerender } = render(<Overview server="s" own={2} go={() => {}} />);
+    await screen.findByText('Running for');
+    expect(screen.queryByText(/within 7 days/)).not.toBeInTheDocument();
+    rerender(<Overview server="s" own={1} go={() => {}} />);
+    expect(screen.getByText('2 API keys expire within 7 days.')).toBeVisible();
+  });
+
   it.each(['0.2.9', '0.2.8', '0.1.20'])('says nothing to an app at %s', async (app) => {
     await open(app);
     expect(behind()).not.toBeInTheDocument();

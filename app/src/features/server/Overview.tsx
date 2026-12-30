@@ -6,17 +6,26 @@ import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Answer, Heading } from './Parts';
 import { useRemote } from './remote';
-import type { SectionId } from './ServerTab';
+import type { SectionId } from './Sections';
 import styles from './server.module.css';
 import { agoOr, spanOf } from './words';
 
-export function Overview({ server, go }: { server: string; go: (to: SectionId) => void }) {
-  const overview = useRemote(server, () => call('remote.overview', { server }));
+export function Overview({
+  server,
+  own = 0,
+  go,
+}: {
+  server: string;
+  /** How many of the reader's own keys expire soon. The tab already has a line about those. */
+  own?: number;
+  go: (to: SectionId) => void;
+}) {
+  const overview = useRemote(`${server}/overview`, () => call('remote.overview', { server }));
   const app = useSession((state) => state.app?.version);
   return (
     <>
       <Heading title={t('Overview')}>
-        <Button size="sm" busy={overview.loading} onClick={overview.reload}>
+        <Button size="sm" busy={overview.loading} onClick={() => void overview.reload()}>
           {t('Refresh')}
         </Button>
       </Heading>
@@ -28,7 +37,7 @@ export function Overview({ server, go }: { server: string; go: (to: SectionId) =
             </Banner>
           ) : (
             <>
-              {(found.invited > 0 || found.keysExpiring > 0) && (
+              {(found.invited > 0 || found.keysExpiring > own) && (
                 <div className={styles.section}>
                   {found.invited > 0 && (
                     <Banner
@@ -45,7 +54,7 @@ export function Overview({ server, go }: { server: string; go: (to: SectionId) =
                       )}
                     </Banner>
                   )}
-                  {found.keysExpiring > 0 && (
+                  {found.keysExpiring > own && (
                     <Banner
                       kind="warn"
                       actions={

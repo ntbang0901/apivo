@@ -1,8 +1,9 @@
-import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { remoteDetail } from '@/features/parts/remoteError';
 import { onEngine } from '@/state/events';
+import { useHeld } from '@/state/held';
 
 /** Why a call to the server failed, as far as the screen has to tell them apart. */
 export const remoteKind = (error: unknown): string | null => remoteDetail(error)?.remote ?? null;
@@ -20,15 +21,21 @@ export interface Loaded<T> {
 export const SignedAs = createContext('');
 
 /**
- * `key` names what is asked: a new key asks again and forgets the earlier answer.
+ * `key` names what is asked: a new key asks again and forgets the earlier answer. While its tab is open
+ * the last answer is there at once when a page is opened again, and replaced by the next one.
  */
 export function useRemote<T>(key: string, load: () => Promise<T>): Loaded<T> {
+  const [held, hold] = useHeld<{ key: string; data: T } | null>(
+    `answer ${key}`,
+    null,
+    use(SignedAs),
+  );
   const [state, setState] = useState<{
     key: string;
     data?: T | undefined;
     problem: Loaded<T>['problem'];
     loading: boolean;
-  }>({ key, problem: null, loading: true });
+  }>({ key, data: held?.key === key ? held.data : undefined, problem: null, loading: true });
   const latest = useRef(load);
   latest.current = load;
   const turn = useRef(0);
@@ -40,6 +47,7 @@ export function useRemote<T>(key: string, load: () => Promise<T>): Loaded<T> {
     return latest.current().then(
       (data) => {
         if (mine !== turn.current) return;
+        hold({ key, data });
         setState({ key, data, problem: null, loading: false });
       },
       (error) => {
@@ -48,7 +56,7 @@ export function useRemote<T>(key: string, load: () => Promise<T>): Loaded<T> {
         setState((old) => ({ ...old, key, problem, loading: false }));
       },
     );
-  }, [key]);
+  }, [key, hold]);
   useEffect(() => {
     void reload();
     return () => {
