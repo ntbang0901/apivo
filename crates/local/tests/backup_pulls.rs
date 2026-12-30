@@ -1,7 +1,7 @@
 use apivo_local::{BackupPull, Db, Key, RemoteRow};
 
 #[test]
-fn a_copy_that_ends_after_the_folder_changed_says_nothing_about_the_new_one() {
+fn a_copy_that_ends_late_says_nothing_about_what_was_set_meanwhile() {
     let db = Db::in_memory().unwrap();
     let key = Key::random().unwrap();
     db.save_remote(&RemoteRow {
@@ -38,4 +38,18 @@ fn a_copy_that_ends_after_the_folder_changed_says_nothing_about_the_new_one() {
     assert_eq!(db.backup_pull("r").unwrap().unwrap(), new);
     db.record_backup_pull(&done(&new)).unwrap();
     assert_eq!(db.backup_pull("r").unwrap().unwrap(), done(&new));
+
+    // Nor does a try that was under way when signing out put its own reason over that one.
+    let signed_out = BackupPull {
+        error: Some("signed out".into()),
+        stopped: true,
+        ..done(&new)
+    };
+    db.record_backup_pull(&signed_out).unwrap();
+    let refused = BackupPull {
+        error: Some("the key is gone".into()),
+        ..signed_out.clone()
+    };
+    db.record_backup_pull(&refused).unwrap();
+    assert_eq!(db.backup_pull("r").unwrap().unwrap(), signed_out);
 }

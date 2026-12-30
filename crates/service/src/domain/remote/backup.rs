@@ -423,12 +423,13 @@ pub(super) async fn sign_out(app: &App, server: &str) -> Result<(), ApiError> {
     if pull.stopped {
         return Ok(());
     }
+    pull.error = Some("you signed out of this server, so the daily copies stopped".into());
+    pull.stopped = true;
+    // Said first, or a copy under way would find the key gone and say that instead.
+    app.db().record_backup_pull(&pull)?;
     if let Ok((remote, _)) = connect(app, server) {
         revoke(&remote, &pull.key_id).await;
     }
-    pull.error = Some("you signed out of this server, so the daily copies stopped".into());
-    pull.stopped = true;
-    app.db().record_backup_pull(&pull)?;
     Ok(())
 }
 

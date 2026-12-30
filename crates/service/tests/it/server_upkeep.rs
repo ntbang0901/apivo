@@ -119,6 +119,49 @@ async fn a_file_of_the_same_name_is_left_alone_and_copied_beside_only_once() {
     assert_eq!(kept, b"someone else's");
 }
 
+fn holds(folder: &Path, wanted: &str) -> bool {
+    std::fs::read_dir(folder).unwrap().flatten().any(|entry| {
+        let path = entry.path();
+        if path.is_dir() {
+            return holds(&path, wanted);
+        }
+        let bytes = std::fs::read(&path).unwrap_or_default();
+        bytes
+            .windows(wanted.len())
+            .any(|some| some == wanted.as_bytes())
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_key_of_the_copies_is_readable_nowhere() {
+    // How the token of every key of a server starts.
+    const KEY: &str = "s1k_";
+    let (server, owner, id) = signed().await;
+    let folder = tempfile::tempdir().unwrap();
+    confirm(&owner, &id, &server.owner.password).await;
+    let kept = keep(&owner, &id, folder.path(), 7).await;
+    assert!(kept["file"].is_string(), "{kept}");
+    let keys = owner
+        .call("remote.keys", json!({ "server": id, "team": false }))
+        .await;
+    for said in [&kept, &keys] {
+        assert!(!said.to_string().contains(KEY), "{said}");
+    }
+    let log = server.log().join("\n");
+    for secret in [KEY, &server.owner.password, &server.recovery] {
+        for place in [
+            owner.data_dir(),
+            server.data().to_owned(),
+            folder.path().into(),
+        ] {
+            assert!(!holds(&place, secret), "in {}", place.display());
+        }
+        assert!(!log.contains(secret));
+    }
+    // The search does find what is there.
+    assert!(holds(&owner.data_dir(), folder.path().to_str().unwrap()));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn signing_out_ends_the_copies_and_says_so() {
     let (server, owner, id) = signed().await;

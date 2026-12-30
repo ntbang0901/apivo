@@ -4490,10 +4490,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'this server has no recovery code, so its backups hold no keys',
     'server này chưa có recovery code nên bản sao lưu không chứa key',
   ],
-  [
-    'run {shown} and write the code down',
-    'chạy {shown} rồi ghi mã lại',
-  ],
+  ['run {shown} and write the code down', 'chạy {shown} rồi ghi mã lại'],
   ['the data matches this version', 'dữ liệu khớp với phiên bản này'],
   [
     'the data is at version {data} and this apivo-server writes version {program}',
