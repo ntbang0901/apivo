@@ -3,6 +3,7 @@
 use apivo_access::Caller;
 use apivo_wire::Hello;
 use axum::{
+    extract::Request,
     http::{Method, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -42,7 +43,7 @@ pub fn endpoints() -> Vec<Endpoint> {
 }
 
 /// The store is readable and the writer still takes work. It says nothing more.
-async fn health(call: Call) -> Result<Response, Trouble> {
+async fn health(call: Call, _: Request) -> Result<Response, Trouble> {
     let store = &call.app.store;
     let read = store
         .readers
@@ -60,7 +61,7 @@ async fn hello(call: Call, _: Nothing) -> Result<Hello, Trouble> {
     Ok(Hello {
         api: API,
         server: call.app.server_id.clone(),
-        sign_in: vec!["password".into()],
+        sign_in: vec!["password".into(), "browser".into()],
     })
 }
 

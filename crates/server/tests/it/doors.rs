@@ -22,6 +22,9 @@ const OPEN: &[&str] = &[
     "GET /api/v1/hello",
     "POST /api/v1/login",
     "POST /api/v1/password/reset",
+    "GET /sign-in",
+    "POST /sign-in",
+    "POST /api/v1/token",
 ];
 
 struct Ids {
@@ -242,7 +245,7 @@ async fn health_hello_and_the_description_of_every_way_in() {
     let (status, hello) = nobody.get("/hello").await;
     assert_eq!(status, 200);
     assert_eq!(hello["api"], 1);
-    assert_eq!(hello["signIn"], json!(["password"]));
+    assert_eq!(hello["signIn"], json!(["password", "browser"]));
     assert!(hello.get("version").is_none());
 
     let (status, _) = nobody.get("/openapi.json").await;

@@ -13,6 +13,7 @@ pub mod openapi;
 
 pub use body::{drain, json, params};
 pub use call::{Call, Spot};
+pub(crate) use dispatch::foreign_origin;
 pub use dispatch::{Peer, router};
 pub use endpoint::{Door, Endpoint, Shape};
 

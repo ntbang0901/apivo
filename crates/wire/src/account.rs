@@ -25,6 +25,14 @@ pub enum ClientKind {
     Web,
 }
 
+/// Trades the code a browser brought back for a session.
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TokenRequest {
+    pub code: String,
+    /// The secret whose SHA-256 the sign-in page was opened with.
+    pub verifier: String,
+}
+
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 pub struct Login {
     pub login: String,

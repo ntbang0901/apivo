@@ -1,5 +1,7 @@
 //! Signing in with a password and resetting it.
 
+use std::net::IpAddr;
+
 use apivo_wire::{ClientKind, Login, SignedIn};
 use axum::http::Method;
 use rusqlite::{OptionalExtension, params};
@@ -8,11 +10,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::{
-    LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all, second_factor,
+    Issued, LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all,
+    second_factor,
 };
 use crate::{
+    app::App,
     audit,
     clock::DAY,
+    config::Session,
+    data::Tx,
     door::{Call, Endpoint, error::Trouble},
 };
 
@@ -20,11 +26,12 @@ use crate::{
 pub const SHORT_SESSION: i64 = 12 * 60 * 60 * 1000;
 const RESET_LIFE: i64 = 60 * 60 * 1000;
 
-struct Found {
-    id: String,
-    team: Option<String>,
+#[derive(Clone, Debug)]
+pub(crate) struct Found {
+    pub id: String,
+    pub team: Option<String>,
     open: bool,
-    phc: String,
+    pub phc: String,
 }
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -56,20 +63,87 @@ fn wrong() -> Trouble {
 async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let app = call.app.clone();
     let login = normal_login(&asked.login);
-    if login.is_empty() || login.chars().count() > LONGEST_NAME {
-        return Err(wrong());
-    }
     if asked.name.chars().count() > 200 {
         return Err(Trouble::invalid_field(
             "name",
             "a device name can be at most 200 characters",
         ));
     }
+    let (found, checked) = check_password(&app, call.ip, &login, asked.password.clone()).await?;
+    // The try stays counted until the code, when there is one to give, has been checked too: whoever
+    // knows the password must not get to guess codes freely.
+    let rehashed = match checked {
+        password::Checked::Stale => Some(password::hash(asked.password).await?),
+        _ => None,
+    };
+    let session = session_of(&app);
+    let ip = call.ip.to_string();
+    let server = app.server_id.clone();
+    let key = app.key.clone();
+    let done = app
+        .store
+        .writer
+        .run(move |tx| {
+            still_so(tx.db, &found)?;
+            // Asked of the database again: it may have been turned on since the first look.
+            if second_factor::is_on(tx.db, &found.id)? {
+                let Some(code) = &asked.code else {
+                    return Err(Trouble::confirm("code"));
+                };
+                if !second_factor::accept(tx.db, &key, &found.id, code, tx.now)? {
+                    return Err(Trouble::wrong_code());
+                }
+            }
+            if let Some(phc) = rehashed {
+                tx.db.execute(
+                    "UPDATE password SET phc = ?2 WHERE account = ?1",
+                    params![found.id, phc],
+                )?;
+            }
+            let new = Arriving {
+                account: &found.id,
+                team: found.team.as_deref(),
+                client: match asked.client {
+                    ClientKind::App => "app",
+                    ClientKind::Cli => "cli",
+                    ClientKind::Web => "web",
+                },
+                name: asked.name.trim(),
+                stay: asked.stay,
+                ip: &ip,
+                detail: json!({}),
+            };
+            let issued = open_session(tx, session, &new)?;
+            Ok(SignedIn {
+                me: me::read(tx.db, tx.now, &found.id, &issued.id)?,
+                token: issued.token,
+                server,
+            })
+        })
+        .await;
+    match &done {
+        Ok(_) => app.attempts.succeeded(&login, call.ip),
+        Err(_) => app.attempts.failed(&login, call.ip, app.clock.now()),
+    }
+    done
+}
+
+/// The person behind a username and password. The try is counted before looking and stays counted:
+/// the caller clears it once every check has passed.
+pub(crate) async fn check_password(
+    app: &App,
+    ip: IpAddr,
+    login: &str,
+    given: String,
+) -> Result<(Found, password::Checked), Trouble> {
+    if login.is_empty() || login.chars().count() > LONGEST_NAME {
+        return Err(wrong());
+    }
     app.attempts
-        .start(&login, call.ip, app.clock.now())
+        .start(login, ip, app.clock.now())
         .map_err(Trouble::too_many)?;
     let now = app.clock.now();
-    let wanted = login.clone();
+    let wanted = login.to_owned();
     let found = app
         .store
         .readers
@@ -95,108 +169,91 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
         })
         .await?;
     let phc = found.as_ref().map(|found| found.phc.clone());
-    let checked = password::verify(asked.password.clone(), phc).await?;
-    let found = match found {
-        Some(found) if found.open && checked != password::Checked::Wrong => found,
+    let checked = password::verify(given, phc).await?;
+    match found {
+        Some(found) if found.open && checked != password::Checked::Wrong => Ok((found, checked)),
         found => {
-            app.attempts.failed(&login, call.ip, app.clock.now());
+            app.attempts.failed(login, ip, app.clock.now());
             app.denials.note(
                 app.clock.now(),
                 &audit::Refusal {
                     actor: found.as_ref().map(|found| found.id.clone()),
                     team: found.and_then(|found| found.team),
-                    ip: Some(call.ip.to_string()),
+                    ip: Some(ip.to_string()),
                     act: "login".into(),
                     ..audit::Refusal::default()
                 },
             );
-            return Err(wrong());
+            Err(wrong())
         }
-    };
-    // The try stays counted until the code, when there is one to give, has been checked too: whoever
-    // knows the password must not get to guess codes freely.
-    let rehashed = match checked {
-        password::Checked::Stale => Some(password::hash(asked.password).await?),
-        _ => None,
-    };
-    let (idle, max) = (app.config.session.idle_days, app.config.session.max_days);
-    let ip = call.ip.to_string();
-    let server = app.server_id.clone();
-    let key = app.key.clone();
-    let done = app
-        .store
-        .writer
-        .run(move |tx| {
-            // Checking the password takes long enough for someone to turn the account off or give it
-            // another password meanwhile, and a session made after that would outlive it.
-            let is_still_so: bool = tx.db.query_row(
-                "SELECT EXISTS (SELECT 1 FROM account a JOIN password p ON p.account = a.id
-                                WHERE a.id = ?1 AND a.state = 'active' AND p.phc = ?2)",
-                params![found.id, found.phc],
-                |r| r.get(0),
-            )?;
-            if !is_still_so {
-                return Err(wrong());
-            }
-            // Asked of the database again: it may have been turned on since the first look.
-            if second_factor::is_on(tx.db, &found.id)? {
-                let Some(code) = &asked.code else {
-                    return Err(Trouble::confirm("code"));
-                };
-                if !second_factor::accept(tx.db, &key, &found.id, code, tx.now)? {
-                    return Err(Trouble::wrong_code());
-                }
-            }
-            if let Some(phc) = rehashed {
-                tx.db.execute(
-                    "UPDATE password SET phc = ?2 WHERE account = ?1",
-                    params![found.id, phc],
-                )?;
-            }
-            let life = match asked.stay {
-                true => idle.min(max) * DAY,
-                false => SHORT_SESSION,
-            };
-            let client = match asked.client {
-                ClientKind::App => "app",
-                ClientKind::Cli => "cli",
-                ClientKind::Web => "web",
-            };
-            let session = NewCredential {
-                account: &found.id,
-                kind: "session",
-                name: asked.name.trim(),
-                client: Some(client),
-                limits: "{}",
-                expires_at: Some(tx.now + life),
-            };
-            let issued = issue(tx.db, tx.now, &session)?;
-            audit::write(
-                tx.db,
-                tx.now,
-                &audit::Entry {
-                    team: found.team.as_deref(),
-                    actor: Some(&found.id),
-                    credential: Some(&issued.id),
-                    ip: Some(&ip),
-                    act: "login",
-                    place: &format!("account:{}", found.id),
-                    detail: json!({ "client": client, "name": asked.name }),
-                    ..audit::Entry::default()
-                },
-            )?;
-            Ok(SignedIn {
-                me: me::read(tx.db, tx.now, &found.id, &issued.id)?,
-                token: issued.token,
-                server,
-            })
-        })
-        .await;
-    match &done {
-        Ok(_) => app.attempts.succeeded(&login, call.ip),
-        Err(_) => app.attempts.failed(&login, call.ip, app.clock.now()),
     }
-    done
+}
+
+/// Checking a password takes long enough for someone to turn the account off or give it another
+/// password meanwhile, and a session made after that would outlive it.
+pub(crate) fn still_so(db: &rusqlite::Connection, found: &Found) -> Result<(), Trouble> {
+    let is_still_so: bool = db.query_row(
+        "SELECT EXISTS (SELECT 1 FROM account a JOIN password p ON p.account = a.id
+                        WHERE a.id = ?1 AND a.state = 'active' AND p.phc = ?2)",
+        params![found.id, found.phc],
+        |r| r.get(0),
+    )?;
+    if !is_still_so {
+        return Err(wrong());
+    }
+    Ok(())
+}
+
+/// How long sessions live on this server.
+pub(crate) fn session_of(app: &App) -> Session {
+    app.config.session
+}
+
+/// A sign-in that has passed every check.
+pub(crate) struct Arriving<'a> {
+    pub account: &'a str,
+    pub team: Option<&'a str>,
+    pub client: &'a str,
+    pub name: &'a str,
+    pub stay: bool,
+    pub ip: &'a str,
+    /// Added to the audit line.
+    pub detail: serde_json::Value,
+}
+
+pub(crate) fn open_session(tx: &Tx, session: Session, new: &Arriving) -> Result<Issued, Trouble> {
+    let life = match new.stay {
+        true => session.idle_days.min(session.max_days) * DAY,
+        false => SHORT_SESSION,
+    };
+    let credential = NewCredential {
+        account: new.account,
+        kind: "session",
+        name: new.name,
+        client: Some(new.client),
+        limits: "{}",
+        expires_at: Some(tx.now + life),
+    };
+    let issued = issue(tx.db, tx.now, &credential)?;
+    let mut detail = json!({ "client": new.client, "name": new.name });
+    if let (Some(into), Some(more)) = (detail.as_object_mut(), new.detail.as_object()) {
+        into.extend(more.clone());
+    }
+    audit::write(
+        tx.db,
+        tx.now,
+        &audit::Entry {
+            team: new.team,
+            actor: Some(new.account),
+            credential: Some(&issued.id),
+            ip: Some(new.ip),
+            act: "login",
+            place: &format!("account:{}", new.account),
+            detail,
+            ..audit::Entry::default()
+        },
+    )?;
+    Ok(issued)
 }
 
 #[derive(Deserialize, JsonSchema)]

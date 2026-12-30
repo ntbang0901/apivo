@@ -187,6 +187,7 @@ impl Endpoint {
         }
     }
 
+    /// A route without a key that reads and writes raw content.
     pub fn raw_open<F, W>(
         method: Method,
         path: &'static str,
@@ -195,10 +196,10 @@ impl Endpoint {
         work: F,
     ) -> Self
     where
-        F: Fn(Call) -> W + Clone + Send + Sync + 'static,
+        F: Fn(Call, Request) -> W + Clone + Send + Sync + 'static,
         W: Future<Output = Result<Response, Trouble>> + Send + 'static,
     {
-        let run: Run = Arc::new(move |call, _, _| Box::pin(work.clone()(call)));
+        let run: Run = Arc::new(move |call, _, request| Box::pin(work.clone()(call, request)));
         Self {
             method,
             path,

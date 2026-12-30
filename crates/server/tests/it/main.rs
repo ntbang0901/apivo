@@ -12,6 +12,7 @@ mod members;
 mod net;
 mod second_factor;
 mod setup;
+mod signin;
 mod support;
 mod sync;
 mod team;

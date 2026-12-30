@@ -227,7 +227,7 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
         .filter(|token| !token.is_empty())
 }
 
-fn foreign_origin(app: &App, headers: &HeaderMap) -> bool {
+pub(crate) fn foreign_origin(app: &App, headers: &HeaderMap) -> bool {
     headers.get(header::ORIGIN).is_some_and(|origin| {
         origin.to_str().map_or(true, |origin| {
             Some(&crate::config::origin(origin)) != app.origin.get()

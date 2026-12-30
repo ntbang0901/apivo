@@ -650,6 +650,7 @@ dependencies = [
  "tokio",
  "tokio-openssl",
  "tower",
+ "url",
 ]
 
 [[package]]

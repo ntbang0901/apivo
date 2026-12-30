@@ -20,6 +20,7 @@ pub mod log;
 mod overview;
 mod presence;
 mod random;
+mod signin;
 pub mod sync;
 #[cfg(feature = "testing")]
 pub mod testing;
@@ -41,6 +42,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         changes::endpoints(),
         audit::endpoints(),
         overview::endpoints(),
+        signin::endpoints(),
     ]
     .into_iter()
     .flatten()

@@ -15,6 +15,7 @@ use crate::{
     door::{Call, error::Trouble, limit::Rates},
     log::Log,
     presence::Presence,
+    signin::pending::Pending,
 };
 
 const LONGEST_ID: usize = 100;
@@ -29,6 +30,8 @@ pub struct App {
     /// Seals what must be read back, such as two-factor secrets. Kept beside the data.
     pub key: Key,
     pub denials: Denials,
+    /// Browser sign-ins between their steps.
+    pub(crate) sign_ins: Pending,
     pub changes: Hub,
     pub presence: Presence,
     /// When the server started, by its own clock.
@@ -81,6 +84,7 @@ impl App {
             attempts: Attempts::default(),
             key,
             denials: Denials::default(),
+            sign_ins: Pending::default(),
             changes,
             server_id,
             store,
