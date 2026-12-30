@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use apivo_server::{
-    config::{Mail, Security},
+    config::{Config, Mail, Security},
     testing::{Person, Reply, TestServer},
 };
 use serde_json::{Value, json};
@@ -11,9 +11,14 @@ use serde_json::{Value, json};
 use crate::{inbox::Inbox, support::confirmed};
 
 async fn mailing() -> (TestServer, Inbox) {
+    mailing_with(|_| {}).await
+}
+
+async fn mailing_with(tune: impl FnOnce(&mut Config)) -> (TestServer, Inbox) {
     let (mails, port) = Inbox::serve().await;
     let server = TestServer::start_with(
         |config| {
+            tune(config);
             config.mail = Some(Mail {
                 host: "127.0.0.1".into(),
                 port,
@@ -162,6 +167,24 @@ async fn a_forgotten_password_is_chosen_again_from_the_mailed_link() {
     let body = json!({ "login": owner.login, "password": chosen, "client": "app", "name": "x" });
     let (status, body) = anonymous.call("POST", "/login", body).await;
     assert_eq!(status, 200, "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_link_keeps_the_path_the_server_is_reached_under() {
+    let (server, mails) = mailing_with(|config| {
+        config.address = Some("https://office.example.test/apivo/".into());
+    })
+    .await;
+    confirmed(&server.owner).await;
+    set_email(&server.owner, "an@example.test").await;
+    forgot(&server, "an@example.test").await;
+    let sent = mails.wait(1).await;
+    let start = "https://office.example.test/apivo/reset?code=";
+    assert!(
+        sent[0].lines().any(|line| line.starts_with(start)),
+        "{}",
+        sent[0]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

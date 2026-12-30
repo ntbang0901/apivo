@@ -151,7 +151,7 @@ async fn send_links(app: &Arc<App>, address: &str) -> Result<(), String> {
     if found.is_empty() || !mail.may_send(address, app.clock.now()) {
         return Ok(());
     }
-    let origin = app.origin.get().cloned().unwrap_or_default();
+    let server = app.address.get().cloned().unwrap_or_default();
     for (account, login) in found {
         let code = app
             .store
@@ -173,17 +173,17 @@ async fn send_links(app: &Arc<App>, address: &str) -> Result<(), String> {
         mail.send(
             address,
             "Choose a new password",
-            letter(&login, &origin, &code),
+            letter(&login, &server, &code),
         )
         .await?;
     }
     Ok(())
 }
 
-fn letter(login: &str, origin: &str, code: &str) -> String {
+fn letter(login: &str, server: &str, code: &str) -> String {
     format!(
-        "Someone, probably you, asked to choose a new password for {login} on {origin}.\n\n\
-         Open this link. It works once, for one hour:\n\n{origin}/reset?code={code}\n\n\
+        "Someone, probably you, asked to choose a new password for {login} on {server}.\n\n\
+         Open this link. It works once, for one hour:\n\n{server}/reset?code={code}\n\n\
          If your browser warns about the server's certificate, don't go past the warning. In \
          the app, choose \"I have a reset link\" on the sign-in step and paste the link there.\n\n\
          If you didn't ask for this, ignore this mail. Your password stays the same.\n"

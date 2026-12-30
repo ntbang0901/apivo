@@ -41,7 +41,9 @@ pub struct App {
     pub started_at: i64,
     /// The server's own ID, which stays when its address changes.
     pub server_id: String,
-    /// Its own address, as a browser writes it in the `Origin` header. Set once the port is open.
+    /// The address people reach it at, path included. Set once the port is open.
+    pub address: OnceLock<String>,
+    /// The first part of that address, as a browser writes it in the `Origin` header.
     pub origin: OnceLock<String>,
 }
 
@@ -78,6 +80,7 @@ impl App {
         // Before taking any call, so there is no asking why it started.
         store.new_epoch().await?;
         Ok(Self {
+            address: OnceLock::new(),
             origin: OnceLock::new(),
             presence: Presence::default(),
             started_at: around.clock.now(),

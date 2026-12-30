@@ -57,11 +57,13 @@ pub async fn listen(
         ))
     })?;
     let address = listener.local_addr()?;
+    // The port really open, which only the listener knows when the configuration asks for any.
     let own = match &app.config.address {
-        Some(address) => origin(address),
+        Some(_) => app.config.address(),
         None => format!("https://{address}"),
     };
     let _ = app.origin.set(origin(&own));
+    let _ = app.address.set(own);
     let open = Arc::new(Semaphore::new(CONNECTIONS as usize));
     let accepting = tokio::spawn(accept(app.clone(), listener, router, tls, open.clone()));
     Ok(Listening {
