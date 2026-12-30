@@ -4,9 +4,11 @@
 //! is put in place last: until it is there the move counts as not done and runs again.
 
 use std::{
-    fs::{self, File},
+    fs::{self, File, TryLockError},
     io::{self, Read},
     path::{Path, PathBuf},
+    thread,
+    time::{Duration, Instant},
 };
 
 use rusqlite::{Connection, OpenFlags};
@@ -17,6 +19,8 @@ use crate::{BUSY, DATABASE};
 pub const FOLDER: &str = "dev.apivo.desktop";
 const EARLIER_FOLDER: &str = "dev.s1post.desktop";
 const EARLIER_DATABASE: &str = "s1post.db";
+/// The earlier version holds a lock on this file from the moment it opens until it quits.
+const EARLIER_LOCK: &str = "monitor.lock";
 
 /// What the earlier version kept beside its database. Locks, caches of datasets, links to its own
 /// program and what a webview stores are not the user's data.
@@ -62,6 +66,10 @@ pub enum HomeError {
         to: String,
         why: String,
     },
+    #[error(
+        "the earlier version of this app is still running. Quit it so that its latest changes come along, then try again"
+    )]
+    InUse,
 }
 
 /// The place the system keeps the data of apps, as the window finds it.
@@ -125,11 +133,13 @@ pub fn earlier_of(data: &Path) -> Option<PathBuf> {
 
 /// The data folder to open. `asked` is the folder named in the environment, `base` what
 /// [`base_dir`] returns, `dev` whether this is a development build. In the usual folder, data of the
-/// earlier name is brought over first.
+/// earlier name is brought over first, for which an earlier version still running gets `patience` to
+/// quit: what it writes after the copy would be missing here.
 pub fn data_dir(
     base: Option<&Path>,
     asked: Option<&Path>,
     dev: bool,
+    patience: Duration,
 ) -> Result<PathBuf, HomeError> {
     if let Some(asked) = asked {
         // What the earlier version wrote into schedulers names its usual folder.
@@ -143,12 +153,53 @@ pub fn data_dir(
     if to.join(DATABASE).exists() || !from.join(EARLIER_DATABASE).exists() {
         return Ok(to);
     }
-    bring(&from, &to).map_err(|why| HomeError::Move {
+    let failed = |why| HomeError::Move {
         from: from.display().to_string(),
         to: to.display().to_string(),
         why,
-    })?;
+    };
+    // Whoever copies holds this lock too, so wait for one who does before judging it.
+    let turn = take_turn(&to).map_err(failed)?;
+    if to.join(DATABASE).exists() {
+        return Ok(to);
+    }
+    let _alone = without_earlier(&from, patience)?;
+    bring(&from, &to).map_err(failed)?;
+    drop(turn);
     Ok(to)
+}
+
+/// The window, a command and a scheduled run may all be first; only one copies.
+fn take_turn(to: &Path) -> Result<File, String> {
+    let take = || {
+        make_private(to)?;
+        let turn = File::options()
+            .create(true)
+            .append(true)
+            .open(to.join("move.lock"))?;
+        turn.lock()?;
+        Ok(turn)
+    };
+    take().map_err(|error: io::Error| error.to_string())
+}
+
+/// Keeps the earlier version from writing while its data is copied. `None` when it never ran, or
+/// when the disk cannot tell.
+fn without_earlier(from: &Path, patience: Duration) -> Result<Option<File>, HomeError> {
+    let Ok(lock) = File::options().write(true).open(from.join(EARLIER_LOCK)) else {
+        return Ok(None);
+    };
+    let until = Instant::now() + patience;
+    loop {
+        match lock.try_lock() {
+            Ok(()) => return Ok(Some(lock)),
+            Err(TryLockError::Error(_)) => return Ok(None),
+            Err(TryLockError::WouldBlock) if Instant::now() >= until => {
+                return Err(HomeError::InUse);
+            }
+            Err(TryLockError::WouldBlock) => thread::sleep(Duration::from_millis(100)),
+        }
+    }
 }
 
 /// The database of a data folder. A folder the user named keeps the file it already has.
@@ -164,17 +215,6 @@ pub fn database_in(dir: &Path) -> PathBuf {
 
 fn bring(from: &Path, to: &Path) -> Result<(), String> {
     let text = |error: io::Error| error.to_string();
-    make_private(to).map_err(text)?;
-    // The window, a command and a scheduled run may all be first; only one copies.
-    let turn = File::options()
-        .create(true)
-        .append(true)
-        .open(to.join("move.lock"))
-        .map_err(text)?;
-    turn.lock().map_err(text)?;
-    if to.join(DATABASE).exists() {
-        return Ok(());
-    }
     for name in CARRIED.into_iter().chain([WINDOW_STATE]) {
         copy(&from.join(name), &to.join(name))
             .map_err(|error| format!("cannot copy {name}: {error}"))?;

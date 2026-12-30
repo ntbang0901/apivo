@@ -74,7 +74,7 @@ async fn everything_is_there_after_the_update_without_doing_anything() {
     let (shop, scratch) = (id("shop"), id("scratch"));
     let (environment, request) = (id("environment"), id("request"));
 
-    let data = home::data_dir(Some(&base), None, false).unwrap();
+    let data = home::data_dir(Some(&base), None, false, std::time::Duration::ZERO).unwrap();
     let app = App::start(Options {
         key: Arc::new(FileKey(data.join("key"))),
         data_dir: data.clone(),

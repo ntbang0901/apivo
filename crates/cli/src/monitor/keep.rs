@@ -7,7 +7,7 @@ use std::{
 };
 
 use anyhow::Result;
-use apivo_local::{DbError, now};
+use apivo_local::{DbError, home::HomeError, now};
 use apivo_service::{App, AppEvent, Envelope};
 use serde_json::{Value, json};
 
@@ -169,7 +169,12 @@ fn describe(status: &Value) -> Result<()> {
 }
 
 pub async fn tick(args: &TickArgs) -> Result<u8> {
-    let app = match App::start_beside(session::options()?) {
+    let options = match session::options() {
+        // The earlier version is open until the user restarts it, and runs the schedules itself.
+        Err(error) if matches!(error.downcast_ref(), Some(HomeError::InUse)) => return Ok(0),
+        options => options?,
+    };
+    let app = match App::start_beside(options) {
         Ok(app) => app,
         // A newer app has upgraded the data; schedules are its job now, not an error to report every minute.
         Err(error) if error.message == DbError::Newer.to_string() => return Ok(0),

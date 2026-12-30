@@ -8,6 +8,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'could not bring your data from {from} to {to}: {why}. Nothing was removed; fix that, then open the app again',
     'chưa chuyển được dữ liệu từ {from} sang {to}: {why}. Chưa xóa gì cả; sửa xong thì mở lại app',
   ],
+  [
+    'the earlier version of this app is still running. Quit it so that its latest changes come along, then try again',
+    'bản cũ của app vẫn đang chạy. Thoát bản đó để những thay đổi mới nhất được mang sang, rồi thử lại',
+  ],
   ['cannot copy {name}: {error}', 'không chép được {name}: {error}'],
   ['the copy differs from the original', 'bản chép khác bản gốc'],
   [

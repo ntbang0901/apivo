@@ -1,7 +1,8 @@
 use std::{
     env,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, OnceLock, PoisonError},
+    time::{Duration, Instant},
 };
 
 use apivo_core::env_var;
@@ -10,6 +11,9 @@ use apivo_service::{ApiError, App, AppEvent, Envelope, Events, Options, Shell, u
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::windows::Windows;
+
+/// How long the earlier version may take to quit after it started this one.
+const HANDOVER: Duration = Duration::from_secs(10);
 
 /// The core, opened on the first call. If opening fails that call reports why to the UI, and the next
 /// call tries again.
@@ -84,7 +88,10 @@ fn ready_data_dir(handle: &AppHandle) -> Result<(PathBuf, bool), ApiError> {
     let base = base(handle)?;
     let dev = cfg!(debug_assertions);
     let done = home::database_in(&home::usual(&base, dev)).exists();
-    let dir = home::data_dir(Some(&base), asked().as_deref(), dev)
+    // The window asks for several things at once, each opening again after one failed: they share the wait.
+    static FIRST: OnceLock<Instant> = OnceLock::new();
+    let patience = HANDOVER.saturating_sub(FIRST.get_or_init(Instant::now).elapsed());
+    let dir = home::data_dir(Some(&base), asked().as_deref(), dev, patience)
         .map_err(|error| ApiError::refused(error.to_string()))?;
     let moved = !done
         && dir == home::usual(&base, dev)

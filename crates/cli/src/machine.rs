@@ -1,6 +1,6 @@
 //! Where the app keeps this machine's data, so the command line shares it.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
 use anyhow::Result;
 use apivo_core::env_var;
@@ -13,6 +13,7 @@ pub fn data_dir() -> Result<PathBuf> {
         base.as_deref(),
         asked.as_deref(),
         cfg!(debug_assertions),
+        Duration::ZERO,
     )?)
 }
 
