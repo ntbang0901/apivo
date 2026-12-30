@@ -12,14 +12,18 @@ apivo-core.workspace = true
 apivo-http.workspace = true
 apivo-sync.workspace = true
 apivo-wire.workspace = true
+base64.workspace = true
+openssl.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
 url.workspace = true
 
 [dev-dependencies]
 apivo-server = { workspace = true, features = ["testing"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+url.workspace = true
 
 [lints]
 workspace = true

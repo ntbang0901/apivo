@@ -6,7 +6,9 @@ use apivo_local::{RemoteRow, SessionRow};
 use apivo_remote::{Remote, RemoteError, Server, Token};
 use apivo_wire::{ClientKind, ErrorCode, Login, Me, SignedIn};
 
-use super::{CLIENT, Known, completed, remote, said, server_of, variable, whoami::role_of};
+use super::{
+    CLIENT, Known, browser, completed, remote, said, server_of, variable, whoami::role_of,
+};
 use crate::{
     args::LoginArgs,
     ask::{Answer, hidden, line},
@@ -37,6 +39,9 @@ pub async fn login(args: LoginArgs) -> Result<u8> {
     check_place(&known, &hello.server, &server)?;
     let entered = match args.with_api_key {
         Some(given) => with_key(&server, given).await?,
+        None if browser::is_usable(&server, &hello) => {
+            with_browser(&link, &server, args.name.as_deref()).await?
+        }
         None => with_password(&link, args.name.as_deref()).await?,
     };
     let Some(entered) = entered else {
@@ -104,6 +109,19 @@ fn check_place(known: &Known, id: &str, server: &Server) -> Result<()> {
         .into());
     }
     Ok(())
+}
+
+async fn with_browser(
+    link: &Remote,
+    server: &Server,
+    name: Option<&str>,
+) -> Result<Option<Entered>> {
+    let signed = browser::sign_in(link, server, name).await?;
+    Ok(signed.map(|signed| Entered {
+        login: signed.me.account.login.clone().unwrap_or_default(),
+        me: signed.me,
+        token: Token::new(signed.token),
+    }))
 }
 
 async fn with_key(server: &Server, given: Option<String>) -> Result<Option<Entered>> {

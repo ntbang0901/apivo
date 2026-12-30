@@ -61,6 +61,7 @@ rustix.workspace = true
 apivo-server = { workspace = true, features = ["testing"] }
 apivo-testkit.workspace = true
 tempfile = "3"
+url.workspace = true
 
 [lints]
 workspace = true

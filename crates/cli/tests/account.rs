@@ -204,6 +204,7 @@ mod typed {
     use std::time::Duration;
 
     use apivo_server::testing::two_factor_code;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     use super::*;
 
@@ -259,6 +260,98 @@ exit [lindex [wait] 3]
         listed
             .map(|one| one["name"].as_str().unwrap().to_owned())
             .collect()
+    }
+
+    const OPENED: &str = r#"
+set timeout 20
+spawn -noecho $env(PROGRAM) login $env(ADDRESS)
+expect {
+    "Sign in in your browser" {}
+    timeout { exit 90 }
+}
+expect {
+    eof {}
+    timeout { exit 93 }
+}
+exit [lindex [wait] 3]
+"#;
+
+    /// Stands in for the web browser: it only writes down the address it was asked to show.
+    fn a_browser(place: &Place) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = place.path("browser");
+        std::fs::write(&path, "#!/bin/sh\nprintf '%s' \"$1\" > \"$HOME/opened\"\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    }
+
+    async fn opened(place: &Place) -> url::Url {
+        for _ in 0..200 {
+            if let Ok(text) = std::fs::read_to_string(place.path("opened"))
+                && let Ok(url) = url::Url::parse(&text)
+            {
+                return url;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("no address was opened");
+    }
+
+    /// Fills in the server's page and follows it back to the program, as a browser would.
+    async fn sign_in_on(server: &TestServer, page: &url::Url) {
+        let mut form: Vec<(String, String)> = page.query_pairs().into_owned().collect();
+        form.push(("login".into(), server.owner.login.clone()));
+        form.push(("password".into(), server.owner.password.clone()));
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(&form)
+            .finish();
+        let headers = [("content-type", "application/x-www-form-urlencoded")];
+        let client = server.anonymous().client;
+        let reply = client
+            .send("POST", "/sign-in", &headers, body.into_bytes())
+            .await
+            .unwrap();
+        assert_eq!(reply.status, 303);
+        let back = url::Url::parse(reply.headers["location"].to_str().unwrap()).unwrap();
+        let local = format!("127.0.0.1:{}", back.port().unwrap());
+        let mut stream = tokio::net::TcpStream::connect(&local).await.unwrap();
+        let request = format!("GET /?{} HTTP/1.1\r\n\r\n", back.query().unwrap());
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).await.unwrap();
+        assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_trusted_certificate_signs_in_through_the_browser() {
+        let (server, authority) = TestServer::start_trusted().await;
+        let place = Place::new();
+        let mut command = std::process::Command::new("/usr/bin/expect");
+        command
+            .args(["-c", OPENED])
+            .current_dir(place.dir.path())
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", place.dir.path())
+            .env("APIVO_DATA", place.path("data"))
+            .env("SSL_CERT_FILE", authority.file())
+            .env("BROWSER", a_browser(&place))
+            .env("PROGRAM", env!("CARGO_BIN_EXE_apivo"))
+            .env("ADDRESS", format!("https://{}", server.address))
+            .stdin(std::process::Stdio::null());
+        let running = tokio::task::spawn_blocking(move || Ran::from(command.output().unwrap()));
+        let page = opened(&place).await;
+        assert_eq!(page.path(), "/sign-in");
+        assert!(page.query().unwrap().contains("client=cli"), "{page}");
+        sign_in_on(&server, &page).await;
+        let ran = running.await.unwrap().exits(0);
+        assert!(ran.out.contains("Signed in to https://"), "{ran:?}");
+        never_shows(&ran, &server.owner.password);
+        let trusted = authority.file();
+        let envs = [("SSL_CERT_FILE", trusted.to_str().unwrap())];
+        let told = run(&place, &["whoami", "--json"], &envs).exits(0).json();
+        assert_eq!(told["credential"]["kind"], "session");
+        assert_eq!(told["account"]["login"], "an");
     }
 
     #[tokio::test(flavor = "multi_thread")]

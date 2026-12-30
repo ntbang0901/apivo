@@ -538,6 +538,8 @@ dependencies = [
  "apivo-server",
  "apivo-sync",
  "apivo-wire",
+ "base64 0.22.1",
+ "openssl",
  "serde",
  "serde_json",
  "thiserror 2.0.24",

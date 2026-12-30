@@ -1,6 +1,7 @@
 //! The command line's own sign-in to a sync server: `login`, `whoami` and `logout`. It is kept
 //! apart from the app's, so signing out of one leaves the other in.
 
+mod browser;
 mod login;
 mod whoami;
 

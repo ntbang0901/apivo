@@ -140,7 +140,7 @@ pub fn password(
     let checked = if asked.stay { " checked" } else { "" };
     let focus = |first: bool| if first { " autofocus" } else { "" };
     let body = format!(
-        "{who}{alert}<form method=\"post\" action=\"/sign-in\">\n{carried}\
+        "{who}{alert}<form method=\"post\" action=\"sign-in\">\n{carried}\
          <label>Username<input name=\"login\" value=\"{login}\" autocomplete=\"username\" \
          autocapitalize=\"none\" required{first}></label>\n\
          <label>Password<input name=\"password\" type=\"password\" \
@@ -171,7 +171,7 @@ pub fn code(
         String::new()
     };
     let body = format!(
-        "{who}{alert}<form method=\"post\" action=\"/sign-in\">\n{carried}{stay}{ticket}\
+        "{who}{alert}<form method=\"post\" action=\"sign-in\">\n{carried}{stay}{ticket}\
          <label>Two-factor code<input name=\"code\" autocomplete=\"one-time-code\" \
          autocapitalize=\"none\" required autofocus></label>\n\
          <p>From your authenticator app, or a recovery code.</p>\n\

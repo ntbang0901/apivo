@@ -4,6 +4,7 @@
 //! to.
 
 mod address;
+mod browser;
 mod error;
 
 use std::{fmt, time::Duration};
@@ -13,13 +14,14 @@ use apivo_http::{Client, SendOptions};
 use apivo_sync::{Call, Heard};
 use apivo_wire::{
     Answer, Epoch, ErrorCode, ErrorInfo, Feed, Hello, Login, MAX_OPS, Page, Pull, Recalled,
-    SignedIn, WorkspaceInfo,
+    SignedIn, TokenRequest, WorkspaceInfo,
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use url::Url;
 
 pub use address::{Server, address, invite};
+pub use browser::Browser;
 pub use error::RemoteError;
 
 /// A server that returns more than this is broken.
@@ -125,6 +127,11 @@ impl Remote {
 
     pub async fn login(&self, login: &Login) -> Result<SignedIn, RemoteError> {
         self.post("/api/v1/login", login).await
+    }
+
+    /// The session a browser sign-in's code is worth.
+    pub async fn token(&self, asked: &TokenRequest) -> Result<SignedIn, RemoteError> {
+        self.post("/api/v1/token", asked).await
     }
 
     pub async fn logout(&self) -> Result<(), RemoteError> {

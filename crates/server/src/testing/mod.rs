@@ -1,6 +1,7 @@
 //! Runs a real server in tests: HTTPS on 127.0.0.1, a temporary folder, a certificate made at run
 //! time, a clock that can be pushed forward. Passwords and keys are all made at run time.
 
+mod certificate;
 mod client;
 
 use std::{
@@ -27,6 +28,7 @@ use crate::{
     random, tls,
 };
 
+pub use certificate::Authority;
 pub use client::{Client, Person, Reply};
 
 /// The code an authenticator app holding `secret` shows at `now`.
