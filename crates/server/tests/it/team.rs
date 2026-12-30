@@ -9,7 +9,7 @@ use crate::support::{confirmed, key};
 const PASSWORD: &str = "a password of their own, long";
 
 /// Someone with the given team role, signed in and with the password just confirmed.
-async fn member(server: &TestServer, owner: &Person, login: &str, role: &str) -> Person {
+pub async fn member(server: &TestServer, owner: &Person, login: &str, role: &str) -> Person {
     let new = json!({ "login": login, "name": login, "role": role });
     let (status, invite) = owner.call("POST", "/members", new).await;
     assert_eq!(status, 200, "{invite}");

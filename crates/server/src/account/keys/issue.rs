@@ -8,19 +8,18 @@ use serde::{Deserialize, Deserializer};
 
 use super::{
     LONGEST_DAYS, note,
-    rules::{COLUMNS, find, keeper, manages_team, name_of, stored, team_rule, within},
+    rules::{COLUMNS, find, keeper, manages_team, name_of, opens_more, stored, team_rule, within},
     state_of,
 };
 use crate::{
     account::{NewCredential, issue, team_of},
-    clock::DAY,
+    clock::{DAY, HOUR},
     data::Tx,
     door::{Call, error::Trouble},
 };
 
 const DEFAULT_DAYS: i64 = 90;
 const LONGEST_GRACE: i64 = 168;
-const HOUR: i64 = 60 * 60 * 1000;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -144,7 +143,9 @@ pub async fn create(call: Call, who: Caller, asked: Create) -> Result<NewKey, Tr
         }
         within(&keeper, &asked.limits, expires_at)?;
         let made = cut(tx, &account, name, &asked.limits, expires_at)?;
-        note(tx, who, &ip, "key.create", &made.key, team.as_deref())?;
+        let takeover = asked.for_service.is_some()
+            .then(|| opens_more(access, who, &account)).transpose()?;
+        note(tx, who, &ip, "key.create", &made.key, team.as_deref(), takeover)?;
         Ok(made)
     })
     .await
@@ -204,7 +205,19 @@ pub async fn rotate(call: Call, who: Caller, asked: Rotate) -> Result<NewKey, Tr
         tx.changed(|c| {
             c.credentials.insert(id);
         });
-        note(tx, who, &ip, "key.rotate", &made.key, found.team.as_deref())?;
+        let takeover = found
+            .service
+            .then(|| opens_more(access, who, &old.account))
+            .transpose()?;
+        note(
+            tx,
+            who,
+            &ip,
+            "key.rotate",
+            &made.key,
+            found.team.as_deref(),
+            takeover,
+        )?;
         Ok(made)
     })
     .await

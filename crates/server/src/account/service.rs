@@ -127,13 +127,14 @@ fn named(typed: &str) -> Result<&str, Trouble> {
     Ok(name)
 }
 
+/// True when the account now reaches a workspace whoever gave the role cannot open.
 fn assign(
     access: &Access,
     who: &Caller,
     team: &str,
     account: &str,
     given: &Role,
-) -> Result<(), Trouble> {
+) -> Result<bool, Trouble> {
     let role = given.role.as_str();
     let root = given.root.as_deref();
     let (scope, place) = match (role, &given.workspace) {
@@ -184,8 +185,7 @@ fn assign(
     access.give(who, &gift).map_err(|refused| match refused {
         apivo_access::Refused::Denied(denied) => denied.into(),
         _ => Trouble::forbidden("you cannot give a role that reaches further than your own"),
-    })?;
-    Ok(())
+    })
 }
 
 /// One line per account. A workspace role can be given beside its own from Workspace access; the
@@ -323,9 +323,17 @@ async fn add(call: Call, _: Pass<need::Keys>, asked: Add) -> Result<ServiceAccou
             workspace: asked.workspace,
             root: asked.root,
         };
-        assign(access, who, &team, &id, &role)?;
+        let takeover = assign(access, who, &team, &id, &role)?;
         let made = one(tx.db, &blobs, &team, tx.now, &id)?;
-        note(tx, who, &ip, &team, "service.create", &made, json!({}))?;
+        note(
+            tx,
+            who,
+            &ip,
+            &team,
+            "service.create",
+            &made,
+            json!({ "takeover": takeover }),
+        )?;
         Ok(made)
     })
     .await
@@ -345,6 +353,7 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
                 params![id, named(name)?],
             )?;
         }
+        let mut more = json!({});
         if let Some(role) = &asked.role {
             tx.db
                 .execute("DELETE FROM role_grant WHERE holder = ?1", [id])?;
@@ -353,7 +362,7 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
                 workspace: asked.workspace.clone(),
                 root: asked.root.clone(),
             };
-            assign(access, who, &team, id, &role)?;
+            more["takeover"] = json!(assign(access, who, &team, id, &role)?);
         }
         if let Some(active) = asked.active {
             // The keys are kept: they stop answering while the account is off.
@@ -367,7 +376,7 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
             drop_callers(tx, id)?;
         }
         let changed = one(tx.db, &blobs, &team, tx.now, id)?;
-        let more = json!({ "active": changed.active });
+        more["active"] = json!(changed.active);
         note(tx, who, &ip, &team, "service.change", &changed, more)?;
         Ok(changed)
     })

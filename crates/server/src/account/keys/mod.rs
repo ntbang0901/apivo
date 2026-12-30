@@ -117,7 +117,12 @@ fn note(
     act: &str,
     key: &KeyInfo,
     team: Option<&str>,
+    takeover: Option<bool>,
 ) -> Result<(), Trouble> {
+    let mut detail = json!({ "name": key.name, "account": key.account_name, "limits": key.limits });
+    if let Some(takeover) = takeover {
+        detail["takeover"] = json!(takeover);
+    }
     audit::write(
         tx.db,
         tx.now,
@@ -128,7 +133,7 @@ fn note(
             ip: Some(ip),
             act,
             place: &format!("key:{}", key.id),
-            detail: json!({ "name": key.name, "account": key.account_name, "limits": key.limits }),
+            detail,
             ..audit::Entry::default()
         },
     )
@@ -219,7 +224,15 @@ async fn patch(call: Call, who: Caller, asked: Patch) -> Result<KeyInfo, Trouble
             });
         }
         let key = find(tx.db, access, who, &keeper, &id)?.info;
-        note(tx, who, &ip, "key.change", &key, found.team.as_deref())?;
+        note(
+            tx,
+            who,
+            &ip,
+            "key.change",
+            &key,
+            found.team.as_deref(),
+            None,
+        )?;
         Ok(key)
     })
     .await

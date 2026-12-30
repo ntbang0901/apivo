@@ -113,6 +113,31 @@ pub(super) fn find(
     Err(Trouble::not_found())
 }
 
+/// Whether a key of this service account reads a workspace its maker cannot: whoever looks after a
+/// team's accounts may make one, but the audit log has to show it.
+pub(super) fn opens_more(access: &Access, who: &Caller, service: &str) -> Result<bool, Trouble> {
+    let places: Vec<(String, String)> = access
+        .db
+        .prepare_cached(
+            "SELECT DISTINCT g.place, g.root FROM role_grant g JOIN workspace w ON w.id = g.place
+             WHERE g.holder = ?1 AND g.scope IN ('workspace', 'root') AND w.removed_at IS NULL",
+        )?
+        .query_map([service], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    for (workspace, root) in &places {
+        let on = match root.as_str() {
+            "" => On::Workspace(workspace),
+            root => On::Item(workspace, root),
+        };
+        match access.check::<need::Read>(who, on) {
+            Ok(_) => {}
+            Err(apivo_access::Denied::Broken(error)) => return Err(Trouble::Internal(error)),
+            Err(_) => return Ok(true),
+        }
+    }
+    Ok(false)
+}
+
 /// A key standing in for a session can only create, rotate or re-enable keys no wider and no
 /// longer-lived than itself.
 pub(super) fn within(

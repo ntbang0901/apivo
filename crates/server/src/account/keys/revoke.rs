@@ -52,6 +52,7 @@ fn revoke(tx: &Tx, who: &Caller, ip: &str, found: &Stored) -> Result<bool, Troub
         "key.revoke",
         &found.info,
         found.team.as_deref(),
+        None,
     )?;
     Ok(true)
 }

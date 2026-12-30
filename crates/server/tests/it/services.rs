@@ -5,7 +5,10 @@ use std::time::Duration;
 use apivo_server::testing::{Person, TestServer, WORKSPACE};
 use serde_json::{Value, json};
 
-use crate::support::{confirmed, push, request_op};
+use crate::{
+    support::{confirmed, push, request_op},
+    team::member,
+};
 
 async fn made(server: &TestServer, name: &str, role: &str) -> String {
     let new = json!({ "name": name, "role": role, "workspace": WORKSPACE });
@@ -280,4 +283,48 @@ async fn a_service_account_can_be_kept_to_one_collection() {
         (&list[0]["role"], &list[0]["root"]),
         (&json!("editor"), &Value::Null)
     );
+}
+#[tokio::test(flavor = "multi_thread")]
+async fn reaching_a_private_workspace_through_a_service_account_is_marked() {
+    let server = TestServer::start().await;
+    let owner = &server.owner;
+    confirmed(owner).await;
+    let admin = member(&server, owner, "minh", "admin").await;
+    push(&server, owner, vec![request_op("c-1", None, "Orders")]).await;
+    // The workspace invites nobody, so the admin sees that it is there and nothing in it.
+    assert_eq!(collections(&admin).await, json!([]));
+    let new = json!({ "name": "CI", "role": "viewer", "workspace": WORKSPACE });
+    let (status, body) = admin.call("POST", "/service-accounts", new).await;
+    assert_eq!(status, 200, "{body}");
+    let id = body["id"].as_str().unwrap().to_owned();
+    let one = format!("/service-accounts/{id}");
+    let role = json!({ "role": "editor", "workspace": WORKSPACE });
+    let (status, body) = admin.call("PATCH", &one, role.clone()).await;
+    assert_eq!(status, 200, "{body}");
+    let keys = format!("{one}/keys");
+    let (status, made) = admin.call("POST", &keys, json!({ "name": "x" })).await;
+    assert_eq!(status, 200, "{made}");
+    let rotate = format!("/keys/{}/rotate", made["key"]["id"].as_str().unwrap());
+    let (status, body) = admin.call("POST", &rotate, json!({})).await;
+    assert_eq!(status, 200, "{body}");
+
+    let marks = async |act: &str| -> Value {
+        let (_, lines) = owner.get(&format!("/audit?act={act}")).await;
+        lines[0]["detail"]["takeover"].clone()
+    };
+    for act in [
+        "service.create",
+        "service.change",
+        "key.create",
+        "key.rotate",
+    ] {
+        assert_eq!(marks(act).await, true, "{act}");
+    }
+    // Someone who can read the workspace anyway takes nothing over.
+    confirmed(owner).await;
+    owner.call("PATCH", &one, role).await;
+    owner.call("POST", &keys, json!({ "name": "y" })).await;
+    for act in ["service.change", "key.create"] {
+        assert_eq!(marks(act).await, false, "{act}");
+    }
 }
