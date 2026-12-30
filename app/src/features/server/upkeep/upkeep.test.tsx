@@ -117,6 +117,56 @@ describe('looking after a server', () => {
     expect(engine.paramsOf('remote.upkeep')).toEqual([]);
   });
 
+  it('tells the owner on the overview how the disk, the backups and the checks are', async () => {
+    const overview = {
+      version: '0.2.9',
+      runningFor: 1,
+      people: 1,
+      invited: 0,
+      turnedOff: 0,
+      online: [],
+      workspaces: [],
+      keysExpiring: 0,
+    };
+    const backups = { ...status.backups, files: [] };
+    let now: ServerStatus = { ...status, backups };
+    open('owner', { 'remote.overview': () => overview, 'remote.upkeep': () => now });
+    const card = async (name: string) => (await screen.findByText(name)).parentElement;
+    expect(await card('Free disk')).toHaveTextContent('Free disk4.66 GBof 9.31 GB');
+    expect(await card('Last backup')).toHaveTextContent('Last backupNone yet');
+    expect(await card('Last error')).toHaveTextContent('Last errorNone recently');
+    // The reminder above the page already says that no copy left the server.
+    expect(await card('Health checks')).toHaveTextContent('Health checks1 of 2 passed');
+    const at = Date.now() - 5 * 60_000;
+    now = {
+      ...status,
+      backups: { ...backups, files: [{ name: 'a', at, bytes: 1, sound: true }] },
+      errors: [{ at, message: 'the disk is full', request: null }],
+    };
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(async () => {
+      expect(await card('Last backup')).toHaveTextContent('Last backup5 minutes ago');
+      expect(await card('Last error')).toHaveTextContent('Last error5 minutes ago');
+    });
+  });
+
+  it('shows nothing about the disk on the overview of someone who is not the owner', async () => {
+    open('admin', {
+      'remote.overview': () => ({
+        version: '0.2.9',
+        runningFor: 1,
+        people: 1,
+        invited: 0,
+        turnedOff: 0,
+        online: [],
+        workspaces: [],
+        keysExpiring: 0,
+      }),
+    });
+    await screen.findByText('Online now');
+    expect(screen.queryByText('Free disk')).not.toBeInTheDocument();
+  });
+
   it('reminds the owner that no backup left, until they say they have another way', async () => {
     let remind = true;
     const engine = open('owner', {

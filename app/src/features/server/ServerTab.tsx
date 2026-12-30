@@ -131,7 +131,9 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
                   aria-label={current?.title()}
                   data-inset
                 >
-                  {shown === 'overview' && <Overview server={id} own={soon.length} go={go} />}
+                  {shown === 'overview' && (
+                    <Overview server={id} own={soon.length} upkeep={upkeep} go={go} />
+                  )}
                   {shown === 'operations' && <Operations server={id} upkeep={upkeep} />}
                   {shown === 'members' && <Members server={id} />}
                   {shown === 'workspaces' && <Workspaces server={id} />}

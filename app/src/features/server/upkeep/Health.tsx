@@ -9,7 +9,16 @@ import { momentOf, spanOf } from '../words';
 import { checkName, OFF_SITE } from './checks';
 import own from './upkeep.module.css';
 
-const bytes = (size: number | null) => (size === null ? t('Not known') : formatBytes(size));
+export function FreeDisk({ status }: { status: ServerStatus }) {
+  const { diskFree, diskTotal } = status;
+  return (
+    <Card
+      name={t('Free disk')}
+      value={diskFree === null ? t('Not known') : formatBytes(diskFree)}
+      note={diskTotal === null ? '' : t('of {total}', { total: formatBytes(diskTotal) })}
+    />
+  );
+}
 
 export function Health({ status }: { status: ServerStatus }) {
   const checks = status.checks.filter((check) => check.id !== OFF_SITE);
@@ -25,15 +34,7 @@ export function Health({ status }: { status: ServerStatus }) {
           name={t('Running for')}
           value={status.runningFor === null ? t('Not known') : spanOf(status.runningFor)}
         />
-        <Card
-          name={t('Free disk')}
-          value={bytes(status.diskFree)}
-          note={
-            status.diskTotal === null
-              ? ''
-              : t('of {total}', { total: formatBytes(status.diskTotal) })
-          }
-        />
+        <FreeDisk status={status} />
         <Card
           name={t('Data')}
           value={formatBytes(status.dataBytes)}

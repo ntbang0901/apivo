@@ -1,3 +1,4 @@
+import type { ServerStatus } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
@@ -5,19 +6,23 @@ import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Answer, Card, Heading } from './Parts';
-import { useRemote } from './remote';
+import { type Loaded, useRemote } from './remote';
 import type { SectionId } from './Sections';
 import styles from './server.module.css';
+import { Glance } from './upkeep/Glance';
 import { agoOr, spanOf } from './words';
 
 export function Overview({
   server,
   own = 0,
+  upkeep,
   go,
 }: {
   server: string;
   /** How many of the reader's own keys expire soon. The tab already has a line about those. */
   own?: number;
+  /** Holds nothing for someone who is not the owner. */
+  upkeep?: Loaded<ServerStatus | null>;
   go: (to: SectionId) => void;
 }) {
   const overview = useRemote(`${server}/overview`, () => call('remote.overview', { server }));
@@ -25,7 +30,14 @@ export function Overview({
   return (
     <>
       <Heading title={t('Overview')}>
-        <Button size="sm" busy={overview.loading} onClick={() => void overview.reload()}>
+        <Button
+          size="sm"
+          busy={overview.loading || upkeep?.loading}
+          onClick={() => {
+            void overview.reload();
+            void upkeep?.reload();
+          }}
+        >
           {t('Refresh')}
         </Button>
       </Heading>
@@ -94,6 +106,7 @@ export function Overview({
                   value={String(found.online.length)}
                   note={found.online.map((one) => one.name).join(', ')}
                 />
+                {upkeep?.data && <Glance status={upkeep.data} />}
               </div>
               <div className={styles.section}>
                 <h3 className={styles.subtitle}>{t('Workspaces')}</h3>
