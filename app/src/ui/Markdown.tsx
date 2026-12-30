@@ -1,5 +1,7 @@
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
+import type DOMPurify from 'dompurify';
+import type { Marked } from 'marked';
+import { useEffect, useMemo, useState } from 'react';
 import { platform } from '@/platform';
 import styles from './Markdown.module.css';
 import { untrusted } from './untrusted';
@@ -12,13 +14,25 @@ interface Props {
   isUntrusted?: boolean;
 }
 
+interface Tools {
+  marked: Pick<Marked, 'parse'>;
+  purify: typeof DOMPurify;
+}
+
+let tools: Tools | null = null;
+
 /** The Markdown parser is heavy, so it is only loaded when there is a document to show. */
-async function render(source: string, isUntrusted: boolean): Promise<string> {
+async function load(): Promise<Tools> {
   const [{ marked }, { default: purify }] = await Promise.all([
     import('marked'),
     import('dompurify'),
   ]);
-  let html = await marked.parse(source, { gfm: true, breaks: true });
+  tools = { marked, purify };
+  return tools;
+}
+
+function render({ marked, purify }: Tools, source: string, isUntrusted: boolean): string {
+  let html = marked.parse(source, { gfm: true, breaks: true, async: false });
   if (isUntrusted) html = untrusted(html, visible);
   // Documents can come from someone else's collection, so no forms or styles may leak into the app.
   return purify.sanitize(html, {
@@ -36,14 +50,20 @@ export async function plainText(source: string): Promise<string> {
 }
 
 export function Markdown({ source, className, isUntrusted = false }: Props) {
-  const [html, setHtml] = useState('');
+  const [loaded, setLoaded] = useState(tools);
   useEffect(() => {
+    if (loaded) return;
     let stale = false;
-    void render(source, isUntrusted).then((next) => !stale && setHtml(next));
+    void load().then((next) => !stale && setLoaded(next));
     return () => {
       stale = true;
     };
-  }, [source, isUntrusted]);
+  }, [loaded]);
+  // Drawn in one go once the parser is there: a row coming into view empty first would make a list jump.
+  const html = useMemo(
+    () => (loaded ? render(loaded, source, isUntrusted) : ''),
+    [loaded, source, isUntrusted],
+  );
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only intercepts inner links to open them in the browser
     // biome-ignore lint/a11y/useKeyWithClickEvents: Enter on a link also produces a click
