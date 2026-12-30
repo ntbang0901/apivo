@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ServerView } from '@/engine/api';
+import type { Peeked, ServerView } from '@/engine/api';
 import { platform } from '@/platform';
 import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
@@ -30,10 +30,10 @@ const signed: ServerView = {
   workspaces: [],
 };
 
-async function reachSignIn(wait: () => Promise<ServerView>) {
+async function reachSignIn(wait: () => Promise<ServerView>, more: Partial<Peeked> = {}) {
   const opened = vi.spyOn(platform, 'openExternal').mockResolvedValue();
   const engine = fakeEngine({
-    'remote.peek': () => found,
+    'remote.peek': () => ({ ...found, ...more }),
     'remote.browserStart': () => ({ id: '7', url: page }),
     'remote.browserWait': wait,
     'remote.browserCancel': () => null,
@@ -69,6 +69,17 @@ describe('signing in to a server the computer trusts', () => {
     act(() => answer(signed));
     await waitFor(() => expect(engine.paramsOf('remote.workspaces')).toEqual([{ server: 's' }]));
     expect(engine.paramsOf('remote.browserCancel')).toEqual([]);
+  });
+
+  it('warns first when the place claims to be a server known from elsewhere', async () => {
+    const moved = { from: 'https://old.test/', workspaces: ['Orders'] };
+    await reachSignIn(() => new Promise(() => {}), { known: 'old.test', moved });
+    expect(await screen.findByRole('button', { name: 'Open browser' })).toBeVisible();
+    expect(screen.getByText('Server “old.test” is already on this machine.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'the one you added at https://old.test/, but its address or certificate has changed.',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Orders will sync with this server.');
   });
 
   it('gives the waiting up when the box is closed', async () => {

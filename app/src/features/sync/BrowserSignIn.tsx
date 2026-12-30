@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
@@ -15,6 +15,8 @@ interface Props {
   server: string;
   address: string;
   pin: string | null;
+  /** What to know about this server before signing in to it. */
+  notice?: ReactNode;
   onDone: (server: ServerView) => void;
   /** Sign in inside the app after all: a one-time code, or a browser that will not open. */
   onType: () => void;
@@ -24,7 +26,7 @@ interface Props {
 
 /** Signing in on the server's own page. The app only waits for the browser to come back. */
 export function BrowserSignIn(props: Props) {
-  const { server, address, pin, onDone, onType, onBack, onClose } = props;
+  const { server, address, pin, notice, onDone, onType, onBack, onClose } = props;
   const [page, setPage] = useState<{ id: string; url: string } | null>(null);
   const [isStarting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export function BrowserSignIn(props: Props) {
     >
       <div className={styles.form} data-step="browser">
         <span className={styles.address}>{address}</span>
+        {notice}
         <span>{t('Got a one-time code? Type it here instead.')}</span>
         {page && (
           <Banner

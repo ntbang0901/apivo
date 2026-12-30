@@ -14,6 +14,7 @@ import { Checkbox } from '@/ui/Toggle';
 import { openSyncView } from './actions';
 import { BrowserSignIn } from './BrowserSignIn';
 import { ForgotPassword } from './ForgotPassword';
+import { MovedNotice } from './MovedNotice';
 import styles from './sync.module.css';
 import { WorkspaceStep } from './WorkspaceStep';
 
@@ -243,12 +244,20 @@ function Connect({ invite, known, close }: Props) {
       ),
     });
   }
+  const already =
+    step.known && t('Server “{name}” is already on this machine.', { name: step.known });
   if (step.server.browser && !typesHere) {
     return (
       <BrowserSignIn
         server={step.server.server}
         address={step.server.address}
         pin={step.server.pin}
+        notice={
+          <>
+            {already && <span>{already}</span>}
+            {step.moved && <MovedNotice moved={step.moved} />}
+          </>
+        }
         onDone={(server) => signedIn(server, false)}
         onType={() => setTypesHere(true)}
         onBack={known ? undefined : () => setStep({ at: 'server' })}
@@ -258,9 +267,9 @@ function Connect({ invite, known, close }: Props) {
   }
   return frame({
     title: t('Sign in to the server'),
-    description: step.known
-      ? t('Server “{name}” is already on this machine.', { name: step.known })
-      : t('Use your account on the server, or the one-time code you were sent as the password.'),
+    description:
+      already ??
+      t('Use your account on the server, or the one-time code you were sent as the password.'),
     submitLabel: t('Sign in'),
     disabled: !login.trim() || !password || (asksCode && !twoFactor.trim()),
     onSubmit: signIn,
@@ -278,22 +287,7 @@ function Connect({ invite, known, close }: Props) {
     children: (
       <>
         <span className={styles.address}>{step.server.address}</span>
-        {step.moved && (
-          <Banner kind="warn">
-            {t(
-              'This server identifies itself as the one you added at {from}, but its address or certificate has changed. Sign in only if the server owner told you about this change.',
-              { from: step.moved.from },
-            )}
-            {step.moved.workspaces.length > 0 && (
-              <>
-                {' '}
-                {t('{names} will sync with this server.', {
-                  names: step.moved.workspaces.join(', '),
-                })}
-              </>
-            )}
-          </Banner>
-        )}
+        {step.moved && <MovedNotice moved={step.moved} />}
         <TextField
           label={t('Username')}
           value={login}
