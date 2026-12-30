@@ -3,7 +3,10 @@
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicU32, Ordering},
+    },
     time::Duration,
 };
 
@@ -43,11 +46,25 @@ pub(crate) struct ChatQuestion {
     pub choices: Vec<Choice>,
 }
 
-/// A message typed while the agent was still working.
+/// A message that has not been sent yet, such as one typed while the agent was still working.
 #[derive(Clone, Debug, Serialize, TS)]
 pub(crate) struct ChatQueued {
     pub id: u32,
     pub text: String,
+    pub items: Vec<ChatItem>,
+}
+
+impl ChatQueued {
+    pub fn new(text: String, items: Vec<ChatItem>) -> Self {
+        let id = next_number();
+        Self { id, text, items }
+    }
+}
+
+/// Numbers questions and waiting messages, across conversations.
+fn next_number() -> u32 {
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    LAST.fetch_add(1, Ordering::Relaxed) + 1
 }
 
 struct Open {
@@ -70,7 +87,7 @@ pub(super) struct State {
     pub stopping_since: Option<i64>,
     /// Set from Stop until the next message: the agent's calls into the app are refused.
     stopped: bool,
-    queue: VecDeque<(ChatQueued, Vec<ChatItem>)>,
+    queue: VecDeque<ChatQueued>,
     open: Vec<Open>,
     /// Where each tool call is in the transcript.
     tools: HashMap<String, usize>,
@@ -80,7 +97,6 @@ pub(super) struct State {
     pub usage: Option<Usage>,
     /// Which turn this is, so each has its own line of Agent activity.
     turns: u32,
-    numbered: u32,
     used: Instant,
     /// The app is ending the process, so its end is nothing to report.
     closing: bool,
@@ -103,14 +119,17 @@ pub(super) struct Live {
     app: WeakApp,
 }
 
+/// What the names the panel gives its conversations elsewhere in the app start with.
+pub(super) const LABEL: &str = "chat:";
+
 /// What a turn is called in the journal of agents.
 pub(super) fn journal(chat: &str, turn: u32) -> String {
-    format!("chat:{chat}:{turn}")
+    format!("{LABEL}{chat}:{turn}")
 }
 
 /// What the jobs of one conversation are filed under.
 pub(super) fn label(chat: &str) -> String {
-    format!("chat:{chat}")
+    format!("{LABEL}{chat}")
 }
 
 /// What the live process can tell, beyond what is on disk.
@@ -170,7 +189,6 @@ impl Live {
                 commands: start.commands,
                 usage: None,
                 turns: start.turns,
-                numbered: 0,
                 used: Instant::now(),
                 closing: false,
                 forced: false,
@@ -190,6 +208,11 @@ impl Live {
         self.state().running.is_some()
     }
 
+    /// On its way out: it takes no more messages, though the process may still be there.
+    pub fn is_closing(&self) -> bool {
+        self.state().closing
+    }
+
     /// What the turn under way is journalled under, and whether the user stopped it.
     pub fn turn(&self) -> (String, bool) {
         let state = self.state();
@@ -207,7 +230,7 @@ impl Live {
         Seen {
             running: state.running.is_some(),
             stopping_since: state.stopping_since,
-            queue: state.queue.iter().map(|(one, _)| one.clone()).collect(),
+            queue: state.queue.iter().cloned().collect(),
             questions: state
                 .open
                 .iter()
@@ -252,32 +275,48 @@ impl Live {
         self.wake.notify_one();
     }
 
-    /// Takes a message: sends it now, or after the turns ahead of it.
-    pub async fn send(&self, text: String, items: Vec<ChatItem>) {
+    /// Takes a message: sends it now, or after the turns ahead of it. Gives it back when the process is
+    /// on its way out.
+    pub async fn send(&self, message: ChatQueued) -> Result<(), ChatQueued> {
         {
             let mut state = self.state();
+            if state.closing {
+                return Err(message);
+            }
             state.used = Instant::now();
             if state.running.is_some() {
-                state.numbered += 1;
-                let id = state.numbered;
-                state.queue.push_back((ChatQueued { id, text }, items));
+                state.queue.push_back(message);
                 self.touch(&mut state);
                 drop(state);
-                return self.publish();
+                self.publish();
+                return Ok(());
             }
-            self.open_turn(&mut state, &text, &items);
+            self.open_turn(&mut state, &message);
         }
         self.publish();
-        self.prompt(text, items).await;
+        self.prompt(message).await;
+        Ok(())
     }
 
-    fn open_turn(&self, state: &mut State, text: &str, items: &[ChatItem]) {
+    fn open_turn(&self, state: &mut State, message: &ChatQueued) {
         let from = state.transcript.push(ChatEntry::User {
-            text: text.to_owned(),
-            items: items.to_vec(),
+            text: message.text.clone(),
+            items: message.items.clone(),
             plan: vec![],
         });
         self.mark_running(state, from);
+    }
+
+    /// The next message waiting, already opened as a turn.
+    fn next_turn(&self, state: &mut State) -> Option<ChatQueued> {
+        let next = state.queue.pop_front()?;
+        self.open_turn(state, &next);
+        Some(next)
+    }
+
+    /// Opens the turn of a message recorded at `from` while the process was starting.
+    pub fn open_recorded(&self, from: usize) {
+        self.mark_running(&mut self.state(), from);
     }
 
     fn mark_running(&self, state: &mut State, from: usize) {
@@ -290,11 +329,20 @@ impl Live {
         self.touch(state);
     }
 
-    /// Sends the message already recorded at `from`, while the process was starting.
-    pub async fn begin(&self, from: usize, text: String, items: Vec<ChatItem>) {
-        self.mark_running(&mut self.state(), from);
+    /// Takes messages typed while the process was starting for nothing in particular.
+    pub async fn take_later(&self, later: Vec<ChatQueued>) {
+        for message in later {
+            if let Err(message) = self.send(message).await {
+                self.set_aside(vec![message]);
+            }
+        }
+    }
+
+    /// Sends the message whose turn is open, then those typed since.
+    pub async fn begin(&self, message: ChatQueued, later: Vec<ChatQueued>) {
+        self.state().queue.extend(later);
         self.publish();
-        self.prompt(text, items).await;
+        self.prompt(message).await;
     }
 
     pub fn set_mode(&self, mode: &str) {
@@ -321,40 +369,51 @@ impl Live {
         self.publish();
     }
 
-    /// Sends the message of the turn just opened.
-    async fn prompt(&self, text: String, items: Vec<ChatItem>) {
+    /// Sends the message of the turn just opened, and the next one when that turn ended right here.
+    async fn prompt(&self, message: ChatQueued) {
+        let mut next = Some(message);
+        while let Some(message) = next {
+            next = self.prompt_one(&message).await;
+            self.publish();
+        }
+    }
+
+    async fn prompt_one(&self, message: &ChatQueued) -> Option<ChatQueued> {
         let written = match self.ctx() {
             Some(ctx) => {
                 let door = covering(&ctx).await;
                 if let Ok(door) = door {
                     self.state().door = Arc::new(door);
                 }
-                prompt::written(&ctx, &text, &items).await
+                prompt::written(&ctx, &message.text, &message.items).await
             }
             None => Err(crate::ApiError::refused("the workspace was closed")),
         };
         let mut state = self.state();
+        if state.closing {
+            return None;
+        }
         if state.stopped {
             self.end_turn(&mut state, ChatStop::Stopped);
-        } else {
-            match written {
-                Ok(written) => {
-                    let id = self.client.prompt(&self.session, &written);
-                    if let Some(running) = &mut state.running {
-                        running.request = id;
-                    }
+            return self.next_turn(&mut state);
+        }
+        match written {
+            Ok(written) => {
+                let id = self.client.prompt(&self.session, &written);
+                if let Some(running) = &mut state.running {
+                    running.request = id;
                 }
-                Err(error) => {
-                    state.transcript.push(ChatEntry::Notice {
-                        notice: ChatNotice::Refused,
-                        detail: vec![error.message],
-                    });
-                    self.end_turn(&mut state, ChatStop::Failed);
-                }
+                None
+            }
+            Err(error) => {
+                state.transcript.push(ChatEntry::Notice {
+                    notice: ChatNotice::Refused,
+                    detail: vec![error.message],
+                });
+                self.end_turn(&mut state, ChatStop::Failed);
+                self.next_turn(&mut state)
             }
         }
-        drop(state);
-        self.publish();
     }
 
     /// Closes what is open and records what the turn changed.
@@ -365,6 +424,11 @@ impl Live {
         state.stopping_since = None;
         state.used = Instant::now();
         self.cancel_questions(state);
+        let calls: Vec<usize> = state.tools.values().copied().collect();
+        for at in calls {
+            let went_well = stop == ChatStop::Done;
+            state.transcript.change(at, |entry| entry.close(went_well));
+        }
         let turn = self.changes(state.turns);
         state.transcript.push(ChatEntry::End {
             stop,
@@ -398,32 +462,42 @@ impl Live {
     fn cancel_questions(&self, state: &mut State) {
         for open in std::mem::take(&mut state.open) {
             self.client.answer(open.request, None);
-            state.transcript.change(open.entry, |entry| {
-                if let ChatEntry::Asked { open, .. } = entry {
-                    *open = false;
-                }
-            });
+            state
+                .transcript
+                .change(open.entry, |entry| entry.close(false));
         }
     }
 
     /// Stops the turn: the app's own work for it ends at once, and the agent is told to. Returns the
     /// messages that were waiting, for the user to keep or send again.
-    pub fn stop(&self) -> Vec<String> {
+    pub fn stop(&self) -> Vec<ChatQueued> {
         let mut state = self.state();
-        let waiting = state.queue.drain(..).map(|(one, _)| one.text).collect();
+        let waiting = state.queue.drain(..).collect();
         if state.running.is_some() {
             state.stopped = true;
             state.stopping_since = Some(now());
             self.cancel_questions(&mut state);
             self.client.cancel(&self.session);
-            if let Some(app) = self.app.upgrade() {
-                app.stop_agents(Some(&self.workspace), Some(&label(&self.chat)));
-            }
+            self.stop_calls();
         }
         self.touch(&mut state);
         drop(state);
         self.publish();
         waiting
+    }
+
+    /// Ends what its calls into the app are doing.
+    fn stop_calls(&self) {
+        if let Some(app) = self.app.upgrade() {
+            app.stop_agents(Some(&self.workspace), Some(&label(&self.chat)));
+        }
+    }
+
+    /// Keeps messages this process will not take, for the user to have back.
+    fn set_aside(&self, waiting: Vec<ChatQueued>) {
+        if let Some(app) = self.app.upgrade() {
+            app.chats().set_aside(&self.chat, waiting);
+        }
     }
 
     /// Ends the process of an agent that would not stop.
@@ -449,12 +523,13 @@ impl Live {
     pub fn close(&self) {
         let mut state = self.state();
         state.closing = true;
+        self.set_aside(state.queue.drain(..).collect());
         if state.running.is_some() {
             state.stopped = true;
-            self.cancel_questions(&mut state);
             self.end_turn(&mut state, ChatStop::Stopped);
         }
         drop(state);
+        self.stop_calls();
         self.publish();
         self.client.close();
     }
@@ -468,7 +543,7 @@ impl Live {
 
     pub fn unqueue(&self, id: u32) {
         let mut state = self.state();
-        state.queue.retain(|(one, _)| one.id != id);
+        state.queue.retain(|one| one.id != id);
         self.touch(&mut state);
         drop(state);
         self.publish();

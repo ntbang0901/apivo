@@ -170,7 +170,27 @@ fn cover_tool(tool: &ToolLine, door: &Covering) -> ToolLine {
     tool
 }
 
+/// The words an agent uses for a call that is over.
+const OVER: [&str; 2] = ["completed", "failed"];
+
 impl ChatEntry {
+    /// Closes a call the agent will say no more about, or a question nobody can answer any more. How a
+    /// call went is unknown when the turn ended well.
+    pub fn close(&mut self, went_well: bool) {
+        match self {
+            Self::Tool { call }
+                if !call
+                    .status
+                    .as_deref()
+                    .is_some_and(|one| OVER.contains(&one)) =>
+            {
+                call.status = (!went_well).then(|| "failed".into());
+            }
+            Self::Asked { open, .. } => *open = false,
+            _ => {}
+        }
+    }
+
     pub fn covered(&self, door: &Covering) -> Self {
         match self {
             Self::User { text, items, plan } => Self::User {

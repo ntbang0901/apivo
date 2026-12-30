@@ -39,13 +39,10 @@ fn chat(row: &Row<'_>) -> rusqlite::Result<Chat> {
 }
 
 impl Db {
-    /// Writes the chat, keeping whether it was set aside.
-    pub fn save_chat(&self, one: &Chat) -> Result<(), DbError> {
+    pub fn add_chat(&self, one: &Chat) -> Result<(), DbError> {
         self.lock().execute(
             "INSERT INTO agent_chat (id, workspace, agent, title, session, resumable, folder, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-             ON CONFLICT (id) DO UPDATE SET title = ?4, session = ?5, resumable = ?6, folder = ?7,
-                 updated_at = ?8",
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 one.id,
                 one.workspace,
@@ -56,6 +53,37 @@ impl Db {
                 one.folder,
                 one.updated_at
             ],
+        )?;
+        Ok(())
+    }
+
+    /// Something was said just now. `title` names a chat that has no name yet.
+    pub fn touch_chat(&self, id: &str, title: &str) -> Result<(), DbError> {
+        self.lock().execute(
+            "UPDATE agent_chat SET updated_at = ?2, title = IIF(title = '', ?3, title) WHERE id = ?1",
+            params![id, now(), title],
+        )?;
+        Ok(())
+    }
+
+    /// The agent's own id of the conversation, and whether it can open that again.
+    pub fn set_chat_session(
+        &self,
+        id: &str,
+        session: &str,
+        resumable: bool,
+    ) -> Result<(), DbError> {
+        self.lock().execute(
+            "UPDATE agent_chat SET session = ?2, resumable = ?3 WHERE id = ?1",
+            params![id, session, resumable],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_chat_folder(&self, id: &str, folder: &str) -> Result<(), DbError> {
+        self.lock().execute(
+            "UPDATE agent_chat SET folder = ?2 WHERE id = ?1",
+            params![id, folder],
         )?;
         Ok(())
     }

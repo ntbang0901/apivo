@@ -233,7 +233,7 @@ async fn stopping_ends_the_turn_at_once_and_the_next_message_works() {
     let view = read(&bench, &chat).await;
     assert_eq!(view["state"]["queue"][0]["text"], "say after");
     let waiting = bench.call("chat.stop", json!({ "chat": chat })).await;
-    assert_eq!(waiting, json!(["say after"]));
+    assert_eq!(waiting[0]["text"], "say after");
     let view = until(&bench, &chat, "stopped", |view| ended(view, 1)).await;
     assert_eq!(entries(&view, "end")[0]["stop"], "stopped");
     assert_eq!(entries(&view, "asked")[0]["open"], false);

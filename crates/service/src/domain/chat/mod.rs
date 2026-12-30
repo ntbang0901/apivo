@@ -6,17 +6,21 @@ mod live;
 mod prompt;
 mod routes;
 mod start;
+mod starting;
 
 use std::{
     collections::HashMap,
     path::PathBuf,
     sync::{Arc, Mutex, OnceLock},
+    time::Duration,
 };
 
 use apivo_local::now;
-use tokio::sync::Notify;
 
-use self::live::Live;
+use self::{
+    live::{ChatQueued, Live},
+    starting::Starting,
+};
 use crate::{App, AppEvent, domain::command_line::search_path, space::lock};
 
 pub(crate) use routes::routes;
@@ -27,14 +31,18 @@ const AT_ONCE: usize = 3;
 #[derive(Default)]
 pub(crate) struct Hub {
     live: Mutex<HashMap<String, Arc<Live>>>,
-    /// Chats whose process is being started, and how to call that off.
-    starting: Mutex<HashMap<String, Arc<Notify>>>,
+    /// Chats whose process is being started.
+    starting: Mutex<HashMap<String, Arc<Starting>>>,
+    /// Messages that were waiting when their process ended, until the user takes them back.
+    unsent: Mutex<HashMap<String, Vec<ChatQueued>>>,
     /// Held while starting, so the limit and "one process a chat" hold.
     order: tokio::sync::Mutex<()>,
     /// The terminal's `PATH`, asked once until the user looks for agents again.
     path: tokio::sync::Mutex<Option<Vec<PathBuf>>>,
     fake: OnceLock<PathBuf>,
     given_path: OnceLock<Vec<PathBuf>>,
+    /// How long a process nobody talks to is kept, when not the usual.
+    idle: OnceLock<Duration>,
     manifest: OnceLock<(String, String)>,
 }
 
@@ -50,7 +58,7 @@ pub(crate) struct ChatCaller {
 
 /// Whether a session is named like those of the chat panel, which only a running one may be.
 pub(crate) fn is_reserved(session: &str) -> bool {
-    session.starts_with(start::CODE) || session.starts_with("chat:")
+    session.starts_with(start::CODE) || session.starts_with(live::LABEL)
 }
 
 impl Hub {
@@ -65,8 +73,10 @@ impl Hub {
         })
     }
 
+    /// The process of a conversation, unless it is on its way out.
     fn live(&self, chat: &str) -> Option<Arc<Live>> {
-        lock(&self.live).get(chat).cloned()
+        let live = lock(&self.live).get(chat).cloned();
+        live.filter(|live| !live.is_closing())
     }
 
     fn all(&self) -> Vec<Arc<Live>> {
@@ -88,12 +98,15 @@ impl Hub {
         lock(&self.live).remove(chat)
     }
 
-    fn call_off(&self, chat: &str) -> bool {
-        let starting = lock(&self.starting).get(chat).cloned();
-        if let Some(starting) = &starting {
-            starting.notify_one();
+    fn set_aside(&self, chat: &str, waiting: Vec<ChatQueued>) {
+        if !waiting.is_empty() {
+            let mut unsent = lock(&self.unsent);
+            unsent.entry(chat.to_owned()).or_default().extend(waiting);
         }
-        starting.is_some()
+    }
+
+    fn take_unsent(&self, chat: &str) -> Vec<ChatQueued> {
+        lock(&self.unsent).remove(chat).unwrap_or_default()
     }
 }
 
@@ -101,6 +114,11 @@ impl App {
     /// Runs `program` in place of every agent. For tests; only the first call counts.
     pub fn use_fake_agent(&self, program: PathBuf) {
         let _ = self.chats().fake.set(program);
+    }
+
+    /// So tests need not wait as long as a real agent is kept. Only the first call counts.
+    pub fn use_agent_idle(&self, idle: Duration) {
+        let _ = self.chats().idle.set(idle);
     }
 
     /// Looks for agents on this `PATH` in place of the terminal's. For tests.
@@ -141,6 +159,7 @@ impl App {
 
     /// Ends the agent of one chat, or of every chat of a workspace, without waiting.
     pub(crate) fn close_chats(&self, workspace: Option<&str>) {
+        self.chats().call_off_all(workspace);
         for live in self.chats().all() {
             if workspace.is_none_or(|id| live.workspace == id) {
                 self.chats().forget(&live);
@@ -164,6 +183,8 @@ impl App {
 
     /// Ends every agent and waits for it, for when this process is about to exit.
     pub fn end_agents(&self) {
+        self.chats().call_off_all(None);
+        self.chats().wait_called_off();
         let all = self.chats().all();
         for live in &all {
             self.chats().forget(live);

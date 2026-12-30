@@ -1002,9 +1002,9 @@ export type ChatProblem = { notice: ChatNotice, detail: Array<string>, };
 export type ChatQuestion = { id: number, tool: ToolLine, choices: Array<Choice>, };
 
 /**
- * A message typed while the agent was still working.
+ * A message that has not been sent yet, such as one typed while the agent was still working.
  */
-export type ChatQueued = { id: number, text: string, };
+export type ChatQueued = { id: number, text: string, items: Array<ChatItem>, };
 
 export type ChatReadParams = { chat: string, 
 /**
@@ -7493,7 +7493,7 @@ export interface Api {
   'chat.restore': { params: ChatIdParams; result: null };
   'chat.send': { params: ChatSendParams; result: null };
   'chat.start': { params: ChatStartParams; result: ChatStarted };
-  'chat.stop': { params: ChatStopParams; result: Array<string> };
+  'chat.stop': { params: ChatStopParams; result: Array<ChatQueued> };
   'chat.unqueue': { params: ChatUnqueueParams; result: null };
   'check.describe': { params: Rows; result: Array<CheckLine> };
   'check.fromResponse': { params: FromResponse; result: Array<CheckDoc> };

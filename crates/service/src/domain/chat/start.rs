@@ -219,15 +219,12 @@ async fn open(
                     }
                 })
                 .await
-                .map_err(|error| match problem(error) {
-                    Problem {
-                        notice: ChatNotice::Refused,
-                        detail,
-                    } => Problem {
-                        notice: ChatNotice::Gone,
-                        detail,
-                    },
-                    other => other,
+                .map_err(|error| match error {
+                    // Anything else, such as no network, may pass.
+                    CallError::Refused(error) if error.is_unknown_session() => {
+                        Problem::new(ChatNotice::Gone, error.message)
+                    }
+                    other => problem(other),
                 })?
         }
     };

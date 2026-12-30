@@ -3,29 +3,26 @@
 use std::sync::Arc;
 
 use apivo_acp::{Command, Modes, Setting, Usage};
-use apivo_local::{Chat, now};
+use apivo_local::Chat;
 use serde::{Deserialize, Serialize};
-use tokio::sync::Notify;
 use ts_rs::TS;
 
 mod open;
 
-use self::open::{
-    chosen, code_folder, earlier_session, make_room, new_chat, run, turns_of, wanted,
-};
+use self::open::{code_folder, new_chat, start_with};
 use super::{
     agents::{self, ChatAgent},
-    entries::{ChatEntry, ChatItem, ChatNotice, ChatStop, Transcript},
+    entries::{ChatEntry, ChatItem, ChatNotice},
     live::{ChatQuestion, ChatQueued},
     prompt,
-    start::{self, Problem},
+    starting::Place,
 };
 use crate::{
     ApiError,
     ctx::Ctx,
     domain::agent::covering,
     route::{Nothing, Route},
-    space::{Space, lock},
+    space::Space,
 };
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -220,12 +217,20 @@ fn found(ctx: &Ctx, chat: &str) -> Result<Chat, ApiError> {
     chat.ok_or_else(|| ApiError::invalid("there is no such conversation"))
 }
 
-fn messages(ctx: &Ctx, chat: &str, after: i64) -> Result<Vec<ChatMessage>, ApiError> {
+fn messages(
+    ctx: &Ctx,
+    chat: &str,
+    after: i64,
+    is_over: bool,
+) -> Result<Vec<ChatMessage>, ApiError> {
     let lines = ctx.db().chat_lines(chat, after)?;
     Ok(lines
         .into_iter()
         .filter_map(|line| {
-            let entry = serde_json::from_str(&line.body).ok()?;
+            let mut entry: ChatEntry = serde_json::from_str(&line.body).ok()?;
+            if is_over {
+                entry.close(false);
+            }
             Some(ChatMessage {
                 seq: line.seq,
                 rev: line.rev,
@@ -262,7 +267,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<ChatSummary>, ApiError> {
         .map(|chat| {
             let busy = hub.live(&chat.id).is_some_and(|live| live.is_running());
             ChatSummary {
-                running: busy || lock(&hub.starting).contains_key(&chat.id),
+                running: busy || hub.is_starting(&chat.id),
                 id: chat.id,
                 agent: chat.agent,
                 title: chat.title,
@@ -276,7 +281,7 @@ async fn read(ctx: Ctx, params: ChatReadParams) -> Result<ChatView, ApiError> {
     let chat = found(&ctx, &params.chat)?;
     let hub = ctx.app.chats();
     let live = hub.live(&chat.id);
-    let starting = lock(&hub.starting).contains_key(&chat.id);
+    let starting = hub.is_starting(&chat.id);
     let has_messages = ctx.db().chat_end(&chat.id)?.0 > 0;
     let dead_end = !chat.session.is_empty() && !chat.resumable && has_messages;
     let mut state = ChatState {
@@ -284,13 +289,16 @@ async fn read(ctx: Ctx, params: ChatReadParams) -> Result<ChatView, ApiError> {
         alive: live.is_some(),
         read_only: live.is_none() && !starting && dead_end,
         folder: Some(chat.folder.clone()).filter(|folder| !folder.is_empty()),
+        queue: hub.waiting(&chat.id),
         ..ChatState::default()
     };
+    // Whatever was under way when the app was killed is not any more.
+    let is_over = live.is_none() && !starting;
     if let Some(live) = live {
         let seen = live.seen();
         state.running = seen.running;
         state.stopping_since = seen.stopping_since;
-        state.queue = seen.queue;
+        state.queue.extend(seen.queue);
         state.questions = seen.questions;
         state.modes = seen.modes;
         state.settings = seen.settings;
@@ -298,7 +306,7 @@ async fn read(ctx: Ctx, params: ChatReadParams) -> Result<ChatView, ApiError> {
         state.usage = seen.usage;
     }
     Ok(ChatView {
-        messages: messages(&ctx, &chat.id, params.after.unwrap_or(0))?,
+        messages: messages(&ctx, &chat.id, params.after.unwrap_or(0), is_over)?,
         id: chat.id,
         agent: chat.agent,
         title: chat.title,
@@ -307,90 +315,43 @@ async fn read(ctx: Ctx, params: ChatReadParams) -> Result<ChatView, ApiError> {
 }
 
 async fn send(ctx: Ctx, params: ChatSendParams) -> Result<(), ApiError> {
-    let mut chat = found(&ctx, &params.chat)?;
-    let space = ctx.space()?.clone();
+    let chat = found(&ctx, &params.chat)?;
     let mut text = params.text;
     if params.replace_secrets == Some(true) {
         text = prompt::with_names(&text, &prompt::secrets(&ctx).await?);
     }
-    let items = params.items.unwrap_or_default();
     if text.trim().is_empty() {
         return Err(ApiError::invalid("there is nothing to send"));
     }
-    let hub = ctx.app.chats();
     let door = covering(&ctx).await?;
-    chat.updated_at = now();
-    if chat.title.is_empty() {
-        chat.title = prompt::title(&door.text(&text));
-    }
-    if let Some(live) = hub.live(&chat.id) {
-        ctx.db().save_chat(&chat)?;
-        live.send(text, items).await;
-        return Ok(());
-    }
-    let _order = hub.order.lock().await;
-    // Another window may have started it meanwhile.
-    if let Some(live) = hub.live(&chat.id) {
-        live.send(text, items).await;
-        return Ok(());
-    }
-    let known = agents::known(&chat.agent)?;
-    let earlier = ctx.db().chat_lines(&chat.id, 0)?;
-    if earlier_session(&chat, &earlier).is_err() {
-        return Err(ApiError::refused(
-            "this agent cannot continue an earlier conversation; start a new one",
-        ));
-    }
-    let turns = turns_of(&earlier);
-    make_room(&ctx.app)?;
-    // Recorded before the process starts, so the message is never lost with it.
-    let mut transcript = Transcript::open(&ctx.app, &chat.id)?;
-    let from = transcript.push(ChatEntry::User {
-        text: text.clone(),
-        items: items.clone(),
-        plan: vec![],
-    });
-    ctx.db().save_chat(&chat)?;
-    transcript.flush(&ctx.app, &door);
-    let cancel = Arc::new(Notify::new());
-    lock(&hub.starting).insert(chat.id.clone(), cancel.clone());
-    ctx.app.chat_changed(&space.id, &chat.id);
-    let session = earlier_session(&chat, &earlier).ok().flatten();
-    let asked = wanted(known, &space, chosen(&chat.folder), session);
-    let launched = tokio::select! {
-        launched = start::launch(&ctx.app, asked) => Some(launched),
-        () = cancel.notified() => None,
-    };
-    lock(&hub.starting).remove(&chat.id);
-    match launched {
-        Some(Ok(started)) => {
-            let live = run(&ctx, &mut chat, known, started, transcript, turns).await?;
-            live.begin(from, text, items).await;
-            return Ok(());
-        }
-        Some(Err(Problem { notice, detail })) => {
-            if notice == ChatNotice::Gone {
-                chat.resumable = false;
-                ctx.db().save_chat(&chat)?;
+    let title = prompt::title(&door.text(&text));
+    let mut message = ChatQueued::new(text, params.items.unwrap_or_default());
+    let hub = ctx.app.chats();
+    let place = loop {
+        if let Some(live) = hub.live(&chat.id) {
+            ctx.db().touch_chat(&chat.id, &title)?;
+            match live.send(message).await {
+                Ok(()) => return Ok(()),
+                Err(back) => message = back,
             }
-            transcript.push(ChatEntry::Notice { notice, detail });
-            transcript.push(ChatEntry::End {
-                stop: ChatStop::Failed,
-                turn: None,
-                changed: 0,
-            });
         }
-        None => {
-            transcript.push(ChatEntry::End {
-                stop: ChatStop::Stopped,
-                turn: None,
-                changed: 0,
-            });
+        match hub.wait_for_start(&chat.id, message) {
+            Ok(()) => {
+                ctx.db().touch_chat(&chat.id, &title)?;
+                ctx.app.chat_changed(&chat.workspace, &chat.id);
+                return Ok(());
+            }
+            Err(back) => message = back,
         }
-    }
-    transcript.flush(&ctx.app, &door);
-    ctx.app.chat_changed(&space.id, &chat.id);
-    Ok(())
+        let place = Place::take(&ctx.app, &chat.workspace, &chat.id);
+        // It may have been started between the two looks.
+        if let Some(place) = place
+            && hub.live(&chat.id).is_none()
+        {
+            break place;
+        }
+    };
+    start_with(&ctx, &place, message, &title).await
 }
 
 async fn check(ctx: Ctx, params: ChatCheckParams) -> Result<Vec<String>, ApiError> {
@@ -401,19 +362,20 @@ async fn check(ctx: Ctx, params: ChatCheckParams) -> Result<Vec<String>, ApiErro
     ))
 }
 
-/// Returns the messages that were waiting, for the composer.
-async fn stop(ctx: Ctx, params: ChatStopParams) -> Result<Vec<String>, ApiError> {
+/// Returns the messages that were waiting, for the composer. Each is given back once.
+async fn stop(ctx: Ctx, params: ChatStopParams) -> Result<Vec<ChatQueued>, ApiError> {
     let chat = found(&ctx, &params.chat)?;
     let hub = ctx.app.chats();
-    if hub.call_off(&chat.id) {
-        return Ok(vec![]);
+    let mut waiting = hub.take_unsent(&chat.id);
+    waiting.extend(hub.call_off(&chat.id));
+    if let Some(live) = hub.live(&chat.id) {
+        waiting.extend(live.stop());
+        if params.force == Some(true) {
+            live.force();
+        }
     }
-    let Some(live) = hub.live(&chat.id) else {
-        return Ok(vec![]);
-    };
-    let waiting = live.stop();
-    if params.force == Some(true) {
-        live.force();
+    if !waiting.is_empty() {
+        ctx.app.chat_changed(&chat.workspace, &chat.id);
     }
     Ok(waiting)
 }
@@ -428,23 +390,27 @@ async fn answer(ctx: Ctx, params: ChatAnswerParams) -> Result<(), ApiError> {
 
 async fn unqueue(ctx: Ctx, params: ChatUnqueueParams) -> Result<(), ApiError> {
     let chat = found(&ctx, &params.chat)?;
-    if let Some(live) = ctx.app.chats().live(&chat.id) {
+    let hub = ctx.app.chats();
+    hub.drop_waiting(&chat.id, params.id);
+    if let Some(live) = hub.live(&chat.id) {
         live.unqueue(params.id);
     }
+    ctx.app.chat_changed(&chat.workspace, &chat.id);
     Ok(())
 }
 
 async fn configure(ctx: Ctx, params: ChatConfigureParams) -> Result<(), ApiError> {
-    let mut chat = found(&ctx, &params.chat)?;
+    let chat = found(&ctx, &params.chat)?;
     let live = ctx.app.chats().live(&chat.id);
     if let Some(folder) = params.folder {
-        if live.as_ref().is_some_and(|live| live.is_running()) {
+        if live.as_ref().is_some_and(|live| live.is_running())
+            || ctx.app.chats().is_starting(&chat.id)
+        {
             return Err(ApiError::refused(
                 "stop the agent before changing its folder",
             ));
         }
-        chat.folder = code_folder(folder)?;
-        ctx.db().save_chat(&chat)?;
+        ctx.db().set_chat_folder(&chat.id, &code_folder(folder)?)?;
         // The next message starts it again, in the new folder.
         if let Some(live) = &live {
             ctx.app.chats().forget(live);
@@ -482,6 +448,7 @@ async fn remove(ctx: Ctx, params: ChatIdParams) -> Result<(), ApiError> {
     if let Some(live) = hub.take(&chat.id) {
         live.shut();
     }
+    hub.take_unsent(&chat.id);
     ctx.db().set_chat_removed(&chat.workspace, &chat.id, true)?;
     ctx.app.chat_changed(&chat.workspace, &chat.id);
     Ok(())

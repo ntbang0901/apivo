@@ -39,6 +39,11 @@ impl RpcError {
     pub fn needs_sign_in(&self) -> bool {
         self.code == -32000
     }
+
+    /// The agent does not have the session it was asked to open again.
+    pub fn is_unknown_session(&self) -> bool {
+        self.code == -32002
+    }
 }
 
 #[derive(Debug)]

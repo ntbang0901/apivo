@@ -6,62 +6,102 @@ use apivo_local::{Chat, ChatLine, now};
 
 use super::{
     super::{
-        AT_ONCE,
-        agents::{self, Known},
-        entries::{ChatEntry, ChatNotice, Transcript},
-        live::{self, Live},
-        start::{self, Problem, Started, Wanted},
+        AT_ONCE, agents,
+        entries::{ChatEntry, ChatNotice, ChatStop, Transcript},
+        live::{self, ChatQueued, Live},
+        start::{self, Problem, Wanted},
+        starting::Place,
     },
     ChatProblem, ChatStartParams, ChatStarted, enabled, found,
 };
-use crate::{
-    ApiError, App,
-    ctx::Ctx,
-    domain::agent::covering,
-    space::{Space, lock},
-};
+use crate::{ApiError, App, ctx::Ctx, domain::agent::covering};
+
+fn is_full(app: &App) -> bool {
+    app.chats().all().len() >= AT_ONCE
+}
+
+/// Refuses while every process allowed is working, before anything is recorded.
+fn can_make_room(app: &App) -> Result<(), ApiError> {
+    let all = app.chats().all();
+    match is_full(app) && all.iter().all(|one| one.idle_since().is_none()) {
+        true => Err(ApiError::refused(format!(
+            "{AT_ONCE} agents are working; stop one first"
+        ))),
+        false => Ok(()),
+    }
+}
 
 /// Ends the longest idle process when there is no room for one more.
-pub(super) fn make_room(app: &App) -> Result<(), ApiError> {
-    let hub = app.chats();
-    let live = hub.all();
-    if live.len() < AT_ONCE {
-        return Ok(());
-    }
+fn make_room(app: &App) -> Result<(), ApiError> {
+    can_make_room(app)?;
+    let all = app.chats().all();
     // One whose conversation can be opened again goes first.
-    let idle = live
+    let idle = all
         .iter()
         .filter_map(|one| Some(((!one.resumable, one.idle_since()?), one)))
         .min_by_key(|(key, _)| *key);
-    let Some((_, idle)) = idle else {
-        return Err(ApiError::refused(format!(
-            "{AT_ONCE} agents are working; stop one first"
-        )));
-    };
-    hub.forget(idle);
-    idle.shut();
+    if let Some((_, idle)) = idle.filter(|_| is_full(app)) {
+        app.chats().forget(idle);
+        idle.shut();
+    }
     Ok(())
 }
 
-/// Puts a started process to work on a conversation.
-pub(super) async fn run(
-    ctx: &Ctx,
-    chat: &mut Chat,
-    known: &'static Known,
-    started: Started,
-    transcript: Transcript,
+enum Begun {
+    Live(Arc<Live>),
+    /// Why not, with the transcript to say so in.
+    Not(Problem, Transcript),
+    /// The user stopped it, or left.
+    CalledOff(Transcript),
+}
+
+/// The conversation a process is started for.
+struct For<'a> {
+    chat: &'a Chat,
+    /// The session of an earlier process to go on with.
+    session: Option<&'a str>,
+    /// Turns it has had.
     turns: u32,
-) -> Result<Arc<Live>, ApiError> {
-    chat.session.clone_from(&started.session.id);
-    chat.resumable = started.resumable;
-    ctx.db().save_chat(chat)?;
+    /// Where a message already recorded is, whose turn opens as soon as the process is there.
+    recorded: Option<usize>,
+}
+
+async fn begin(
+    ctx: &Ctx,
+    place: &Place,
+    wanted: For<'_>,
+    transcript: Transcript,
+) -> Result<Begun, ApiError> {
+    let For { chat, .. } = wanted;
+    let space = ctx.space()?.clone();
+    let known = agents::known(&chat.agent)?;
+    let launch = async {
+        let order = ctx.app.chats().order.lock().await;
+        make_room(&ctx.app)
+            .map_err(|error| Problem::new(ChatNotice::StartFailed, error.message))?;
+        let asked = Wanted {
+            known,
+            workspace: (&space.id, &space.root),
+            folder: Some(&*chat.folder).filter(|folder| !folder.is_empty()),
+            session: wanted.session,
+        };
+        Ok((order, start::launch(&ctx.app, asked).await?))
+    };
+    let launched = tokio::select! {
+        launched = launch => launched,
+        () = place.starting.called_off() => return Ok(Begun::CalledOff(transcript)),
+    };
+    let (_order, started) = match launched {
+        Ok(launched) => launched,
+        Err(problem) => return Ok(Begun::Not(problem, transcript)),
+    };
     let live = Live::new(
         &ctx.app,
         chat.id.clone(),
         chat.workspace.clone(),
         known,
         started.code,
-        started.session.id,
+        started.session.id.clone(),
         started.resumable,
         started.client,
         live::Start {
@@ -69,7 +109,7 @@ pub(super) async fn run(
             modes: started.session.modes,
             settings: started.session.settings,
             commands: vec![],
-            turns,
+            turns: wanted.turns,
             door: covering(ctx).await?,
         },
     );
@@ -78,24 +118,71 @@ pub(super) async fn run(
             live.hear_update(update);
         }
     }
-    lock(&ctx.app.chats().live).insert(chat.id.clone(), live.clone());
+    if let Some(from) = wanted.recorded {
+        live.open_recorded(from);
+    }
+    if !place.fill(&live) {
+        return Ok(Begun::CalledOff(Transcript::open(&ctx.app, &chat.id)?));
+    }
+    ctx.db()
+        .set_chat_session(&chat.id, &started.session.id, started.resumable)?;
     tokio::spawn(live::pump(live.clone(), started.incoming));
     live.publish();
-    Ok(live)
+    Ok(Begun::Live(live))
 }
 
-pub(super) fn wanted<'a>(
-    known: &'static Known,
-    space: &'a Space,
-    folder: Option<&'a str>,
-    session: Option<&'a str>,
-) -> Wanted<'a> {
-    Wanted {
-        known,
-        workspace: (&space.id, &space.root),
-        folder,
+/// Starts the process of a conversation for a message, which is recorded first: it is never lost with a
+/// process that does not come up.
+pub(super) async fn start_with(
+    ctx: &Ctx,
+    place: &Place,
+    message: ChatQueued,
+    title: &str,
+) -> Result<(), ApiError> {
+    // Read once the place is taken, as the process before may have changed it.
+    let chat = found(ctx, &place.chat)?;
+    let earlier = ctx.db().chat_lines(&chat.id, 0)?;
+    let session = earlier_session(&chat, &earlier).map_err(|_| {
+        ApiError::refused("this agent cannot continue an earlier conversation; start a new one")
+    })?;
+    can_make_room(&ctx.app)?;
+    let mut transcript = Transcript::open(&ctx.app, &chat.id)?;
+    let recorded = transcript.push(ChatEntry::User {
+        text: message.text.clone(),
+        items: message.items.clone(),
+        plan: vec![],
+    });
+    ctx.db().touch_chat(&chat.id, title)?;
+    let door = covering(ctx).await?;
+    transcript.flush(&ctx.app, &door);
+    ctx.app.chat_changed(&chat.workspace, &chat.id);
+    let wanted = For {
+        chat: &chat,
         session,
-    }
+        turns: turns_of(&earlier),
+        recorded: Some(recorded),
+    };
+    let (mut transcript, stop) = match begin(ctx, place, wanted, transcript).await? {
+        Begun::Live(live) => {
+            live.begin(message, place.finish()).await;
+            return Ok(());
+        }
+        Begun::Not(Problem { notice, detail }, mut transcript) => {
+            if notice == ChatNotice::Gone {
+                ctx.db().set_chat_session(&chat.id, &chat.session, false)?;
+            }
+            transcript.push(ChatEntry::Notice { notice, detail });
+            (transcript, ChatStop::Failed)
+        }
+        Begun::CalledOff(transcript) => (transcript, ChatStop::Stopped),
+    };
+    transcript.push(ChatEntry::End {
+        stop,
+        turn: None,
+        changed: 0,
+    });
+    transcript.flush(&ctx.app, &door);
+    Ok(())
 }
 
 /// Empty for the app's own folder.
@@ -107,45 +194,51 @@ pub(super) fn code_folder(folder: String) -> Result<String, ApiError> {
     Ok(folder)
 }
 
-pub(super) fn chosen(folder: &str) -> Option<&str> {
-    Some(folder).filter(|folder| !folder.is_empty())
-}
-
 pub(super) async fn new_chat(ctx: Ctx, params: ChatStartParams) -> Result<ChatStarted, ApiError> {
     if let Some(chat) = params.chat {
         return restart(&ctx, &chat).await;
     }
     let space = enabled(&ctx)?.clone();
-    let known = agents::known(&params.agent)?;
-    let folder = code_folder(params.folder.unwrap_or_default())?;
-    let mut chat = Chat {
+    let chat = Chat {
         id: apivo_store::new_id(),
         workspace: space.id.clone(),
-        agent: known.id.into(),
+        agent: agents::known(&params.agent)?.id.into(),
         title: String::new(),
         session: String::new(),
         resumable: false,
-        folder,
+        folder: code_folder(params.folder.unwrap_or_default())?,
         updated_at: now(),
     };
-    let hub = ctx.app.chats();
-    let _order = hub.order.lock().await;
-    make_room(&ctx.app)?;
-    let asked = wanted(known, &space, chosen(&chat.folder), None);
-    match start::launch(&ctx.app, asked).await {
-        Ok(started) => {
-            let transcript = Transcript::open(&ctx.app, &chat.id)?;
-            run(&ctx, &mut chat, known, started, transcript, 0).await?;
+    can_make_room(&ctx.app)?;
+    let place = Place::take(&ctx.app, &space.id, &chat.id).ok_or_else(ApiError::broken)?;
+    ctx.db().add_chat(&chat)?;
+    let wanted = For {
+        chat: &chat,
+        session: None,
+        turns: 0,
+        recorded: None,
+    };
+    started(&ctx, &place, wanted).await
+}
+
+/// Starts a process with nothing to say to it yet.
+async fn started(ctx: &Ctx, place: &Place, wanted: For<'_>) -> Result<ChatStarted, ApiError> {
+    let id = wanted.chat.id.clone();
+    let transcript = Transcript::open(&ctx.app, &id)?;
+    match begin(ctx, place, wanted, transcript).await? {
+        Begun::Live(live) => {
+            live.take_later(place.finish()).await;
             Ok(ChatStarted {
-                id: Some(chat.id),
+                id: Some(id),
                 problem: None,
             })
         }
-        Err(problem) => not_started(&ctx, problem).await,
+        Begun::Not(problem, _) => not_started(ctx, problem).await,
+        Begun::CalledOff(_) => Err(ApiError::refused("the agent is not needed any more")),
     }
 }
 
-pub(super) async fn not_started(ctx: &Ctx, problem: Problem) -> Result<ChatStarted, ApiError> {
+async fn not_started(ctx: &Ctx, problem: Problem) -> Result<ChatStarted, ApiError> {
     let door = covering(ctx).await?;
     let detail = problem.detail.iter().map(|line| door.server(line));
     Ok(ChatStarted {
@@ -158,7 +251,7 @@ pub(super) async fn not_started(ctx: &Ctx, problem: Problem) -> Result<ChatStart
 }
 
 /// How many messages the user has sent, which numbers the turns.
-pub(super) fn turns_of(lines: &[ChatLine]) -> u32 {
+fn turns_of(lines: &[ChatLine]) -> u32 {
     let turns = lines
         .iter()
         .filter_map(|line| serde_json::from_str::<ChatEntry>(&line.body).ok())
@@ -168,10 +261,7 @@ pub(super) fn turns_of(lines: &[ChatLine]) -> u32 {
 }
 
 /// The session to open again. A conversation with no message yet has none worth it.
-pub(super) fn earlier_session<'a>(
-    chat: &'a Chat,
-    lines: &[ChatLine],
-) -> Result<Option<&'a str>, Problem> {
+fn earlier_session<'a>(chat: &'a Chat, lines: &[ChatLine]) -> Result<Option<&'a str>, Problem> {
     if lines.is_empty() || chat.session.is_empty() {
         return Ok(None);
     }
@@ -182,34 +272,32 @@ pub(super) fn earlier_session<'a>(
 }
 
 /// Starts the process of an earlier conversation without saying anything to it.
-pub(super) async fn restart(ctx: &Ctx, id: &str) -> Result<ChatStarted, ApiError> {
-    let mut chat = found(ctx, id)?;
-    let space = ctx.space()?.clone();
-    let known = agents::known(&chat.agent)?;
+async fn restart(ctx: &Ctx, id: &str) -> Result<ChatStarted, ApiError> {
+    let chat = found(ctx, id)?;
     let hub = ctx.app.chats();
-    let started = |chat: Chat| ChatStarted {
-        id: Some(chat.id),
+    let is_there = || ChatStarted {
+        id: Some(id.into()),
         problem: None,
     };
-    let _order = hub.order.lock().await;
-    if hub.live(&chat.id).is_some() {
-        return Ok(started(chat));
+    if hub.live(id).is_some() {
+        return Ok(is_there());
     }
-    let lines = ctx.db().chat_lines(&chat.id, 0)?;
-    let folder = chat.folder.clone();
-    let launched = match earlier_session(&chat, &lines) {
-        Ok(session) => {
-            make_room(&ctx.app)?;
-            start::launch(&ctx.app, wanted(known, &space, chosen(&folder), session)).await
-        }
-        Err(problem) => Err(problem),
+    let place = Place::take(&ctx.app, &chat.workspace, id);
+    let Some(place) = place.filter(|_| hub.live(id).is_none()) else {
+        return Ok(is_there());
     };
-    match launched {
-        Ok(opened) => {
-            let transcript = Transcript::open(&ctx.app, &chat.id)?;
-            run(ctx, &mut chat, known, opened, transcript, turns_of(&lines)).await?;
-            Ok(started(chat))
-        }
-        Err(problem) => not_started(ctx, problem).await,
-    }
+    let chat = found(ctx, id)?;
+    let lines = ctx.db().chat_lines(id, 0)?;
+    let session = match earlier_session(&chat, &lines) {
+        Ok(session) => session,
+        Err(problem) => return not_started(ctx, problem).await,
+    };
+    can_make_room(&ctx.app)?;
+    let wanted = For {
+        chat: &chat,
+        session,
+        turns: turns_of(&lines),
+        recorded: None,
+    };
+    started(ctx, &place, wanted).await
 }

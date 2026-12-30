@@ -7,14 +7,17 @@
 // child, ignore-cancel, crash.
 // Lines that are no step are skipped, as is what the app adds about attached items.
 //
-// A `fake-agent.json` in the working folder changes how it starts.
+// A `fake-agent.json` in the working folder changes how it starts. Among others: `pids`, a file each
+// process adds its ID to; `slow`, milliseconds before each `session/` request is answered;
+// `loadError`, the code opening an earlier session fails with.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const options = existsSync('fake-agent.json')
   ? JSON.parse(readFileSync('fake-agent.json', 'utf8'))
   : {};
+if (options.pids) appendFileSync(options.pids, `${process.pid}\n`);
 
 function link(input, output, { request, notice = () => {} }) {
   let next = 0;
@@ -54,6 +57,8 @@ const sessions = new Map();
 const client = link(process.stdin, process.stdout, {
   async request(method, params) {
     if (options.silent) return new Promise(() => {});
+    // As slow to open a session as a real agent that loads much first.
+    if (options.slow && method.startsWith('session/')) await sleep(options.slow);
     switch (method) {
       case 'initialize':
         return {
@@ -71,6 +76,8 @@ const client = link(process.stdin, process.stdout, {
         return open(`fake-${process.pid}`, params);
       }
       case 'session/load': {
+        if (options.loadError)
+          throw Object.assign(new Error('try again later'), { code: options.loadError });
         const session = open(params.sessionId, params);
         const update = {
           sessionUpdate: 'agent_message_chunk',

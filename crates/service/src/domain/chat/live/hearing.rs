@@ -8,8 +8,8 @@ use serde_json::Value;
 use tokio::{sync::mpsc, time::Instant};
 
 use super::{
-    super::entries::{ChatEntry, ChatItem, ChatNotice, ChatStop},
-    ChatQuestion, IDLE, Live, Open, PACE, State, label,
+    super::entries::{ChatEntry, ChatNotice, ChatStop},
+    ChatQuestion, ChatQueued, IDLE, Live, Open, PACE, State, next_number,
 };
 use crate::{AppEvent, domain::agent::covering};
 
@@ -38,6 +38,10 @@ impl Live {
     /// What the agent reports outside of a turn, such as its commands, and everything during one.
     pub fn hear_update(&self, update: Update) {
         let mut state = self.state();
+        if state.closing {
+            // The conversation may already belong to the next process.
+            return;
+        }
         match update {
             Update::Text(more) => match state.transcript.last() {
                 Some((at, ChatEntry::Text { .. })) => state.transcript.change(at, |entry| {
@@ -113,8 +117,6 @@ impl Live {
         {
             return self.client.answer(request, Some(&once.id));
         }
-        state.numbered += 1;
-        let id = state.numbered;
         let entry = state.transcript.push(ChatEntry::Asked {
             tool: tool.clone(),
             answer: None,
@@ -134,7 +136,7 @@ impl Live {
             request,
             entry,
             question: ChatQuestion {
-                id,
+                id: next_number(),
                 tool,
                 choices: asked.choices,
             },
@@ -148,7 +150,7 @@ impl Live {
         &self,
         id: u64,
         result: Result<Value, apivo_acp::RpcError>,
-    ) -> Option<(String, Vec<ChatItem>)> {
+    ) -> Option<ChatQueued> {
         let mut state = self.state();
         // Changing one setting may change what others offer.
         if let Some(settings) = result.as_ref().ok().and_then(settings_in) {
@@ -183,9 +185,7 @@ impl Live {
             }
         };
         self.end_turn(&mut state, stop);
-        let (next, items) = state.queue.pop_front()?;
-        self.open_turn(&mut state, &next.text, &items);
-        Some((next.text, items))
+        self.next_turn(&mut state)
     }
 
     fn hear_end(&self, why: Closed) {
@@ -207,9 +207,7 @@ impl Live {
             true => ChatStop::Stopped,
             false => ChatStop::Failed,
         };
-        // Nobody is left to hear the answers.
-        state.open.clear();
-        state.queue.clear();
+        self.set_aside(state.queue.drain(..).collect());
         self.end_turn(&mut state, stop);
         drop(state);
         self.publish();
@@ -229,9 +227,14 @@ fn set_plan(state: &mut State, entries: Vec<PlanEntry>) {
 
 /// Reads what the agent says until it is gone.
 pub(in crate::domain::chat) async fn pump(live: Arc<Live>, mut incoming: mpsc::Receiver<Incoming>) {
+    let given = live
+        .app
+        .upgrade()
+        .and_then(|app| app.chats().idle.get().copied());
+    let kept = given.unwrap_or(IDLE);
     let mut due: Option<Instant> = None;
     loop {
-        let wake_at = due.unwrap_or_else(|| Instant::now() + IDLE);
+        let wake_at = due.unwrap_or_else(|| Instant::now() + kept);
         tokio::select! {
             heard = incoming.recv() => match heard {
                 Some(Incoming::Update { update, .. }) => live.hear_update(update),
@@ -248,9 +251,9 @@ pub(in crate::domain::chat) async fn pump(live: Arc<Live>, mut incoming: mpsc::R
                     }
                     let next = live.hear_answer(id, result);
                     live.publish();
-                    if let Some((text, items)) = next {
+                    if let Some(message) = next {
                         let live = live.clone();
-                        tokio::spawn(async move { live.prompt(text, items).await });
+                        tokio::spawn(async move { live.prompt(message).await });
                     }
                 }
                 Some(Incoming::Ignored(why)) => {
@@ -269,8 +272,12 @@ pub(in crate::domain::chat) async fn pump(live: Arc<Live>, mut incoming: mpsc::R
                 if due.take().is_some() {
                     live.publish();
                 } else if live.resumable
-                    && live.idle_since().is_some_and(|used| used.elapsed() >= IDLE)
+                    && live.idle_since().is_some_and(|used| used.elapsed() >= kept)
                 {
+                    // Forgotten first, so a message arriving meanwhile starts the next one.
+                    if let Some(app) = live.app.upgrade() {
+                        app.chats().forget(&live);
+                    }
                     live.shut();
                 }
             }
@@ -285,7 +292,10 @@ pub(in crate::domain::chat) async fn pump(live: Arc<Live>, mut incoming: mpsc::R
     }
     if let Some(app) = live.app.upgrade() {
         app.chats().forget(&live);
-        app.stop_agents(Some(&live.workspace), Some(&label(&live.chat)));
+        // Calls of the process that took over, if any, go under the same name.
+        if app.chats().live(&live.chat).is_none() {
+            live.stop_calls();
+        }
         let chat = live.chat.clone();
         app.emit(Some(live.workspace.clone()), AppEvent::ChatChanged { chat });
     }
