@@ -208,7 +208,9 @@ pub fn list(db: &Connection, now: i64) -> Result<Vec<Member>, Trouble> {
                 a.state = 'active', {JOINED},
                 (SELECT count(*) FROM credential c WHERE c.account = a.id AND c.kind = 'session'
                      AND c.revoked_at IS NULL AND (c.expires_at IS NULL OR c.expires_at > ?1)),
-                (SELECT max(c.used_at) FROM credential c WHERE c.account = a.id),
+                -- A session not used yet still says when its owner last signed in.
+                (SELECT max(coalesce(c.used_at, iif(c.kind = 'session', c.created_at, NULL)))
+                     FROM credential c WHERE c.account = a.id),
                 a.id
          FROM account a WHERE a.kind = 'person' AND a.state != 'removed'
          ORDER BY a.created_at, a.login"

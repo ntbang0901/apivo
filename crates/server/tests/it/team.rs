@@ -199,3 +199,23 @@ async fn the_overview_counts_people_workspaces_and_who_is_here() {
     assert_eq!(seen["workspaces"][0]["name"], "Shared");
     assert!(!seen["version"].as_str().unwrap().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn signing_in_counts_as_having_been_seen() {
+    let server = TestServer::start().await;
+    let owner = &server.owner;
+    confirmed(owner).await;
+    let new = json!({ "login": "linh", "name": "Linh", "role": "developer" });
+    let (_, invite) = owner.call("POST", "/members", new).await;
+    // A code that was only made says nothing about the person.
+    assert_eq!(row(&listed(owner).await, "linh")["seen"], Value::Null);
+    let chosen = json!({ "token": invite["code"], "password": PASSWORD, "login": "linh" });
+    server
+        .anonymous()
+        .call("POST", "/password/reset", chosen)
+        .await;
+    let asked = json!({ "login": "linh", "password": PASSWORD, "stay": true });
+    let (status, body) = server.anonymous().call("POST", "/login", asked).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(row(&listed(owner).await, "linh")["seen"].is_i64());
+}
