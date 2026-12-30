@@ -116,7 +116,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "apivo-access"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "rusqlite",
  "serde",
@@ -126,7 +126,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-agent"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-app"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-cli",
  "apivo-core",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-auth"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-http",
@@ -172,7 +172,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-bridge"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-local",
  "apivo-service",
@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-cli"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "anyhow",
  "apivo-agent",
@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-cookies"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "psl",
@@ -248,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-core"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "bytes",
  "serde",
@@ -257,7 +257,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-dataset"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-dynamic",
@@ -284,7 +284,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-dynamic"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "base64 0.22.1",
  "iana-time-zone",
@@ -298,7 +298,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-exchange"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-dynamic",
@@ -327,7 +327,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-git"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "tempfile",
  "thiserror 2.0.24",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-grpc"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "base64 0.22.1",
  "bytes",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-grpc-call"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-auth",
  "apivo-core",
@@ -378,7 +378,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-http"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "brotli-decompressor",
@@ -401,7 +401,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-inspect"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "base64 0.22.1",
  "encoding_rs",
@@ -419,7 +419,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-keystore"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-auth",
  "apivo-core",
@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-local"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "flate2",
  "icu_normalizer",
@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-mock"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-dataset",
@@ -489,7 +489,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-model"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "serde",
@@ -500,7 +500,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-monitor"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "croner",
  "iana-time-zone",
@@ -513,7 +513,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-oauth"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-model",
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-remote"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-http",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-report"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "serde_json",
@@ -553,7 +553,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-runner"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-auth",
  "apivo-cookies",
@@ -584,7 +584,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-scan"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-inspect",
  "apivo-runner",
@@ -597,7 +597,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-script"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-dynamic",
@@ -618,7 +618,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-server"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-access",
  "apivo-core",
@@ -651,7 +651,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-service"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-agent",
  "apivo-auth",
@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-shared"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-exchange",
@@ -734,7 +734,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-socket"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-testkit",
  "base64 0.22.1",
@@ -748,7 +748,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-spec"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-exchange",
  "apivo-store",
@@ -763,7 +763,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-store"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-core",
  "apivo-inspect",
@@ -786,7 +786,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-sync"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-access",
  "apivo-server",
@@ -806,7 +806,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-testkit"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "apivo-grpc",
  "base64 0.22.1",
@@ -826,7 +826,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-webapi"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "encoding_rs",
  "flate2",
@@ -838,7 +838,7 @@ dependencies = [
 
 [[package]]
 name = "apivo-wire"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "schemars 1.2.3",
  "serde",
