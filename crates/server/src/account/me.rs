@@ -83,6 +83,8 @@ pub fn read(db: &Connection, now: i64, account: &str, credential: &str) -> Resul
         account: account_info(db, account)?,
         team,
         roles,
+        two_factor: super::second_factor::is_on(db, account)?,
+        recovery_left: super::second_factor::recovery_left(db, account)?,
         key: CurrentKey {
             id: badge.id,
             kind: badge.kind,

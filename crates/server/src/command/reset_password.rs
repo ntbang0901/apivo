@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::member::{message, with_store};
 use crate::{
-    account::{login, member, password},
+    account::{login, member, password, second_factor},
     audit,
     door::error::Trouble,
 };
@@ -14,6 +14,7 @@ pub async fn reset_password(
     data: &Path,
     name: &str,
     new: Option<String>,
+    also_two_factor: bool,
 ) -> Result<String, Trouble> {
     let phc = match new {
         Some(new) => {
@@ -51,6 +52,20 @@ pub async fn reset_password(
                 )
             }
         };
+        let mut done = done;
+        if also_two_factor && second_factor::remove(db, &found.id)? {
+            done.push_str("\n\nTwo-factor sign-in is now off for this account.");
+            audit::write(
+                db,
+                now,
+                &audit::Entry {
+                    act: "twoFactor.off",
+                    place: &format!("account:{}", found.id),
+                    team: crate::account::team_of(db, &found.id)?.as_deref(),
+                    ..audit::Entry::default()
+                },
+            )?;
+        }
         audit::write(
             db,
             now,

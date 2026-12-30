@@ -96,11 +96,18 @@ pub struct CurrentKey {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct Me {
     pub account: AccountInfo,
     pub team: Option<TeamInfo>,
     pub roles: Vec<RoleInfo>,
     pub key: CurrentKey,
+    /// Signing in also asks for a code from an authenticator app.
+    #[serde(default)]
+    pub two_factor: bool,
+    /// Recovery codes not used yet.
+    #[serde(default)]
+    pub recovery_left: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]

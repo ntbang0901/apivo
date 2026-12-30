@@ -71,9 +71,10 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
         args::Command::ResetPassword {
             login,
             password_stdin,
+            also_two_factor,
         } => {
             let password = password_stdin.then(read_password).transpose()?;
-            reset_password::reset_password(&data, &login, password).await
+            reset_password::reset_password(&data, &login, password, also_two_factor).await
         }
     }
 }

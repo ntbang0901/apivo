@@ -29,6 +29,11 @@ use crate::{
 
 pub use client::{Client, Person, Reply};
 
+/// The code an authenticator app holding `secret` shows at `now`.
+pub fn two_factor_code(secret: &str, now: i64) -> String {
+    crate::account::second_factor::code_at(secret, now).expect("a base32 secret")
+}
+
 /// The workspace every test server has.
 pub const WORKSPACE: &str = "w-1";
 

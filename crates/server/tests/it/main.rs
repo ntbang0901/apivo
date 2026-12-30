@@ -10,6 +10,7 @@ mod leak;
 mod measure;
 mod members;
 mod net;
+mod second_factor;
 mod setup;
 mod support;
 mod sync;

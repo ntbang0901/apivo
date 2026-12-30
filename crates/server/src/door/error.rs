@@ -88,6 +88,15 @@ impl Trouble {
         Self::with(ErrorCode::Confirm, message, json!({ "need": need }))
     }
 
+    /// A two-factor code that is wrong, too old or already used.
+    pub fn wrong_code() -> Self {
+        Self::with(
+            ErrorCode::Confirm,
+            "that two-factor code is wrong or already used",
+            json!({ "need": "code", "wrong": true }),
+        )
+    }
+
     pub fn invalid(message: impl Into<String>) -> Self {
         Self::api(ErrorCode::Invalid, message)
     }

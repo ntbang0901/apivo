@@ -7,6 +7,7 @@ pub(crate) mod me;
 pub mod member;
 pub mod password;
 mod policy;
+pub mod second_factor;
 pub mod session;
 mod team;
 mod workspace_people;
@@ -23,6 +24,7 @@ use crate::{
 pub fn endpoints() -> Vec<Endpoint> {
     [
         login::endpoints(),
+        second_factor::endpoints(),
         session::endpoints(),
         me::endpoints(),
         keys::endpoints(),

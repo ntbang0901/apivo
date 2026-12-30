@@ -3,6 +3,8 @@
 
 use std::{path::Path, sync::OnceLock};
 
+use apivo_local::{FileKey, Key, KeySource};
+
 use crate::{
     account::attempts::Attempts,
     audit::{Denials, Refusal},
@@ -24,6 +26,8 @@ pub struct App {
     pub log: Log,
     pub rates: Rates,
     pub attempts: Attempts,
+    /// Seals what must be read back, such as two-factor secrets. Kept beside the data.
+    pub key: Key,
     pub denials: Denials,
     pub changes: Hub,
     pub presence: Presence,
@@ -61,6 +65,9 @@ impl App {
             .readers
             .read(|db| Ok(db.query_row("SELECT server FROM meta", [], |r| r.get(0))?))
             .await?;
+        let key = FileKey(dir.join("key"))
+            .key()
+            .map_err(|error| Trouble::Internal(error.to_string()))?;
         // Before taking any call, so there is no asking why it started.
         store.new_epoch().await?;
         Ok(Self {
@@ -72,6 +79,7 @@ impl App {
             log: around.log,
             rates: around.rates,
             attempts: Attempts::default(),
+            key,
             denials: Denials::default(),
             changes,
             server_id,

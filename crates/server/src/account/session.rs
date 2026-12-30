@@ -243,7 +243,11 @@ async fn logout(call: Call, _: Caller, _: Nothing) -> Result<Done, Trouble> {
 
 /// Checks the signed-in person's password, counting failures: a stolen session must not get to
 /// guess freely.
-async fn check_own(call: &Call, field: &str, password: String) -> Result<String, Trouble> {
+pub(super) async fn check_own(
+    call: &Call,
+    field: &str,
+    password: String,
+) -> Result<String, Trouble> {
     let app = &call.app;
     let (login, phc): (String, String) = call
         .read(|db, _, who| {

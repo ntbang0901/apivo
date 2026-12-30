@@ -7,7 +7,9 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::{LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all};
+use super::{
+    LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all, second_factor,
+};
 use crate::{
     audit,
     clock::DAY,
@@ -23,7 +25,6 @@ struct Found {
     team: Option<String>,
     open: bool,
     phc: String,
-    second_factor: bool,
 }
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -78,9 +79,7 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
                     "SELECT a.id, a.team,
                             a.state = 'active' AND a.kind = 'person'
                                 AND (a.expires_at IS NULL OR a.expires_at > ?2),
-                            p.phc,
-                            EXISTS (SELECT 1 FROM second_factor f WHERE f.account = a.id
-                                    AND f.kind = 'totp' AND f.on_at IS NOT NULL)
+                            p.phc
                      FROM account a JOIN password p ON p.account = a.id WHERE a.login = ?1",
                     params![wanted, now],
                     |r| {
@@ -89,7 +88,6 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
                             team: r.get(1)?,
                             open: r.get(2)?,
                             phc: r.get(3)?,
-                            second_factor: r.get(4)?,
                         })
                     },
                 )
@@ -115,12 +113,8 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
             return Err(wrong());
         }
     };
-    app.attempts.succeeded(&login, call.ip);
-    // Turning on and checking two-factor codes belongs to later sign-in work; once on, a password
-    // alone does not get through.
-    if found.second_factor {
-        return Err(Trouble::confirm("code"));
-    }
+    // The try stays counted until the code, when there is one to give, has been checked too: whoever
+    // knows the password must not get to guess codes freely.
     let rehashed = match checked {
         password::Checked::Stale => Some(password::hash(asked.password).await?),
         _ => None,
@@ -128,7 +122,9 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let (idle, max) = (app.config.session.idle_days, app.config.session.max_days);
     let ip = call.ip.to_string();
     let server = app.server_id.clone();
-    app.store
+    let key = app.key.clone();
+    let done = app
+        .store
         .writer
         .run(move |tx| {
             // Checking the password takes long enough for someone to turn the account off or give it
@@ -141,6 +137,15 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
             )?;
             if !is_still_so {
                 return Err(wrong());
+            }
+            // Asked of the database again: it may have been turned on since the first look.
+            if second_factor::is_on(tx.db, &found.id)? {
+                let Some(code) = &asked.code else {
+                    return Err(Trouble::confirm("code"));
+                };
+                if !second_factor::accept(tx.db, &key, &found.id, code, tx.now)? {
+                    return Err(Trouble::wrong_code());
+                }
             }
             if let Some(phc) = rehashed {
                 tx.db.execute(
@@ -186,7 +191,12 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
                 server,
             })
         })
-        .await
+        .await;
+    match &done {
+        Ok(_) => app.attempts.succeeded(&login, call.ip),
+        Err(_) => app.attempts.failed(&login, call.ip, app.clock.now()),
+    }
+    done
 }
 
 #[derive(Deserialize, JsonSchema)]

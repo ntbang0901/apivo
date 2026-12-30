@@ -77,6 +77,9 @@ pub enum Command {
         /// Set the password read from stdin instead of printing a one-time code
         #[arg(long)]
         password_stdin: bool,
+        /// Also turn two-factor sign-in off, for someone who lost their authenticator and recovery codes
+        #[arg(long = "also-2fa")]
+        also_two_factor: bool,
     },
 }
 
