@@ -125,6 +125,11 @@ pub fn member(data: &Path, command: MemberCommand) -> Result<String, Trouble> {
         MemberCommand::Add { login, name, role } => {
             // The message is made before anything is kept: without it the code would be lost.
             with_store(data, |db, now| {
+                if matches!(member::find(db, &login), Ok(found) if !found.active) {
+                    return Err(Trouble::conflict(&format!(
+                        "{login} is turned off; turn it back on with member on"
+                    )));
+                }
                 member::add(db, now, By::default(), &login, name.as_deref(), role)?;
                 let found = member::find(db, &login)?;
                 let (code, life) = member::code(db, now, &found)?;
