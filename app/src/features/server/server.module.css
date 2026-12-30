@@ -145,6 +145,8 @@
 
 /* Wide tables scroll inside their own box, so the page never does. */
 .scroll {
+  /* A box that scrolls may otherwise be squeezed by the column it is in, cutting rows. */
+  flex-shrink: 0;
   overflow-x: auto;
 }
 

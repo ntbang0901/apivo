@@ -155,6 +155,26 @@ test('a pipeline gets an account of its own, which a developer cannot manage', a
   await shown.getByRole('button', { name: 'Done' }).click();
   await expect(services.getByRole('row', { name: 'pipeline' })).toBeVisible();
 
+  // In a small window the page scrolls; the tables on it are not squeezed and cut.
+  for (const name of ['Nightly backup', 'Release notes', 'Load tests']) {
+    await bridge.call('remote.addService', { server, name, role: 'developer' });
+  }
+  await section(page, 'Overview');
+  await section(page, 'Service accounts');
+  await account.getByRole('button', { name: '1 key' }).click();
+  await page.setViewportSize({ width: 880, height: 560 });
+  await expect(services.getByRole('row', { name: 'pipeline' })).toBeAttached();
+  const cut = await services
+    .getByRole('table')
+    .evaluateAll((tables) =>
+      tables.map((table) => {
+        const box = table.parentElement as HTMLElement;
+        return box.scrollHeight - box.clientHeight;
+      }),
+    );
+  expect(cut).toEqual([0, 0]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   const address = /at=([^&]+)/.exec(team.invite)?.[1] ?? '';
   const outside = await playwright.request.newContext({
     baseURL: decodeURIComponent(address),
