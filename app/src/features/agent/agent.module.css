@@ -354,6 +354,14 @@
   font-weight: 600;
 }
 
+.inline > .answers {
+  flex: none;
+}
+
+.inline > .answers > button {
+  flex: 1 1 auto;
+}
+
 .inlineBody {
   min-height: 0;
   overflow: auto;
