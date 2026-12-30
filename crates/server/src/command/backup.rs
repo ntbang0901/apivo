@@ -14,8 +14,9 @@ use crate::{
     config::Config,
     door::error::Trouble,
     ops::{
-        backup, check,
+        backup, check, record,
         restore::{self, Asked, Restored},
+        sealed,
     },
 };
 
@@ -35,9 +36,12 @@ pub async fn backup(data: &Path, to: Option<PathBuf>, json: bool) -> Result<Stri
         Some(file) if !to_output => file,
         _ => folder.join(backup::name_at(now)),
     };
+    let data_dir = data.to_owned();
     let data = data.to_owned();
     let made = blocking(move || backup::make(&data, &target, now)).await?;
     if to_output {
+        // Piped to another machine, which is the point of asking for standard output.
+        record::mark_left(&data_dir, now)?;
         let copied = io::copy(&mut File::open(&made.path)?, &mut io::stdout().lock());
         std::fs::remove_file(&made.path)?;
         copied?;
@@ -152,6 +156,21 @@ fn report(data: &Path, restored: &Restored) -> String {
     text += &format!("\nInvite link: {}", restored.invite.link);
     text += &format!("\nRun the server with: {}", typed_once(data, "serve"));
     text
+}
+
+pub async fn recovery_code(data: &Path) -> Result<String, Trouble> {
+    if !super::is_set_up(data)? {
+        return Err(Trouble::conflict(
+            "there is no server in the data folder yet",
+        ));
+    }
+    let data = data.to_owned();
+    let code = blocking(move || sealed::write(&data)).await?;
+    Ok(format!(
+        "Recovery code: {code}\nWrite it down or put it in your password manager. It is shown only now.\n\
+         It opens the backups made from now on. Earlier backups still open with the code that was \
+         current when they were made."
+    ))
 }
 
 async fn blocking<T: Send + 'static>(

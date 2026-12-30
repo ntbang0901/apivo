@@ -88,6 +88,49 @@ pub enum Command {
         #[arg(long)]
         paused: bool,
     },
+    /// Show how the server is doing
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server status [OPTIONS]")]
+    Status {
+        /// Print as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Look for trouble and say how to fix it; exits 1 when something needs attention
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server doctor [OPTIONS]")]
+    Doctor {
+        /// Print as JSON
+        #[arg(long)]
+        json: bool,
+        /// Also check the clock against the Date header of this address, for example https://example.com
+        #[arg(long, value_name = "URL")]
+        time_from: Option<String>,
+    },
+    /// Show what the server logged
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server logs [OPTIONS]")]
+    Logs {
+        /// Keep printing new lines until Ctrl-C
+        #[arg(long)]
+        follow: bool,
+        /// Only lines newer than this, for example 30m, 1h or 7d
+        #[arg(long, value_name = "TIME")]
+        since: Option<String>,
+        /// Only the call with this request ID, as shown in an error message
+        #[arg(long, value_name = "ID")]
+        request: Option<String>,
+    },
+    /// Read the audit log straight from the data folder
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server audit [OPTIONS]")]
+    Audit {
+        /// Only entries newer than this, for example 7d
+        #[arg(long, value_name = "TIME")]
+        since: Option<String>,
+        /// Print as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Make a new recovery code for the backups made from now on
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server recovery-code")]
+    RecoveryCode,
     /// List every route and what key each one needs
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server doors [OPTIONS]")]
     Doors {

@@ -11,6 +11,12 @@ mod history;
 mod item;
 mod judge;
 mod team;
+mod upkeep;
+
+pub use upkeep::{
+    BackupFile, BackupState, Days, HealthCheck, ServerProblem, ServerSettings, ServerStatus,
+    SettingFrom,
+};
 
 pub use account::{
     AccountInfo, AccountKind, AuditLine, ClientKind, CurrentKey, Hello, KeyInfo, KeyLimits, Login,

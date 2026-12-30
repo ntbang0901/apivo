@@ -8,11 +8,13 @@ mod folder;
 mod health;
 mod interview;
 mod invite;
+mod logs;
 mod member;
 mod reset_password;
 mod serve;
 mod settings;
 mod setup;
+mod status;
 
 use std::{
     ffi::OsString,
@@ -77,6 +79,15 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
             paused,
         } => backup::restore(data, file, recovery_code_stdin, revoke_keys, paused).await,
         args::Command::Serve => serve::serve(&data).await.map(|()| String::new()),
+        args::Command::Status { json } => status::status(&data, json).await,
+        args::Command::Doctor { json, time_from } => status::doctor(&data, json, time_from).await,
+        args::Command::Logs {
+            follow,
+            since,
+            request,
+        } => logs::logs(&data, follow, since, request).await,
+        args::Command::Audit { since, json } => logs::audit(&data, since, json),
+        args::Command::RecoveryCode => backup::recovery_code(&data).await,
         args::Command::Doors { json } => doors::doors(&data, json),
         args::Command::Member { command } => member::member(&data, command),
         args::Command::Invite => invite::invite(&data),

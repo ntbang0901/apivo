@@ -1,39 +1,67 @@
-//! Log to stdout, one line of JSON per call. No query, headers, body or IDs from the path.
+//! Log to stdout, one line of JSON per call. No query, headers, body or IDs from the path. `serve`
+//! also keeps the lines in files, for `logs` where nothing collects stdout.
 
-use std::sync::{Arc, Mutex, PoisonError};
+mod files;
 
+use std::{
+    collections::VecDeque,
+    path::Path,
+    sync::{Arc, Mutex, PoisonError},
+};
+
+use apivo_wire::ServerProblem;
 use serde_json::json;
 
 use crate::clock::utc;
 
+pub use files::read;
+
 const LONGEST: usize = 300;
+const KEPT_ERRORS: usize = 20;
+
+type Write = dyn Fn(String) + Send + Sync;
 
 #[derive(Clone)]
-pub struct Log(Arc<dyn Fn(String) + Send + Sync>);
+pub struct Log {
+    write: Arc<Write>,
+    errors: Arc<Mutex<VecDeque<ServerProblem>>>,
+}
 
 impl Log {
+    fn writing(write: impl Fn(String) + Send + Sync + 'static) -> Self {
+        Self {
+            write: Arc::new(write),
+            errors: Arc::default(),
+        }
+    }
+
     pub fn stdout() -> Self {
-        Self(Arc::new(|line| {
-            use std::io::Write as _;
-            // The server keeps running when whatever reads the log has closed.
-            let _ = writeln!(std::io::stdout(), "{line}");
-        }))
+        Self::writing(to_stdout)
+    }
+
+    /// Stdout, and files under `data` that are rotated by size.
+    pub fn kept_in(data: &Path) -> Self {
+        let files = files::Rotating::new(data);
+        Self::writing(move |line| {
+            files.append(&line);
+            to_stdout(line);
+        })
     }
 
     /// Kept in memory, for tests.
     pub fn memory() -> (Self, Arc<Mutex<Vec<String>>>) {
         let lines = Arc::new(Mutex::new(vec![]));
         let kept = lines.clone();
-        let log = Self(Arc::new(move |line| {
+        let log = Self::writing(move |line| {
             kept.lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .push(line);
-        }));
+        });
         (log, lines)
     }
 
     pub fn line(&self, line: serde_json::Value) {
-        (self.0)(line.to_string());
+        (self.write)(line.to_string());
     }
 
     pub fn call(&self, at: i64, request: &Call) {
@@ -48,13 +76,34 @@ impl Log {
     }
 
     pub fn error(&self, at: i64, request_id: Option<&str>, text: &str) {
+        let text = scrub(text);
+        let mut errors = self.errors.lock().unwrap_or_else(PoisonError::into_inner);
+        errors.truncate(KEPT_ERRORS - 1);
+        errors.push_front(ServerProblem {
+            at,
+            message: text.clone(),
+            request: request_id.map(str::to_owned),
+        });
+        drop(errors);
         self.line(json!({
             "at": utc(at),
             "level": "error",
             "requestId": request_id,
-            "error": scrub(text),
+            "error": text,
         }));
     }
+
+    /// The latest errors, newest first.
+    pub fn recent(&self) -> Vec<ServerProblem> {
+        let errors = self.errors.lock().unwrap_or_else(PoisonError::into_inner);
+        errors.iter().cloned().collect()
+    }
+}
+
+fn to_stdout(line: String) {
+    use std::io::Write as _;
+    // The server keeps running when whatever reads the log has closed.
+    let _ = writeln!(std::io::stdout(), "{line}");
 }
 
 pub struct Call<'a> {
@@ -119,5 +168,16 @@ mod tests {
         let text = scrub("invalid type \"hunter2 bí mật\" at https://a:b@host.test/p?k=v and `x`");
         assert_eq!(text, "invalid type \"…\" at https://host.test/… and `…`");
         assert_eq!(scrub(&"é".repeat(400)).chars().count(), LONGEST + 1);
+    }
+
+    #[test]
+    fn the_latest_errors_are_kept_without_what_they_quote() {
+        let (log, _) = Log::memory();
+        for n in 0..30 {
+            log.error(n, Some("abc"), &format!("failed {n} on \"secret\""));
+        }
+        let recent = log.recent();
+        assert_eq!(recent.len(), KEPT_ERRORS);
+        assert_eq!(recent[0].message, "failed 29 on \"…\"");
     }
 }

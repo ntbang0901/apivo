@@ -30,6 +30,23 @@ pub struct Tried {
     pub sound: bool,
 }
 
+const LEFT: &str = "backup-left";
+
+/// When a backup was last copied away from the server. In a file of its own: it is written while
+/// the nightly backup may be writing the record.
+pub fn left_at(data: &Path) -> Option<i64> {
+    fs::read_to_string(data.join(LEFT))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
+}
+
+pub fn mark_left(data: &Path, now: i64) -> Result<(), Trouble> {
+    open::private_file(&data.join(LEFT), now.to_string().as_bytes())?;
+    Ok(())
+}
+
 impl Record {
     /// A damaged record is an empty one: the backups themselves are what counts.
     pub fn read(data: &Path) -> Self {

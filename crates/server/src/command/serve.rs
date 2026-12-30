@@ -17,8 +17,13 @@ pub async fn serve(data: &Path) -> Result<(), Trouble> {
     let config = Config::load(data)?;
     // Register before opening the port, or an early signal would kill the process outright.
     let stop = stop_signal()?;
-    let running = crate::start(data, config.clone(), Surroundings::default()).await?;
-    Log::stdout().line(serde_json::json!({
+    let log = Log::kept_in(data);
+    let around = Surroundings {
+        log: log.clone(),
+        ..Surroundings::default()
+    };
+    let running = crate::start(data, config.clone(), around).await?;
+    log.line(serde_json::json!({
         "listening": running.address().to_string(),
         "address": config.address(),
         "invite": Invite::of(data, &config)?.link,

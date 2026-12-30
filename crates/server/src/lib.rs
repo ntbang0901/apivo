@@ -72,6 +72,7 @@ impl Running {
         let _ = self.chores.await;
         self.backups.abort();
         let _ = self.backups.await;
+        ops::heartbeat::Heartbeat::remove(&self.app.store.dir);
         let after = self.app.clock.now() + 60_000;
         if let Err(error) = self.app.denials.flush(&self.app.store.writer, after).await {
             self.app
@@ -146,6 +147,9 @@ async fn chores(app: Arc<App>, tls: Option<Arc<tls::Tls>>) {
             report(error);
         }
         if let Some(Err(error)) = tls.as_ref().map(|tls| tls.reload()) {
+            report(error);
+        }
+        if let Err(error) = ops::heartbeat::Heartbeat::of(&app).write(&app.store.dir) {
             report(error);
         }
     }
