@@ -179,6 +179,21 @@
   text-align: end;
 }
 
+/* Rows come and go while scrolling, which must not move the columns. */
+.table[data-many] {
+  min-width: 620px;
+  table-layout: fixed;
+}
+
+.table[data-many] th[aria-label] {
+  width: 40px;
+}
+
+.table .gap,
+.table .gap:hover {
+  background: none;
+}
+
 /* The row's menu stays in reach while a narrow window scrolls the table sideways. */
 .table td:last-child,
 .table th:last-child {

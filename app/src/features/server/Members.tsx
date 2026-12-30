@@ -13,6 +13,7 @@ import { Segmented } from '@/ui/Toggle';
 import { addMember } from './AddMember';
 import { newCode, setRole, turnOff, turnOn } from './memberActions';
 import { Answer, Badge, Heading } from './Parts';
+import { type RowPlace, Rows } from './Rows';
 import { useRemote, useServers } from './remote';
 import styles from './server.module.css';
 import { agoOr, roleName } from './words';
@@ -65,9 +66,17 @@ export function Members({ server }: { server: string }) {
           options={[
             {
               value: 'joined',
-              label: t('Members ({count})', { count: people.length - invited.length }),
+              // Without an answer, "0" would claim nobody is there.
+              label: members.data
+                ? t('Members ({count})', { count: people.length - invited.length })
+                : t('Members'),
             },
-            { value: 'invited', label: t('Invited ({count})', { count: invited.length }) },
+            {
+              value: 'invited',
+              label: members.data
+                ? t('Invited ({count})', { count: invited.length })
+                : t('Invited'),
+            },
           ]}
           onChange={setShown}
         />
@@ -99,24 +108,28 @@ export function Members({ server }: { server: string }) {
                   : t('No members yet. Add the people of your team.')}
             </p>
           ) : (
-            <div className={styles.scroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{t('Name')}</th>
-                    <th>{t('Role')}</th>
-                    <th>{t('Status§member')}</th>
-                    <th className={styles.end}>{t('Devices')}</th>
-                    <th aria-label={t('Actions')} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((one) => (
-                    <Row key={one.id} server={server} one={one} changed={members.reload} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Rows
+              items={rows}
+              head={
+                <>
+                  <th>{t('Name')}</th>
+                  <th>{t('Role')}</th>
+                  <th>{t('Status§member')}</th>
+                  <th className={styles.end}>{t('Devices')}</th>
+                  <th aria-label={t('Actions')} />
+                </>
+              }
+            >
+              {(one, place) => (
+                <Row
+                  key={one.id}
+                  server={server}
+                  one={one}
+                  place={place}
+                  changed={members.reload}
+                />
+              )}
+            </Rows>
           )
         }
       </Answer>
@@ -124,7 +137,17 @@ export function Members({ server }: { server: string }) {
   );
 }
 
-function Row({ server, one, changed }: { server: string; one: MemberInfo; changed: () => void }) {
+function Row({
+  server,
+  one,
+  place,
+  changed,
+}: {
+  server: string;
+  one: MemberInfo;
+  place: RowPlace;
+  changed: () => void;
+}) {
   const after = async (work: Promise<unknown>) => {
     await work;
     changed();
@@ -148,7 +171,7 @@ function Row({ server, one, changed }: { server: string; one: MemberInfo; change
       },
   ];
   return (
-    <tr aria-label={one.name}>
+    <tr aria-label={one.name} {...place}>
       <td>
         <div className={styles.who}>
           <span>

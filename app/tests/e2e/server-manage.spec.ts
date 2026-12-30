@@ -328,6 +328,38 @@ test('a key works until it is revoked, and the log shows who did what', async ({
   expect(csv).not.toContain(token);
 });
 
+test('a long list of keys draws only the rows on screen and still reaches the last one', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+}) => {
+  test.setTimeout(90_000);
+  const server = await signIn(bridge, team, team.login, team.password);
+  await bridge.call('remote.confirm', { server, password: team.password });
+  const count = 130;
+  for (let at = 0; at < count; at++) {
+    await bridge.call('remote.newKey', { server, name: `Khoá ${at}`, limits: {}, days: 30 });
+  }
+  await openApp();
+  await run(page, 'Manage server');
+  const keys = await section(page, 'Team keys');
+  const rows = keys.getByRole('row', { name: /^Khoá/ });
+  await expect(keys.getByRole('table')).toHaveAttribute('aria-rowcount', String(count + 1));
+  expect(await rows.count()).toBeLessThan(60);
+  // Newest first, so the first one made is at the very end.
+  await rows.first().hover();
+  await page.mouse.wheel(0, 100_000);
+  const last = keys.getByRole('row', { name: 'Khoá 0', exact: true });
+  await expect(last).toBeInViewport();
+  await last.getByRole('checkbox').check();
+  await page.mouse.wheel(0, -100_000);
+  await expect(rows.first()).toBeInViewport();
+  await expect(last).toBeHidden();
+  await expect(keys.getByRole('button', { name: 'Revoke selected (1)…' })).toBeEnabled();
+});
+
 /** What an authenticator app holding `secret` shows at `at` (RFC 6238). */
 function codeAt(secret: string, at: number): string {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

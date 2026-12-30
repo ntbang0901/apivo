@@ -6,6 +6,7 @@ import { Select } from '@/ui/Select';
 import { SearchField } from '@/ui/TextField';
 import { act } from './confirm';
 import { Answer, Badge, Heading } from './Parts';
+import { Rows } from './Rows';
 import { useRemote } from './remote';
 import styles from './server.module.css';
 import { roleName } from './words';
@@ -77,56 +78,54 @@ function People({ server, workspace }: { server: string; workspace: string }) {
                 onChange={setQuery}
               />
             </div>
-            <div className={styles.scroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{t('Name')}</th>
-                    <th>{t('Role on this workspace')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((one) => (
-                    <tr key={one.id} aria-label={one.name}>
-                      <td>
-                        <div className={styles.who}>
-                          <span>
-                            {one.name} {one.service && <Badge kind="dim">{t('Service')}</Badge>}
-                          </span>
-                          <span className={styles.dim}>{one.login}</span>
-                          {one.collections > 0 && (
-                            <span className={styles.dim}>
-                              {t('Also has a role on {count} {count:collection|collections} here', {
-                                count: one.collections,
-                              })}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        {one.everything ? (
-                          // A role given here would change nothing for them.
-                          <span className={styles.dim}>{t('Sees every workspace')}</span>
-                        ) : (
-                          <Select
-                            size="sm"
-                            label={t('Role of {name}', { name: one.name })}
-                            value={one.role}
-                            options={['', 'viewer', 'editor', 'admin'].map((value) => ({
-                              value,
-                              label: roleName(value),
-                            }))}
-                            onChange={(role) => {
-                              if (role !== one.role) void set(one, role);
-                            }}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Rows
+              items={rows}
+              head={
+                <>
+                  <th>{t('Name')}</th>
+                  <th>{t('Role on this workspace')}</th>
+                </>
+              }
+            >
+              {(one, place) => (
+                <tr key={one.id} aria-label={one.name} {...place}>
+                  <td>
+                    <div className={styles.who}>
+                      <span>
+                        {one.name} {one.service && <Badge kind="dim">{t('Service')}</Badge>}
+                      </span>
+                      <span className={styles.dim}>{one.login}</span>
+                      {one.collections > 0 && (
+                        <span className={styles.dim}>
+                          {t('Also has a role on {count} {count:collection|collections} here', {
+                            count: one.collections,
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    {one.everything ? (
+                      // A role given here would change nothing for them.
+                      <span className={styles.dim}>{t('Sees every workspace')}</span>
+                    ) : (
+                      <Select
+                        size="sm"
+                        label={t('Role of {name}', { name: one.name })}
+                        value={one.role}
+                        options={['', 'viewer', 'editor', 'admin'].map((value) => ({
+                          value,
+                          label: roleName(value),
+                        }))}
+                        onChange={(role) => {
+                          if (role !== one.role) void set(one, role);
+                        }}
+                      />
+                    )}
+                  </td>
+                </tr>
+              )}
+            </Rows>
           </>
         );
       }}
