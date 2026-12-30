@@ -4,7 +4,7 @@ use std::{
     collections::{HashMap, HashSet},
     fs::{self, File},
     io::Read,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 use rusqlite::{Connection, OpenFlags};
@@ -169,18 +169,20 @@ fn verify(dir: &Path, manifest: &Manifest) -> Result<(), Trouble> {
     Ok(())
 }
 
-/// Checks `file`, unpacking beside it when that folder can be written, and in the system's
-/// temporary folder otherwise. With a code, also opens the sealed keys.
-pub fn check(file: &Path, code: Option<&str>) -> Result<Manifest, Trouble> {
-    let beside = file
-        .parent()
-        .filter(|folder| !folder.as_os_str().is_empty());
-    let beside = beside.unwrap_or(Path::new("."));
-    let into = match tempfile::Builder::new().tempdir_in(beside) {
-        Ok(_) => beside.to_owned(),
+/// Where to unpack a backup for a moment: the folder `path` is in, or will be, when it can be
+/// written. The system's temporary folder comes last, because in a container it is memory.
+pub fn room_near(path: &Path) -> PathBuf {
+    let folder = path.ancestors().skip(1).find(|folder| folder.is_dir());
+    let folder = folder.unwrap_or(Path::new("."));
+    match tempfile::Builder::new().tempdir_in(folder) {
+        Ok(_) => folder.to_owned(),
         Err(_) => std::env::temp_dir(),
-    };
-    let unpacked = unpack(file, &into)?;
+    }
+}
+
+/// Checks `file`. With a code, also opens the sealed keys.
+pub fn check(file: &Path, code: Option<&str>) -> Result<Manifest, Trouble> {
+    let unpacked = unpack(file, &room_near(file))?;
     if let Some(code) = code {
         let path = unpacked.dir.path().join(sealed::FILE);
         let bytes = fs::read(path).map_err(|_| {

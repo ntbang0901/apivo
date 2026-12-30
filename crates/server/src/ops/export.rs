@@ -42,7 +42,7 @@ pub fn export(
         )));
     }
     let unpacked = from
-        .map(|file| check::unpack(file, &std::env::temp_dir()))
+        .map(|file| check::unpack(file, &check::room_near(to)))
         .transpose()?;
     let data = unpacked.as_ref().map_or(data, |backup| backup.dir.path());
     let db = open(data)?;

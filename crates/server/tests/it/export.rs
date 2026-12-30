@@ -8,7 +8,10 @@ use apivo_store::{CollectionDoc, Doc, EnvironmentDoc, FolderDoc, Place, RequestD
 use apivo_sync::{Snapshot, Tracked, top_down};
 use serde_json::{Value, json};
 
-use crate::support::push;
+use crate::{
+    binary::{command, text},
+    support::push,
+};
 
 fn read(folder: &std::path::Path) -> Snapshot {
     let mut workspace = Workspace::open(folder).unwrap();
@@ -97,4 +100,25 @@ async fn an_exported_workspace_opens_with_every_item_as_it_was() {
     assert!(said.contains("w-1") && said.contains("Shared"), "{said}");
     let again = export::export(server.data(), None, "w-1", &dir.path().join("live"));
     assert!(again.err().unwrap().to_string().contains("not empty"));
+}
+
+/// In a container the temporary folder is memory, or not there at all.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_is_exported_without_the_temporary_folder() {
+    let server = TestServer::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("all.apivobackup");
+    server.back_up(&file).unwrap();
+    let to = dir.path().join("new/out");
+    let done = command(server.data(), &["export", "Shared", "--to"])
+        .arg(&to)
+        .arg("--from")
+        .arg(&file)
+        .env("TMPDIR", dir.path().join("nowhere"))
+        .output()
+        .unwrap();
+    assert!(done.status.success(), "{}", text(&done.stderr));
+    assert!(to.is_dir());
+    let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
+    assert_eq!(left.len(), 2, "{left:?}");
 }
