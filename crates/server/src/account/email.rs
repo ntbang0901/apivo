@@ -133,9 +133,6 @@ async fn send_links(app: &Arc<App>, address: &str) -> Result<(), String> {
     let Some(mail) = &app.mail else {
         return Ok(());
     };
-    if !mail.may_send(address, app.clock.now()) {
-        return Ok(());
-    }
     let wanted = address.to_owned();
     let found: Vec<(String, String)> = app
         .store
@@ -150,6 +147,10 @@ async fn send_links(app: &Arc<App>, address: &str) -> Result<(), String> {
         })
         .await
         .map_err(|trouble| trouble.to_string())?;
+    // Counted only for an address somebody has, so strangers cannot fill the memory of it.
+    if found.is_empty() || !mail.may_send(address, app.clock.now()) {
+        return Ok(());
+    }
     let origin = app.origin.get().cloned().unwrap_or_default();
     for (account, login) in found {
         let code = app
