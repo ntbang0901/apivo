@@ -2,6 +2,7 @@
 //! memory.
 
 use std::{
+    collections::HashSet,
     path::Path,
     sync::{Mutex, OnceLock, PoisonError, RwLock, atomic::AtomicI64},
 };
@@ -34,6 +35,8 @@ pub struct App {
     in_force: RwLock<InForce>,
     /// When a backup was last asked for over the network.
     pub(crate) asked_backup: AtomicI64,
+    /// Who has already been handed which backup, as credential and file.
+    pub(crate) downloads: Mutex<HashSet<(String, String)>>,
     /// When the database was last read through, and what was wrong. Reading it takes long on a
     /// large server, too long for every visit to its page.
     pub(crate) checked: Mutex<Option<(i64, Option<String>)>>,
@@ -109,6 +112,7 @@ impl App {
             started_at: around.clock.now(),
             in_force: RwLock::new(in_force),
             asked_backup: AtomicI64::default(),
+            downloads: Mutex::default(),
             checked: Mutex::default(),
             config,
             clock: around.clock,

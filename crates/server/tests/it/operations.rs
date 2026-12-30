@@ -8,7 +8,7 @@ use apivo_server::{
         check,
         disk::{Disk, Space},
     },
-    testing::{Person, TestServer},
+    testing::{Person, Reply, TestServer},
 };
 use serde_json::{Value, json};
 
@@ -318,4 +318,89 @@ async fn a_signed_in_person_is_told_when_the_disk_runs_low() {
     assert_eq!(low(&server.owner).await, true);
     let (_, hello) = server.anonymous().get("/hello").await;
     assert!(!hello.to_string().contains("low"), "{hello}");
+}
+
+async fn part(who: &Person, range: &str) -> Reply {
+    let bearer = format!("Bearer {}", who.token);
+    who.client
+        .send(
+            "GET",
+            "/api/v1/server/backup",
+            &[("authorization", &bearer), ("range", range)],
+            vec![],
+        )
+        .await
+        .unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_download_that_starts_in_the_middle_is_in_the_audit_log_too() {
+    let server = TestServer::start().await;
+    let (_, made) = server.owner.call("POST", "/server/backup", json!({})).await;
+    let size = made["bytes"].as_i64().unwrap();
+    let (pipeline, _) = key(&server.owner, json!({ "acts": "backup" })).await;
+    let noted = async || {
+        let (_, audit) = server.owner.get("/audit").await;
+        audit.to_string().matches("backup.download").count()
+    };
+    for range in ["bytes=1-99", "bytes=100-199", "bytes=200-"] {
+        assert_eq!(part(&pipeline, range).await.status, 206, "{range}");
+        assert_eq!(noted().await, 1, "{range}");
+    }
+    // From the start again is another download.
+    assert_eq!(part(&pipeline, "bytes=0-9").await.status, 206);
+    assert_eq!(noted().await, 2);
+
+    let past = part(&pipeline, &format!("bytes={size}-")).await;
+    assert_eq!(past.status, 416);
+    let said = past.headers.get("content-range").unwrap();
+    assert_eq!(said, &format!("bytes */{size}"));
+    let backwards = part(&pipeline, "bytes=9-3").await;
+    assert_eq!(
+        (backwards.status, backwards.body.len()),
+        (200, size as usize)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_key_of_someone_who_is_not_the_owner_opens_nothing() {
+    let server = TestServer::start().await;
+    let made = server.owner.call("POST", "/server/backup", json!({})).await;
+    assert_eq!(made.0, 200);
+    for role in ["admin", "editor"] {
+        let who = server.person(role, Some(role)).await;
+        let (_, body) = confirmed(&who)
+            .await
+            .call(
+                "POST",
+                "/keys",
+                json!({ "name": "sly", "limits": { "acts": "backup" } }),
+            )
+            .await;
+        // Refusing the key would do as well.
+        let Some(token) = body["token"].as_str() else {
+            continue;
+        };
+        let sly = who.with(token);
+        let got = sly.send("GET", "/api/v1/server/backup", vec![]).await;
+        assert!([403, 404].contains(&got.status), "{role}: {}", got.status);
+        let (status, _) = sly.call("POST", "/server/backup", json!({})).await;
+        assert!([403, 404].contains(&status), "{role}: {status}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_asked_for_on_a_full_disk_is_refused() {
+    let mut server = TestServer::start().await;
+    server.disk = Disk::answering(|_| {
+        Some(Space {
+            free: 100 << 20,
+            total: 100 << 30,
+        })
+    });
+    server.restart().await;
+    let asked = server.owner.call("POST", "/server/backup", json!({}));
+    let (status, body) = asked.await;
+    let said = body["error"]["message"].as_str().unwrap();
+    assert!(status == 409 && said.contains("almost full"), "{body}");
 }

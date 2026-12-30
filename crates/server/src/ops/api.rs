@@ -232,6 +232,12 @@ fn shelf(app: &App) -> Shelf {
 async fn make(call: Call, _: Pass<need::Backup>, _: Nothing) -> Result<BackupFile, Trouble> {
     let app = call.app.clone();
     let now = app.clock.now();
+    let shelf = shelf(&app);
+    if app.disk.is_full(&shelf.folder) || app.disk.is_full(&app.store.dir) {
+        return Err(Trouble::conflict(
+            "the server's disk is almost full, so no backup was made; free some space first",
+        ));
+    }
     let last = app.asked_backup.load(Ordering::Relaxed);
     let free_again = last + HOUR;
     let taken = now < free_again
@@ -244,7 +250,6 @@ async fn make(call: Call, _: Pass<need::Backup>, _: Nothing) -> Result<BackupFil
             ((free_again - now).max(1000) / 1000) as u64,
         ));
     }
-    let shelf = shelf(&app);
     let target = shelf.folder.join(shelf.name_at(now));
     let data = app.store.dir.clone();
     let made = tokio::task::spawn_blocking(move || backup::make(&data, &target, now))
@@ -269,22 +274,34 @@ async fn make(call: Call, _: Pass<need::Backup>, _: Nothing) -> Result<BackupFil
 }
 
 /// What `Range: bytes=N-` or `bytes=N-M` asks for, as the first byte and the one after the last.
-/// Anything else is answered with the whole file.
-fn wanted_part(request: &Request, size: u64) -> (u64, u64) {
+/// Anything else is answered with the whole file. `None` when it starts past the end.
+fn wanted_part(request: &Request, size: u64) -> Option<(u64, u64)> {
     let part = || {
         let value = request.headers().get(header::RANGE)?.to_str().ok()?;
         let (start, last) = value.strip_prefix("bytes=")?.split_once('-')?;
         let start: u64 = start.parse().ok()?;
         let end = match last {
-            "" => size,
-            last => last.parse::<u64>().ok()?.saturating_add(1).min(size),
+            "" => u64::MAX,
+            last => last.parse::<u64>().ok()?.saturating_add(1),
         };
-        Some((start.min(size), end))
+        (start < end).then_some((start, end))
     };
     match part() {
-        Some((start, end)) if start <= end => (start, end),
-        _ => (0, size),
+        Some((start, _)) if start >= size => None,
+        Some((start, end)) => Some((start, end.min(size))),
+        None => Some((0, size)),
     }
+}
+
+/// Whether this key takes the file for the first time. A download that goes on is one act, however
+/// many pieces it comes in, but one that starts in the middle must not go unseen.
+fn is_first(app: &App, credential: &str, file: &str) -> bool {
+    const MOST: usize = 1000;
+    let mut seen = app.downloads.lock().unwrap_or_else(PoisonError::into_inner);
+    if seen.len() >= MOST {
+        seen.clear();
+    }
+    seen.insert((credential.to_owned(), file.to_owned()))
 }
 
 /// Only ever a backup already on disk, never one made for this call. `name` in the query asks for
@@ -305,10 +322,19 @@ async fn download(
         None => shelf.newest(call.app.clock.now()),
     }
     .ok_or_else(Trouble::not_found)?;
-    let (start, end) = wanted_part(&request, one.bytes);
+    let Some((start, end)) = wanted_part(&request, one.bytes) else {
+        let size = format!("bytes */{}", one.bytes);
+        let refused = (
+            StatusCode::RANGE_NOT_SATISFIABLE,
+            [(header::CONTENT_RANGE, size)],
+        );
+        return Ok(refused.into_response());
+    };
     let mut file = tokio::fs::File::open(&one.path).await?;
     file.seek(SeekFrom::Start(start)).await?;
-    if start == 0 {
+    let credential = call.badge.as_ref().map_or("", |badge| &badge.id);
+    let first = is_first(&call.app, credential, &one.name);
+    if first || start == 0 {
         note(&call, "backup.download").await?;
     }
     let app = call.app.clone();

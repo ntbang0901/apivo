@@ -172,7 +172,7 @@ docker compose exec server apivo-server recovery-code
     dir: /backups
   ```
 
-Under `backup:` you can also set `at`, `days` and `weeks`, or write `backup: off`. The time is UTC unless you add `TZ: Europe/Berlin` (your zone) under `environment` in `compose.yaml`.
+Under `backup:` you can also set `at`, `days` and `weeks`, or write `backup: off`; then no old backup is removed either. The time is UTC unless you add `TZ: Europe/Berlin` (your zone) under `environment` in `compose.yaml`.
 
 ```sh
 docker compose exec server apivo-server backup                                     # one now
