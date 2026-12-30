@@ -309,6 +309,22 @@ async fn what_stops_an_agent_from_starting_is_said() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_agent_works_in_the_code_folder_chosen_for_it() {
+    let bench = bench().await;
+    let code = tempfile::tempdir().unwrap();
+    let chosen = code.path().canonicalize().unwrap();
+    let wanted = json!({ "agent": "codex", "folder": chosen });
+    let started = bench.call("chat.start", wanted).await;
+    let chat = started["id"].as_str().unwrap();
+    send(&bench, chat, "record seen.json\nsay noted").await;
+    let view = until(&bench, chat, "a turn", |view| ended(view, 1)).await;
+    assert_eq!(view["state"]["folder"], json!(chosen));
+    assert!(chosen.join("seen.json").is_file(), "{view:#}");
+    let absent = json!({ "agent": "codex", "folder": chosen.join("not-there") });
+    bench.fails("chat.start", absent).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn secrets_are_covered_before_anything_is_kept_or_sent_back() {
     let bench = bench().await;
     let set = json!({ "scope": "globals", "name": "token", "value": TOKEN, "secret": true });
