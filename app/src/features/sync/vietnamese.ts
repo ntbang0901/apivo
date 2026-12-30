@@ -214,12 +214,12 @@ export const vietnamese: Dictionary = {
     'Chỉ người tạo và người quản lý server mở được.',
   "Sign in on the server's own page, in your browser.":
     'Đăng nhập trên trang của server, trong trình duyệt.',
-  'Got a one-time code? Type it here instead.': 'Có mã dùng một lần? Gõ ngay ở đây.',
+  'Got a one-time code? Choose “{button}”.': 'Có mã dùng một lần? Chọn “{button}”.',
   'Open browser': 'Mở trình duyệt',
   'Open the page again': 'Mở lại trang',
   'Type the password here': 'Gõ mật khẩu ở đây',
   'Waiting for you to sign in in the browser…': 'Đang đợi bạn đăng nhập trong trình duyệt…',
-  'Copy page address': 'Sao chép địa chỉ trang',
+  'Copy page address': 'Chép địa chỉ trang',
   'Forgot password?': 'Quên mật khẩu?',
   'Choose a new password': 'Chọn mật khẩu mới',
   'You are signed out everywhere. API keys keep working.':

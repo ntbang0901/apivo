@@ -75,6 +75,7 @@ export function BrowserSignIn(props: Props) {
       size="md"
       submitLabel={page ? t('Open the page again') : t('Open browser')}
       busy={isStarting}
+      waiting={isStarting}
       onClose={onClose}
       onSubmit={() => void start()}
       extra={
@@ -95,7 +96,10 @@ export function BrowserSignIn(props: Props) {
       <div className={styles.form} data-step="browser">
         <span className={styles.address}>{address}</span>
         {notice}
-        <span>{t('Got a one-time code? Type it here instead.')}</span>
+        <span>
+          {t('Got a one-time code? Choose “{button}”.', { button: t('Type the password here') })}
+        </span>
+        <ForgotPassword server={server} address={address} pin={pin} />
         {page && (
           <Banner
             actions={
@@ -108,7 +112,6 @@ export function BrowserSignIn(props: Props) {
           </Banner>
         )}
         {failure && <Banner kind="error">{failure}</Banner>}
-        <ForgotPassword server={server} address={address} pin={pin} />
       </div>
     </Dialog>
   );

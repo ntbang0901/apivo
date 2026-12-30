@@ -48,8 +48,12 @@
   min-height: 104px;
 }
 
+.form[data-step='browser'] {
+  min-height: 140px;
+}
+
 .form[data-step='login'] {
-  min-height: 218px;
+  min-height: 262px;
 }
 
 .form[data-step='workspace'] {
@@ -62,6 +66,8 @@
 
 .forgot {
   justify-self: start;
+  /* Its words in line with what is above, as nothing is drawn around them. */
+  margin-inline-start: -9px;
 }
 
 .access {
