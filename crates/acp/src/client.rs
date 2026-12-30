@@ -373,7 +373,9 @@ fn understand(mut message: Value, refuse: &impl Fn(&Value)) -> Option<Incoming> 
     let request = message.get("id").cloned().filter(|id| !id.is_null());
     let Some(method) = message["method"].as_str().map(str::to_owned) else {
         let id = request?.as_u64()?;
-        let result = match message.get("error") {
+        // Some agents write both, the one that does not apply as `null`.
+        let error = message.get("error").filter(|error| !error.is_null());
+        let result = match error {
             Some(error) => Err(RpcError {
                 code: error["code"].as_i64().unwrap_or_default(),
                 message: error["message"].as_str().unwrap_or_default().to_owned(),
@@ -462,6 +464,22 @@ mod tests {
         assert!(session("s".into(), told).modes.is_none());
         let told = json!({ "modes": modes, "configOptions": [setting("model")] });
         assert!(session("s".into(), told).modes.is_some());
+    }
+
+    #[test]
+    fn an_answer_with_an_empty_error_beside_it_is_an_answer() {
+        let told = json!({ "id": 3, "result": { "stopReason": "end_turn" }, "error": null });
+        let heard = understand(told, &|_: &Value| ());
+        assert!(
+            matches!(
+                heard,
+                Some(Incoming::Answered {
+                    id: 3,
+                    result: Ok(_)
+                })
+            ),
+            "{heard:?}"
+        );
     }
 
     #[tokio::test]
