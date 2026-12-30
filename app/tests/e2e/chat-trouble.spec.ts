@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankRequest } from '../../src/state/blank';
+import { a11yProblems } from './a11yRules';
 import { shop } from './agentSteps';
 import { expect } from './app';
 import type { Bridge } from './bridge';
@@ -151,4 +152,30 @@ test('an answer that tells the agent what to do sends nothing to a new address u
   await expect(panel.getByRole('button', { name: 'Stop', exact: true })).toBeHidden();
   const hosts = server.received.map(({ headers }) => `http://${headers.host}`);
   expect(hosts).toEqual([server.url, server.url, server.url]);
+});
+
+test('a window reloaded while the agent waits still asks, readable in both themes and when narrow', async ({
+  openApp,
+}) => {
+  let page = await openApp();
+  await say(await openChat(page), 'say **Nearly** `done`.', 'ask rm -rf build');
+  const question = { name: 'Codex asks to run a command on your computer' };
+  const panel = page.getByRole('complementary', { name: 'AI chat' });
+  await expect(panel.getByRole('region', question)).toBeVisible();
+  await page.waitForTimeout(600);
+
+  page = await openApp();
+  await expect(panel.getByRole('region', question)).toContainText('rm -rf build');
+  await expect(conversation(panel)).toContainText('Nearly done.');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [1440, 900]) {
+      await page.setViewportSize({ width, height: 800 });
+      // Colors fade from one theme to the other.
+      await expect.poll(() => a11yProblems(page), `${colorScheme} ${width}`).toEqual([]);
+      await expect(panel.getByRole('button', { name: 'Reject' })).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await answerInChat(panel, 'Reject');
+  await expect(conversation(panel)).toContainText('chose no.');
 });
