@@ -1,4 +1,5 @@
 import { Check, ChevronRight, X } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { CompareView } from '@/editor/CompareView';
 import type { ToolLine } from '@/engine/api';
 import { t } from '@/i18n';
@@ -14,8 +15,20 @@ import { commandOf, itemOf, toolWords } from './words';
 /** A result can be the size of a response; the start of it says what happened. */
 const MOST = 4000;
 
+/** Most tools answer with JSON on one line. Anything reading it would change, a long number say, stays text. */
+function parsed(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  try {
+    const known = JSON.parse(value);
+    return JSON.stringify(known) === value ? known : value;
+  } catch {
+    return value;
+  }
+}
+
 function written(value: unknown): string {
-  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  const known = parsed(value);
+  const text = typeof known === 'string' ? known : JSON.stringify(known, null, 2);
   return visible(text.length > MOST ? `${text.slice(0, MOST)}\n…` : text);
 }
 
@@ -88,9 +101,16 @@ export function ToolCall({ call, id }: { call: ToolLine; id: string }) {
   const node = useTree(({ nodes }) => (item ? nodes[item] : undefined));
   const words = toolWords(call);
   const name = node && namedOr(node.name);
+  // The button at the end is for the keyboard; a mouse may press anywhere on the line.
+  const toggle = (event: MouseEvent) => {
+    if ((event.target as Element).closest(`.${styles.itemLink}`)) return;
+    setUnfolded(id, !isOpen);
+  };
   return (
     <div className={styles.tool}>
-      <div className={styles.toolRow}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: see above */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Enter on the button also produces a click */}
+      <div className={styles.toolRow} data-folds onClick={toggle}>
         <State status={call.status} />
         <span className={styles.toolName} title={words}>
           {words}
@@ -110,7 +130,6 @@ export function ToolCall({ call, id }: { call: ToolLine; id: string }) {
           className={styles.expand}
           aria-expanded={isOpen}
           aria-label={t('Details of {name}', { name: name ? `${words} ${name}` : words })}
-          onClick={() => setUnfolded(id, !isOpen)}
         >
           <ChevronRight size={13} data-open={isOpen || undefined} aria-hidden />
         </button>

@@ -1,7 +1,8 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@/i18n';
+import { useAsks } from '@/state/asks';
 import { Button } from '@/ui/Button';
 import { BusyLine } from '@/ui/Spinner';
 import { type Block, blocksOf } from './blocks';
@@ -11,6 +12,11 @@ import type { Conversation } from './store';
 
 /** Closer to the end than this counts as reading the latest. */
 const NEAR = 24;
+/** A list still moves this many ms after the wheel or the key that moved it. */
+const BY_USER = 300;
+/** Folding takes this many ms to show in the height of the list. */
+const SETTLED = 100;
+const UP_KEYS = ['ArrowUp', 'PageUp', 'Home'];
 /** Where each conversation was left, so closing the panel does not lose the place. */
 const places = new Map<string, number>();
 
@@ -45,7 +51,9 @@ function Row({ block, before, view, agent, isLast }: RowProps) {
           entry={entry}
           agent={agent}
           retry={
-            isLast && !view.state.running ? () => void restart(view.id, view.agent) : undefined
+            isLast && !view.state.running && !view.state.alive
+              ? () => restart(view.id, view.agent)
+              : undefined
           }
           isStuck={!view.state.alive}
         />
@@ -105,19 +113,34 @@ export function Thread({ view, agent }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  const lastTop = useRef(0);
+  const wentUp = useRef(0);
+  const goingUp = () => {
+    wentUp.current = performance.now();
+  };
+  const seen = useRef({ top: 0, height: 0 });
   const scrolled = () => {
     const element = box.current;
     if (!element) return;
-    const { scrollTop } = element;
-    const below = element.scrollHeight - scrollTop - element.clientHeight;
-    // Only going up leaves the end: with more written or less room, the end is what moved.
+    const { scrollTop, scrollHeight } = element;
+    const below = scrollHeight - scrollTop - element.clientHeight;
+    // Only the user going up leaves the end. With more written, less room, or rows that turn out lower
+    // than expected, the end is what moved.
+    const isByUser =
+      scrollHeight === seen.current.height || performance.now() - wentUp.current < BY_USER;
     if (below < NEAR) isStuck.current = true;
-    else if (scrollTop < lastTop.current) isStuck.current = false;
-    lastTop.current = scrollTop;
+    else if (scrollTop < seen.current.top && isByUser) isStuck.current = false;
+    seen.current = { top: scrollTop, height: scrollHeight };
     setBehind(!isStuck.current && below > element.clientHeight / 2);
     if (isStuck.current) places.delete(view.id);
     else places.set(view.id, element.scrollTop);
+  };
+
+  /** What is folded or unfolded stays under the pointer, and the rest makes room below it. */
+  const staysHere = (event: MouseEvent) => {
+    if (!(event.target as Element).closest('[aria-expanded], summary, [data-folds]')) return;
+    isStuck.current = false;
+    // The list has its new height only after the row is measured.
+    setTimeout(scrolled, SETTLED);
   };
 
   const shown = rows.getVirtualItems();
@@ -131,23 +154,37 @@ export function Thread({ view, agent }: Props) {
   const pinned = asked && (!askedAt || askedAt.start < top - 4) ? asked : null;
   const last = blocks.at(-1);
   const isWriting = last?.kind === 'entry' && last.entry.type === 'text';
+  const isAskedByApp = useAsks(({ list }) => list.some((ask) => ask.chat === view.id));
+  // While it waits for an answer it is not working, and the question right below says so.
+  const isBusy =
+    (view.state.running || view.state.starting) && !isAskedByApp && !view.state.questions.length;
+  /** The button pressed goes away, and reading goes on by keyboard from here. */
+  const goOn = () => box.current?.focus({ preventScroll: true });
 
   return (
     <div className={styles.threadBox}>
       {pinned?.kind === 'entry' && pinned.entry.type === 'user' && (
-        <button
-          type="button"
-          className={styles.pinned}
-          title={pinned.entry.text}
-          onClick={() => rows.scrollToIndex(blocks.indexOf(pinned), { align: 'start' })}
-        >
-          {pinned.entry.text}
-        </button>
+        <div className={styles.pinned}>
+          <button
+            type="button"
+            title={pinned.entry.text}
+            onClick={() => {
+              rows.scrollToIndex(blocks.indexOf(pinned), { align: 'start' });
+              goOn();
+            }}
+          >
+            <span>{pinned.entry.text.replaceAll(/\s+/g, ' ')}</span>
+          </button>
+        </div>
       )}
       <section
         ref={box}
         className={styles.thread}
         onScroll={scrolled}
+        onClickCapture={staysHere}
+        onWheel={(event) => event.deltaY < 0 && goingUp()}
+        onTouchMove={goingUp}
+        onKeyDown={(event) => UP_KEYS.includes(event.key) && goingUp()}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: scrolled by keyboard
         tabIndex={0}
         aria-label={t('Conversation')}
@@ -176,8 +213,8 @@ export function Thread({ view, agent }: Props) {
             );
           })}
         </div>
-        {(view.state.running || view.state.starting) && !isWriting && (
-          <BusyLine size={12}>
+        {isBusy && !isWriting && (
+          <BusyLine size={12} className={styles.busy}>
             {view.state.starting ? t('Starting {agent}…', { agent: agent.name }) : t('Working…')}
           </BusyLine>
         )}
@@ -190,6 +227,7 @@ export function Thread({ view, agent }: Props) {
           onClick={() => {
             isStuck.current = true;
             if (box.current) box.current.scrollTop = box.current.scrollHeight;
+            goOn();
           }}
         >
           {t('Latest')}

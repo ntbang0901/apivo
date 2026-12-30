@@ -1,5 +1,6 @@
+import clsx from 'clsx';
 import { ChevronRight, Circle, CircleCheck, CircleDot, Undo2 } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ChatEntry, ChatItem, ToolLine } from '@/engine/api';
 import { call } from '@/engine/client';
 import { review } from '@/features/parts/AgentReview';
@@ -13,7 +14,8 @@ import { Markdown } from '@/ui/Markdown';
 import { toastError } from '@/ui/toast';
 import { visible } from '@/ui/visible';
 import styles from './chat.module.css';
-import { read, setUnfolded, startOver, useChat } from './store';
+import { ItemMark } from './ItemMark';
+import { read, setUnfolded, startOver, useChat, wantField } from './store';
 import { ToolCall } from './ToolCall';
 import { asksWords, commandOf, noticeWords, stopWords, summary } from './words';
 
@@ -25,7 +27,8 @@ function Items({ items }: { items: ChatItem[] }) {
     <ul className={styles.chips} aria-label={t('Attached')}>
       {items.map((item) => (
         <li key={`${item.kind}:${item.id}`} className={styles.chip} title={item.name}>
-          {item.name}
+          <ItemMark item={item} />
+          <span>{item.name}</span>
         </li>
       ))}
     </ul>
@@ -38,7 +41,12 @@ function Plan({ plan, id }: { plan: Entry<'user'>['plan']; id: string }) {
   const done = plan.filter((one) => one.status === 'completed').length;
   return (
     <div className={styles.plan}>
-      <button type="button" aria-expanded={!isFolded} onClick={() => setUnfolded(id, !isFolded)}>
+      <button
+        type="button"
+        className={styles.fold}
+        aria-expanded={!isFolded}
+        onClick={() => setUnfolded(id, !isFolded)}
+      >
         <ChevronRight size={13} data-open={!isFolded || undefined} aria-hidden />
         {t('Tasks {done}/{total}', { done, total: plan.length })}
       </button>
@@ -61,10 +69,44 @@ function Plan({ plan, id }: { plan: Entry<'user'>['plan']; id: string }) {
   );
 }
 
+/** What was written, only its start when it is long: a pasted body would push the answer out of sight. */
+function Written({ text, id }: { text: string; id: string }) {
+  const isOpen = useChat(({ unfolded }) => unfolded[id] ?? false);
+  const [isLong, setLong] = useState(false);
+  const words = useRef<HTMLParagraphElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again for other words
+  useLayoutEffect(() => {
+    const element = words.current;
+    if (element && !isOpen) setLong(element.scrollHeight > element.clientHeight + 1);
+  }, [text, isOpen]);
+  return (
+    <>
+      <p
+        ref={words}
+        className={clsx('selectable', !isOpen && styles.beginning)}
+        data-long={isLong || undefined}
+      >
+        {text}
+      </p>
+      {isLong && (
+        <button
+          type="button"
+          className={styles.fold}
+          aria-expanded={isOpen}
+          onClick={() => setUnfolded(id, !isOpen)}
+        >
+          <ChevronRight size={13} data-open={isOpen || undefined} aria-hidden />
+          {isOpen ? t('Show less') : t('Show all')}
+        </button>
+      )}
+    </>
+  );
+}
+
 export function UserCard({ entry, id }: { entry: Entry<'user'>; id: string }) {
   return (
     <div className={styles.user}>
-      <p className="selectable">{entry.text}</p>
+      <Written text={entry.text} id={`${id}:text`} />
       <Items items={entry.items} />
       <Plan plan={entry.plan} id={`${id}:plan`} />
     </div>
@@ -75,7 +117,12 @@ export function Thought({ entry, id }: { entry: Entry<'thought'>; id: string }) 
   const isOpen = useChat(({ unfolded }) => unfolded[id] ?? false);
   return (
     <div className={styles.thought}>
-      <button type="button" aria-expanded={isOpen} onClick={() => setUnfolded(id, !isOpen)}>
+      <button
+        type="button"
+        className={styles.fold}
+        aria-expanded={isOpen}
+        onClick={() => setUnfolded(id, !isOpen)}
+      >
         <ChevronRight size={13} data-open={isOpen || undefined} aria-hidden />
         {t('Thinking')}
       </button>
@@ -96,7 +143,12 @@ export function Tools({ calls, id }: { calls: ToolLine[]; id: string }) {
   const running = calls.filter((one) => one.status === 'pending' || one.status === 'in_progress');
   return (
     <div className={styles.group}>
-      <button type="button" aria-expanded={isOpen} onClick={() => setUnfolded(id, !isOpen)}>
+      <button
+        type="button"
+        className={styles.fold}
+        aria-expanded={isOpen}
+        onClick={() => setUnfolded(id, !isOpen)}
+      >
         <ChevronRight size={13} data-open={isOpen || undefined} aria-hidden />
         {summary(calls)}
       </button>
@@ -145,14 +197,20 @@ const RETRY = [
 interface NoticeProps {
   entry: Pick<Entry<'notice'>, 'notice' | 'detail'>;
   agent: { name: string; signIn: string };
-  /** Offered on the latest problem only. */
-  retry?: (() => void) | undefined;
+  /** Offered on the latest problem only, and only while there is no process to go on with. */
+  retry?: (() => Promise<unknown>) | undefined;
   /** It came up while opening the conversation again, which may never work. */
   isStuck?: boolean;
 }
 
 export function Notice({ entry, agent, retry, isStuck = false }: NoticeProps) {
   const { notice, detail } = entry;
+  const [isBusy, setBusy] = useState(false);
+  const again = async () => {
+    setBusy(true);
+    await retry?.();
+    setBusy(false);
+  };
   // Not every agent says so when it no longer has the conversation.
   const mayBeGone = notice === 'gone' || (isStuck && notice === 'refused');
   return (
@@ -160,7 +218,10 @@ export function Notice({ entry, agent, retry, isStuck = false }: NoticeProps) {
       <p>{noticeWords(notice, agent.name)}</p>
       {detail.length > 0 && (
         <details>
-          <summary>{t('Details')}</summary>
+          <summary className={styles.fold}>
+            <ChevronRight size={13} aria-hidden />
+            {t('Details')}
+          </summary>
           <pre className="selectable">{visible(detail.join('\n'))}</pre>
         </details>
       )}
@@ -171,7 +232,7 @@ export function Notice({ entry, agent, retry, isStuck = false }: NoticeProps) {
           </Button>
         )}
         {retry && RETRY.includes(notice) && (
-          <Button size="sm" onClick={retry}>
+          <Button size="sm" busy={isBusy} onClick={() => void again()}>
             {notice === 'signIn' ? t('Try again') : t('Restart')}
           </Button>
         )}
@@ -190,9 +251,10 @@ export async function restart(chat: string, agent: string): Promise<void> {
   try {
     const { problem } = await call('chat.start', { agent, chat });
     if (useChat.getState().open !== chat) return;
-    if (problem) useChat.setState({ failure: { agent, ...problem } });
-    else useChat.setState({ failure: null });
+    useChat.setState({ failure: problem ? { agent, ...problem } : null });
     await read();
+    // The button is gone, and what comes next is a message.
+    if (!problem) wantField();
   } catch (error) {
     toastError(t("Couldn't start the agent"), error);
   }

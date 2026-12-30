@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
 import type { AgentActivity, ToolLine } from '@/engine/api';
 import { useAgents } from '@/features/parts/agentState';
@@ -41,11 +42,25 @@ it('offers a new chat too when the agent only says it failed to open the old one
   const given = {
     entry: { notice: 'refused' as const, detail: ['Internal error'] },
     agent: { name: 'OpenCode', signIn: '' },
-    retry: () => {},
+    retry: async () => {},
   };
   const { rerender } = render(<Notice {...given} />);
   expect(screen.queryByRole('button', { name: 'Continue in a new chat' })).toBeNull();
   rerender(<Notice {...given} isStuck />);
   expect(screen.getByRole('button', { name: 'Restart' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Continue in a new chat' })).toBeVisible();
+});
+
+it.each([
+  ['lays out JSON written on one line', '{"total":1,"items":[]}', /^\{\n {2}"total": 1,/],
+  [
+    'leaves a number too long to read exactly as it came',
+    '{"id":12345678901234567890}',
+    /^\{"id":12345678901234567890\}$/,
+  ],
+])('%s', async (what, output, shown) => {
+  const call: ToolLine = { id: 't', title: 'Look', status: 'completed', output };
+  render(<Tools calls={[call]} id={what} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Details of Look' }));
+  expect(document.querySelector('pre')?.textContent).toMatch(shown);
 });
