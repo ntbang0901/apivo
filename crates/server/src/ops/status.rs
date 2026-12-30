@@ -76,7 +76,7 @@ pub fn facts(look: &Look) -> Result<Facts, Trouble> {
         address: config.address(),
         now,
         automatic: config.backup.enabled,
-        newest_backup: shelf.list().first().map(|one| one.at),
+        newest_backup: shelf.newest(now).map(|one| one.at),
         failure: record.failure.map(|failure| failure.message),
         since,
         left_at: record::left_at(data),

@@ -98,6 +98,12 @@ impl Shelf {
         found.sort_by_key(|one| std::cmp::Reverse(one.at));
         found
     }
+
+    /// The last one made. One dated after `now` was made while the clock was wrong, and says
+    /// nothing about how old the newest is.
+    pub fn newest(&self, now: i64) -> Option<Kept> {
+        self.list().into_iter().find(|one| one.at <= now)
+    }
 }
 
 fn local(at: i64, zone: &TimeZone) -> Option<ZonedDateTime> {

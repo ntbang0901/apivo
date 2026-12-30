@@ -288,14 +288,14 @@ async fn download(
     request: Request,
 ) -> Result<Response, Trouble> {
     call.confirmed()?;
-    let all = shelf(&call.app).list();
+    let shelf = shelf(&call.app);
     let wanted = request
         .uri()
         .query()
         .and_then(|query| query.strip_prefix("name="));
     let one = match wanted {
-        Some(name) => all.into_iter().find(|one| one.name == name),
-        None => all.into_iter().next(),
+        Some(name) => shelf.list().into_iter().find(|one| one.name == name),
+        None => shelf.newest(call.app.clock.now()),
     }
     .ok_or_else(Trouble::not_found)?;
     let (start, end) = wanted_part(&request, one.bytes);

@@ -7,14 +7,14 @@ use apivo_server::{
     ops::{
         disk::{Disk, Space},
         kept::Shelf,
-        record::Record,
+        record::{Failure, Record},
         schedule,
     },
     testing::TestServer,
 };
 use sha2::{Digest, Sha256};
 
-use crate::support::{push, request_op};
+use crate::support::{confirmed, push, request_op};
 
 const NIGHT: Duration = Duration::from_secs(24 * 3600);
 
@@ -98,6 +98,33 @@ async fn two_servers_keep_their_backups_apart_in_one_folder() {
     assert_eq!(fs::read_dir(shared.path()).unwrap().count(), 22);
     let (_, status) = one.owner.get("/server/status").await;
     assert_eq!(status["backups"]["files"].as_array().unwrap().len(), 11);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn backups_go_on_after_the_clock_was_wrong_for_a_while() {
+    let server = nightly().await;
+    let shelf = Shelf::new(folder(&server), &server.app().server_id);
+    let now = server.clock.now();
+    for n in 1..9 {
+        let name = shelf.name_at(now + n * 400 * 24 * 3600 * 1000);
+        fs::write(shelf.folder.join(name), "").unwrap();
+    }
+    let mut record = Record::read(server.data());
+    record.failure = Some(Failure {
+        at: now + 400 * 24 * 3600 * 1000,
+        message: "said by a clock that was wrong".into(),
+    });
+    record.write(server.data()).unwrap();
+    for n in 1..4 {
+        // Due whatever the hour of the day the test runs at.
+        server.clock.advance(Duration::from_secs(27 * 3600));
+        schedule::tick(server.app()).await.unwrap();
+        assert_eq!(backups(&server).len(), 9 + n);
+    }
+    assert!(Record::read(server.data()).failure.is_none());
+    let owner = confirmed(&server.owner).await;
+    let newest = owner.send("GET", "/api/v1/server/backup", vec![]).await;
+    assert_eq!(newest.status, 200);
 }
 
 #[tokio::test(flavor = "multi_thread")]
