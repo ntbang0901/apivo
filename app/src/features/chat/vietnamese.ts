@@ -88,12 +88,12 @@ export const vietnamese: Dictionary = {
   'Ask {agent}. @ attaches, / for commands': 'Hỏi {agent}. @ để đính kèm, / để xem lệnh',
   'Force quit': 'Buộc thoát',
   'Send§message': 'Gửi',
-  'Version {version}, ready': 'Bản {version}, sẵn sàng',
   'Use {agent}': 'Dùng {agent}',
   'Not found on this computer': 'Chưa thấy trên máy này',
   'Get {agent}': 'Tải {agent}',
-  'Version {version} is too old. Version {needs} or newer is needed.':
-    'Bản {version} cũ quá. Cần bản {needs} trở lên.',
+  'Too old. Version {needs} or newer is needed.': 'Bản này cũ quá. Cần bản {needs} trở lên.',
+  'Too old to chat with. Update it to the latest version.':
+    'Bản này cũ quá để chat được. Hãy cập nhật lên bản mới nhất.',
   'How to update': 'Cách cập nhật',
   'Needs Node {needs} or newer': 'Cần Node {needs} trở lên',
   'Get Node': 'Tải Node',

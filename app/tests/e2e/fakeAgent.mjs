@@ -221,7 +221,7 @@ async function run(sessionId, message) {
   for (const line of message.split('\n')) {
     if (session.stopped) break;
     const [, step, rest = ''] = line.match(/^([a-z-]+)(?: (.*))?$/) ?? [];
-    if (step === 'say') chunk('agent_message_chunk', rest);
+    if (step === 'say') chunk('agent_message_chunk', rest.replaceAll('\\n', '\n'));
     else if (step === 'think') chunk('agent_thought_chunk', rest);
     else if (step === 'stream') {
       for (let n = 1; n <= Number(rest) && !session.stopped; n++) {

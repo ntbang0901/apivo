@@ -24,6 +24,8 @@ export function OwnQuestion({
 }) {
   const { tool, choices } = question;
   const command = commandOf(tool);
+  // A changed file is already named above its changes.
+  const changed = new Set(tool.content?.map((one) => (one.type === 'diff' ? one.path : '')));
   // Saying no comes first and takes the focus.
   const ordered = choices.toSorted(
     (a, b) => Number(!REJECTS.includes(a.kind)) - Number(!REJECTS.includes(b.kind)),
@@ -36,11 +38,13 @@ export function OwnQuestion({
       ) : (
         <p className="selectable">{visible(tool.title ?? '')}</p>
       )}
-      {tool.locations?.map((path) => (
-        <code key={path} className="selectable">
-          {visible(path)}
-        </code>
-      ))}
+      {tool.locations
+        ?.filter((path) => !changed.has(path))
+        .map((path) => (
+          <code key={path} className="selectable">
+            {visible(path)}
+          </code>
+        ))}
       <Diffs call={tool} />
       <p className={styles.note}>{t("{app} doesn't control this and can't undo it.")}</p>
       <div className={styles.answers}>

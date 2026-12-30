@@ -18,12 +18,12 @@ function visit(url: string): void {
 function State({ agent }: { agent: ChatAgent }) {
   const chosen = useChat((state) => state.agent);
   const isLooking = useChat((state) => state.isLooking);
-  const { name, state, version, needs, page, bridge } = agent;
+  const { name, state, needs, page, bridge } = agent;
   switch (state) {
     case 'ready':
       return (
         <>
-          <p>{version ? t('Version {version}, ready', { version }) : t('Ready')}</p>
+          <p>{t('Ready')}</p>
           {chosen === agent.id ? (
             <span className={styles.note}>
               <Check size={14} aria-hidden /> {t('In use')}
@@ -48,10 +48,9 @@ function State({ agent }: { agent: ChatAgent }) {
       return (
         <>
           <p>
-            {t('Version {version} is too old. Version {needs} or newer is needed.', {
-              version: version ?? '?',
-              needs: needs ?? '?',
-            })}
+            {needs
+              ? t('Too old. Version {needs} or newer is needed.', { needs })
+              : t('Too old to chat with. Update it to the latest version.')}
           </p>
           <Button size="sm" icon={ExternalLink} onClick={() => visit(page)}>
             {t('How to update')}
@@ -98,7 +97,9 @@ export function Agents({ agents }: { agents: ChatAgent[] }) {
       <ul>
         {agents.map((agent) => (
           <li key={agent.id} data-agent={agent.id}>
-            <h4>{agent.name}</h4>
+            <h4>
+              {agent.name} {agent.version && <small>{agent.version}</small>}
+            </h4>
             <State agent={agent} />
           </li>
         ))}
