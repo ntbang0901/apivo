@@ -1,10 +1,12 @@
 import type { ChatQuestion } from '@/engine/api';
-import { call } from '@/engine/client';
+import { call, whileHere } from '@/engine/client';
 import { useChatAsks } from '@/features/parts/chatAsks';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
+import { useSession } from '@/state/session';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
+import { toastError } from '@/ui/toast';
 import { OwnQuestion } from './Asking';
 import { useChat } from './store';
 
@@ -17,7 +19,9 @@ function ask(chat: string, agent: string, question: ChatQuestion): void {
   void openDialog<void>((close) => {
     shown.set(key, close);
     const reply = (option: string | undefined) => {
-      void call('chat.answer', { chat, question: question.id, ...(option && { option }) });
+      call('chat.answer', { chat, question: question.id, ...(option && { option }) }).catch(
+        (error) => toastError(t("Couldn't answer the agent"), error),
+      );
       close();
     };
     return (
@@ -52,15 +56,39 @@ export async function askAway(chat: string): Promise<void> {
     withdraw(chat, []);
     return;
   }
+  const isHere = whileHere();
   // Only the state is wanted, not the messages.
   const view = await call('chat.read', { chat, after: Number.MAX_SAFE_INTEGER }).catch(() => null);
+  if (!isHere()) return;
   const questions = view?.state.questions ?? [];
   withdraw(chat, questions);
   if (!view || useChatAsks.getState().onScreen === chat) return;
   for (const question of questions) ask(chat, nameOf(view.agent), question);
 }
 
+function withdrawAll(): void {
+  for (const close of shown.values()) close();
+  shown.clear();
+}
+
+/** For a window that was not there when they were asked. */
+async function askWaiting(): Promise<void> {
+  const isHere = whileHere();
+  const chats = await call('chat.list').catch(() => []);
+  if (!isHere()) return;
+  for (const chat of chats ?? []) if (chat.running) void askAway(chat.id);
+}
+
 onEngine('chatChanged', ({ chat }) => void askAway(chat));
+onEngine('resync', () => {
+  withdrawAll();
+  void askWaiting();
+});
+useSession.subscribe(({ workspace }, before) => {
+  if (workspace?.id === before.workspace?.id) return;
+  withdrawAll();
+  if (workspace) void askWaiting();
+});
 useChatAsks.subscribe(({ onScreen }, before) => {
   if (onScreen === before.onScreen) return;
   if (before.onScreen) void askAway(before.onScreen);

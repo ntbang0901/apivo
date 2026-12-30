@@ -60,12 +60,21 @@ export function OwnQuestion({
             variant={one.kind === 'allowOnce' ? 'primary' : 'default'}
             onClick={() => reply(one.id)}
           >
-            {one.name}
+            {visible(one.name)}
           </Button>
         ))}
       </div>
     </section>
   );
+}
+
+/** Whether the user is writing somewhere, where the next key would answer if the focus moved. */
+function isWriting(): boolean {
+  const at = document.activeElement;
+  if (at?.matches('[data-chat-input]')) {
+    return Boolean(useChat.getState().drafts[keyOf(useChat.getState())]);
+  }
+  return Boolean(at?.closest('input, textarea, [contenteditable="true"]'));
 }
 
 /** Whatever waits for the user, standing right above the composer. */
@@ -80,12 +89,10 @@ export function Asking({ chat, agent }: { chat: string; agent: string }) {
 
   useEffect(() => {
     if (newest === '|') return;
-    const typed = useChat.getState().drafts[keyOf(useChat.getState())];
-    // A half written message keeps the keyboard, or its next key would answer.
-    if (typed) return;
-    requestAnimationFrame(() =>
-      box.current?.querySelector<HTMLElement>('[data-safe], [data-first-focus]')?.focus(),
-    );
+    requestAnimationFrame(() => {
+      if (isWriting()) return;
+      box.current?.querySelector<HTMLElement>('[data-safe], [data-first-focus]')?.focus();
+    });
   }, [newest]);
 
   if (!own.length && !ofApp.length) return null;
