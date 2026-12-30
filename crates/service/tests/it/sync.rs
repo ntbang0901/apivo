@@ -1388,3 +1388,72 @@ async fn losing_sight_puts_things_in_the_trash_and_they_come_back_as_new_items()
     assert_ne!(restored["id"], secret.as_str());
     find(&bench, "Kín").await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_was_shared_after_the_backup_is_sent_again_after_a_restore() {
+    restored_and_sent_again(true).await;
+}
+
+/// The server then has new keys, and every machine connects with the new invite link.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_is_sent_again_even_when_the_recovery_code_was_lost() {
+    restored_and_sent_again(false).await;
+}
+
+async fn restored_and_sent_again(with_code: bool) {
+    let mut server = TestServer::start().await;
+    let (an, binh, id) = pair(&server).await;
+    let binh = binh.bench;
+    by_hand(&an).await;
+    by_hand(&binh).await;
+    let away = tempfile::tempdir().unwrap();
+    let file = away.path().join("team.apivobackup");
+    server.back_up(&file).unwrap();
+
+    let shop = find(&an, "Cửa hàng 📚").await;
+    an.add(Some(&shop), request("Ba", "https://a.test/3")).await;
+    let one = find(&an, "Một").await;
+    set(&an, &one, json!({ "url": "https://a.test/sau-ban-sao" })).await;
+    sync(&an).await;
+    sync(&binh).await;
+
+    let code = with_code.then(|| server.recovery.clone());
+    server
+        .lose_and_restore(&file, code.as_deref(), false)
+        .await
+        .unwrap();
+    // The owner's saved connection still carries the old certificate.
+    server.owner = server.reconnect(&server.owner);
+    // Every session ended with the restore, so each machine signs in again.
+    for bench in [&an, &binh] {
+        sign_in(bench, &server, &server.owner).await;
+        let state = sync(bench).await;
+        assert_eq!(
+            (&state["pending"], &state["phase"]),
+            (&json!(0), &json!("idle")),
+            "{state}"
+        );
+    }
+
+    // A machine that joins now gets what the backup did not have.
+    let mut third = Bench::new().await;
+    let server_id = sign_in(&third, &server, &server.owner).await;
+    let path = third.dir().join("tai-lai");
+    let shared = kho(&an, &id).await;
+    let params = json!({ "server": server_id, "workspace": shared, "path": path });
+    third.call("sync.checkout", params).await;
+    let opened = third
+        .app
+        .call(None, "workspace.open", json!({ "path": path }))
+        .await
+        .unwrap();
+    third.workspace = opened["id"].as_str().unwrap().into();
+    by_hand(&third).await;
+    let added = find(&third, "Ba").await;
+    assert_eq!(item(&third, &added).await["doc"]["url"], "https://a.test/3");
+    let changed = find(&third, "Một").await;
+    assert_eq!(
+        item(&third, &changed).await["doc"]["url"],
+        "https://a.test/sau-ban-sao"
+    );
+}
