@@ -5,8 +5,8 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { valueText } from '@/state/localValues';
 import { Tooltip } from '@/ui/Tooltip';
+import { toastError } from '@/ui/toast';
 import { useHeldText } from './heldText';
-import { attempt } from './items';
 import styles from './VariablesEditor.module.css';
 import { changeable, persist, reset } from './VariablesEditorPersist';
 
@@ -35,10 +35,13 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
       return;
     }
     const value = likeBefore(text, local?.value ?? row.value);
-    await attempt(t("Couldn't store the value"), async () => {
+    try {
       await call('variables.set', { scope, name: row.name, value, secret: false });
-      setDraft((now) => (now === text ? null : now));
-    });
+    } catch (error) {
+      toastError(t("Couldn't store the value"), error);
+      throw error;
+    }
+    setDraft((now) => (now === text ? null : now));
   };
   const { draft, setDraft, type, keep } = useHeldText(`current ${scope} ${row.name}`, save);
 

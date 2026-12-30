@@ -20,7 +20,8 @@ export function useHeldText(key: string, save: (text: string) => Promise<unknown
   useEffect(() => () => writeSoon(now.current), []);
   const type = (text: string) => {
     setDraft(text);
-    writeLater(key, HOLD, () => last.current(text));
+    // Variable values: a send reads them, and `save` must reject when it could not store one.
+    writeLater(key, HOLD, () => last.current(text), { isSent: true });
   };
   return { draft, setDraft, type, keep: () => writeSoon(key) };
 }

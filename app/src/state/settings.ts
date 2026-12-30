@@ -56,7 +56,7 @@ export function changeSettings(change: Partial<AppSettings>): void {
   gather(unsent, fields);
   for (const since of reading) gather(since, fields);
   apply(patched(now, fields));
-  writeLater(KEY, SAVE_DELAY, send);
+  writeLater(KEY, SAVE_DELAY, send, { isSent: true });
 }
 
 /** Send only the changed fields: the copy held here may be older than what another window wrote. */

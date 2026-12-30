@@ -15,6 +15,9 @@ const DELAY = 1000;
 const canSave = (open: OpenDoc) =>
   open.dirty && open.saved !== null && open.outside === null && !undecidedParts(open).length;
 
+/** Other requests take variables from these, so a send must not leave before they are saved. */
+const HOLDS_VARIABLES = new Set(['environment', 'globals', 'collection', 'folder']);
+
 async function save(id: string): Promise<void> {
   const open = docOf(id);
   if (!open || !canSave(open) || !useSettings.getState().autoSave) return;
@@ -22,11 +25,14 @@ async function save(id: string): Promise<void> {
     await saveDoc(id);
   } catch (error) {
     toastError(t("Couldn't save automatically"), error);
+    throw error;
   }
 }
 
 function schedule(open: OpenDoc): void {
-  if (canSave(open)) writeLater(`save ${open.id}`, DELAY, () => save(open.id));
+  if (!canSave(open)) return;
+  const isSent = HOLDS_VARIABLES.has(open.doc.kind);
+  writeLater(`save ${open.id}`, DELAY, () => save(open.id), { isSent });
 }
 
 /** Saves for the user when settings allow. Returns the stop function. */

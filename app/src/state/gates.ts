@@ -1,4 +1,7 @@
 import type { Api, Asked, Outgoing } from '@/engine/api';
+import { t } from '@/i18n';
+import { toast } from '@/ui/toast';
+import { writeBeforeSending } from './later';
 
 export type Answers = Record<string, string>;
 
@@ -63,6 +66,11 @@ export async function passGates(
   departure: Departure,
   asking: Asking = newAsking(),
 ): Promise<{ answers?: Answers } | null> {
+  // Every way of sending comes through here, and what was just typed may still be on its way to disk.
+  if (!(await writeBeforeSending())) {
+    toast(t("Not sent: a value you changed couldn't be stored."), { kind: 'error' });
+    return null;
+  }
   const questions: Asked[] = [];
   const warnings: Warning[] = [];
   for (const gate of gates.values()) {

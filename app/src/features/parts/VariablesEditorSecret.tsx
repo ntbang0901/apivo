@@ -4,6 +4,7 @@ import type { LocalValue } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
+import { toastError } from '@/ui/toast';
 import { ValueBox } from '@/ui/ValueBox';
 import { useHeldText } from './heldText';
 import { attempt } from './items';
@@ -21,10 +22,13 @@ export function SecretValue({ scope, name, saved, index }: Props) {
   const [shown, setShown] = useState(false);
   const save = async (typed: string) => {
     if (!name) return;
-    await attempt(t("Couldn't store the value"), async () => {
+    try {
       await call('variables.set', { scope, name, value: typed, secret: true });
-      if (!shown) setText((now) => (now === typed ? null : now));
-    });
+    } catch (error) {
+      toastError(t("Couldn't store the value"), error);
+      throw error;
+    }
+    if (!shown) setText((now) => (now === typed ? null : now));
   };
   const {
     draft: text,

@@ -9,6 +9,44 @@ const filesOf = (folder: string) =>
     .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'))
     .join('\n');
 
+test('a Current value still being stored is sent, not the one before it', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const collection = await workspace.add({
+    kind: 'collection',
+    name: 'Shop',
+    variables: [{ name: 'port', value: '80' }],
+  } as never);
+  await workspace.add(
+    {
+      kind: 'request',
+      name: 'Books',
+      method: 'GET',
+      url: `${server.url}/books?p={{port}}`,
+    } as never,
+    { parent: collection } as never,
+  );
+  const page = await openApp();
+  // A slow disk: the value is still on its way when Send is pressed.
+  await page.route('**/rpc', async (route) => {
+    if (route.request().postDataJSON().method === 'variables.set') {
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    await route.continue();
+  });
+  const tree = page.getByRole('tree', { name: 'Collections' });
+  await tree.getByRole('treeitem', { name: 'Shop', exact: true }).dblclick();
+  await page.getByRole('tab', { name: /^Variables/ }).click();
+  await page.getByRole('button', { name: 'Initial and Current columns' }).click();
+  await page.getByRole('combobox', { name: 'Current, row 1' }).fill('81');
+  await tree.getByRole('treeitem', { name: 'Shop', exact: true }).click();
+  await tree.getByRole('treeitem', { name: /Books/ }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => server.received.at(-1)?.path).toBe('/books?p=81');
+});
+
 test('Current values are sent while the file keeps Initial until Persist all', async ({
   openApp,
   workspace,
