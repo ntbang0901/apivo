@@ -188,6 +188,8 @@ fn assign(
     Ok(())
 }
 
+/// One line per account. A workspace role can be given beside its own from Workspace access; the
+/// wider of the two is shown, so no account is listed as reaching less than it does.
 fn read(
     db: &Connection,
     blobs: &Blobs,
@@ -204,12 +206,14 @@ fn read(
                 (SELECT max(used_at) FROM credential c WHERE c.account = a.id),
                 CASE g.scope WHEN 'root' THEN g.root END, i.blob
          FROM account a
-         LEFT JOIN role_grant g ON g.holder = a.id
+         LEFT JOIN role_grant g ON g.id = (SELECT id FROM role_grant WHERE holder = a.id
+           ORDER BY scope = 'root', scope = 'workspace', role = 'admin' DESC,
+                    role = 'editor' DESC LIMIT 1)
          LEFT JOIN workspace w ON g.scope IN ('workspace', 'root') AND w.id = g.place
          LEFT JOIN item i ON g.scope = 'root' AND i.workspace = g.place AND i.id = g.root
          WHERE a.kind = 'service' AND a.team = ?1 AND a.state != 'removed'
            AND (?3 IS NULL OR a.id = ?3)
-         GROUP BY a.id ORDER BY a.name, a.id",
+         ORDER BY a.name, a.id",
     )?;
     let found: Vec<(ServiceAccount, Option<String>)> = query
         .query_map(params![team, now, id], |r| {

@@ -261,4 +261,23 @@ async fn a_service_account_can_be_kept_to_one_collection() {
         (&json!("viewer"), &Value::Null)
     );
     assert_eq!(items(&key).await, 3);
+
+    // A workspace role given beside the collection one is what the list has to show.
+    let narrow = json!({ "role": "viewer", "workspace": WORKSPACE, "root": "c-orders" });
+    owner
+        .call("PATCH", &format!("/service-accounts/{id}"), narrow)
+        .await;
+    let (status, body) = owner
+        .call(
+            "PATCH",
+            &format!("{path}/{id}"),
+            json!({ "role": "editor" }),
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (_, list) = owner.get("/service-accounts").await;
+    assert_eq!(
+        (&list[0]["role"], &list[0]["root"]),
+        (&json!("editor"), &Value::Null)
+    );
 }
