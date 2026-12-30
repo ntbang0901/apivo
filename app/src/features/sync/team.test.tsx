@@ -30,6 +30,7 @@ const peeked = {
   pin: null,
   unconfirmed: false,
   known: null,
+  browser: false,
   moved: null,
 };
 

@@ -26,7 +26,12 @@ pub(crate) use state::LinkState;
 
 use session::{Session, lock};
 
-use crate::{ApiError, App, domain::remote::Clients, route::Route, space::Space};
+use crate::{
+    ApiError, App,
+    domain::remote::{BrowserSlot, Clients},
+    route::Route,
+    space::Space,
+};
 
 pub(crate) fn routes() -> Vec<Route> {
     let routes = [
@@ -56,6 +61,10 @@ pub(crate) struct Hub {
 impl Hub {
     pub fn client(&self, app: &App) -> Result<apivo_http::Client, ApiError> {
         self.clients.get(app)
+    }
+
+    pub fn browser(&self) -> &BrowserSlot {
+        &self.clients.browser
     }
 
     /// A connected workspace has a sync task running with it. Call it once a window has joined: the

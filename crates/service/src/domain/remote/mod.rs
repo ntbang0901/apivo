@@ -2,6 +2,7 @@
 
 mod account;
 mod audit;
+mod browser;
 mod connect;
 mod keys;
 mod password;
@@ -11,7 +12,7 @@ mod team;
 use apivo_core::APP_NAME;
 use apivo_local::{RemoteRow, SessionRow, now};
 use apivo_remote::{Remote, RemoteError, Server, Token, address, invite};
-use apivo_wire::{ClientKind, Login};
+use apivo_wire::{ClientKind, Login, SignedIn};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -21,6 +22,7 @@ use crate::{
     route::{Nothing, Route},
 };
 
+pub(crate) use browser::Slot as BrowserSlot;
 pub(crate) use connect::{CLIENT, Clients, connect, failure};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -39,6 +41,7 @@ pub(crate) fn routes() -> Vec<Route> {
     .chain(audit::routes())
     .chain(keys::routes())
     .chain(security::routes())
+    .chain(browser::routes())
     .collect()
 }
 
@@ -125,6 +128,9 @@ struct Peeked {
     known: Option<String>,
     /// Set when this place claims to be a known server without any proof.
     moved: Option<MovedServer>,
+    /// The person can sign in on the server's own page: it offers that, and the certificate is one
+    /// the browser accepts too.
+    browser: bool,
 }
 
 /// Signing in moves workspaces connected to the old server to this address.
@@ -201,6 +207,7 @@ async fn peek(ctx: Ctx, params: Peek) -> Result<Peeked, ApiError> {
         _ => None,
     };
     Ok(Peeked {
+        browser: server.pin.is_none() && hello.sign_in.iter().any(|way| way == "browser"),
         server: hello.server,
         address,
         pin: server.pin.map(|pin| hex(&pin)),
@@ -279,12 +286,23 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         RemoteError::NoKey(_) => failure(RemoteError::NoKey("wrong username or password".into())),
         error => failure(error),
     })?;
-    if signed.server != params.server {
+    keep(&ctx, params.server, &server, signed, login.login)
+}
+
+/// Saves a sign-in that just worked and tells the rest of the app.
+fn keep(
+    ctx: &Ctx,
+    id: String,
+    server: &Server,
+    signed: SignedIn,
+    login: String,
+) -> Result<ServerView, ApiError> {
+    if signed.server != id {
         return Err(failure(RemoteError::Broken));
     }
     let pin = server.pin.map(|pin| pin.to_vec());
     let row = RemoteRow {
-        id: params.server,
+        id,
         address: server.address.to_string(),
         pin,
         name: server.address.host_str().unwrap_or_default().to_owned(),
@@ -308,7 +326,7 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         remote: row.id.clone(),
         account: signed.me.account.id.clone(),
         client: CLIENT.into(),
-        login: login.login,
+        login,
         name: signed.me.account.name.clone(),
         at: now(),
     };
@@ -317,7 +335,7 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         .save_session(ctx.app.key()?, &session, token.reveal())?;
     ctx.app.emit(None, AppEvent::RemotesChanged);
     ctx.app.sync().server_changed(&ctx.app, &row.id);
-    view(&ctx, row)
+    view(ctx, row)
 }
 
 #[derive(Deserialize, TS)]

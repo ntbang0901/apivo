@@ -13,12 +13,15 @@ pub(crate) const CLIENT: &str = "app";
 
 /// A shared client to keep connections, rebuilt when network settings change.
 #[derive(Default)]
-pub(crate) struct Clients(Mutex<Option<(Arc<AppSettings>, apivo_http::Client)>>);
+pub(crate) struct Clients {
+    kept: Mutex<Option<(Arc<AppSettings>, apivo_http::Client)>>,
+    pub browser: super::browser::Slot,
+}
 
 impl Clients {
     pub fn get(&self, app: &App) -> Result<apivo_http::Client, ApiError> {
         let settings = app.settings();
-        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((used, client)) = &*kept
             && Arc::ptr_eq(used, &settings)
         {

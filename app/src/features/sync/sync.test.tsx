@@ -83,6 +83,7 @@ it('an unknown certificate requires comparing the fingerprint before asking the 
       pin: fingerprint,
       unconfirmed: true,
       known: null,
+      browser: false,
       moved: null,
     }),
     'remote.signIn': () => Promise.reject(new Error('sai tên hoặc mật khẩu')),
@@ -237,6 +238,7 @@ it("in the scratch area you can only download the team's workspace, not upload t
       pin: null,
       unconfirmed: false,
       known: null,
+      browser: false,
       moved: null,
     }),
     'remote.signIn': () => ({
@@ -428,6 +430,7 @@ it('an unknown address claiming to be a known server is said clearly before typi
       pin: null,
       unconfirmed: false,
       known: 'may-nhom',
+      browser: false,
       moved: { from: 'https://may-nhom/', workspaces: ['Kho', 'Đơn hàng'] },
     }),
   });

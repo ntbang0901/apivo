@@ -212,4 +212,12 @@ export const vietnamese: Dictionary = {
     'Ai có tài khoản trên server cũng mở được, không sửa được.',
   'Only its creator and those who manage the server can open it.':
     'Chỉ người tạo và người quản lý server mở được.',
+  "Sign in on the server's own page, in your browser.":
+    'Đăng nhập trên trang của server, trong trình duyệt.',
+  'Got a one-time code? Type it here instead.': 'Có mã dùng một lần? Gõ ngay ở đây.',
+  'Open browser': 'Mở trình duyệt',
+  'Open the page again': 'Mở lại trang',
+  'Type the password here': 'Gõ mật khẩu ở đây',
+  'Waiting for you to sign in in the browser…': 'Đang đợi bạn đăng nhập trong trình duyệt…',
+  'Copy page address': 'Sao chép địa chỉ trang',
 };

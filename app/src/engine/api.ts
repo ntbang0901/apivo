@@ -755,6 +755,24 @@ export type BrowseKeystore = { id: string,
  */
 at: string, after?: string, query?: string, };
 
+export type BrowserId = { id: string, };
+
+export type BrowserPage = { 
+/**
+ * Pass it to `remote.browserWait` and `remote.browserCancel`.
+ */
+id: string, 
+/**
+ * The page to open in the browser.
+ */
+url: string, };
+
+export type BrowserStart = { 
+/**
+ * The server ID the user was shown.
+ */
+server: string, address: string, };
+
 export type BuiltPage = { 
 /**
  * The name to ask for through the blob door.
@@ -4023,7 +4041,12 @@ known: string | null,
 /**
  * Set when this place claims to be a known server without any proof.
  */
-moved: MovedServer | null, };
+moved: MovedServer | null, 
+/**
+ * The person can sign in on the server's own page: it offers that, and the certificate is one
+ * the browser accepts too.
+ */
+browser: boolean, };
 
 export type Phase = "off" | "idle" | "working" | "offline" | "signedOut" | "paused" | "stopped";
 
@@ -7703,6 +7726,9 @@ export interface Api {
   'remote.account': { params: ServerId; result: ServerAccount };
   'remote.addMember': { params: AddMember; result: Invitation };
   'remote.audit': { params: ReadAudit; result: AuditPage };
+  'remote.browserCancel': { params: BrowserId; result: null };
+  'remote.browserStart': { params: BrowserStart; result: BrowserPage };
+  'remote.browserWait': { params: BrowserId; result: ServerView };
   'remote.changeKey': { params: ChangeKey; result: KeyInfo };
   'remote.changeMember': { params: ChangeMember; result: null };
   'remote.changePassword': { params: ChangePassword; result: null };

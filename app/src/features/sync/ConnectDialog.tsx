@@ -12,6 +12,7 @@ import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { openSyncView } from './actions';
+import { BrowserSignIn } from './BrowserSignIn';
 import styles from './sync.module.css';
 import { WorkspaceStep } from './WorkspaceStep';
 
@@ -31,11 +32,19 @@ export function openConnect(invite = ''): Promise<unknown> {
   return openDialog((close) => <Connect invite={invite} close={close} />);
 }
 
-export function openSignIn(known: Known): Promise<unknown> {
-  return openDialog((close) => <Connect invite="" known={known} close={close} />);
+export async function openSignIn(known: Known): Promise<unknown> {
+  // Without a pinned certificate the server may offer its own page. Not reaching it now is left for
+  // signing in to report.
+  const browser = !known.pin
+    ? await call('remote.peek', { text: known.address }).then(
+        (found) => found.browser,
+        () => false,
+      )
+    : false;
+  return openDialog((close) => <Connect invite="" known={{ ...known, browser }} close={close} />);
 }
 
-type Found = Pick<Peeked, 'server' | 'address' | 'pin'>;
+type Found = Pick<Peeked, 'server' | 'address' | 'pin'> & { browser?: boolean };
 type Login = { at: 'login'; server: Found; known: string | null; moved: MovedServer | null };
 type Step =
   | { at: 'server' }
@@ -52,7 +61,7 @@ const grouped = (pin: string) => pin.match(/.{1,4}/g)?.join(' ') ?? pin;
 
 interface Props {
   invite: string;
-  known?: Known;
+  known?: Known & { browser?: boolean };
   close: () => void;
 }
 
@@ -72,6 +81,7 @@ function Connect({ invite, known, close }: Props) {
   // Set once the server says the account signs in with a second factor.
   const [asksCode, setAsksCode] = useState(false);
   const [twoFactor, setTwoFactor] = useState('');
+  const [typesHere, setTypesHere] = useState(false);
 
   // Whatever step fails, it stays there with the typed text intact.
   const attempt = async (work: () => Promise<void>) => {
@@ -104,6 +114,11 @@ function Connect({ invite, known, close }: Props) {
       if (found.unconfirmed) setPeeked(found);
       else toLogin(found);
     });
+  const signedIn = (server: ServerView, joining: boolean) => {
+    setPassword('');
+    if (known) close();
+    else setStep({ at: 'workspace', server, joining });
+  };
   const enter = async ({ server: found }: Login, secretText: string, joining: boolean) => {
     const server = await call('remote.signIn', {
       server: found.server,
@@ -114,9 +129,7 @@ function Connect({ invite, known, close }: Props) {
       stay,
       code: twoFactor.trim() || undefined,
     });
-    setPassword('');
-    if (known) close();
-    else setStep({ at: 'workspace', server, joining });
+    signedIn(server, joining);
   };
   const signIn = () => {
     if (step.at !== 'login') return;
@@ -228,6 +241,18 @@ function Connect({ invite, known, close }: Props) {
         </>
       ),
     });
+  }
+  if (step.server.browser && !typesHere) {
+    return (
+      <BrowserSignIn
+        server={step.server.server}
+        address={step.server.address}
+        onDone={(server) => signedIn(server, false)}
+        onType={() => setTypesHere(true)}
+        onBack={known ? undefined : () => setStep({ at: 'server' })}
+        onClose={close}
+      />
+    );
   }
   return frame({
     title: t('Sign in to the server'),

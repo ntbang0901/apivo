@@ -2,6 +2,7 @@
 
 use apivo_server::testing::{TestServer, WORKSPACE, two_factor_code};
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::{
     support::Bench,
@@ -212,4 +213,73 @@ async fn two_factor_sign_in_is_turned_on_in_the_app_and_then_asked_for() {
     owner.call("remote.disableTwoFactor", proof).await;
     let account = owner.call("remote.account", json!({ "server": id })).await;
     assert_eq!(account["twoFactor"], false);
+}
+
+/// Does what the browser does with the page the app asks it to open.
+async fn browse(server: &TestServer, page: &str) {
+    let page = url::Url::parse(page).unwrap();
+    let mut form: Vec<(String, String)> = page.query_pairs().into_owned().collect();
+    form.push(("login".into(), server.owner.login.clone()));
+    form.push(("password".into(), server.owner.password.clone()));
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(&form)
+        .finish();
+    let headers = [("content-type", "application/x-www-form-urlencoded")];
+    let client = server.anonymous().client;
+    let reply = client
+        .send("POST", "/sign-in", &headers, body.into_bytes())
+        .await
+        .unwrap();
+    assert_eq!(reply.status, 303);
+    let back = url::Url::parse(reply.headers["location"].to_str().unwrap()).unwrap();
+    let local = format!("127.0.0.1:{}", back.port().unwrap());
+    let mut stream = tokio::net::TcpStream::connect(&local).await.unwrap();
+    let request = format!("GET /?{} HTTP/1.1\r\n\r\n", back.query().unwrap());
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_the_machine_trusts_is_signed_in_to_in_the_browser() {
+    let (server, authority) = TestServer::start_trusted().await;
+    let an = Bench::new().await;
+    let mut settings = an.call("settings.get", json!({})).await;
+    settings["caFiles"] = json!([authority.file()]);
+    an.call("settings.set", json!({ "settings": settings }))
+        .await;
+    let address = format!("https://{}", server.address);
+    let peeked = an.call("remote.peek", json!({ "text": address })).await;
+    assert_eq!(peeked["browser"], true, "{peeked}");
+    let asked = json!({ "server": peeked["server"], "address": peeked["address"] });
+
+    let page = an.call("remote.browserStart", asked.clone()).await;
+    let given_up = json!({ "id": page["id"] });
+    an.call("remote.browserCancel", given_up.clone()).await;
+    let error = an.fails("remote.browserWait", given_up).await;
+    assert!(error.message.contains("cancelled"), "{error}");
+
+    let page = an.call("remote.browserStart", asked).await;
+    let waiting = an.call("remote.browserWait", json!({ "id": page["id"] }));
+    let (signed, ()) = tokio::join!(waiting, browse(&server, page["url"].as_str().unwrap()));
+    assert_eq!(signed["account"]["login"], "an", "{signed}");
+    assert_eq!(signed["pin"], Value::Null);
+    let account = an
+        .call("remote.account", json!({ "server": signed["id"] }))
+        .await;
+    assert_eq!(account["role"], "owner");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_known_by_fingerprint_is_never_sent_to_the_browser() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let link = format!(
+        "apivo://server?at=https://{}&cert={}",
+        server.address, server.pin
+    );
+    let peeked = an.call("remote.peek", json!({ "text": link })).await;
+    assert_eq!(peeked["browser"], false, "{peeked}");
+    let asked = json!({ "server": peeked["server"], "address": peeked["address"] });
+    an.fails("remote.browserStart", asked).await;
 }

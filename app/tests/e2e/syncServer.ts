@@ -1,6 +1,6 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -10,9 +10,34 @@ import { commandLine } from './bridge';
 
 const program = join(dirname(commandLine), 'apivo-server');
 
+/** A certificate for 127.0.0.1 from an authority made on the spot. */
+function makeCertificate(folder: string) {
+  const file = (name: string) => join(folder, name);
+  const openssl = (...args: string[]) => execFileSync('openssl', args, { stdio: 'ignore' });
+  const newKey = ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'];
+  openssl(
+    ...['req', '-x509', ...newKey, '-days', '2', '-subj', '/CN=test authority'],
+    ...['-keyout', file('ca.key'), '-out', file('ca.pem')],
+  );
+  openssl(
+    ...['req', ...newKey, '-subj', '/CN=test server'],
+    ...['-keyout', file('server.key'), '-out', file('server.csr')],
+  );
+  writeFileSync(file('names'), 'subjectAltName=IP:127.0.0.1\n');
+  openssl(
+    ...['x509', '-req', '-in', file('server.csr'), '-days', '2', '-extfile', file('names')],
+    ...['-CA', file('ca.pem'), '-CAkey', file('ca.key'), '-CAcreateserial'],
+    ...['-out', file('server.pem')],
+  );
+  return { authority: file('ca.pem'), certificate: file('server.pem'), key: file('server.key') };
+}
+
 /** The real `apivo-server` on a temporary folder. */
 export interface SyncServer {
   invite: string;
+  address: string;
+  /** The authority file of a server started with `trusted`. */
+  authority: string | null;
   login: string;
   password: string;
   start(): Promise<void>;
@@ -34,7 +59,7 @@ const freePort = () =>
     });
   });
 
-function setUp(folder: string, port: number, password: string): string {
+function setUp(folder: string, port: number, password: string, more: string[] = []): string {
   const made = execFileSync(
     program,
     [
@@ -50,6 +75,7 @@ function setUp(folder: string, port: number, password: string): string {
       `127.0.0.1:${port}`,
       '--address',
       `https://127.0.0.1:${port}`,
+      ...more,
     ],
     { input: password, encoding: 'utf8' },
   );
@@ -58,7 +84,8 @@ function setUp(folder: string, port: number, password: string): string {
   return invite;
 }
 
-export async function startSyncServer(): Promise<SyncServer> {
+/** With `trusted` the certificate comes from an authority, instead of being the server's own. */
+export async function startSyncServer({ trusted = false } = {}): Promise<SyncServer> {
   if (!existsSync(program)) {
     execFileSync('cargo', ['build', '-q', '-p', 'apivo-server'], {
       cwd: join(import.meta.dirname, '../..'),
@@ -69,7 +96,11 @@ export async function startSyncServer(): Promise<SyncServer> {
   const data = join(folder, 'data');
   const password = randomBytes(12).toString('base64url');
   const port = await freePort();
-  const invite = setUp(data, port, password);
+  const tls = trusted ? makeCertificate(folder) : null;
+  const files = tls
+    ? ['--tls', 'files', '--certificate', tls.certificate, '--key', tls.key]
+    : [];
+  const invite = setUp(data, port, password, files);
   let child: ChildProcess | null = null;
   let ended: Promise<unknown> = Promise.resolve();
 
@@ -92,6 +123,8 @@ export async function startSyncServer(): Promise<SyncServer> {
   await start();
   return {
     invite,
+    address: `https://127.0.0.1:${port}`,
+    authority: tls?.authority ?? null,
     login: 'an',
     password,
     start,
