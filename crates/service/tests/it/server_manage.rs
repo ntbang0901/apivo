@@ -1,5 +1,7 @@
 //! Looking after a server from the app: the same calls its screens make, against a real server.
 
+use std::{fs, path::Path, time::Duration};
+
 use apivo_server::testing::{TestServer, WORKSPACE, two_factor_code};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -417,4 +419,83 @@ async fn a_server_known_by_fingerprint_is_never_sent_to_the_browser() {
     assert_eq!(peeked["browser"], false, "{peeked}");
     let asked = json!({ "server": peeked["server"], "address": peeked["address"] });
     an.fails("remote.browserStart", asked).await;
+}
+
+fn bytes_under(dir: &Path) -> Vec<u8> {
+    let mut all = vec![];
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        match path.is_dir() {
+            true => all.extend(bytes_under(&path)),
+            false => all.extend(fs::read(&path).unwrap()),
+        }
+        all.push(b'\n');
+    }
+    all
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_opens_a_server_is_not_left_on_this_machine_or_told_to_its_windows() {
+    let (server, owner, id) = signed().await;
+    let mut events = owner.app.events();
+    let password = server.owner.password.clone();
+    confirm(&owner, &id, &password).await;
+    let made = owner
+        .call(
+            "remote.newKey",
+            json!({ "server": id, "name": "pipeline", "limits": {}, "days": 30 }),
+        )
+        .await;
+    let rotated = owner
+        .call(
+            "remote.rotateKey",
+            json!({ "server": id, "key": made["key"]["id"], "graceHours": 24 }),
+        )
+        .await;
+    let member = json!({ "server": id, "login": "linh", "name": "Linh", "role": "developer" });
+    let invite = owner.call("remote.addMember", member).await;
+    let setup = owner
+        .call("remote.startTwoFactor", json!({ "server": id }))
+        .await;
+    let code = two_factor_code(setup["secret"].as_str().unwrap(), server.clock.now());
+    let codes = owner
+        .call(
+            "remote.confirmTwoFactor",
+            json!({ "server": id, "code": code }),
+        )
+        .await;
+
+    let kept = bytes_under(&owner.dir());
+    let mut told = String::new();
+    let pause = Duration::from_millis(200);
+    while let Ok(Some(event)) = tokio::time::timeout(pause, events.next()).await {
+        told += &serde_json::to_string(&event.event).unwrap();
+    }
+    let secrets = [
+        &json!(password),
+        &made["token"],
+        &rotated["token"],
+        &invite["code"],
+        &setup["secret"],
+        &codes["codes"][0],
+    ];
+    for secret in secrets {
+        let secret = secret.as_str().unwrap();
+        let on_disk = kept
+            .windows(secret.len())
+            .any(|part| part == secret.as_bytes());
+        assert!(!on_disk, "on disk: {secret}");
+        assert!(!told.contains(secret), "in an event: {secret}");
+    }
+    // The sign-in itself is kept, sealed: every token of the server starts the same way.
+    assert!(
+        !kept.windows(4).any(|part| part == b"s1s_"),
+        "a session in the clear"
+    );
+    let address = server.address.to_string();
+    assert!(
+        kept.windows(address.len())
+            .any(|part| part == address.as_bytes()),
+        "the search finds what is there"
+    );
 }

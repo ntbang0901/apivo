@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use apivo_server::testing::TestServer;
+use apivo_server::testing::{TestServer, two_factor_code};
 use serde_json::{Value, json};
 
 use crate::support::{confirmed, key, push, request_op};
@@ -132,4 +132,50 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
     assert!(!log.contains(content), "item content in the log");
     // Check the search itself: item content must be found in the store.
     assert!(files.iter().any(|(_, bytes)| holds(bytes, content)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_factor_secrets_and_the_tokens_of_a_pipeline_are_written_nowhere() {
+    let mut server = TestServer::start().await;
+    let an = server.owner.clone();
+    confirmed(&an).await;
+    let post = async |path: &str, body: Value| {
+        let (status, body) = an.call("POST", path, body).await;
+        assert_eq!(status, 200, "{path}: {body}");
+        body
+    };
+    let setup = post("/me/second-factor/start", json!({})).await;
+    let secret = setup["secret"].as_str().unwrap().to_owned();
+    let code = two_factor_code(&secret, server.clock.now());
+    let done = post("/me/second-factor/confirm", json!({ "code": code })).await;
+    let codes: Vec<String> = serde_json::from_value(done["codes"].clone()).unwrap();
+    let login = json!({ "login": an.login, "password": an.password, "code": codes[0] });
+    let (status, signed) = server.anonymous().call("POST", "/login", login).await;
+    assert_eq!(status, 200, "{signed}");
+
+    let new = json!({ "name": "Orders CI", "role": "developer" });
+    let service = post("/service-accounts", new).await;
+    let path = format!("/service-accounts/{}/keys", service["id"].as_str().unwrap());
+    let made = post(&path, json!({ "name": "pipeline", "limits": {} })).await;
+    let key = made["token"].as_str().unwrap().to_owned();
+    let (status, short) = an.with(&key).call("POST", "/token/short", json!({})).await;
+    assert_eq!(status, 200, "{short}");
+    server.stop().await;
+
+    let mut secrets = codes;
+    // Also as it would look without its dashes, which is how a typed code is read.
+    secrets.extend(secrets.clone().iter().map(|code| code.replace('-', "")));
+    secrets.extend([secret, key]);
+    secrets.push(short["token"].as_str().unwrap().into());
+    secrets.push(signed["token"].as_str().unwrap().into());
+    let log = server.log().join("\n");
+    let files = files_under(server.data());
+    for secret in &secrets {
+        assert!(!log.contains(secret.as_str()), "in the log: {secret}");
+        for (name, bytes) in &files {
+            assert!(!holds(bytes, secret), "in {name}: {secret}");
+        }
+    }
+    // Check the search itself.
+    assert!(files.iter().any(|(_, bytes)| holds(bytes, "Orders CI")));
 }
