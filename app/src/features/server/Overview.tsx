@@ -1,6 +1,7 @@
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
+import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Answer, Heading } from './Parts';
@@ -11,6 +12,7 @@ import { agoOr, spanOf } from './words';
 
 export function Overview({ server, go }: { server: string; go: (to: SectionId) => void }) {
   const overview = useRemote(server, () => call('remote.overview', { server }));
+  const app = useSession((state) => state.app?.version);
   return (
     <>
       <Heading title={t('Overview')}>
@@ -58,6 +60,14 @@ export function Overview({ server, go }: { server: string; go: (to: SectionId) =
                     </Banner>
                   )}
                 </div>
+              )}
+              {app !== undefined && isBehind(found.version, app) && (
+                <Banner kind="info">
+                  {t(
+                    'This server runs {server} and this app is {app}. Update the server to get what is new.',
+                    { server: found.version, app },
+                  )}
+                </Banner>
               )}
               <div className={styles.cards}>
                 <Card name={t('Version')} value={found.version} />
@@ -117,6 +127,11 @@ export function Overview({ server, go }: { server: string; go: (to: SectionId) =
       </Answer>
     </>
   );
+}
+
+// The server does not look for releases itself; the app, released with it, is what knows.
+function isBehind(server: string, app: string): boolean {
+  return server.localeCompare(app, 'en', { numeric: true }) < 0;
 }
 
 function Card({ name, value, note }: { name: string; value: string; note?: string }) {

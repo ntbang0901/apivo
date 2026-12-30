@@ -296,6 +296,8 @@ export const vietnamese: Dictionary = {
   'Reaches what any developer of the team reaches.': 'Làm được như mọi developer trong team.',
   'Reaches one workspace only.': 'Chỉ làm việc trong một workspace.',
   'Reaches one collection only.': 'Chỉ làm việc trong một collection.',
+  'This server runs {server} and this app is {app}. Update the server to get what is new.':
+    'Server đang chạy {server}, còn app là {app}. Cập nhật server để có những thứ mới.',
   'Also has a role on {count} {count:collection|collections} here':
     'Còn có role trên {count} collection ở đây',
   'Rename {name}': 'Đổi tên {name}',
