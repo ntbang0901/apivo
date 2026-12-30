@@ -164,14 +164,12 @@ test('a pipeline gets an account of its own, which a developer cannot manage', a
   await account.getByRole('button', { name: '1 key' }).click();
   await page.setViewportSize({ width: 880, height: 560 });
   await expect(services.getByRole('row', { name: 'pipeline' })).toBeAttached();
-  const cut = await services
-    .getByRole('table')
-    .evaluateAll((tables) =>
-      tables.map((table) => {
-        const box = table.parentElement as HTMLElement;
-        return box.scrollHeight - box.clientHeight;
-      }),
-    );
+  const cut = await services.getByRole('table').evaluateAll((tables) =>
+    tables.map((table) => {
+      const box = table.parentElement as HTMLElement;
+      return box.scrollHeight - box.clientHeight;
+    }),
+  );
   expect(cut).toEqual([0, 0]);
   await page.setViewportSize({ width: 1440, height: 900 });
 
