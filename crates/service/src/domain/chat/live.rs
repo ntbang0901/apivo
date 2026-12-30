@@ -2,7 +2,7 @@
 //! it asks goes to the user, and a turn always ends, also when the process does not.
 
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
@@ -386,8 +386,13 @@ impl Live {
             .db()
             .agent_steps_listed(app.key().ok()?, found.id)
             .ok()?;
-        let changed = steps.iter().filter(|step| step.kind != "send").count();
-        Some((found.id, u32::try_from(changed).unwrap_or(u32::MAX)))
+        // An item edited twice is still one item to look at.
+        let changed: HashSet<&str> = steps
+            .iter()
+            .filter(|step| step.done && step.kind != "send")
+            .map(|step| &*step.item)
+            .collect();
+        Some((found.id, u32::try_from(changed.len()).unwrap_or(u32::MAX)))
     }
 
     fn cancel_questions(&self, state: &mut State) {

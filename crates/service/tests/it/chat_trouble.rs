@@ -49,6 +49,36 @@ async fn all_gone(bench: &Bench) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_item_changed_twice_in_a_turn_counts_once() {
+    let bench = bench().await;
+    let _user = User::agreeing(&bench);
+    let doc = json!({ "kind": "collection", "name": "Shop" });
+    let id = bench.add(None, doc).await;
+    let chat = start(&bench).await;
+    let code = code_of(&seen(&bench, &chat, 1, "").await);
+    send(&bench, &chat, "sleep 600000").await;
+    until(&bench, &chat, "running", |view| {
+        view["state"]["running"] == true
+    })
+    .await;
+    for name in ["First", "Second"] {
+        let tool = async |tool: &str, args: Value| {
+            let call = call(&bench, &code, tool, args);
+            let done = bench.app.call_tool(call, None, None).await;
+            assert!(!done.is_error, "{}", done.text);
+            parsed(&done.text)
+        };
+        let found = tool("read", json!({ "ids": [id] })).await;
+        let revision = found["items"][0]["revision"].as_str().unwrap();
+        tool("edit", change(&id, revision, "/name", json!(name))).await;
+    }
+    bench.call("chat.stop", json!({ "chat": chat })).await;
+    let view = until(&bench, &chat, "stopped", |view| ended(view, 2)).await;
+    assert_eq!(bench.node(&id).await["name"], "Second");
+    assert_eq!(entries(&view, "end")[1]["changed"], 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_secret_an_agent_prints_outside_the_protocol_is_not_logged() {
     let bench = bench().await;
     let set = json!({ "scope": "globals", "name": "token", "value": TOKEN, "secret": true });
