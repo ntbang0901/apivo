@@ -190,6 +190,7 @@ export function ChatPanel() {
                 entry={failure}
                 agent={known}
                 retry={() => void restart(view.id, view.agent)}
+                isStuck
               />
             )}
             {view && <Asking chat={view.id} agent={known.name} />}

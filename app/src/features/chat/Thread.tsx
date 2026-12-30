@@ -47,6 +47,7 @@ function Row({ block, before, view, agent, isLast }: RowProps) {
           retry={
             isLast && !view.state.running ? () => void restart(view.id, view.agent) : undefined
           }
+          isStuck={!view.state.alive}
         />
       );
     case 'end':

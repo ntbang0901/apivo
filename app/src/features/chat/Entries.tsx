@@ -147,10 +147,14 @@ interface NoticeProps {
   agent: { name: string; signIn: string };
   /** Offered on the latest problem only. */
   retry?: (() => void) | undefined;
+  /** It came up while opening the conversation again, which may never work. */
+  isStuck?: boolean;
 }
 
-export function Notice({ entry, agent, retry }: NoticeProps) {
+export function Notice({ entry, agent, retry, isStuck = false }: NoticeProps) {
   const { notice, detail } = entry;
+  // Not every agent says so when it no longer has the conversation.
+  const mayBeGone = notice === 'gone' || (isStuck && notice === 'refused');
   return (
     <div className={styles.problem}>
       <p>{noticeWords(notice, agent.name)}</p>
@@ -171,7 +175,7 @@ export function Notice({ entry, agent, retry }: NoticeProps) {
             {notice === 'signIn' ? t('Try again') : t('Restart')}
           </Button>
         )}
-        {retry && notice === 'gone' && (
+        {retry && mayBeGone && (
           <Button size="sm" onClick={startOver}>
             {t('Continue in a new chat')}
           </Button>

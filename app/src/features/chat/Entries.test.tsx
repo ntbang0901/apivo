@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, expect, it } from 'vitest';
 import type { AgentActivity, ToolLine } from '@/engine/api';
 import { useAgents } from '@/features/parts/agentState';
-import { Tools, TurnEnd } from './Entries';
+import { Notice, Tools, TurnEnd } from './Entries';
 
 const end = { type: 'end', stop: 'done', turn: 4, changed: 2 } as const;
 
@@ -35,4 +35,17 @@ it('shows a call as neither done nor under way when the agent never said', () =>
   expect(document.querySelector('[class*="spin"]')).toBeNull();
   rerender(<Tools calls={[{ ...call, status: 'completed' }]} id="a" />);
   expect(screen.getByRole('img', { name: 'Done' })).toBeVisible();
+});
+
+it('offers a new chat too when the agent only says it failed to open the old one', () => {
+  const given = {
+    entry: { notice: 'refused' as const, detail: ['Internal error'] },
+    agent: { name: 'OpenCode', signIn: '' },
+    retry: () => {},
+  };
+  const { rerender } = render(<Notice {...given} />);
+  expect(screen.queryByRole('button', { name: 'Continue in a new chat' })).toBeNull();
+  rerender(<Notice {...given} isStuck />);
+  expect(screen.getByRole('button', { name: 'Restart' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Continue in a new chat' })).toBeVisible();
 });
