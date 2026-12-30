@@ -4,6 +4,7 @@ mod args;
 mod ask;
 mod backup;
 mod doors;
+mod export;
 mod folder;
 mod health;
 mod interview;
@@ -79,6 +80,11 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
             paused,
         } => backup::restore(data, file, recovery_code_stdin, revoke_keys, paused).await,
         args::Command::Serve => serve::serve(&data).await.map(|()| String::new()),
+        args::Command::Export {
+            workspace,
+            to,
+            from,
+        } => export::export(data, workspace, to, from).await,
         args::Command::Status { json } => status::status(&data, json).await,
         args::Command::Doctor { json, time_from } => status::doctor(&data, json, time_from).await,
         args::Command::Logs {

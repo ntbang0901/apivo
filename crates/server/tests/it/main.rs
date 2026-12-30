@@ -7,6 +7,7 @@ mod binary;
 mod changes;
 mod crash;
 mod doors;
+mod export;
 mod inbox;
 mod keys;
 mod leak;

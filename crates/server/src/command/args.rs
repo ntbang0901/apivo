@@ -88,6 +88,19 @@ pub enum Command {
         #[arg(long)]
         paused: bool,
     },
+    /// Write a workspace as a folder of YAML files the app can open
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server export <WORKSPACE> --to <DIR> [OPTIONS]")]
+    Export {
+        /// Its name or ID
+        #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
+        workspace: String,
+        /// An empty or new folder
+        #[arg(long, value_name = "DIR")]
+        to: PathBuf,
+        /// Read a backup file instead of the data folder
+        #[arg(long, value_name = "FILE")]
+        from: Option<PathBuf>,
+    },
     /// Show how the server is doing
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server status [OPTIONS]")]
     Status {

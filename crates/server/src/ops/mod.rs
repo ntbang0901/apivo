@@ -6,6 +6,7 @@ pub mod backup;
 pub mod check;
 pub mod disk;
 pub mod doctor;
+pub mod export;
 pub mod heartbeat;
 pub mod kept;
 pub mod record;
