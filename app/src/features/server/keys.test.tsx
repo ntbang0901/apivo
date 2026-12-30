@@ -7,6 +7,7 @@ import { DialogHost } from '@/ui/dialogs';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { Keys } from './Keys';
+import { revokeChosen } from './keyActions';
 
 const server: ServerView = {
   id: 's',
@@ -120,5 +121,15 @@ describe('the keys of the team', () => {
       true,
       true,
     ]);
+  });
+
+  it('are revoked in packs the server takes, and counted together', async () => {
+    const engine = open(true, [], () => made);
+    const many = Array.from({ length: 1100 }, (_, at) => key({ id: String(at) }));
+    const done = revokeChosen('s', many);
+    await userEvent.click(await screen.findByRole('button', { name: 'Revoke keys' }));
+    await done;
+    const sizes = engine.paramsOf('remote.revokeKeys').map(({ ids }) => ids.length);
+    expect(sizes).toEqual([500, 500, 100]);
   });
 });

@@ -112,6 +112,9 @@ export async function revokeEverything(server: string, count: number): Promise<b
   return true;
 }
 
+/** The most the server revokes in one call. */
+const AT_ONCE = 500;
+
 /** Revokes the keys once the person agrees. */
 export async function revokeChosen(server: string, list: KeyInfo[]): Promise<void> {
   const [only] = list;
@@ -125,12 +128,14 @@ export async function revokeChosen(server: string, list: KeyInfo[]): Promise<voi
     danger: true,
   });
   if (!agreed) return;
-  const ids = list.map((key) => key.id);
-  const revoked = await act(server, t("Couldn't revoke"), () =>
-    call('remote.revokeKeys', { server, ids, all: false, confirm: '' }),
-  );
-  if (revoked) {
-    const count = revoked.value.revoked;
-    toast(t('Revoked {count} {count:key|keys}', { count }), { kind: 'ok' });
+  let count = 0;
+  for (let at = 0; at < list.length; at += AT_ONCE) {
+    const ids = list.slice(at, at + AT_ONCE).map((key) => key.id);
+    const revoked = await act(server, t("Couldn't revoke"), () =>
+      call('remote.revokeKeys', { server, ids, all: false, confirm: '' }),
+    );
+    if (!revoked) break;
+    count += revoked.value.revoked;
   }
+  if (count) toast(t('Revoked {count} {count:key|keys}', { count }), { kind: 'ok' });
 }
