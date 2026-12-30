@@ -20,10 +20,15 @@ main { width: 100%; max-width: 340px; }
 h1 { font-size: 21px; margin: 0 0 4px; }
 p { margin: 0 0 16px; color: var(--soft); overflow-wrap: anywhere; }
 label { display: block; margin: 0 0 12px; font-weight: 600; }
-input:not([type=checkbox]) { box-sizing: border-box; display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+input:not([type=checkbox]) { box-sizing: border-box; display: block; width: 100%; margin-top: 4px; padding: 8px 10px; font: inherit; font-weight: 400; border: 1px solid var(--line); border-radius: 6px; }
+input:not([type=checkbox]):hover { border-color: var(--soft); }
+input:not([type=checkbox]):focus { border-color: var(--accent); outline: 1px solid var(--accent); }
 input[hidden] { display: none; }
 label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
 button { width: 100%; padding: 9px; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
+button:hover { filter: brightness(.92); }
+button:active { filter: brightness(.84); }
+button:focus-visible, [type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [role=alert] { border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; margin-bottom: 16px; color: inherit; }
 ";
 
