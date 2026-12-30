@@ -4493,12 +4493,12 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['run {shown} and write the code down', 'chạy {shown} rồi ghi mã lại'],
   ['the data matches this version', 'dữ liệu khớp với phiên bản này'],
   [
-    'the data is at version {data} and this apivo-server writes version {program}',
-    'dữ liệu đang ở phiên bản {data} còn apivo-server này ghi phiên bản {program}',
+    'the data is at version {data} and this server program writes version {program}',
+    'dữ liệu đang ở phiên bản {data} còn chương trình server này ghi phiên bản {program}',
   ],
   [
-    'run the newest apivo-server; it upgrades the data when it starts',
-    'chạy apivo-server mới nhất; nó tự nâng cấp dữ liệu khi khởi động',
+    'run the newest server program; it upgrades the data when it starts',
+    'chạy chương trình server mới nhất; nó tự nâng cấp dữ liệu khi khởi động',
   ],
   [
     'the server makes one backup an hour when asked, and it has made one',

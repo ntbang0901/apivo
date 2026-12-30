@@ -192,8 +192,8 @@ pub fn checks(facts: &Facts) -> Vec<HealthCheck> {
         "version",
         data == program,
         "the data matches this version",
-        format!("the data is at version {data} and this apivo-server writes version {program}"),
-        "run the newest apivo-server; it upgrades the data when it starts",
+        format!("the data is at version {data} and this server program writes version {program}"),
+        "run the newest server program; it upgrades the data when it starts",
     ));
     found
 }

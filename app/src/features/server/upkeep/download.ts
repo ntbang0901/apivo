@@ -1,3 +1,4 @@
+import { COMMAND } from '@/brand/name';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -11,7 +12,7 @@ import { act } from '../confirm';
 export async function download(server: string, name?: string): Promise<boolean> {
   const path = await platform.pickSavePath({
     title: t('Save the backup'),
-    name: name ?? 'apivo-server.apivobackup',
+    name: name ?? `${COMMAND}-server.${COMMAND}backup`,
   });
   if (!path) return false;
   const done = await act(server, t("Couldn't download the backup"), () =>
