@@ -115,6 +115,11 @@ struct Exported {
     rows: i64,
 }
 
+/// Asks for exactly the rows just read: a line written meanwhile must not push the last of them out.
+fn same_rows(filter: &AuditFilter, lines: &[AuditLine]) -> String {
+    filter.query(lines.first().map(|line| line.seq + 1), lines.len())
+}
+
 async fn export(ctx: Ctx, params: ExportAudit) -> Result<Exported, ApiError> {
     let remote = signed(&ctx, &params.server)?;
     let filter = params.filter.unwrap_or_default();
@@ -128,7 +133,7 @@ async fn export(ctx: Ctx, params: ExportAudit) -> Result<Exported, ApiError> {
         match params.format {
             // The server writes the cells: it already keeps a typed name from becoming a formula.
             AuditFormat::Csv if !found.lines.is_empty() => {
-                let query = filter.query(before, EXPORT_PAGE);
+                let query = same_rows(&filter, &found.lines);
                 let path = format!("/api/v1/audit?format=csv&{query}");
                 let text = remote.text(&path).await.map_err(failure)?;
                 match out.is_empty() {
@@ -152,4 +157,26 @@ async fn export(ctx: Ctx, params: ExportAudit) -> Result<Exported, ApiError> {
         ApiError::refused(format!("cannot write {}: {error}", target.display()))
     })?;
     Ok(Exported { rows: rows as i64 })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_written_between_two_calls_does_not_change_which_rows_are_saved() {
+        let line = |seq: i64| -> AuditLine {
+            serde_json::from_value(serde_json::json!({
+                "seq": seq, "at": 0, "act": "login", "place": "", "allowed": true, "times": 1,
+                "detail": null
+            }))
+            .unwrap()
+        };
+        let read = [line(50), line(48), line(47)];
+        let filter = AuditFilter {
+            act: Some("login".into()),
+            ..AuditFilter::default()
+        };
+        assert_eq!(same_rows(&filter, &read), "limit=3&act=login&before=51");
+    }
 }
