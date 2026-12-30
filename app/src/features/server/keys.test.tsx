@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KeyInfo, NewKey, ServerView } from '@/engine/api';
@@ -8,6 +8,9 @@ import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { Keys } from './Keys';
 import { revokeChosen } from './keyActions';
+import { dayOf } from './words';
+
+const DAY = 86_400_000;
 
 const server: ServerView = {
   id: 's',
@@ -100,6 +103,8 @@ describe('a key just made', () => {
     await userEvent.click(within(shown).getByRole('button', { name: 'Copy key' }));
     await userEvent.click(within(shown).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    // Two boxes later the keyboard is back where it all began.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New key…' })).toHaveFocus());
   });
 });
 
@@ -147,5 +152,63 @@ describe('the keys of the team', () => {
     await done;
     const sizes = engine.paramsOf('remote.revokeKeys').map(({ ids }) => ids.length);
     expect(sizes).toEqual([500, 500, 100]);
+  });
+
+  it('can all be chosen at once, and stay chosen when revoking is called off', async () => {
+    const engine = open(
+      true,
+      [key({ id: '1', name: 'one' }), key({ id: '2', name: 'two' })],
+      () => made,
+    );
+    const all = await screen.findByRole('checkbox', { name: 'Select all' });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select one' }));
+    expect(all).toHaveAttribute('aria-checked', 'mixed');
+    await userEvent.click(all);
+    await userEvent.click(screen.getByRole('button', { name: 'Revoke selected (2)…' }));
+    const sure = await screen.findByRole('dialog', { name: 'Revoke 2 keys?' });
+    await userEvent.click(within(sure).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(sure).not.toBeInTheDocument());
+    expect(all).toBeChecked();
+    expect(engine.paramsOf('remote.revokeKeys')).toEqual([]);
+  });
+
+  it('are found by name or owner, with a way back when none is', async () => {
+    open(
+      true,
+      [key({ name: 'nightly' }), key({ id: '2', name: 'deploy', accountName: 'Linh' })],
+      () => made,
+    );
+    const field = await screen.findByRole('searchbox', { name: 'Search keys' });
+    await userEvent.type(field, 'linh');
+    expect(screen.queryByRole('row', { name: 'nightly' })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'deploy' })).toBeVisible();
+    await userEvent.type(field, 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('row', { name: 'nightly' })).toBeVisible();
+  });
+});
+
+describe('a key that ends on a date', () => {
+  const pick = async (day: string) => {
+    const field = await screen.findByLabelText('Expiry date');
+    fireEvent.change(field, { target: { value: day } });
+  };
+
+  it('never works past the day picked', async () => {
+    const engine = open(false, [], () => made);
+    await userEvent.click(await screen.findByRole('button', { name: 'New key…' }));
+    const form = await screen.findByRole('dialog', { name: 'New API key' });
+    await userEvent.type(within(form).getByLabelText('Key name'), 'ci');
+    await userEvent.click(within(form).getByRole('combobox', { name: 'Expires' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'On a date…' }));
+    // Starts at the life that was chosen before.
+    expect(within(form).getByLabelText('Expiry date')).toHaveValue(dayOf(Date.now() + 90 * DAY));
+    const create = within(form).getByRole('button', { name: 'Create key' });
+    await pick(dayOf(Date.now()));
+    expect(within(form).getByText('Pick a day after today.')).toBeVisible();
+    expect(create).toBeDisabled();
+    await pick(dayOf(Date.now() + 10 * DAY));
+    await userEvent.click(create);
+    await waitFor(() => expect(engine.paramsOf('remote.newKey')).toMatchObject([{ days: 10 }]));
   });
 });

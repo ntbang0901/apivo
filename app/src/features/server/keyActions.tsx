@@ -7,7 +7,7 @@ import { TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
 import { act } from './confirm';
-import { Doing } from './Doing';
+import { Doing, openThen } from './Doing';
 import { showToken } from './NewKey';
 import styles from './server.module.css';
 
@@ -48,14 +48,8 @@ function Rotate({
   );
 }
 
-export async function rotateKey(server: string, item: KeyInfo): Promise<boolean> {
-  const made = await openDialog<NewKey>((close) => (
-    <Rotate server={server} item={item} close={close} />
-  ));
-  if (!made) return false;
-  void showToken(made);
-  return true;
-}
+export const rotateKey = (server: string, item: KeyInfo): Promise<boolean> =>
+  openThen<NewKey>((close) => <Rotate server={server} item={item} close={close} />, showToken);
 
 /** The word to type. Kept in English in every language, as the server asks for exactly this. */
 const WORD = 'revoke';
@@ -115,8 +109,12 @@ export async function revokeEverything(server: string, count: number): Promise<b
 /** The most the server revokes in one call. */
 const AT_ONCE = 500;
 
-/** Revokes the keys once the person agrees. */
-export async function revokeChosen(server: string, list: KeyInfo[]): Promise<void> {
+/** Revokes the keys once the person agrees, which `started` is told. Whether anything was revoked. */
+export async function revokeChosen(
+  server: string,
+  list: KeyInfo[],
+  started?: () => void,
+): Promise<boolean> {
   const [only] = list;
   const agreed = await confirm({
     title:
@@ -127,7 +125,8 @@ export async function revokeChosen(server: string, list: KeyInfo[]): Promise<voi
     confirmLabel: list.length === 1 ? t('Revoke key') : t('Revoke keys'),
     danger: true,
   });
-  if (!agreed) return;
+  if (!agreed) return false;
+  started?.();
   let count = 0;
   for (let at = 0; at < list.length; at += AT_ONCE) {
     const ids = list.slice(at, at + AT_ONCE).map((key) => key.id);
@@ -138,4 +137,5 @@ export async function revokeChosen(server: string, list: KeyInfo[]): Promise<voi
     count += revoked.value.revoked;
   }
   if (count) toast(t('Revoked {count} {count:key|keys}', { count }), { kind: 'ok' });
+  return count > 0;
 }

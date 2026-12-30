@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { APP_NAME, COMMAND } from '@/brand/name';
 import type { NewKey as Made } from '@/engine/api';
 import { call } from '@/engine/client';
+import { useToday } from '@/features/parts/days';
 import { keepInVault } from '@/features/parts/keepInVault';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
@@ -12,12 +13,13 @@ import { openDialog } from '@/ui/dialogs';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 import { CollectionSelect } from './CollectionSelect';
-import { Doing } from './Doing';
+import { Doing, openThen } from './Doing';
 import { actsName } from './keyWords';
+import { DateField } from './Parts';
 import { useRemote } from './remote';
 import { loseIt, Secret } from './Secret';
 import styles from './server.module.css';
-import { dateOf } from './words';
+import { dateOf, dayOf } from './words';
 
 /** The one time a token is on screen: copy it or keep it in the vault. */
 function Token({ made, close }: { made: Made; close: () => void }) {
@@ -68,6 +70,12 @@ export const showToken = (made: Made): Promise<unknown> =>
 
 const LIVES = [30, 60, 90, 180, 365];
 
+const DAY = 86_400_000;
+
+/** Whole days until the key ends, on the day picked and never after it. */
+const daysUntil = (day: string) =>
+  day ? Math.floor((new Date(`${day}T23:59:59`).getTime() - Date.now()) / DAY) : 0;
+
 /** The account the key is for, when it isn't one's own. */
 type Owner = { id: string; name: string };
 
@@ -80,7 +88,7 @@ function NewKeyForm({
   service?: Owner;
   close: (made?: Made) => void;
 }) {
-  const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
+  const workspaces = useRemote(`${server}/workspaces`, () => call('remote.workspaces', { server }));
   const policy = useRemote(`${server}/policy`, () => call('remote.keyPolicy', { server }));
   const [name, setName] = useState('');
   const [acts, setActs] = useState('read');
@@ -88,18 +96,17 @@ function NewKeyForm({
   const [root, setRoot] = useState('');
   const [life, setLife] = useState<string>('90');
   const [date, setDate] = useState('');
+  const now = useToday();
   const longest = policy.data?.maxDays ?? null;
   const lives = LIVES.filter((days) => longest === null || days <= longest);
   if (longest !== null && !lives.includes(longest)) lives.push(longest);
   const chosenLife =
     life === 'custom' || lives.map(String).includes(life) ? life : String(lives.at(-1));
   const days =
-    life === 'never'
-      ? null
-      : chosenLife === 'custom'
-        ? Math.ceil((new Date(`${date}T23:59:59`).getTime() - Date.now()) / 86_400_000)
-        : Number(chosenLife);
-  const ready = name.trim() !== '' && (days === null || days >= 1);
+    life === 'never' ? null : chosenLife === 'custom' ? daysUntil(date) : Number(chosenLife);
+  const isTooSoon = days !== null && days < 1;
+  const isTooLong = longest !== null && days !== null && days > longest;
+  const ready = name.trim() !== '' && !isTooSoon && !isTooLong;
   const make = () =>
     call('remote.newKey', {
       server,
@@ -185,32 +192,43 @@ function NewKeyForm({
             { value: 'custom', label: t('On a date…') },
             ...(longest === null ? [{ value: 'never', label: t('Never§expiry') }] : []),
           ]}
-          onChange={setLife}
+          onChange={(next) => {
+            // Starts from the life shown a moment ago, so the date is there to be adjusted.
+            if (next === 'custom') setDate(dayOf(Date.now() + (days ?? 90) * DAY));
+            setLife(next);
+          }}
         />
         {chosenLife === 'custom' && life !== 'never' && (
-          <input
-            type="date"
-            className={styles.date}
-            aria-label={t('Expiry date')}
+          <DateField
+            label={t('Expiry date')}
+            hideLabel
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            min={dayOf(now + DAY)}
+            max={longest === null ? undefined : dayOf(now + longest * DAY)}
+            onChange={setDate}
           />
         )}
-        {longest !== null && (
-          <span className={styles.dim}>
-            {t('The team allows {count} {count:day|days} at most.', { count: longest })}
-          </span>
-        )}
+        <span className={styles.dim} role="status" data-wrong={isTooSoon || isTooLong || undefined}>
+          {[
+            isTooSoon
+              ? t('Pick a day after today.')
+              : days === null
+                ? t('It never expires.')
+                : !isTooLong &&
+                  t('It stops working on {date}.', { date: dateOf(now + days * DAY) }),
+            longest !== null &&
+              t('The team allows {count} {count:day|days} at most.', { count: longest }),
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </span>
       </div>
     </Doing>
   );
 }
 
-export async function newKey(server: string, service?: Owner): Promise<boolean> {
-  const made = await openDialog<Made>((close) => (
-    <NewKeyForm server={server} service={service} close={close} />
-  ));
-  if (!made) return false;
-  void showToken(made);
-  return true;
-}
+export const newKey = (server: string, service?: Owner): Promise<boolean> =>
+  openThen<Made>(
+    (close) => <NewKeyForm server={server} service={service} close={close} />,
+    showToken,
+  );

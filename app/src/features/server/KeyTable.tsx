@@ -2,10 +2,9 @@ import type { KeyInfo } from '@/engine/api';
 import { t } from '@/i18n';
 import { Checkbox } from '@/ui/Toggle';
 import { KeyBadge, KeyMenu } from './KeyParts';
-import { revokeChosen } from './keyActions';
 import { actsName, expiresSoon, isUnused, scopeName, stateOf } from './keyWords';
 import { Badge } from './Parts';
-import { Rows } from './Rows';
+import { Row, Rows } from './Rows';
 import styles from './server.module.css';
 import { agoOr, dateOf } from './words';
 
@@ -15,7 +14,8 @@ interface Props {
   now: number;
   /** Workspace names by ID. */
   names: Map<string, string>;
-  done: () => void;
+  /** Reads the list again. */
+  done: () => Promise<unknown>;
   /** Whose the key is, beside its ending: for a list that mixes owners. */
   owners?: boolean;
   /** Whoever is reading a mixed list. Only the owner of a key rotates it. */
@@ -25,16 +25,25 @@ interface Props {
 }
 
 export function KeyTable({ server, rows, now, names, done, owners, me, chosen, choose }: Props) {
-  const revoke = async (list: KeyInfo[]) => {
-    await revokeChosen(server, list);
-    done();
-  };
+  const count = rows.filter((key) => chosen?.has(key.id)).length;
   return (
     <Rows
       items={rows}
       head={
         <>
-          {choose && <th aria-label={t('Selected')} />}
+          {choose && (
+            <th className={styles.tick}>
+              <Checkbox
+                label={t('Select all')}
+                hideLabel
+                checked={count === rows.length}
+                indeterminate={count > 0 && count < rows.length}
+                onChange={() =>
+                  choose(new Set(count === rows.length ? [] : rows.map((key) => key.id)))
+                }
+              />
+            </th>
+          )}
           <th>{t('Name')}</th>
           <th>{t('Permissions')}</th>
           <th>{t('Expires')}</th>
@@ -44,9 +53,9 @@ export function KeyTable({ server, rows, now, names, done, owners, me, chosen, c
       }
     >
       {(key, place) => (
-        <tr key={key.id} aria-label={key.name} {...place}>
+        <Row key={key.id} name={key.name} place={place}>
           {choose && (
-            <td>
+            <td className={styles.tick}>
               <Checkbox
                 label={t('Select {name}', { name: key.name })}
                 hideLabel
@@ -78,7 +87,7 @@ export function KeyTable({ server, rows, now, names, done, owners, me, chosen, c
           </td>
           <td>
             <div className={styles.who}>
-              <span className={styles.nowrap}>
+              <span>
                 {key.expiresAt === null ? t('Never§expiry') : dateOf(key.expiresAt)}{' '}
                 {expiresSoon(key, now) && <Badge kind="warn">{t('Soon')}</Badge>}
               </span>
@@ -89,7 +98,7 @@ export function KeyTable({ server, rows, now, names, done, owners, me, chosen, c
           </td>
           <td>
             <div className={styles.who}>
-              <span className={styles.nowrap}>
+              <span>
                 {agoOr(key.usedAt, t('Never§time'))}{' '}
                 {isUnused(key, now) && <Badge kind="warn">{t('90+ days')}</Badge>}
               </span>
@@ -103,10 +112,9 @@ export function KeyTable({ server, rows, now, names, done, owners, me, chosen, c
               now={now}
               mayRotate={!owners || key.service || key.account === me}
               done={done}
-              revoke={revoke}
             />
           </td>
-        </tr>
+        </Row>
       )}
     </Rows>
   );

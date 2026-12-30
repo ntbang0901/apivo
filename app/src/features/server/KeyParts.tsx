@@ -1,4 +1,5 @@
 import { MoreHorizontal } from 'lucide-react';
+import { useState } from 'react';
 import type { KeyInfo } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
@@ -8,9 +9,10 @@ import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Select } from '@/ui/Select';
 import { toast } from '@/ui/toast';
 import { act } from './confirm';
-import { rotateKey } from './keyActions';
+import { revokeChosen, rotateKey } from './keyActions';
 import { type KeyState, stateOf } from './keyWords';
 import { Badge } from './Parts';
+import { useRowWork } from './Rows';
 import { useRemote } from './remote';
 import styles from './server.module.css';
 
@@ -26,21 +28,20 @@ export function KeyMenu({
   now,
   mayRotate,
   done,
-  revoke,
 }: {
   server: string;
   item: KeyInfo;
   now: number;
   mayRotate: boolean;
-  done: () => void;
-  revoke: (list: KeyInfo[]) => Promise<void>;
+  done: () => Promise<unknown>;
 }) {
+  const run = useRowWork();
   const state = stateOf(item, now);
   const turn = async (off: boolean) => {
     await act(server, t("Couldn't change the key"), () =>
       call('remote.changeKey', { server, key: item.id, off }),
     );
-    done();
+    await done();
   };
   const rename = async () => {
     const title = t('Rename the key “{name}”', { name: item.name });
@@ -50,18 +51,22 @@ export function KeyMenu({
     await act(server, t("Couldn't change the key"), () =>
       call('remote.changeKey', { server, key: item.id, name }),
     );
-    done();
+    await done();
   };
   const entries: MenuEntry[] = [
     mayRotate &&
       state === 'active' && {
         label: t('Rotate…'),
-        onSelect: () => void rotateKey(server, item).then((rotated) => rotated && done()),
+        onSelect: () => run(async () => (await rotateKey(server, item)) && done()),
       },
-    { label: t('Rename…'), onSelect: () => void rename() },
-    state === 'active' && { label: t('Disable'), onSelect: () => void turn(true) },
-    state === 'off' && { label: t('Enable'), onSelect: () => void turn(false) },
-    { label: t('Revoke…'), danger: true, onSelect: () => void revoke([item]) },
+    { label: t('Rename…'), onSelect: () => run(rename) },
+    state === 'active' && { label: t('Disable'), onSelect: () => run(() => turn(true)) },
+    state === 'off' && { label: t('Enable'), onSelect: () => run(() => turn(false)) },
+    {
+      label: t('Revoke…'),
+      danger: true,
+      onSelect: () => run(async () => (await revokeChosen(server, [item])) && done()),
+    },
   ];
   return (
     <Menu items={entries} align="end">
@@ -78,15 +83,18 @@ const LIMITS = [30, 90, 180, 365];
 
 /** The longest life the team gives a new key. */
 export function Policy({ server }: { server: string }) {
-  const policy = useRemote(server, () => call('remote.keyPolicy', { server }));
-  if (!policy.data) return null;
-  const current = policy.data.maxDays;
+  const policy = useRemote(`${server}/policy`, () => call('remote.keyPolicy', { server }));
+  const [next, setNext] = useState<number | null>(null);
+  if (policy.problem && !policy.data) return null;
+  const current = next ?? policy.data?.maxDays;
   const values = [...new Set([0, ...LIMITS, current ?? 0])].sort((a, b) => a - b);
   return (
-    <div className={styles.actions}>
+    // Its room is kept while the server is asked, as it stands in a row with the filters.
+    <div className={styles.actions} style={{ visibility: policy.data ? undefined : 'hidden' }}>
       <span className={styles.dim}>{t('New keys last at most')}</span>
       <Select
         size="sm"
+        className={styles.limit}
         label={t('New keys last at most')}
         value={current ?? 0}
         options={values.map((value) => ({
@@ -94,11 +102,14 @@ export function Policy({ server }: { server: string }) {
           label: value ? t('{count} {count:day|days}', { count: value }) : t('No limit'),
         }))}
         onChange={async (value) => {
+          if (next !== null || value === (current ?? 0)) return;
+          setNext(value);
           const saved = await act(server, t("Couldn't change the limit"), () =>
             call('remote.setKeyPolicy', { server, maxDays: value || null }),
           );
           if (saved) toast(t('Saved. Keys made earlier keep their expiry.'), { kind: 'ok' });
-          policy.reload();
+          await policy.reload();
+          setNext(null);
         }}
       />
     </div>
