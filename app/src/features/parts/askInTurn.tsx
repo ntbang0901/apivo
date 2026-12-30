@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Ask, AskAnswer } from '@/engine/api';
-import { answerAsk, presentAsks } from '@/state/asks';
+import { answerAsk, type Presenter, presentAsks, useAsks } from '@/state/asks';
 import { openDialog } from '@/ui/dialogs';
+import { isAskedInChat, useChatAsks } from './chatAsks';
 
 /** `'later'` sets the question aside without answering. */
 export type Reply = (answer: AskAnswer | 'later') => void;
@@ -36,8 +37,9 @@ export function askInTurn(
     });
   };
 
-  presentAsks(type, {
+  const presenter: Presenter = {
     show: (ask) => {
+      if (isAskedInChat(ask)) return;
       if (shown?.id === ask.id || waiting.some(({ id }) => id === ask.id)) return;
       waiting.push(ask);
       next();
@@ -46,5 +48,15 @@ export function askInTurn(
       waiting = waiting.filter((one) => one.id !== id);
       if (shown?.id === id) shown.withdraw();
     },
+  };
+  presentAsks(type, presenter);
+  // Opening or closing a conversation moves its questions between it and a dialog.
+  useChatAsks.subscribe(({ onScreen }, before) => {
+    if (onScreen === before.onScreen) return;
+    for (const ask of useAsks.getState().list) {
+      if (ask.about.type !== type || !ask.chat) continue;
+      if (isAskedInChat(ask)) presenter.hide(ask.id);
+      else presenter.show(ask);
+    }
   });
 }

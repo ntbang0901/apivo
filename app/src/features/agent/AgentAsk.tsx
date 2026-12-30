@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import { SecretField } from '@/ui/SecretField';
 import type { Reply } from '../parts/askInTurn';
+import type { InlineAskProps } from '../parts/chatAsks';
 import { type About, AskBody, titleOf } from './AskBody';
 import styles from './agent.module.css';
 
@@ -19,9 +20,9 @@ interface Props {
  */
 const TOO_SOON = 500;
 
-/** Asks what an agent may do. The safe button has focus, so an accidental Enter allows nothing. */
-export function AgentAsk({ about, reply }: Props) {
-  const { action, forTurn, program, workspaceName } = about;
+/** The answers to choose from, the field for a secret, and who is asking. */
+function useAnswering({ about, reply }: { about: About; reply: (answer: AskAnswer) => void }) {
+  const { action, forTurn, program } = about;
   const since = useRef(Date.now());
   const [value, setValue] = useState('');
   const [isSeen, setSeen] = useState(false);
@@ -79,15 +80,8 @@ export function AgentAsk({ about, reply }: Props) {
         );
     }
   })();
-  return (
-    <Dialog
-      size={action.kind === 'change' || action.kind === 'sensitive' ? 'lg' : 'md'}
-      title={titleOf(about)}
-      description={t('Workspace {workspace}', { workspace: workspaceName })}
-      onClose={() => answer('deny')}
-      steady
-      extra={<div className={styles.answers}>{answers}</div>}
-    >
+  const body = (
+    <>
       <AskBody about={about} />
       {isSecret && (
         <form
@@ -115,6 +109,41 @@ export function AgentAsk({ about, reply }: Props) {
           </>
         )}
       </p>
+    </>
+  );
+  return { answers, body, deny: () => answer('deny') };
+}
+
+/** Asks what an agent may do. The safe button has focus, so an accidental Enter allows nothing. */
+export function AgentAsk(props: Props) {
+  const { about } = props;
+  const { answers, body, deny } = useAnswering(props);
+  return (
+    <Dialog
+      size={about.action.kind === 'change' || about.action.kind === 'sensitive' ? 'lg' : 'md'}
+      title={titleOf(about)}
+      description={t('Workspace {workspace}', { workspace: about.workspaceName })}
+      onClose={deny}
+      steady
+      extra={<div className={styles.answers}>{answers}</div>}
+    >
+      {body}
     </Dialog>
   );
+}
+
+function Inline({ about, reply }: { about: About; reply: InlineAskProps['reply'] }) {
+  const { answers, body } = useAnswering({ about, reply });
+  return (
+    <section className={styles.inline} aria-label={titleOf(about)}>
+      <h3 className={styles.inlineTitle}>{titleOf(about)}</h3>
+      <div className={styles.inlineBody}>{body}</div>
+      <div className={styles.answers}>{answers}</div>
+    </section>
+  );
+}
+
+/** The same question inside the conversation whose agent raised it. */
+export function AgentAskInline({ ask, reply }: InlineAskProps) {
+  return ask.about.type === 'agent' ? <Inline about={ask.about} reply={reply} /> : null;
 }

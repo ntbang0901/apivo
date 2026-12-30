@@ -2,34 +2,15 @@ import { Bot, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { AgentTurnView } from '@/engine/api';
-import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
-import { toast, toastError } from '@/ui/toast';
-import { readAgents } from '../parts/agentState';
 import { dayAround, momentOf, timeOf } from '../parts/days';
+import { undoTurn } from '../parts/undoTurn';
 import styles from './agent.module.css';
 import { Step } from './Step';
 
 /** A turn can hold hundreds of steps. The latest are what the user looks for. */
 const LATEST = 12;
-
-/** `false` when it failed and the reason was reported. */
-export async function undoTurn(turn: number): Promise<boolean> {
-  try {
-    const { undone, needsChoice } = await call('agent.undo', { turn });
-    // The turn itself says what is left to choose, right where the buttons are.
-    if (!needsChoice.length) {
-      toast(t('Undid {count} {count:change|changes}.', { count: undone }), { kind: 'ok' });
-    }
-    return true;
-  } catch (error) {
-    toastError(t("Couldn't undo the turn"), error);
-    return false;
-  } finally {
-    await readAgents();
-  }
-}
 
 /** An undo is a turn of its own; `program` names the agent when it was not the user's. */
 function whose({ by, program }: AgentTurnView): string {

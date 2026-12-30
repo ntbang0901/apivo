@@ -70,6 +70,7 @@ const TITLES = {
   syncListen: () => t('Connection mode'),
   checkUpdates: () => t('Check for updates automatically'),
   'agents.enabled': () => t('Let AI agents use the app'),
+  'agents.keepDays': () => t('Keep AI chats'),
 };
 
 export type SettingPath = keyof typeof TITLES;

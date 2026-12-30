@@ -323,3 +323,25 @@
   flex: none;
   color: var(--accent);
 }
+
+.inline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.inlineTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.inlineBody {
+  min-height: 0;
+  overflow: auto;
+}
+
+.inlineBody p {
+  margin: 0 0 6px;
+}

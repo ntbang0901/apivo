@@ -1,13 +1,14 @@
 import { Bot, CircleStop, PlugZap } from 'lucide-react';
 import { createElement } from 'react';
 import { askInTurn } from '@/features/parts/askInTurn';
+import { useChatAsks } from '@/features/parts/chatAsks';
 import { t } from '@/i18n';
 import { toggleView } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import { openSettings } from '@/state/settingsPage';
 import { agentsOn, useAgents, useAgentsOn } from '../parts/agentState';
 import { Activity } from './Activity';
-import { AgentAsk } from './AgentAsk';
+import { AgentAsk, AgentAskInline } from './AgentAsk';
 import { AgentMark, AgentStatus, SealedNotice } from './parts';
 import { vietnamese } from './vietnamese';
 import { stopAgents } from './working';
@@ -15,6 +16,7 @@ import { stopAgents } from './working';
 askInTurn('agent', ({ about }, reply) =>
   about.type === 'agent' ? createElement(AgentAsk, { about, reply }) : null,
 );
+useChatAsks.setState({ View: AgentAskInline });
 
 export const agent: Feature = {
   id: 'agent',

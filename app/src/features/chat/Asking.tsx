@@ -1,0 +1,107 @@
+import { useEffect, useRef } from 'react';
+import type { ChatQuestion } from '@/engine/api';
+import { useChatAsks } from '@/features/parts/chatAsks';
+import { t } from '@/i18n';
+import { answerAsk, useAsks } from '@/state/asks';
+import { Button } from '@/ui/Button';
+import { visible } from '@/ui/visible';
+import styles from './chat.module.css';
+import { answer, keyOf, useChat } from './store';
+import { Diffs } from './ToolCall';
+import { asksWords, commandOf } from './words';
+
+const REJECTS = ['rejectOnce', 'rejectAlways'];
+
+/** The agent's own question: what it does outside the app, which the app cannot check or undo. */
+export function OwnQuestion({
+  question,
+  agent,
+  reply,
+}: {
+  question: ChatQuestion;
+  agent: string;
+  reply: (option: string | undefined) => void;
+}) {
+  const { tool, choices } = question;
+  const command = commandOf(tool);
+  // Saying no comes first and takes the focus.
+  const ordered = choices.toSorted(
+    (a, b) => Number(!REJECTS.includes(a.kind)) - Number(!REJECTS.includes(b.kind)),
+  );
+  return (
+    <section className={styles.own} aria-label={asksWords(tool, agent)}>
+      <h3>{asksWords(tool, agent)}</h3>
+      {command ? (
+        <pre className="selectable">{visible(command)}</pre>
+      ) : (
+        <p className="selectable">{visible(tool.title ?? '')}</p>
+      )}
+      {tool.locations?.map((path) => (
+        <code key={path} className="selectable">
+          {visible(path)}
+        </code>
+      ))}
+      <Diffs call={tool} />
+      <p className={styles.note}>{t("apivo doesn't control this and can't undo it.")}</p>
+      <div className={styles.answers}>
+        {ordered.length === 0 && (
+          <Button data-safe onClick={() => reply(undefined)}>
+            {t('Cancel')}
+          </Button>
+        )}
+        {ordered.map((one, at) => (
+          <Button
+            key={one.id}
+            data-safe={at === 0 || undefined}
+            variant={one.kind === 'allowOnce' ? 'primary' : 'default'}
+            onClick={() => reply(one.id)}
+          >
+            {one.name}
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Whatever waits for the user, standing right above the composer. */
+export function Asking({ chat, agent }: { chat: string; agent: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const questions = useChat((state) => state.view?.state.questions);
+  const asks = useAsks(({ list }) => list);
+  const View = useChatAsks(({ View }) => View);
+  const own = questions ?? [];
+  const ofApp = asks.filter((ask) => ask.chat === chat && ask.about.type === 'agent');
+  const newest = `${own.map((one) => one.id).join()}|${ofApp.map((one) => one.id).join()}`;
+
+  useEffect(() => {
+    if (newest === '|') return;
+    const typed = useChat.getState().drafts[keyOf(useChat.getState())];
+    // A half written message keeps the keyboard, or its next key would answer.
+    if (typed) return;
+    requestAnimationFrame(() =>
+      box.current?.querySelector<HTMLElement>('[data-safe], [data-first-focus]')?.focus(),
+    );
+  }, [newest]);
+
+  if (!own.length && !ofApp.length) return null;
+  return (
+    <div ref={box} className={styles.asking}>
+      <p className={styles.waiting} role="status">
+        {t('Waiting for your answer')}
+      </p>
+      {ofApp.map(
+        (ask) =>
+          View && <View key={ask.id} ask={ask} reply={(given) => void answerAsk(ask.id, given)} />,
+      )}
+      {own.map((question) => (
+        <OwnQuestion
+          key={question.id}
+          question={question}
+          agent={agent}
+          reply={(option) => answer(question.id, option)}
+        />
+      ))}
+    </div>
+  );
+}

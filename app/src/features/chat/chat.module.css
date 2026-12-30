@@ -1,0 +1,819 @@
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head > .note {
+  flex: none;
+  margin-right: 4px;
+}
+
+.choose {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 140px;
+  height: var(--control-sm);
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choose:hover,
+.choose[data-popup-open] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* Conversation */
+
+.threadBox {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 80px;
+}
+
+/* The end of the list fades into the composer. */
+.threadBox::after {
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 0;
+  height: 16px;
+  background: linear-gradient(transparent, var(--surface-2));
+  content: '';
+  pointer-events: none;
+}
+
+.thread {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 12px 16px;
+  overflow-y: auto;
+  overflow-anchor: none;
+}
+
+.thread:focus-visible {
+  outline-offset: -2px;
+}
+
+.rows {
+  position: relative;
+  width: 100%;
+}
+
+.row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding-bottom: 8px;
+}
+
+.pinned {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  left: 12px;
+  z-index: 1;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinned:hover {
+  border-color: var(--border-strong);
+}
+
+.toEnd {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-1);
+}
+
+.user {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.user > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.user .chips {
+  margin-top: 6px;
+}
+
+.answer {
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  font-size: var(--text-xs);
+}
+
+.chip,
+.chip span {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip span {
+  max-width: 120px;
+}
+
+.chip button {
+  display: inline-flex;
+  flex: none;
+  padding: 1px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+}
+
+.chip button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Foldable lines: the task list, thoughts and groups of tool calls. */
+
+.plan > button,
+.thought > button,
+.group > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.plan > button:hover,
+.thought > button:hover,
+.group > button:hover {
+  color: var(--text);
+}
+
+.plan svg,
+.thought svg,
+.group svg,
+.tool svg {
+  flex: none;
+}
+
+[data-open] {
+  transform: rotate(90deg);
+}
+
+.plan {
+  margin-top: 6px;
+}
+
+.plan ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 1px 0;
+  font-size: var(--text-sm);
+}
+
+.plan li svg {
+  margin-top: 2px;
+  color: var(--text-3);
+}
+
+.plan li[data-status='completed'] {
+  color: var(--text-2);
+}
+
+.plan li[data-status='completed'] svg {
+  color: var(--ok);
+}
+
+.plan li[data-status='in_progress'] svg {
+  color: var(--accent);
+}
+
+.thought p {
+  margin: 4px 0 0 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.group > button {
+  align-self: flex-start;
+}
+
+/* One tool call. */
+
+.tool {
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--control-sm);
+  color: var(--text-2);
+}
+
+.toolName {
+  flex: none;
+}
+
+.itemLink {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.itemLink:hover {
+  text-decoration: underline;
+}
+
+.expand {
+  margin-left: auto;
+  opacity: 0;
+}
+
+.toolRow:hover .expand,
+.toolRow:focus-within .expand,
+.expand[aria-expanded='true'] {
+  opacity: 1;
+}
+
+/* Without a pointer that hovers, nothing would ever show it. */
+@media (hover: none) {
+  .expand {
+    opacity: 1;
+  }
+}
+
+.done {
+  color: var(--ok);
+}
+
+.failed {
+  color: var(--error);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0 4px 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+
+.details pre,
+.asked pre,
+.own pre,
+.problem pre {
+  max-height: 160px;
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff {
+  min-width: 0;
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  margin-top: 4px;
+}
+
+/* Questions, problems and the end of a turn. */
+
+.asked {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.problem {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--error) 40%, transparent);
+  border-radius: var(--radius);
+  background: var(--error-soft);
+  font-size: var(--text-sm);
+}
+
+.problem p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions,
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.changed > span:first-child {
+  flex: 1;
+  min-width: 120px;
+}
+
+.asking {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60%;
+  margin: 0 8px 4px;
+  overflow-y: auto;
+}
+
+.waiting {
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.own {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.own h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.own p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.own code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+/* Composer */
+
+.composer {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 8px 8px;
+  padding: 6px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.composer:focus-within {
+  border-color: var(--focus);
+}
+
+.composer[data-dragging] {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.input {
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  resize: none;
+  line-height: 1.5;
+}
+
+/* The whole block shows the focus. */
+.input:focus-visible {
+  outline: none;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.spring {
+  flex: 1;
+}
+
+.send {
+  flex: none;
+}
+
+.queue {
+  max-height: 96px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.queue li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.queue span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: var(--z-popup);
+  max-height: 260px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.pickerHead {
+  padding: 2px 6px 4px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.picker button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  height: var(--row);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+}
+
+.picker button[aria-selected='true'] {
+  background: var(--selected);
+}
+
+.picker span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker small {
+  flex: 1;
+  min-width: 40px;
+  overflow: hidden;
+  color: var(--text-3);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usage {
+  margin: -4px 12px 4px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+/* A new conversation */
+
+.start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.start h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.told {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--info-soft);
+  font-size: var(--text-sm);
+}
+
+.told p {
+  margin: 0;
+}
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestions button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.suggestions button:hover {
+  border-color: var(--border-strong);
+  background: var(--hover);
+}
+
+.agents {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.agents ul {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agents li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.agents h4 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.agents p {
+  margin: 0;
+}
+
+.agents li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.agents dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.agents dt {
+  color: var(--text-2);
+}
+
+.agents dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.history li:hover,
+.history li:focus-within {
+  background: var(--hover);
+}
+
+.history li[data-current] {
+  background: var(--selected);
+}
+
+.history li > button:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.history li > button:first-child span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history small {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
