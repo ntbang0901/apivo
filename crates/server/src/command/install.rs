@@ -104,6 +104,14 @@ fn take_back(machine: &Machine, data: &Path) -> Result<(), Trouble> {
 /// Refuses, before any question, a machine where the service cannot be added. `again` is what was
 /// typed, to be run another way.
 fn check_machine(machine: &Machine, data: &Path, again: &str) -> Result<(), Trouble> {
+    if super::compose_service().is_some() {
+        return Err(Trouble::invalid(format!(
+            "this server runs in a container, which Docker keeps running; there is nothing to \
+             install. Set it up with: {}\nThen start it with: {}",
+            super::typed_once(data, "setup"),
+            super::run_command(data)
+        )));
+    }
     match machine.system {
         System::Other => Err(Trouble::invalid(
             "install adds a service on Linux and macOS; here, run setup once and then serve",

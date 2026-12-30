@@ -8,7 +8,7 @@ use std::{
 
 use serde_json::json;
 
-use super::{ask, read_password, typed_once};
+use super::{ask, read_password, run_command};
 use crate::{
     clock::{Clock, utc},
     config::Config,
@@ -154,7 +154,7 @@ fn report(data: &Path, restored: &Restored) -> String {
         );
     }
     text += &format!("\nInvite link: {}", restored.invite.link);
-    text += &format!("\nRun the server with: {}", typed_once(data, "serve"));
+    text += &format!("\nRun the server with: {}", run_command(data));
     text
 }
 

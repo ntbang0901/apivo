@@ -12,10 +12,9 @@ use rusqlite::params;
 
 use super::{
     args::SetupArgs,
-    compose_service,
     folder::{self, is_set_up},
     interview::interview,
-    read_password, settings, typed, typed_once,
+    read_password, run_command, settings, typed,
 };
 use crate::{
     account::{self, NewAccount, login, password},
@@ -250,10 +249,6 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
         "\nAdd each teammate with: {}",
         typed(&data, "member add <NAME>")
     );
-    let run = match compose_service() {
-        Some(_) => "docker compose up -d".to_owned(),
-        None => typed_once(&data, "serve"),
-    };
-    text += &format!("\nRun the server with: {run}");
+    text += &format!("\nRun the server with: {}", run_command(&data));
     Ok(text)
 }

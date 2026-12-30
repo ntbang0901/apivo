@@ -146,6 +146,15 @@ fn typed_once(data: &Path, rest: &str) -> String {
     }
 }
 
+/// What starts the server that was just set up or restored.
+fn run_command(data: &Path) -> String {
+    match compose_service() {
+        // `run` would not publish the port.
+        Some(_) => "docker compose up -d".to_owned(),
+        None => typed_once(data, "serve"),
+    }
+}
+
 /// With `--data` when the folder is not the default.
 fn typed_here(data: &Path, rest: &str) -> String {
     if args::default_data().is_ok_and(|usual| usual == data) {

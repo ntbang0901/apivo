@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 use crate::{
-    binary::{run, text},
+    binary::{command, run, text},
     support::{key, push, request_op},
     sync::pull_all,
 };
@@ -461,4 +461,16 @@ async fn the_program_backs_up_checks_and_restores() {
     }
     let done = run(&data, &["restore", file], "");
     assert_eq!(done.status.code(), Some(1));
+
+    // Under Compose a server started with `run` would have no published port.
+    let data = target.path().join("in a container");
+    let done = command(&data, &["restore", file])
+        .env("APIVO_SERVER_COMPOSE", "server")
+        .output()
+        .unwrap();
+    let said = text(&done.stdout);
+    assert!(
+        said.contains("Run the server with: docker compose up -d"),
+        "{said}"
+    );
 }

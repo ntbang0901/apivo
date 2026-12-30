@@ -31,6 +31,25 @@ fn install_without_a_terminal_or_answers_ends_at_once_and_writes_nothing() {
     assert!(!dir.path().join("Library").exists());
 }
 
+#[test]
+fn inside_a_container_there_is_nothing_to_install() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("data");
+    let done = command(&data, &["install", "--for", "me"])
+        .env("APIVO_SERVER_COMPOSE", "server")
+        .output()
+        .unwrap();
+    assert!(!done.status.success());
+    let said = text(&done.stderr);
+    for words in [
+        "docker compose run --rm server setup",
+        "docker compose up -d",
+    ] {
+        assert!(said.contains(words), "{words}\n{said}");
+    }
+    assert!(!data.exists());
+}
+
 /// Runs a program and returns what it printed, whether or not it succeeded.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn said(program: &str, args: &[&str]) -> String {
@@ -204,7 +223,7 @@ fn on_linux_the_installed_server_answers_and_comes_back_when_killed() {
             data.to_str().unwrap(),
         ],
     );
-    assert!(backed_up.contains(".apivo-backup"), "{backed_up}");
+    assert!(backed_up.contains("Backup written: "), "{backed_up}");
 
     let again = install(data, None, name);
     assert!(again.contains("left as they were"), "{again}");
