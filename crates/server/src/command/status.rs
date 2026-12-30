@@ -39,6 +39,7 @@ pub async fn status(data: &Path, json: bool) -> Result<String, Trouble> {
     let found = blocking(move || {
         let now = Clock::default().now();
         let look = Look {
+            checked: None,
             data: &data,
             config: &config,
             now,
@@ -110,6 +111,7 @@ pub async fn doctor(data: &Path, json: bool, time_from: Option<String>) -> Resul
         let beat = Heartbeat::read(&data, now);
         let running = beat.is_some();
         let look = Look {
+            checked: None,
             data: &data,
             config: &config,
             now,

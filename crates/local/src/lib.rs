@@ -4,6 +4,7 @@
 //! committing a workspace to Git carries nobody's tokens or results.
 
 mod agents;
+mod backup_pulls;
 mod changes;
 mod chats;
 mod cookie_grants;
@@ -42,6 +43,7 @@ use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior};
 pub use agents::{
     AGENT_LOG_KEPT, AgentConnection, AgentReach, AgentScript, AgentStep, AgentTurn, script_hash,
 };
+pub use backup_pulls::BackupPull;
 pub use changes::{ChangeKind, ChangeRow, ItemVersion, MERGE_WINDOW};
 pub use chats::{Chat, ChatLine};
 pub use cookie_grants::CookieGrant;
@@ -77,7 +79,7 @@ pub const DATABASE: &str = "apivo.db";
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Each entry raises the data by one version. Only append; never edit a released one.
-const MIGRATIONS: [&str; 19] = [
+const MIGRATIONS: [&str; 20] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -97,6 +99,7 @@ const MIGRATIONS: [&str; 19] = [
     include_str!("schema/17.sql"),
     include_str!("schema/18.sql"),
     include_str!("schema/19.sql"),
+    include_str!("schema/20.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

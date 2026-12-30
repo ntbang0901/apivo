@@ -40,6 +40,7 @@ pub struct BackupState {
     pub automatic: bool,
     /// The folder on the server, as written there.
     pub folder: String,
+    #[ts(type = "number")]
     pub bytes: i64,
     /// Newest first.
     pub files: Vec<BackupFile>,

@@ -1,7 +1,10 @@
 //! What the owner sees and does from the app. Every route asks for a right only the server's owner
 //! has, or a key made for backups alone.
 
-use std::{io::SeekFrom, sync::atomic::Ordering};
+use std::{
+    io::SeekFrom,
+    sync::{PoisonError, atomic::Ordering},
+};
 
 use apivo_access::{Pass, need};
 use apivo_wire::{BackupFile, ServerSettings, ServerStatus};
@@ -81,14 +84,28 @@ async fn status(
     let app = call.app.clone();
     let beat = Heartbeat::of(&app);
     tokio::task::spawn_blocking(move || {
+        let now = app.clock.now();
+        let kept = app
+            .checked
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
         let look = Look {
             data: &app.store.dir,
             config: &app.config,
-            now: app.clock.now(),
+            now,
             disk: &app.disk,
             beat: Some(beat),
+            checked: kept
+                .filter(|(at, _)| now - at < HOUR)
+                .map(|(_, found)| found),
         };
-        gather(&look, &facts(&look)?)
+        let facts = facts(&look)?;
+        if look.checked.is_none() {
+            let found = Some((now, facts.corrupt.clone()));
+            *app.checked.lock().unwrap_or_else(PoisonError::into_inner) = found;
+        }
+        gather(&look, &facts)
     })
     .await
     .map_err(|error| Trouble::Internal(error.to_string()))?
@@ -238,14 +255,23 @@ async fn make(call: Call, _: Pass<need::Backup>, _: Nothing) -> Result<BackupFil
     })
 }
 
-/// The first byte asked for by `Range: bytes=N-`, the only form that continues a download.
-fn resume_from(request: &Request) -> Option<u64> {
-    let value = request.headers().get(header::RANGE)?.to_str().ok()?;
-    value
-        .strip_prefix("bytes=")?
-        .strip_suffix('-')?
-        .parse()
-        .ok()
+/// What `Range: bytes=N-` or `bytes=N-M` asks for, as the first byte and the one after the last.
+/// Anything else is answered with the whole file.
+fn wanted_part(request: &Request, size: u64) -> (u64, u64) {
+    let part = || {
+        let value = request.headers().get(header::RANGE)?.to_str().ok()?;
+        let (start, last) = value.strip_prefix("bytes=")?.split_once('-')?;
+        let start: u64 = start.parse().ok()?;
+        let end = match last {
+            "" => size,
+            last => last.parse::<u64>().ok()?.saturating_add(1).min(size),
+        };
+        Some((start.min(size), end))
+    };
+    match part() {
+        Some((start, end)) if start <= end => (start, end),
+        _ => (0, size),
+    }
 }
 
 /// Only ever a backup already on disk, never one made for this call. `name` in the query asks for
@@ -267,14 +293,15 @@ async fn download(
         None => all.into_iter().next(),
     }
     .ok_or_else(Trouble::not_found)?;
-    let start = resume_from(&request).unwrap_or(0).min(one.bytes);
+    let (start, end) = wanted_part(&request, one.bytes);
     let mut file = tokio::fs::File::open(&one.path).await?;
     file.seek(SeekFrom::Start(start)).await?;
     if start == 0 {
         note(&call, "backup.download").await?;
     }
     let app = call.app.clone();
-    let left = one.bytes - start;
+    let left = end - start;
+    let is_end = end == one.bytes;
     // It has left the server once the last byte is handed over, not when the download starts. Marked
     // with that byte: nothing asks the stream for more once the announced length is sent.
     let body = stream::try_unfold((file, left), move |(mut file, left)| {
@@ -289,7 +316,8 @@ async fn download(
                 return Err(std::io::Error::other("the backup file got shorter"));
             }
             piece.truncate(read);
-            if left == read as u64
+            if is_end
+                && left == read as u64
                 && let Err(error) = record::mark_left(&app.store.dir, app.clock.now())
             {
                 app.log.error(app.clock.now(), None, &error.to_string());
@@ -298,9 +326,10 @@ async fn download(
             Ok(Some((piece, (file, left - read as u64))))
         }
     });
-    let status = match start {
-        0 => StatusCode::OK,
-        _ => StatusCode::PARTIAL_CONTENT,
+    let whole = start == 0 && end == one.bytes;
+    let status = match whole {
+        true => StatusCode::OK,
+        false => StatusCode::PARTIAL_CONTENT,
     };
     let mut response = (status, Body::from_stream(body)).into_response();
     let headers = response.headers_mut();
@@ -316,12 +345,12 @@ async fn download(
         header::CONTENT_DISPOSITION,
         format!("attachment; filename=\"{}\"", one.name),
     );
-    if start > 0 {
-        let range = format!(
-            "bytes {start}-{}/{}",
-            one.bytes.saturating_sub(1),
-            one.bytes
-        );
+    set(
+        header::HeaderName::from_static("x-apivo-backup-at"),
+        one.at.to_string(),
+    );
+    if !whole {
+        let range = format!("bytes {start}-{}/{}", end.saturating_sub(1), one.bytes);
         set(header::CONTENT_RANGE, range);
     }
     Ok(response)

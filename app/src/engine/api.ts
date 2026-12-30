@@ -649,6 +649,55 @@ file: string | null,
 note: string | null, };
 
 /**
+ * The daily copies of one server, as this machine has them set up.
+ */
+export type BackupCopies = { folder: string, keep: number, doneAt: number | null, 
+/**
+ * Name of the newest copy written here.
+ */
+file: string | null, 
+/**
+ * Why the last try brought nothing.
+ */
+error: string | null, 
+/**
+ * The server takes the key no more, so nothing comes until it is turned on again.
+ */
+stopped: boolean, };
+
+export type BackupFile = { name: string, at: number, bytes: number, 
+/**
+ * What opening it as a restore would came to. `null` when it was not tried.
+ */
+sound: boolean | null, };
+
+export type BackupState = { 
+/**
+ * Whether backups are made by themselves.
+ */
+automatic: boolean, 
+/**
+ * The folder on the server, as written there.
+ */
+folder: string, bytes: number, 
+/**
+ * Newest first.
+ */
+files: Array<BackupFile>, 
+/**
+ * Why the last automatic backup failed, until one succeeds.
+ */
+failure: ServerProblem | null, 
+/**
+ * When a backup was last copied away from the server.
+ */
+leftAt: number | null, 
+/**
+ * The reminder to copy backups away was not turned off.
+ */
+remind: boolean, };
+
+/**
  * A vault item held back because the receiving host is not in its allowed list.
  */
 export type BarredView = { 
@@ -949,6 +998,16 @@ keep: number,
 days: number, };
 
 export type ChangeSharing = { access: Sharing, };
+
+export type ChangeUpkeep = { server: string, history?: number, audit?: number, sessionIdle?: number, sessionMax?: number, 
+/**
+ * Whether to remind that no backup leaves the server.
+ */
+remind?: boolean, 
+/**
+ * Changes nothing; says what the change would remove.
+ */
+dryRun?: boolean, };
 
 export type ChangeVaultItem = { id: string, name?: string, note?: string, domains?: Array<string>, enabled?: boolean, };
 
@@ -1836,6 +1895,8 @@ export type DatasetWhat = { view: string, } | { sql: string,
  */
 source?: string, };
 
+export type Days = { days: number, from: SettingFrom, };
+
 export type DeleteBranch = { name: string, 
 /**
  * Also delete the branch of the same name on the remote.
@@ -1917,6 +1978,18 @@ export type DotenvChoice = {
  * Name of the new environment, used when there is no `into`.
  */
 name: string, into?: string, variables: Array<EnvValue>, watch: boolean, };
+
+export type DownloadBackup = { server: string, 
+/**
+ * The file to write. One already there is replaced: the dialog that chose it has asked.
+ */
+path: string, 
+/**
+ * A particular backup on the server; the newest when left out.
+ */
+name?: string, };
+
+export type Downloaded = { path: string, bytes: number, };
 
 export type DraftId = { id: string, };
 
@@ -2753,6 +2826,16 @@ secret: boolean, };
  */
 export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
 
+export type HealthCheck = { 
+/**
+ * Stable name of what was checked.
+ */
+id: string, ok: boolean, message: string, 
+/**
+ * What to do about it. Only when not ok.
+ */
+fix: string | null, };
+
 /**
  * A waiting item: not yet received, or not yet sent.
  */
@@ -3016,6 +3099,8 @@ export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in
 export type JwtView = { header: JsonValue, claims: JsonValue, };
 
 export type KeepBody = "whole" | "head";
+
+export type KeepCopies = { server: string, folder: string, keep: number, };
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
@@ -6191,13 +6276,63 @@ email: string | null,
 /**
  * The server has a mail server to send it through.
  */
-sendsMail: boolean, };
+sendsMail: boolean, 
+/**
+ * The server's disk is running out of room.
+ */
+lowDisk: boolean, };
 
 export type ServerId = { server: string, };
 
 export type ServerMember = { server: string, member: string, };
 
+export type ServerProblem = { at: number, message: string, 
+/**
+ * The ID the caller was told, when a call caused it.
+ */
+request: string | null, };
+
 export type ServerRef = { id: string, name: string, address: string, };
+
+export type ServerSettings = { 
+/**
+ * How long earlier versions and deleted items are kept.
+ */
+history: Days, audit: Days, 
+/**
+ * A "stay signed in" session ends after this long without use.
+ */
+sessionIdle: Days, 
+/**
+ * And never lives longer than this.
+ */
+sessionMax: Days, 
+/**
+ * With `dryRun`: earlier versions the shorter history would remove at the next cleanup.
+ */
+wouldDrop: number | null, };
+
+export type ServerStatus = { version: string, 
+/**
+ * Milliseconds since it started. `null` when no server is running.
+ */
+runningFor: number | null, address: string, 
+/**
+ * Bytes of memory the server holds. `null` where the system does not say.
+ */
+memory: number | null, diskFree: number | null, diskTotal: number | null, 
+/**
+ * Bytes of the databases and attached files.
+ */
+dataBytes: number, 
+/**
+ * People with an account that can sign in.
+ */
+people: number, workspaces: number, backups: BackupState, 
+/**
+ * The latest errors, newest first.
+ */
+errors: Array<ServerProblem>, checks: Array<HealthCheck>, };
 
 export type ServerView = { id: string, name: string, address: string, 
 /**
@@ -6308,6 +6443,8 @@ export type SetVaultValue = { id: string, value: string, };
 export type Setting = { id: string, name: string, category: string | null, current: string, choices: Array<SettingChoice>, };
 
 export type SettingChoice = { value: string, name: string, };
+
+export type SettingFrom = "default" | "file" | "app";
 
 export type SettingsChange = { 
 /**
@@ -6649,6 +6786,12 @@ export type StopParams = { job: string, };
 export type StopReason = "removals" | "gone" | "failed";
 
 export type StopRun = { run: number, };
+
+export type StoppedCopies = { 
+/**
+ * `false`: the server could not be told, so the key is still listed there.
+ */
+revoked: boolean, };
 
 export type StreamEvent = { 
 /**
@@ -8034,6 +8177,8 @@ export interface Api {
   'remote.addMember': { params: AddMember; result: Invitation };
   'remote.addService': { params: AddService; result: ServiceAccount };
   'remote.audit': { params: ReadAudit; result: AuditPage };
+  'remote.backUp': { params: ServerId; result: BackupFile };
+  'remote.backupCopies': { params: ServerId; result: BackupCopies | null };
   'remote.browserCancel': { params: BrowserId; result: null };
   'remote.browserStart': { params: BrowserStart; result: BrowserPage };
   'remote.browserWait': { params: BrowserId; result: ServerView };
@@ -8045,12 +8190,15 @@ export interface Api {
   'remote.collections': { params: ServerWorkspace; result: Array<CollectionName> };
   'remote.confirm': { params: ConfirmPassword; result: null };
   'remote.confirmTwoFactor': { params: TwoFactorCode; result: RecoveryCodes };
+  'remote.copyBackupNow': { params: ServerId; result: BackupCopies | null };
   'remote.disableTwoFactor': { params: TwoFactorProof; result: null };
+  'remote.downloadBackup': { params: DownloadBackup; result: Downloaded };
   'remote.endOtherSessions': { params: ServerId; result: Ended };
   'remote.endSession': { params: EndSession; result: null };
   'remote.exportAudit': { params: ExportAudit; result: Exported };
   'remote.forget': { params: ServerId; result: null };
   'remote.forgotPassword': { params: ForgotPassword; result: null };
+  'remote.keepBackupCopies': { params: KeepCopies; result: BackupCopies };
   'remote.keyPolicy': { params: ServerId; result: KeyPolicy };
   'remote.keys': { params: ListKeys; result: Array<KeyInfo> };
   'remote.list': { params: Nothing; result: Array<ServerView> };
@@ -8072,9 +8220,13 @@ export interface Api {
   'remote.setEmail': { params: SetEmail; result: null };
   'remote.setKeyPolicy': { params: SetKeyPolicy; result: KeyPolicy };
   'remote.setPerson': { params: SetPerson; result: null };
+  'remote.setUpkeepSettings': { params: ChangeUpkeep; result: ServerSettings };
   'remote.signIn': { params: SignIn; result: ServerView };
   'remote.signOut': { params: ServerId; result: null };
   'remote.startTwoFactor': { params: ServerId; result: TwoFactorSetup };
+  'remote.stopBackupCopies': { params: ServerId; result: StoppedCopies };
+  'remote.upkeep': { params: ServerId; result: ServerStatus | null };
+  'remote.upkeepSettings': { params: ServerId; result: ServerSettings };
   'remote.workspaces': { params: ServerId; result: Array<RemoteSpace> };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Outgoing; result: PreviewView };

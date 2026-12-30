@@ -141,6 +141,23 @@ async fn a_backup_is_made_once_an_hour_and_downloaded_in_parts() {
         .unwrap();
     assert_eq!(rest.status, 206);
     assert_eq!(rest.body, whole.body[half..]);
+    // One piece of it, the way the app takes a file too large to hold at once.
+    let piece = pipeline
+        .client
+        .send(
+            "GET",
+            &format!("/api/v1/server/backup?name={name}"),
+            &[("authorization", &bearer), ("range", "bytes=10-19")],
+            vec![],
+        )
+        .await
+        .unwrap();
+    assert_eq!(piece.status, 206);
+    assert_eq!(piece.body, whole.body[10..20]);
+    let range = piece.headers.get("content-range").unwrap();
+    assert_eq!(range, &format!("bytes 10-19/{}", whole.body.len()));
+    let at = piece.headers.get("x-apivo-backup-at").unwrap();
+    assert!(at.to_str().unwrap().parse::<i64>().is_ok(), "{at:?}");
 
     // Good for this and nothing else.
     for path in [

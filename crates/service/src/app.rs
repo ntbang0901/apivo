@@ -100,6 +100,8 @@ struct Inner {
     agents: agent::Hub,
     chats: chat::Hub,
     sync: domain::sync::Hub,
+    /// One backup copy at a time.
+    copying: tokio::sync::Mutex<()>,
     clock: Clock,
     /// Stands in for the operating system scheduler in tests.
     background: OnceLock<background::Fake>,
@@ -200,6 +202,7 @@ impl App {
             agents: agent::Hub::default(),
             chats: chat::Hub::default(),
             sync: domain::sync::Hub::default(),
+            copying: tokio::sync::Mutex::default(),
             clock: Clock::default(),
             background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
             conditions: OnceLock::new(),
@@ -318,6 +321,10 @@ impl App {
 
     pub(crate) fn downgrade(&self) -> WeakApp {
         WeakApp(Arc::downgrade(&self.0))
+    }
+
+    pub(crate) fn copying(&self) -> &tokio::sync::Mutex<()> {
+        &self.0.copying
     }
 
     pub(crate) fn emit(&self, workspace: Option<String>, event: AppEvent) {

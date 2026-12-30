@@ -40,6 +40,8 @@ struct ServerAccount {
     email: Option<String>,
     /// The server has a mail server to send it through.
     sends_mail: bool,
+    /// The server's disk is running out of room.
+    low_disk: bool,
 }
 
 async fn account(ctx: Ctx, params: ServerId) -> Result<ServerAccount, ApiError> {
@@ -56,6 +58,7 @@ async fn account(ctx: Ctx, params: ServerId) -> Result<ServerAccount, ApiError> 
         recovery_left: me.recovery_left,
         email: me.account.email,
         sends_mail,
+        low_disk: me.low_disk,
     })
 }
 

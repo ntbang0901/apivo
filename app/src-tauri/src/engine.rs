@@ -41,6 +41,8 @@ impl Engine {
         // The monitor clock needs a runtime, and the first call can come from a plain thread.
         let clock = app.clone();
         tauri::async_runtime::spawn(async move { clock.keep_time() });
+        let copies = app.clone();
+        tauri::async_runtime::spawn(async move { copies.keep_backup_copies() });
         let door = app.clone();
         tauri::async_runtime::spawn(async move { door.listen_for_agents() });
         *opened = Some(app.clone());

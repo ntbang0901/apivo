@@ -406,6 +406,7 @@ fn items_saved_before_external_stores_are_all_still_there() {
          DROP TABLE vault_store;
          ALTER TABLE vault_item DROP COLUMN store;
          ALTER TABLE vault_item DROP COLUMN place;
+         DROP TABLE backup_pull;
          DROP TABLE remote_session;
          DROP TABLE remote;
          DROP TABLE sync_base;

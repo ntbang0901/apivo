@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use apivo_local::SessionRow;
+use apivo_local::{RemoteRow, SessionRow};
 use apivo_remote::{Remote, RemoteError, Server, Token, address};
 use serde_json::json;
 
@@ -64,6 +64,15 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
     }
 }
 
+/// Where a saved server is and which certificate it must show.
+pub(super) fn server_of(row: RemoteRow) -> Result<Server, ApiError> {
+    Ok(Server {
+        address: address(&row.address)
+            .ok_or_else(|| ApiError::refused("the saved server address is no longer valid"))?,
+        pin: row.pin.and_then(|pin| pin.try_into().ok()),
+    })
+}
+
 /// The connection to a signed-in server.
 pub(crate) fn connect(app: &App, id: &str) -> Result<(Remote, SessionRow), ApiError> {
     let row = app.db().remotes()?.into_iter().find(|row| row.id == id);
@@ -81,12 +90,7 @@ pub(crate) fn connect(app: &App, id: &str) -> Result<(Remote, SessionRow), ApiEr
         .db()
         .session_token(app.key()?, id, &session.account, CLIENT)?
         .ok_or_else(signed_out)?;
-    let pin = row.pin.and_then(|pin| pin.try_into().ok());
-    let server = Server {
-        address: address(&row.address)
-            .ok_or_else(|| ApiError::refused("the saved server address is no longer valid"))?,
-        pin,
-    };
+    let server = server_of(row)?;
     let client = app.sync().client(app)?;
     Ok((
         Remote::new(client, server, Some(Token::new(token))),

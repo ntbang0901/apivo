@@ -76,6 +76,7 @@ mod search;
 mod send;
 mod sent_along;
 mod server_manage;
+mod server_upkeep;
 mod settings;
 mod snippet;
 mod snippet_leaks;

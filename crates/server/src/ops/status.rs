@@ -35,6 +35,8 @@ pub struct Look<'a> {
     pub disk: &'a Disk,
     /// From the running server, or from the file it writes. `None` when none is running.
     pub beat: Option<Heartbeat>,
+    /// What an earlier look found wrong with the database, when it is recent enough to reuse.
+    pub checked: Option<Option<String>>,
 }
 
 fn reading(data: &Path) -> Result<Connection, Trouble> {
@@ -50,7 +52,13 @@ pub fn facts(look: &Look) -> Result<Facts, Trouble> {
     let db = reading(data)?;
     let folder = config.backups_in(data);
     let record = Record::read(data);
-    let corrupt: String = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+    let corrupt = match &look.checked {
+        Some(found) => found.clone(),
+        None => {
+            let said: String = db.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+            (said != "ok").then_some(said)
+        }
+    };
     let since = db.query_row(
         "SELECT ifnull(min(created_at), ?1) FROM account",
         [now],
@@ -60,7 +68,7 @@ pub fn facts(look: &Look) -> Result<Facts, Trouble> {
         writable: can_write(data),
         exposed: exposed(data),
         space: look.disk.space(data),
-        corrupt: (corrupt != "ok").then_some(corrupt),
+        corrupt,
         skew: None,
         certificate_days: certificate_days(data, config),
         reachable: None,

@@ -6,6 +6,7 @@
 mod address;
 mod browser;
 mod error;
+mod pieces;
 
 use std::{fmt, time::Duration};
 
@@ -23,6 +24,7 @@ use url::Url;
 pub use address::{Server, address, invite};
 pub use browser::Browser;
 pub use error::RemoteError;
+pub use pieces::{PIECE, Piece};
 
 /// A server that returns more than this is broken.
 const MOST_BYTES: u64 = 32 * 1024 * 1024;
@@ -298,9 +300,21 @@ impl Remote {
         body: Option<Vec<u8>>,
         limit: Duration,
     ) -> Result<Response, RemoteError> {
-        let mut headers = Headers::new();
+        let mut extra = Headers::new();
+        extra.push("Accept-Encoding", "gzip");
+        self.exchange(method, path, body, extra, limit).await
+    }
+
+    async fn exchange(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Vec<u8>>,
+        extra: Headers,
+        limit: Duration,
+    ) -> Result<Response, RemoteError> {
+        let mut headers = extra;
         headers.push("Accept", "application/json");
-        headers.push("Accept-Encoding", "gzip");
         headers.push("User-Agent", "api-client");
         if let Some(token) = &self.token {
             headers.push("Authorization", format!("Bearer {}", token.reveal()));

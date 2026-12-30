@@ -63,6 +63,7 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
         app.use_fake_agent(agent);
     }
     app.listen_for_agents();
+    app.keep_backup_copies();
     match args.no_clock {
         // The UI still has to hear when another process has just run a monitor.
         true => app.hear_others(),

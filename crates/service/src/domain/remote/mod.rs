@@ -2,6 +2,7 @@
 
 mod account;
 mod audit;
+mod backup;
 mod browser;
 mod connect;
 mod keys;
@@ -9,6 +10,7 @@ mod password;
 mod security;
 mod services;
 mod team;
+mod upkeep;
 
 use apivo_core::APP_NAME;
 use apivo_local::{RemoteRow, SessionRow, now};
@@ -44,6 +46,8 @@ pub(crate) fn routes() -> Vec<Route> {
     .chain(security::routes())
     .chain(browser::routes())
     .chain(services::routes())
+    .chain(upkeep::routes())
+    .chain(backup::routes())
     .collect()
 }
 
@@ -346,6 +350,7 @@ struct ServerId {
 }
 
 async fn sign_out(ctx: Ctx, params: ServerId) -> Result<(), ApiError> {
+    backup::sign_out(&ctx.app, &params.server).await?;
     // Without network you can still sign out on this machine.
     if let Ok((remote, _)) = connect(&ctx.app, &params.server) {
         let _ = remote.logout().await;

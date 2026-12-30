@@ -57,7 +57,7 @@ url.workspace = true
 zip.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-rustix.workspace = true
+rustix = { workspace = true, features = ["system"] }
 
 [dev-dependencies]
 futures-util.workspace = true
