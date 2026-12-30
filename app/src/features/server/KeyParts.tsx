@@ -24,12 +24,14 @@ export function KeyMenu({
   server,
   item,
   now,
+  mayRotate,
   done,
   revoke,
 }: {
   server: string;
   item: KeyInfo;
   now: number;
+  mayRotate: boolean;
   done: () => void;
   revoke: (list: KeyInfo[]) => Promise<void>;
 }) {
@@ -51,10 +53,11 @@ export function KeyMenu({
     done();
   };
   const entries: MenuEntry[] = [
-    state === 'active' && {
-      label: t('Rotate…'),
-      onSelect: () => void rotateKey(server, item).then((rotated) => rotated && done()),
-    },
+    mayRotate &&
+      state === 'active' && {
+        label: t('Rotate…'),
+        onSelect: () => void rotateKey(server, item).then((rotated) => rotated && done()),
+      },
     { label: t('Rename…'), onSelect: () => void rename() },
     state === 'active' && { label: t('Disable'), onSelect: () => void turn(true) },
     state === 'off' && { label: t('Enable'), onSelect: () => void turn(false) },

@@ -170,7 +170,7 @@ pub async fn rotate(call: Call, who: Caller, asked: Rotate) -> Result<NewKey, Tr
         }
         let old = &found.info;
         // Rotating someone else's key would mean holding a token in their name.
-        if old.account != who.account && !found.service {
+        if old.account != who.account && !old.service {
             return Err(Trouble::forbidden(
                 "only the key's owner can rotate its token",
             ));
@@ -205,7 +205,7 @@ pub async fn rotate(call: Call, who: Caller, asked: Rotate) -> Result<NewKey, Tr
         tx.changed(|c| {
             c.credentials.insert(id);
         });
-        let takeover = found
+        let takeover = old
             .service
             .then(|| opens_more(access, who, &old.account))
             .transpose()?;

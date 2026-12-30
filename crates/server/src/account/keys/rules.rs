@@ -57,7 +57,6 @@ pub(super) fn manages_team(
 pub(super) struct Stored {
     pub info: KeyInfo,
     pub team: Option<String>,
-    pub service: bool,
 }
 
 pub(super) const COLUMNS: &str =
@@ -72,6 +71,7 @@ pub(super) fn stored(r: &Row) -> rusqlite::Result<Stored> {
             name: r.get(1)?,
             account: r.get(2)?,
             account_name: r.get(3)?,
+            service: r.get(13)?,
             hint: r.get(4)?,
             limits: serde_json::from_str(&limits).unwrap_or_default(),
             created_at: r.get(6)?,
@@ -82,7 +82,6 @@ pub(super) fn stored(r: &Row) -> rusqlite::Result<Stored> {
             revoked_at: r.get(11)?,
         },
         team: r.get(12)?,
-        service: r.get(13)?,
     })
 }
 

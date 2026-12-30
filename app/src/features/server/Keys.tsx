@@ -13,7 +13,7 @@ import { revokeChosen, revokeEverything } from './keyActions';
 import { expiresSoon, isUnused, stateOf } from './keyWords';
 import { newKey } from './NewKey';
 import { Answer, Heading } from './Parts';
-import { useRemote } from './remote';
+import { useRemote, useServers } from './remote';
 import styles from './server.module.css';
 
 type Filter = 'all' | 'unused' | 'forever' | 'soon';
@@ -21,6 +21,7 @@ type Filter = 'all' | 'unused' | 'forever' | 'soon';
 export function Keys({ server, team }: { server: string; team: boolean }) {
   const keys = useRemote(`${server}/${team}`, () => call('remote.keys', { server, team }));
   const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
+  const me = useServers()?.find((one) => one.id === server)?.account?.id;
   const now = useToday();
   const [filter, setFilter] = useState<Filter>('all');
   const [chosen, choose] = useState<ReadonlySet<string>>(new Set());
@@ -117,6 +118,7 @@ export function Keys({ server, team }: { server: string; team: boolean }) {
               names={names}
               done={done}
               owners={team}
+              me={me}
               chosen={chosen}
               choose={team ? choose : undefined}
             />

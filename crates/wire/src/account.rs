@@ -164,6 +164,9 @@ pub struct KeyInfo {
     pub name: String,
     pub account: String,
     pub account_name: String,
+    /// The owner is a service account, whose keys the people looking after it may rotate.
+    #[serde(default)]
+    pub service: bool,
     /// Last four characters of the token.
     pub hint: String,
     pub limits: KeyLimits,

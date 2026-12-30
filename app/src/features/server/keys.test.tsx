@@ -22,6 +22,7 @@ const key = (more: Partial<KeyInfo>): KeyInfo => ({
   hint: 'wxyz',
   account: 'an',
   accountName: 'An',
+  service: false,
   limits: {},
   createdAt: 0,
   expiresAt: null,
@@ -98,5 +99,26 @@ describe('a key just made', () => {
     await userEvent.click(within(shown).getByRole('button', { name: 'Copy key' }));
     await userEvent.click(within(shown).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('the keys of the team', () => {
+  it('offer to rotate only what the server lets this person rotate', async () => {
+    const theirs = key({ id: '1', name: 'theirs', account: 'linh', accountName: 'Linh' });
+    const robot = key({ id: '2', name: 'robot', account: 'svc', service: true });
+    open(true, [theirs, robot, key({ id: '3', name: 'mine' })], () => made);
+    const offers = async (name: string) => {
+      await userEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }));
+      const found = await screen.findAllByRole('menuitem');
+      const words = found.map((one) => one.textContent);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+      return words.includes('Rotate…');
+    };
+    expect([await offers('theirs'), await offers('robot'), await offers('mine')]).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });

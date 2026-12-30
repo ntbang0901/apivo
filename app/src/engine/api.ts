@@ -2837,6 +2837,10 @@ export type KeepHistory = { ids: Array<number>, kept: boolean, };
 
 export type KeyInfo = { id: string, name: string, account: string, accountName: string, 
 /**
+ * The owner is a service account, whose keys the people looking after it may rotate.
+ */
+service: boolean,
+/**
  * Last four characters of the token.
  */
 hint: string, limits: KeyLimits, createdAt: number, usedAt: number | null, usedIp: string | null, expiresAt: number | null, off: boolean, revokedAt: number | null, };

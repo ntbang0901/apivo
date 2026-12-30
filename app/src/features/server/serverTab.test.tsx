@@ -22,6 +22,7 @@ const key: KeyInfo = {
   hint: 'wxyz',
   account: 'a',
   accountName: 'Linh',
+  service: false,
   limits: {},
   createdAt: 0,
   expiresAt: null,

@@ -17,11 +17,13 @@ interface Props {
   done: () => void;
   /** Whose the key is, beside its ending: for a list that mixes owners. */
   owners?: boolean;
+  /** Whoever is reading a mixed list. Only the owner of a key rotates it. */
+  me?: string;
   chosen?: ReadonlySet<string>;
   choose?: (next: ReadonlySet<string>) => void;
 }
 
-export function KeyTable({ server, rows, now, names, done, owners, chosen, choose }: Props) {
+export function KeyTable({ server, rows, now, names, done, owners, me, chosen, choose }: Props) {
   const revoke = async (list: KeyInfo[]) => {
     await revokeChosen(server, list);
     done();
@@ -87,7 +89,14 @@ export function KeyTable({ server, rows, now, names, done, owners, chosen, choos
                 </div>
               </td>
               <td className={styles.end}>
-                <KeyMenu server={server} item={key} now={now} done={done} revoke={revoke} />
+                <KeyMenu
+                  server={server}
+                  item={key}
+                  now={now}
+                  mayRotate={!owners || key.service || key.account === me}
+                  done={done}
+                  revoke={revoke}
+                />
               </td>
             </tr>
           ))}
