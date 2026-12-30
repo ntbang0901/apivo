@@ -2131,6 +2131,8 @@ export type ForgetWorkspace = { id: string,
  */
 forgotten: boolean, };
 
+export type ForgotPassword = { server: string, address: string, pin: string | null, email: string, };
+
 /**
  * An importable format and the options the user has.
  */
@@ -4771,6 +4773,12 @@ export type RequestPage = { url: string,
  */
 isForm: boolean, };
 
+export type ResetPassword = { server: string, address: string, pin: string | null, 
+/**
+ * The link from the mail, pasted.
+ */
+link: string, password: string, };
+
 export type ResizeTerminal = { id: string, cols: number, rows: number, };
 
 export type Resolve = { turn: number, step: number, 
@@ -5971,7 +5979,15 @@ manages: boolean, twoFactor: boolean,
 /**
  * Recovery codes not used yet.
  */
-recoveryLeft: number, };
+recoveryLeft: number, 
+/**
+ * Where a link goes when the password is forgotten.
+ */
+email: string | null, 
+/**
+ * The server has a mail server to send it through.
+ */
+sendsMail: boolean, };
 
 export type ServerId = { server: string, };
 
@@ -6012,6 +6028,12 @@ keys: number, usedAt: number | null, };
 export type SessionInfo = { id: string, client: ClientKind, name: string, createdAt: number, usedAt: number | null, usedIp: string | null, expiresAt: number | null, current: boolean, };
 
 export type SetAccess = { workspace: string, name: string, access: string, };
+
+export type SetEmail = { server: string, 
+/**
+ * Empty to remove it.
+ */
+email: string, };
 
 export type SetKeyPolicy = { server: string, maxDays: number | null, };
 
@@ -6140,6 +6162,8 @@ stay: boolean,
  * From the authenticator app, or a recovery code, when the server asks for one.
  */
 code?: string, };
+
+export type SignInPlace = { server: string, address: string, pin: string | null, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -7766,6 +7790,7 @@ export interface Api {
   'remote.endSession': { params: EndSession; result: null };
   'remote.exportAudit': { params: ExportAudit; result: Exported };
   'remote.forget': { params: ServerId; result: null };
+  'remote.forgotPassword': { params: ForgotPassword; result: null };
   'remote.keyPolicy': { params: ServerId; result: KeyPolicy };
   'remote.keys': { params: ListKeys; result: Array<KeyInfo> };
   'remote.list': { params: Nothing; result: Array<ServerView> };
@@ -7777,11 +7802,14 @@ export interface Api {
   'remote.peek': { params: Peek; result: Peeked };
   'remote.people': { params: ServerWorkspace; result: WorkspacePeople };
   'remote.removeService': { params: OneService; result: null };
+  'remote.resetPassword': { params: ResetPassword; result: null };
   'remote.revokeKeys': { params: RevokeKeys; result: Revoked };
   'remote.rotateKey': { params: RotateKey; result: NewKey };
+  'remote.sendsMail': { params: SignInPlace; result: boolean };
   'remote.serviceKeys': { params: OneService; result: Array<KeyInfo> };
   'remote.services': { params: ServerId; result: Array<ServiceAccount> };
   'remote.sessions': { params: ServerId; result: Array<SessionInfo> };
+  'remote.setEmail': { params: SetEmail; result: null };
   'remote.setKeyPolicy': { params: SetKeyPolicy; result: KeyPolicy };
   'remote.setPerson': { params: SetPerson; result: null };
   'remote.signIn': { params: SignIn; result: ServerView };

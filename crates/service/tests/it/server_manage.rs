@@ -204,6 +204,39 @@ async fn a_service_account_is_given_keys_of_its_own_and_taken_away_again() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_reset_link_pasted_into_the_app_changes_the_password() {
+    let (server, owner, id) = signed().await;
+    let account = owner.call("remote.account", json!({ "server": id })).await;
+    assert_eq!(
+        (&account["sendsMail"], &account["email"]),
+        (&json!(false), &Value::Null)
+    );
+
+    let other = Bench::new().await;
+    let at = other
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    let place = json!({ "server": at["server"], "address": at["address"], "pin": at["pin"] });
+    assert_eq!(
+        other.call("remote.sendsMail", place.clone()).await,
+        json!(false)
+    );
+    let chosen = "chosen again from the pasted link";
+    let mut asked = place;
+    asked["password"] = json!(chosen);
+    asked["link"] = json!("https://elsewhere.test/");
+    let refused = other.fails("remote.resetPassword", asked.clone()).await;
+    assert!(refused.message.contains("not a reset link"), "{refused}");
+    // The host in the link is not where the code is sent.
+    let code = server.reset_code(&server.owner.account).await;
+    asked["link"] = json!(format!("https://elsewhere.test/reset?code={code}"));
+    other.call("remote.resetPassword", asked).await;
+    let mut person = server.owner.clone();
+    person.password = chosen.into();
+    sign_in(&other, &server, &person).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn two_factor_sign_in_is_turned_on_in_the_app_and_then_asked_for() {
     let (server, owner, id) = signed().await;
     let password = server.owner.password.clone();

@@ -3,6 +3,7 @@ import { openChangePassword } from '@/features/parts/PasswordDialog';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
+import { setEmail } from './email';
 import { Heading } from './Parts';
 import styles from './server.module.css';
 import { newRecoveryCodes, turnOffTwoFactor, turnOnTwoFactor } from './TwoFactor';
@@ -30,6 +31,12 @@ export function Account({ server, name, account, changed }: Props) {
         <dd>{account.login}</dd>
         <dt>{t('Role')}</dt>
         <dd>{roleName(account.role)}</dd>
+        {account.sendsMail && (
+          <>
+            <dt>{t('Email')}</dt>
+            <dd>{account.email ?? t('Not set§email')}</dd>
+          </>
+        )}
         <dt>{t('Two-factor sign-in')}</dt>
         <dd>{account.twoFactor ? t('On§setting') : t('Off§setting')}</dd>
         {account.twoFactor && (
@@ -48,6 +55,11 @@ export function Account({ server, name, account, changed }: Props) {
         <Button onClick={() => void openChangePassword({ id: server, name })}>
           {t('Change password…')}
         </Button>
+        {account.sendsMail && (
+          <Button onClick={() => then(setEmail(server, account.email ?? ''))}>
+            {t('Set email…')}
+          </Button>
+        )}
         {account.twoFactor ? (
           <>
             <Button onClick={() => then(newRecoveryCodes(server))}>

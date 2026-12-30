@@ -220,4 +220,20 @@ export const vietnamese: Dictionary = {
   'Type the password here': 'Gõ mật khẩu ở đây',
   'Waiting for you to sign in in the browser…': 'Đang đợi bạn đăng nhập trong trình duyệt…',
   'Copy page address': 'Sao chép địa chỉ trang',
+  'Forgot password?': 'Quên mật khẩu?',
+  'Choose a new password': 'Chọn mật khẩu mới',
+  'You are signed out everywhere. API keys keep working.':
+    'Mọi nơi đang đăng nhập sẽ bị đăng xuất. API key vẫn dùng được.',
+  'Your password is changed. Sign in with it.': 'Đã đổi mật khẩu. Đăng nhập bằng mật khẩu mới.',
+  'I have a reset link': 'Tôi có link đặt lại',
+  'Paste the whole link from the mail.': 'Dán cả link trong thư.',
+  'Reset link': 'Link đặt lại mật khẩu',
+  'Check your mail': 'Kiểm tra hộp thư',
+  'If an account here uses {email}, a link is on its way. It works once, for one hour.':
+    'Nếu có tài khoản ở đây dùng {email}, thư chứa link đang được gửi. Link dùng một lần, trong một giờ.',
+  'Reset your password': 'Đặt lại mật khẩu',
+  'The server mails a link to the address saved on your account.':
+    'Server gửi link tới địa chỉ đã lưu trên tài khoản của bạn.',
+  'Send link': 'Gửi link',
+  Email: 'Email',
 };

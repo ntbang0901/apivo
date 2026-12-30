@@ -8,11 +8,13 @@ import { copyText } from '@/ui/copy';
 import { Dialog } from '@/ui/Dialog';
 import { Banner } from '@/ui/Notice';
 import { toastError } from '@/ui/toast';
+import { ForgotPassword } from './ForgotPassword';
 import styles from './sync.module.css';
 
 interface Props {
   server: string;
   address: string;
+  pin: string | null;
   onDone: (server: ServerView) => void;
   /** Sign in inside the app after all: a one-time code, or a browser that will not open. */
   onType: () => void;
@@ -21,7 +23,8 @@ interface Props {
 }
 
 /** Signing in on the server's own page. The app only waits for the browser to come back. */
-export function BrowserSignIn({ server, address, onDone, onType, onBack, onClose }: Props) {
+export function BrowserSignIn(props: Props) {
+  const { server, address, pin, onDone, onType, onBack, onClose } = props;
   const [page, setPage] = useState<{ id: string; url: string } | null>(null);
   const [isStarting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -102,6 +105,7 @@ export function BrowserSignIn({ server, address, onDone, onType, onBack, onClose
           </Banner>
         )}
         {failure && <Banner kind="error">{failure}</Banner>}
+        <ForgotPassword server={server} address={address} pin={pin} />
       </div>
     </Dialog>
   );

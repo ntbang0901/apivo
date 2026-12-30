@@ -16,6 +16,7 @@ pub(super) fn routes() -> Vec<Route> {
         Route::new("remote.sessions", sessions),
         Route::new("remote.endSession", end_session),
         Route::new("remote.endOtherSessions", end_others),
+        Route::new("remote.setEmail", set_email),
     ]
 }
 
@@ -35,6 +36,10 @@ struct ServerAccount {
     two_factor: bool,
     /// Recovery codes not used yet.
     recovery_left: u32,
+    /// Where a link goes when the password is forgotten.
+    email: Option<String>,
+    /// The server has a mail server to send it through.
+    sends_mail: bool,
 }
 
 fn role_of(me: &Me) -> &str {
@@ -46,10 +51,9 @@ fn role_of(me: &Me) -> &str {
 }
 
 async fn account(ctx: Ctx, params: ServerId) -> Result<ServerAccount, ApiError> {
-    let me: Me = signed(&ctx, &params.server)?
-        .get("/api/v1/me")
-        .await
-        .map_err(failure)?;
+    let remote = signed(&ctx, &params.server)?;
+    let me: Me = remote.get("/api/v1/me").await.map_err(failure)?;
+    let sends_mail = remote.hello().await.map_err(failure)?.password_mail;
     let role = role_of(&me).to_owned();
     Ok(ServerAccount {
         manages: matches!(role.as_str(), "owner" | "teamManager" | "admin"),
@@ -58,7 +62,25 @@ async fn account(ctx: Ctx, params: ServerId) -> Result<ServerAccount, ApiError> 
         role,
         two_factor: me.two_factor,
         recovery_left: me.recovery_left,
+        email: me.account.email,
+        sends_mail,
     })
+}
+
+#[derive(Deserialize, TS)]
+struct SetEmail {
+    server: String,
+    /// Empty to remove it.
+    email: String,
+}
+
+async fn set_email(ctx: Ctx, params: SetEmail) -> Result<(), ApiError> {
+    let body = json!({ "email": params.email });
+    let _: Value = signed(&ctx, &params.server)?
+        .patch("/api/v1/me/email", &body)
+        .await
+        .map_err(failure)?;
+    Ok(())
 }
 
 #[derive(Deserialize, TS)]

@@ -1,7 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
-import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { appendFile, cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -84,8 +84,11 @@ function setUp(folder: string, port: number, password: string, more: string[] = 
   return invite;
 }
 
-/** With `trusted` the certificate comes from an authority, instead of being the server's own. */
-export async function startSyncServer({ trusted = false } = {}): Promise<SyncServer> {
+/**
+ * With `trusted` the certificate comes from an authority, instead of being the server's own.
+ * `mailPort` is a mail server on this machine for the server to send through.
+ */
+export async function startSyncServer({ trusted = false, mailPort = 0 } = {}): Promise<SyncServer> {
   if (!existsSync(program)) {
     execFileSync('cargo', ['build', '-q', '-p', 'apivo-server'], {
       cwd: join(import.meta.dirname, '../..'),
@@ -99,6 +102,10 @@ export async function startSyncServer({ trusted = false } = {}): Promise<SyncSer
   const tls = trusted ? makeCertificate(folder) : null;
   const files = tls ? ['--tls', 'files', '--certificate', tls.certificate, '--key', tls.key] : [];
   const invite = setUp(data, port, password, files);
+  if (mailPort) {
+    const mail = `mail: { host: "127.0.0.1", port: ${mailPort}, security: none, from: "apivo <no-reply@example.test>" }\n`;
+    await appendFile(join(data, 'server.yaml'), mail);
+  }
   let child: ChildProcess | null = null;
   let ended: Promise<unknown> = Promise.resolve();
 

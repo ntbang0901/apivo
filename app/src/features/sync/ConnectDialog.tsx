@@ -13,6 +13,7 @@ import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { openSyncView } from './actions';
 import { BrowserSignIn } from './BrowserSignIn';
+import { ForgotPassword } from './ForgotPassword';
 import styles from './sync.module.css';
 import { WorkspaceStep } from './WorkspaceStep';
 
@@ -247,6 +248,7 @@ function Connect({ invite, known, close }: Props) {
       <BrowserSignIn
         server={step.server.server}
         address={step.server.address}
+        pin={step.server.pin}
         onDone={(server) => signedIn(server, false)}
         onType={() => setTypesHere(true)}
         onBack={known ? undefined : () => setStep({ at: 'server' })}
@@ -317,6 +319,11 @@ function Connect({ invite, known, close }: Props) {
           />
         )}
         <Checkbox label={t('Stay signed in on this machine')} checked={stay} onChange={setStay} />
+        <ForgotPassword
+          server={step.server.server}
+          address={step.server.address}
+          pin={step.server.pin}
+        />
       </>
     ),
   });

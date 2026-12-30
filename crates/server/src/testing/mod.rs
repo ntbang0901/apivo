@@ -211,6 +211,13 @@ impl TestServer {
         }
     }
 
+    /// A one-time code like the one the server owner hands to someone who forgot their password.
+    pub async fn reset_code(&self, account: &str) -> String {
+        let account = account.to_owned();
+        self.write(move |tx| login::issue_reset(tx.db, tx.now, &account))
+            .await
+    }
+
     /// A stranger without a key.
     pub fn anonymous(&self) -> Person {
         self.person_of(String::new(), "", String::new(), String::new())

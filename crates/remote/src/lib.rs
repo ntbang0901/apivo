@@ -181,6 +181,20 @@ impl Remote {
         Ok(())
     }
 
+    /// Asks the server to mail a reset link. It answers the same whoever has the address.
+    pub async fn forgot_password(&self, email: &str) -> Result<(), RemoteError> {
+        let asked = json!({ "email": email });
+        let _: Value = self.post("/api/v1/password/forgot", &asked).await?;
+        Ok(())
+    }
+
+    /// Spends the code from a reset link.
+    pub async fn reset_password(&self, code: &str, password: &str) -> Result<(), RemoteError> {
+        let asked = json!({ "token": code, "password": password });
+        let _: Value = self.post("/api/v1/password/reset", &asked).await?;
+        Ok(())
+    }
+
     pub async fn change_password(&self, old: &str, new: &str) -> Result<(), RemoteError> {
         let asked = json!({ "old": old, "new": new });
         let _: Value = self.post("/api/v1/me/password", &asked).await?;
