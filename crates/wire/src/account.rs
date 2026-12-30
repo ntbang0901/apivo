@@ -121,6 +121,18 @@ pub struct Me {
     pub recovery_left: u32,
 }
 
+impl Me {
+    /// The one role that says what this person is on the server. Empty for a service account that
+    /// only has roles on workspaces.
+    pub fn role(&self) -> &str {
+        if self.roles.iter().any(|one| one.scope == "server") {
+            return "owner";
+        }
+        let team = self.roles.iter().find(|one| one.scope == "team");
+        team.map_or("", |one| one.role.as_str())
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {

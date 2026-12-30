@@ -92,8 +92,7 @@ struct Change {
 }
 
 async fn change(call: Call, _: Pass<need::Members>, asked: Change) -> Result<Done, Trouble> {
-    call.session_only()?;
-    call.confirmed()?;
+    call.sensitive()?;
     if !asked.role.is_empty() && !ROLES.contains(&asked.role.as_str()) {
         return Err(Trouble::invalid_field(
             "role",

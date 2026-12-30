@@ -112,14 +112,6 @@ fn signed_out(server: Option<&Server>) -> anyhow::Error {
     .into()
 }
 
-pub fn role_of(me: &Me) -> &str {
-    if me.roles.iter().any(|one| one.scope == "server") {
-        return "owner";
-    }
-    let team = me.roles.iter().find(|one| one.scope == "team");
-    team.map_or("", |one| one.role.as_str())
-}
-
 pub async fn whoami(args: WhoamiArgs) -> Result<u8> {
     let known = Known::open()?;
     let used = resolve(&known, args.server.as_deref(), args.api_key.as_deref())?;
@@ -156,7 +148,7 @@ fn as_json(me: &Me, server: &Server, source: Source) -> Value {
         "server": server.address.as_str(),
         "account": { "login": me.account.login, "name": me.account.name },
         "team": me.team.as_ref().map(|team| &team.name),
-        "role": role_of(me),
+        "role": me.role(),
         "credential": {
             "kind": me.key.kind,
             "name": me.key.name,
@@ -181,8 +173,8 @@ fn as_text(me: &Me, server: &Server, source: Source) -> String {
     if let Some(team) = &me.team {
         lines.push(("Team", team.name.clone()));
     }
-    if !role_of(me).is_empty() {
-        lines.push(("Role", role_of(me).to_owned()));
+    if !me.role().is_empty() {
+        lines.push(("Role", me.role().to_owned()));
     }
     lines.push((
         "Signed in with",

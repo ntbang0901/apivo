@@ -8,9 +8,10 @@ use rusqlite::params;
 use serde_json::{Value, json};
 
 use super::{NewCredential, issue, me::Nothing};
-use crate::door::{Call, Endpoint, error::Trouble};
-
-const LIFE: i64 = 60 * 60 * 1000;
+use crate::{
+    clock::HOUR,
+    door::{Call, Endpoint, error::Trouble},
+};
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![Endpoint::session(
@@ -42,7 +43,7 @@ async fn short(call: Call, _: Caller, _: Nothing) -> Result<ShortToken, Trouble>
         limits["from"] = json!(who.credential);
         // A token that could make keys would outlive its hour.
         limits["keys"] = json!(false);
-        let until = ends.map_or(tx.now + LIFE, |ends| ends.min(tx.now + LIFE));
+        let until = ends.map_or(tx.now + HOUR, |ends| ends.min(tx.now + HOUR));
         let new = NewCredential {
             account: &who.account,
             kind: "short",

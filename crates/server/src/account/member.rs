@@ -309,13 +309,11 @@ pub fn turn_on(db: &Connection, now: i64, by: By, name: &str) -> Result<Found, T
 
 /// How long the one-time code of someone who has not joined yet works.
 const JOIN_LIFE: i64 = 7 * DAY;
-/// And that of someone who forgot their password.
-const RESET_LIFE: i64 = 60 * 60 * 1000;
 
 /// A one-time code to choose a password with, and how long it works.
 pub fn code(db: &Connection, now: i64, member: &Found) -> Result<(String, i64), Trouble> {
     let life = match member.joined {
-        true => RESET_LIFE,
+        true => login::RESET_LIFE,
         false => JOIN_LIFE,
     };
     Ok((login::issue_code(db, now, &member.id, life)?, life))

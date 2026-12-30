@@ -16,15 +16,16 @@ use super::{
 use crate::{
     app::App,
     audit,
-    clock::DAY,
+    clock::{DAY, HOUR},
     config::Session,
     data::Tx,
     door::{Call, Endpoint, error::Trouble},
 };
 
 /// A session that is not kept signed in lives this long.
-pub const SHORT_SESSION: i64 = 12 * 60 * 60 * 1000;
-const RESET_LIFE: i64 = 60 * 60 * 1000;
+pub const SHORT_SESSION: i64 = 12 * HOUR;
+/// How long the one-time code of someone who forgot their password works.
+pub const RESET_LIFE: i64 = HOUR;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Found {

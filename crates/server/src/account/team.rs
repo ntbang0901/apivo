@@ -145,13 +145,6 @@ async fn list(call: Call, _: Pass<need::TeamMembers>, _: Nothing) -> Result<Memb
     .await
 }
 
-/// Changes to accounts take a sign-in session with the password just entered: a leaked CI key must
-/// not be able to leave an account of its own behind.
-fn sensitive(call: &Call) -> Result<(), Trouble> {
-    call.session_only()?;
-    call.confirmed()
-}
-
 fn role_named(name: &str) -> Result<Role, Trouble> {
     Role::ALL
         .into_iter()
@@ -191,7 +184,7 @@ struct Add {
 }
 
 async fn add(call: Call, _: Pass<need::TeamMembers>, asked: Add) -> Result<Invitation, Trouble> {
-    sensitive(&call)?;
+    call.sensitive()?;
     let link = Invite::of(&call.app.store.dir, &call.app.config)?.link;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     call.write(move |tx, access, who| {
@@ -239,7 +232,7 @@ fn refused() -> Trouble {
 }
 
 async fn change(call: Call, _: Pass<need::TeamMembers>, asked: Change) -> Result<Done, Trouble> {
-    sensitive(&call)?;
+    call.sensitive()?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     call.write(move |tx, access, who| {
         spot.pass::<need::TeamMembers>(access, who)?;
@@ -277,7 +270,7 @@ async fn change(call: Call, _: Pass<need::TeamMembers>, asked: Change) -> Result
 }
 
 async fn code(call: Call, _: Pass<need::TeamMembers>, _: Nothing) -> Result<Invitation, Trouble> {
-    sensitive(&call)?;
+    call.sensitive()?;
     let link = Invite::of(&call.app.store.dir, &call.app.config)?.link;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     call.write(move |tx, access, who| {

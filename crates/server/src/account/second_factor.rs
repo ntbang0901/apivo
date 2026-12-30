@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use super::{attempts::Guess, session::check_own};
+use super::{attempts::Guess, login::Done, me::Nothing, session::check_own};
 use crate::{
     audit,
     door::{Call, Endpoint, error::Trouble},
@@ -25,9 +25,6 @@ const RECOVERY_CODES: i64 = 10;
 /// No letters that read like digits, as the app's other recovery codes.
 const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const BASE32: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-
-#[derive(Deserialize, JsonSchema)]
-pub struct Nothing {}
 
 #[derive(Deserialize, JsonSchema)]
 pub struct Code {
@@ -52,9 +49,6 @@ pub struct Setup {
 pub struct RecoveryCodes {
     codes: Vec<String>,
 }
-
-#[derive(Serialize, JsonSchema)]
-pub struct Done {}
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![

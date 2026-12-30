@@ -109,13 +109,6 @@ fn team_of_pass(pass: &Pass<need::Keys>) -> Result<String, Trouble> {
     pass.path.team.clone().ok_or_else(Trouble::not_found)
 }
 
-/// Changes take a sign-in session with the password just entered: a leaked CI key must not be able
-/// to leave an account of its own behind.
-fn sensitive(call: &Call) -> Result<(), Trouble> {
-    call.session_only()?;
-    call.confirmed()
-}
-
 fn named(typed: &str) -> Result<&str, Trouble> {
     let name = typed.trim();
     if !is_name(name) {
@@ -306,7 +299,7 @@ async fn list(call: Call, _: Pass<need::Keys>, _: Nothing) -> Result<Vec<Service
 }
 
 async fn add(call: Call, _: Pass<need::Keys>, asked: Add) -> Result<ServiceAccount, Trouble> {
-    sensitive(&call)?;
+    call.sensitive()?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     let blobs = call.app.store.blobs.clone();
     call.write(move |tx, access, who| {
@@ -340,7 +333,7 @@ async fn add(call: Call, _: Pass<need::Keys>, asked: Add) -> Result<ServiceAccou
 }
 
 async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<ServiceAccount, Trouble> {
-    sensitive(&call)?;
+    call.sensitive()?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     let blobs = call.app.store.blobs.clone();
     call.write(move |tx, access, who| {
@@ -384,7 +377,7 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
 }
 
 async fn remove(call: Call, _: Pass<need::Keys>, _: Nothing) -> Result<Done, Trouble> {
-    sensitive(&call)?;
+    call.sensitive()?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     let blobs = call.app.store.blobs.clone();
     call.write(move |tx, access, who| {

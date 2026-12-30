@@ -121,6 +121,13 @@ impl Call {
         ))
     }
 
+    /// Changes to who can get in take a sign-in session with the password just entered: a leaked
+    /// CI key must not be able to leave an account of its own behind.
+    pub fn sensitive(&self) -> Result<(), Trouble> {
+        self.session_only()?;
+        self.confirmed()
+    }
+
     /// Sensitive actions from a session need the password entered again recently. API keys do not
     /// confirm.
     pub fn confirmed(&self) -> Result<(), Trouble> {

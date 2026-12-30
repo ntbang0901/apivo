@@ -6,10 +6,7 @@ use apivo_local::{RemoteRow, SessionRow};
 use apivo_remote::{Remote, RemoteError, Server, Token};
 use apivo_wire::{ClientKind, ErrorCode, Login, Me, SignedIn};
 
-use super::{
-    CLIENT, Known, browser, completed, is_session, remote, said, server_of, variable,
-    whoami::role_of,
-};
+use super::{CLIENT, Known, browser, completed, is_session, remote, said, server_of, variable};
 use crate::{
     args::LoginArgs,
     ask::{Answer, hidden, line},
@@ -61,7 +58,7 @@ pub async fn login(args: LoginArgs) -> Result<u8> {
         let _ = remote(server.clone(), Some(token))?.logout().await;
     }
     let me = &entered.me;
-    let role = role_of(me);
+    let role = me.role();
     let who = match &me.account.login {
         Some(login) if *login != me.account.name => format!("{} ({login})", me.account.name),
         _ => me.account.name.clone(),

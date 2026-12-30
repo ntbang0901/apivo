@@ -42,19 +42,11 @@ struct ServerAccount {
     sends_mail: bool,
 }
 
-fn role_of(me: &Me) -> &str {
-    if me.roles.iter().any(|one| one.scope == "server") {
-        return "owner";
-    }
-    let team = me.roles.iter().find(|one| one.scope == "team");
-    team.map_or("", |one| one.role.as_str())
-}
-
 async fn account(ctx: Ctx, params: ServerId) -> Result<ServerAccount, ApiError> {
     let remote = signed(&ctx, &params.server)?;
     let me: Me = remote.get("/api/v1/me").await.map_err(failure)?;
     let sends_mail = remote.hello().await.map_err(failure)?.password_mail;
-    let role = role_of(&me).to_owned();
+    let role = me.role().to_owned();
     Ok(ServerAccount {
         manages: matches!(role.as_str(), "owner" | "teamManager" | "admin"),
         login: me.account.login.unwrap_or_default(),
