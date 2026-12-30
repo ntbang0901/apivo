@@ -1,9 +1,10 @@
-import { MoreHorizontal, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, ChevronRight, MoreHorizontal, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { ServiceAccount } from '@/engine/api';
 import { call } from '@/engine/client';
 import { useToday } from '@/features/parts/days';
 import { t } from '@/i18n';
+import { useHeld } from '@/state/held';
 import { Button, IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
@@ -11,6 +12,7 @@ import { KeyTable } from './KeyTable';
 import { stateOf } from './keyWords';
 import { newKey } from './NewKey';
 import { Answer, Badge, Heading } from './Parts';
+import { Row, Rows, useRowWork } from './Rows';
 import { useRemote } from './remote';
 import styles from './server.module.css';
 import {
@@ -23,8 +25,8 @@ import {
 import { agoOr, roleName } from './words';
 
 export function Services({ server }: { server: string }) {
-  const accounts = useRemote(server, () => call('remote.services', { server }));
-  const [open, show] = useState<string | null>(null);
+  const accounts = useRemote(`${server}/services`, () => call('remote.services', { server }));
+  const [open, show] = useHeld<string | null>('service open', null);
   // Counted up to read the open account's keys again after one was made from its menu.
   const [made, setMade] = useState(0);
   const chosen = accounts.data?.find((one) => one.id === open);
@@ -32,7 +34,7 @@ export function Services({ server }: { server: string }) {
     if (!(await newKey(server, one))) return;
     show(one.id);
     setMade((count) => count + 1);
-    accounts.reload();
+    await accounts.reload();
   };
   return (
     <>
@@ -42,7 +44,7 @@ export function Services({ server }: { server: string }) {
           variant="primary"
           icon={Plus}
           onClick={async () => {
-            if (await addAccount(server)) accounts.reload();
+            if (await addAccount(server)) void accounts.reload();
           }}
         >
           {t('New service account…')}
@@ -58,32 +60,31 @@ export function Services({ server }: { server: string }) {
           list.length === 0 ? (
             <p className={styles.dim}>{t('No service accounts yet.')}</p>
           ) : (
-            <div className={styles.scroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>{t('Name')}</th>
-                    <th>{t('Role')}</th>
-                    <th>{t('Keys§heading')}</th>
-                    <th>{t('Last used')}</th>
-                    <th aria-label={t('Actions')} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((one) => (
-                    <Row
-                      key={one.id}
-                      server={server}
-                      one={one}
-                      open={one.id === open}
-                      show={() => show(one.id === open ? null : one.id)}
-                      newKey={() => void newKeyFor(one)}
-                      changed={accounts.reload}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Rows
+              items={list}
+              head={
+                <>
+                  <th>{t('Name')}</th>
+                  <th>{t('Role')}</th>
+                  <th>{t('Keys§heading')}</th>
+                  <th>{t('Last used')}</th>
+                  <th aria-label={t('Actions')} />
+                </>
+              }
+            >
+              {(one, place) => (
+                <Row key={one.id} name={one.name} place={place}>
+                  <Cells
+                    server={server}
+                    one={one}
+                    open={one.id === open}
+                    show={() => show(one.id === open ? null : one.id)}
+                    newKey={() => newKeyFor(one)}
+                    changed={accounts.reload}
+                  />
+                </Row>
+              )}
+            </Rows>
           )
         }
       </Answer>
@@ -100,7 +101,7 @@ export function Services({ server }: { server: string }) {
   );
 }
 
-function Row({
+function Cells({
   server,
   one,
   open,
@@ -112,25 +113,26 @@ function Row({
   one: ServiceAccount;
   open: boolean;
   show: () => void;
-  newKey: () => void;
-  changed: () => void;
+  newKey: () => Promise<void>;
+  changed: () => Promise<void>;
 }) {
-  const after = async (work: Promise<unknown>) => {
-    await work;
-    changed();
-  };
+  const run = useRowWork();
+  const then = (work: () => Promise<unknown>) => () =>
+    run(async () => {
+      if (await work()) await changed();
+    });
   const entries: MenuEntry[] = [
-    one.active && { label: t('New key…'), onSelect: newKey },
-    { label: t('Rename…'), onSelect: () => void after(renameAccount(server, one)) },
-    { label: t('Change role…'), onSelect: () => void after(changeRole(server, one)) },
+    one.active && { label: t('New key…'), onSelect: () => run(newKey) },
+    { label: t('Rename…'), onSelect: then(() => renameAccount(server, one)) },
+    { label: t('Change role…'), onSelect: then(() => changeRole(server, one)) },
     one.active
-      ? { label: t('Turn off'), onSelect: () => void after(turnAccount(server, one, false)) }
-      : { label: t('Turn on'), onSelect: () => void after(turnAccount(server, one, true)) },
-    { label: t('Delete…'), danger: true, onSelect: () => void after(removeAccount(server, one)) },
+      ? { label: t('Turn off'), onSelect: then(() => turnAccount(server, one, false)) }
+      : { label: t('Turn on'), onSelect: then(() => turnAccount(server, one, true)) },
+    { label: t('Delete…'), danger: true, onSelect: then(() => removeAccount(server, one)) },
   ];
   const where = [roleName(one.role), one.workspaceName, one.rootName].filter(Boolean).join(' · ');
   return (
-    <tr aria-label={one.name}>
+    <>
       <td>
         <div className={styles.who}>
           <span>
@@ -139,12 +141,18 @@ function Row({
         </div>
       </td>
       <td>{where}</td>
-      <td className={styles.nowrap}>
-        <Button size="sm" variant="ghost" aria-expanded={open} onClick={show}>
+      <td className={`${styles.nowrap} ${styles.pull}`}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={open ? ChevronDown : ChevronRight}
+          aria-expanded={open}
+          onClick={show}
+        >
           {t('{count} {count:key|keys}', { count: one.keys })}
         </Button>
       </td>
-      <td className={styles.nowrap}>{agoOr(one.usedAt, t('Never§time'))}</td>
+      <td>{agoOr(one.usedAt, t('Never§time'))}</td>
       <td className={styles.end}>
         <Menu items={entries} align="end">
           <IconButton
@@ -154,7 +162,7 @@ function Row({
           />
         </Menu>
       </td>
-    </tr>
+    </>
   );
 }
 
@@ -167,17 +175,23 @@ function KeysOf({
   server: string;
   account: ServiceAccount;
   add: () => void;
-  changed: () => void;
+  changed: () => Promise<void>;
 }) {
-  const keys = useRemote(`${server}/${account.id}`, () =>
+  const keys = useRemote(`${server}/keys/of/${account.id}`, () =>
     call('remote.serviceKeys', { server, service: account.id }),
   );
-  const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
+  const workspaces = useRemote(`${server}/workspaces`, () => call('remote.workspaces', { server }));
   const now = useToday();
   const names = new Map((workspaces.data ?? []).map((one) => [one.id, one.name ?? one.id]));
+  const box = useRef<HTMLElement>(null);
+  // Below a long list it would open out of sight, as if the press had done nothing.
+  const isRead = keys.data !== undefined || keys.problem !== null;
+  useEffect(() => {
+    if (isRead) box.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isRead]);
   const title = t('Keys of {name}', { name: account.name });
   return (
-    <section className={styles.section} aria-label={title}>
+    <section ref={box} className={styles.section} aria-label={title}>
       <div className={styles.heading}>
         <h3 className={styles.subtitle}>{title}</h3>
         <Button size="sm" icon={Plus} disabled={!account.active} onClick={add}>
@@ -198,10 +212,7 @@ function KeysOf({
               rows={rows}
               now={now}
               names={names}
-              done={() => {
-                keys.reload();
-                changed();
-              }}
+              done={() => Promise.all([keys.reload(), changed()])}
             />
           );
         }}

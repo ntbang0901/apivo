@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { remoteDetail } from '@/features/parts/remoteError';
@@ -12,14 +12,20 @@ export interface Loaded<T> {
   data: T | undefined;
   problem: { kind: string | null; message: string } | null;
   loading: boolean;
-  reload: () => void;
+  /** Settles once the answer, or why there is none, is on screen. */
+  reload: () => Promise<void>;
 }
 
-/** `key` names what is asked: a new key asks again and forgets the earlier answer. */
+/** Whose sign-in a server tab shows, so its answers are never shown to the next person. */
+export const SignedAs = createContext('');
+
+/**
+ * `key` names what is asked: a new key asks again and forgets the earlier answer.
+ */
 export function useRemote<T>(key: string, load: () => Promise<T>): Loaded<T> {
   const [state, setState] = useState<{
     key: string;
-    data?: T;
+    data?: T | undefined;
     problem: Loaded<T>['problem'];
     loading: boolean;
   }>({ key, problem: null, loading: true });
@@ -31,9 +37,10 @@ export function useRemote<T>(key: string, load: () => Promise<T>): Loaded<T> {
     setState((old) =>
       old.key === key ? { ...old, loading: true } : { key, problem: null, loading: true },
     );
-    latest.current().then(
+    return latest.current().then(
       (data) => {
-        if (mine === turn.current) setState({ key, data, problem: null, loading: false });
+        if (mine !== turn.current) return;
+        setState({ key, data, problem: null, loading: false });
       },
       (error) => {
         if (mine !== turn.current) return;
@@ -43,7 +50,7 @@ export function useRemote<T>(key: string, load: () => Promise<T>): Loaded<T> {
     );
   }, [key]);
   useEffect(() => {
-    reload();
+    void reload();
     return () => {
       turn.current++;
     };

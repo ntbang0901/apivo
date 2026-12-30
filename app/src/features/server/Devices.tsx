@@ -6,6 +6,7 @@ import { confirm } from '@/ui/dialogs';
 import { toast } from '@/ui/toast';
 import { act } from './confirm';
 import { Answer, Badge, Heading } from './Parts';
+import { Row, Rows, useRowWork } from './Rows';
 import { useRemote } from './remote';
 import styles from './server.module.css';
 import { agoOr, dateOf } from './words';
@@ -13,14 +14,25 @@ import { agoOr, dateOf } from './words';
 const clientName = (session: SessionInfo) =>
   session.client === 'cli' ? t('Command line') : session.client === 'web' ? t('Browser') : t('App');
 
+const nameOf = (session: SessionInfo) => session.name || t('Unnamed device');
+
+function SignOut({ end }: { end: () => Promise<void> }) {
+  const run = useRowWork();
+  return (
+    <Button size="sm" onClick={() => run(end)}>
+      {t('Sign out')}
+    </Button>
+  );
+}
+
 export function Devices({ server }: { server: string }) {
-  const sessions = useRemote(server, () => call('remote.sessions', { server }));
+  const sessions = useRemote(`${server}/sessions`, () => call('remote.sessions', { server }));
   const end = async (session: SessionInfo) => {
     const done = await act(server, t("Couldn't sign that device out"), () =>
       call('remote.endSession', { server, session: session.id }),
     );
-    if (done) toast(t('Signed out {name}', { name: session.name }), { kind: 'ok' });
-    sessions.reload();
+    if (done) toast(t('Signed out {name}', { name: nameOf(session) }), { kind: 'ok' });
+    await sessions.reload();
   };
   const endOthers = async () => {
     const agreed = await confirm({
@@ -37,7 +49,7 @@ export function Devices({ server }: { server: string }) {
       const count = done.value.revoked;
       toast(t('Signed out {count} {count:device|devices}', { count }), { kind: 'ok' });
     }
-    sessions.reload();
+    void sessions.reload();
   };
   const others = sessions.data?.some((session) => !session.current) ?? false;
   return (
@@ -52,44 +64,38 @@ export function Devices({ server }: { server: string }) {
       </p>
       <Answer from={sessions}>
         {(list) => (
-          <div className={styles.scroll}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t('Device')}</th>
-                  <th>{t('Signed in')}</th>
-                  <th>{t('Last used')}</th>
-                  <th aria-label={t('Actions')} />
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((session) => (
-                  <tr key={session.id} aria-label={session.name}>
-                    <td>
-                      <div className={styles.who}>
-                        <span>
-                          {session.name || t('Unnamed device')}{' '}
-                          {session.current && <Badge kind="ok">{t('This device')}</Badge>}
-                        </span>
-                        <span className={styles.dim}>
-                          {[clientName(session), session.usedIp].filter(Boolean).join(' · ')}
-                        </span>
-                      </div>
-                    </td>
-                    <td className={styles.nowrap}>{dateOf(session.createdAt)}</td>
-                    <td className={styles.nowrap}>{agoOr(session.usedAt, t('Not yet'))}</td>
-                    <td className={styles.end}>
-                      {!session.current && (
-                        <Button size="sm" onClick={() => void end(session)}>
-                          {t('Sign out')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Rows
+            items={list}
+            head={
+              <>
+                <th>{t('Device')}</th>
+                <th>{t('Signed in')}</th>
+                <th>{t('Last used')}</th>
+                <th aria-label={t('Actions')} />
+              </>
+            }
+          >
+            {(session, place) => (
+              <Row key={session.id} name={nameOf(session)} place={place}>
+                <td>
+                  <div className={styles.who}>
+                    <span>
+                      {nameOf(session)}{' '}
+                      {session.current && <Badge kind="ok">{t('This device')}</Badge>}
+                    </span>
+                    <span className={styles.dim}>
+                      {[clientName(session), session.usedIp].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                </td>
+                <td>{dateOf(session.createdAt)}</td>
+                <td>{agoOr(session.usedAt, t('Not yet'))}</td>
+                <td className={styles.end}>
+                  {!session.current && <SignOut end={() => end(session)} />}
+                </td>
+              </Row>
+            )}
+          </Rows>
         )}
       </Answer>
     </>

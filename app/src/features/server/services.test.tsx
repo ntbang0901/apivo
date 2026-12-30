@@ -77,7 +77,9 @@ describe('service accounts', () => {
     const role = within(form).getByRole('combobox', { name: 'Role' });
     await userEvent.click(role);
     await userEvent.click(await screen.findByRole('option', { name: 'Viewer' }));
-    await userEvent.click(await within(form).findByRole('combobox', { name: 'Collection' }));
+    const collection = within(form).getByRole('combobox', { name: 'Collection' });
+    await waitFor(() => expect(collection).not.toHaveAttribute('data-disabled'));
+    await userEvent.click(collection);
     expect(await screen.findByRole('option', { name: 'Untitled' })).toBeVisible();
     await userEvent.click(await screen.findByRole('option', { name: 'Checkout API' }));
     await userEvent.click(role);

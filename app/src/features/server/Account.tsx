@@ -24,7 +24,7 @@ export function Account({ server, name, account, changed }: Props) {
   return (
     <>
       <Heading title={t('My account')} />
-      <dl className={styles.facts}>
+      <dl className={`${styles.facts} selectable`}>
         <dt>{t('Name')}</dt>
         <dd>{account.name}</dd>
         <dt>{t('Username')}</dt>

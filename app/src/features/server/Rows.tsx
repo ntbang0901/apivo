@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { type ReactNode, useRef } from 'react';
+import { createContext, type ReactNode, use, useRef, useState } from 'react';
 import styles from './server.module.css';
 
 /** What a row spreads on its `<tr>`, so its real height is known. */
@@ -7,6 +7,13 @@ export interface RowPlace {
   ref?: (row: HTMLTableRowElement | null) => void;
   'data-index'?: number;
 }
+
+type RowWork = (work: () => Promise<unknown>) => void;
+
+const Working = createContext<RowWork>((work) => void work());
+
+/** Runs something about the row this is in, fading the row until the server has answered. */
+export const useRowWork = (): RowWork => use(Working);
 
 /** Up to here every row is drawn, and the columns are as wide as what they hold. */
 const FEW = 100;
@@ -60,6 +67,35 @@ export function Rows<T extends { id: string }>({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** One row. A second press while the first is still on its way does nothing. */
+export function Row({
+  name,
+  place = {},
+  children,
+}: {
+  name: string;
+  place?: RowPlace;
+  children: ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const run: RowWork = async (work) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Working value={run}>
+      <tr aria-label={name} aria-busy={busy || undefined} {...place}>
+        {children}
+      </tr>
+    </Working>
   );
 }
 

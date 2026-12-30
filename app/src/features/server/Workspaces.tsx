@@ -1,19 +1,18 @@
-import { useState } from 'react';
 import type { WorkspacePerson } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { useHeld } from '@/state/held';
 import { Select } from '@/ui/Select';
-import { SearchField } from '@/ui/TextField';
 import { act } from './confirm';
-import { Answer, Badge, Heading } from './Parts';
-import { Rows } from './Rows';
+import { Answer, Badge, Find, Heading, Nothing } from './Parts';
+import { RoleSelect } from './RoleSelect';
+import { Row, Rows } from './Rows';
 import { useRemote } from './remote';
 import styles from './server.module.css';
-import { roleName } from './words';
 
 export function Workspaces({ server }: { server: string }) {
-  const found = useRemote(server, () => call('remote.workspaces', { server }));
-  const [chosen, choose] = useState('');
+  const found = useRemote(`${server}/workspaces`, () => call('remote.workspaces', { server }));
+  const [chosen, choose] = useHeld('access workspace', '');
   const mine = (found.data ?? []).filter((one) => one.canShare);
   const current = mine.find((one) => one.id === chosen) ?? mine[0];
   return (
@@ -21,6 +20,7 @@ export function Workspaces({ server }: { server: string }) {
       <Heading title={t('Workspace access')}>
         {current && (
           <Select
+            size="sm"
             label={t('Workspace')}
             value={current.id}
             options={mine.map((one) => ({ value: one.id, label: one.name ?? one.id }))}
@@ -44,15 +44,15 @@ export function Workspaces({ server }: { server: string }) {
 }
 
 function People({ server, workspace }: { server: string; workspace: string }) {
-  const people = useRemote(`${server}/${workspace}`, () =>
+  const people = useRemote(`${server}/people/${workspace}`, () =>
     call('remote.people', { server, workspace }),
   );
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useHeld('access query', '');
   const set = async (one: WorkspacePerson, role: string) => {
     await act(server, t("Couldn't change the access"), () =>
       call('remote.setPerson', { server, workspace, member: one.id, role }),
     );
-    people.reload();
+    await people.reload();
   };
   return (
     <Answer from={people}>
@@ -71,61 +71,56 @@ function People({ server, workspace }: { server: string; workspace: string }) {
                   : t('The whole team can also open it, read only.')}
             </p>
             <div className={styles.filters}>
-              <SearchField
-                className={styles.search}
-                label={t('Search people')}
-                value={query}
-                onChange={setQuery}
-              />
+              <Find label={t('Search people')} value={query} onChange={setQuery} />
             </div>
-            <Rows
-              items={rows}
-              head={
-                <>
-                  <th>{t('Name')}</th>
-                  <th>{t('Role on this workspace')}</th>
-                </>
-              }
-            >
-              {(one, place) => (
-                <tr key={one.id} aria-label={one.name} {...place}>
-                  <td>
-                    <div className={styles.who}>
-                      <span>
-                        {one.name} {one.service && <Badge kind="dim">{t('Service§account')}</Badge>}
-                      </span>
-                      <span className={styles.dim}>{one.login}</span>
-                      {one.collections > 0 && (
-                        <span className={styles.dim}>
-                          {t('Also has a role on {count} {count:collection|collections} here', {
-                            count: one.collections,
-                          })}
+            {rows.length === 0 && (
+              <Nothing clear={() => setQuery('')}>{t('No one matches.')}</Nothing>
+            )}
+            {rows.length > 0 && (
+              <Rows
+                items={rows}
+                head={
+                  <>
+                    <th>{t('Name')}</th>
+                    <th>{t('Role on this workspace')}</th>
+                  </>
+                }
+              >
+                {(one, place) => (
+                  <Row key={one.id} name={one.name} place={place}>
+                    <td>
+                      <div className={styles.who}>
+                        <span>
+                          {one.name}{' '}
+                          {one.service && <Badge kind="dim">{t('Service§account')}</Badge>}
                         </span>
+                        <span className={styles.dim}>{one.login}</span>
+                        {one.collections > 0 && (
+                          <span className={styles.dim}>
+                            {t('Also has a role on {count} {count:collection|collections} here', {
+                              count: one.collections,
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      {one.everything ? (
+                        // A role given here would change nothing for them.
+                        <span className={styles.dim}>{t('Sees every workspace')}</span>
+                      ) : (
+                        <RoleSelect
+                          name={one.name}
+                          role={one.role}
+                          roles={['', 'viewer', 'editor', 'admin']}
+                          change={(role) => set(one, role)}
+                        />
                       )}
-                    </div>
-                  </td>
-                  <td>
-                    {one.everything ? (
-                      // A role given here would change nothing for them.
-                      <span className={styles.dim}>{t('Sees every workspace')}</span>
-                    ) : (
-                      <Select
-                        size="sm"
-                        label={t('Role of {name}', { name: one.name })}
-                        value={one.role}
-                        options={['', 'viewer', 'editor', 'admin'].map((value) => ({
-                          value,
-                          label: roleName(value),
-                        }))}
-                        onChange={(role) => {
-                          if (role !== one.role) void set(one, role);
-                        }}
-                      />
-                    )}
-                  </td>
-                </tr>
-              )}
-            </Rows>
+                    </td>
+                  </Row>
+                )}
+              </Rows>
+            )}
           </>
         );
       }}

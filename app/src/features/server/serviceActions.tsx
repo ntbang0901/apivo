@@ -23,7 +23,7 @@ function AccountForm({
   account?: ServiceAccount;
   close: (saved?: ServiceAccount) => void;
 }) {
-  const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
+  const workspaces = useRemote(`${server}/workspaces`, () => call('remote.workspaces', { server }));
   const shared = (workspaces.data ?? []).filter((one) => one.canShare);
   const [name, setName] = useState('');
   const [role, setRole] = useState(account?.role || 'developer');
@@ -142,11 +142,16 @@ function Rename({
 export const renameAccount = (server: string, account: ServiceAccount) =>
   openDialog<ServiceAccount>((close) => <Rename server={server} account={account} close={close} />);
 
-export async function turnAccount(server: string, account: ServiceAccount, active: boolean) {
+/** Whether the server did it. */
+export async function turnAccount(
+  server: string,
+  account: ServiceAccount,
+  active: boolean,
+): Promise<boolean> {
   const done = await act(server, t("Couldn't change the account"), () =>
     call('remote.changeService', { server, service: account.id, active }),
   );
-  if (!done) return;
+  if (!done) return false;
   const name = account.name;
   toast(
     active
@@ -154,6 +159,7 @@ export async function turnAccount(server: string, account: ServiceAccount, activ
       : t('{name} is off. Its keys are refused until it is turned on again.', { name }),
     { kind: 'ok' },
   );
+  return true;
 }
 
 /** Whether the account was deleted. */

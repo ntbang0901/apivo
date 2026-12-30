@@ -5,7 +5,7 @@ import { Select } from '@/ui/Select';
 import { useRemote } from './remote';
 import styles from './server.module.css';
 
-/** Narrows a role or a key to one collection. Shows nothing where there is none to pick. */
+/** Narrows a role or a key to one collection. Faded until there is one to pick, so a form stays put. */
 export function CollectionSelect({
   server,
   workspace,
@@ -17,18 +17,19 @@ export function CollectionSelect({
   value: string;
   onChange: (next: string) => void;
 }) {
-  const found = useRemote(`${server}/${workspace}/collections`, () =>
+  const found = useRemote(`${server}/collections/${workspace}`, () =>
     call('remote.collections', { server, workspace }),
   );
   if (found.problem) return <span className={styles.dim}>{found.problem.message}</span>;
-  if (!found.data?.length) return null;
+  const collections = found.data ?? [];
   return (
     <Select
       label={t('Collection')}
+      disabled={!collections.length}
       value={value}
       options={[
         { value: '', label: t('Every collection') },
-        ...found.data.map((one) => ({ value: one.id, label: namedOr(one.name) })),
+        ...collections.map((one) => ({ value: one.id, label: namedOr(one.name) })),
       ]}
       onChange={onChange}
     />
