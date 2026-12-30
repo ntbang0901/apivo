@@ -891,6 +891,27 @@ mod tests {
         Cli::command().debug_assert();
     }
 
+    /// An argument named like a global flag replaces it for that command, and reading the flag then
+    /// panics. `debug_assert` does not notice.
+    #[test]
+    fn no_argument_takes_the_name_of_a_global_flag() {
+        fn walk(command: &clap::Command, above: &[String], path: &str) {
+            let mut globals = above.to_vec();
+            for arg in command.get_arguments() {
+                let name = arg.get_id().to_string();
+                if arg.is_global_set() {
+                    globals.push(name);
+                } else {
+                    assert!(!globals.contains(&name), "{path} --{name}");
+                }
+            }
+            for sub in command.get_subcommands() {
+                walk(sub, &globals, &format!("{path} {}", sub.get_name()));
+            }
+        }
+        walk(&Cli::command(), &[], "apivo");
+    }
+
     #[test]
     fn zero_iterations_would_silently_run_nothing() {
         assert_eq!(run(&["c.json", "-n", "1"]).iteration_count, Some(1));

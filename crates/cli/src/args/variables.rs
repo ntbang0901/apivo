@@ -54,7 +54,7 @@ pub enum EnvCommand {
         description: Option<String>,
         /// Color that marks it in the app, for example red
         #[arg(long, value_name = "COLOR", help_heading = "Environment")]
-        color: Option<String>,
+        env_color: Option<String>,
         /// Mark as production; the app warns when sending
         #[arg(long, help_heading = "Environment")]
         careful: bool,

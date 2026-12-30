@@ -32,7 +32,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
             values,
             extends,
             description,
-            color,
+            env_color,
             careful,
             confirm_changes,
             plain,
@@ -45,7 +45,7 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
             let mut doc = EnvironmentDoc {
                 name: find::normal(&name),
                 description: description.unwrap_or_default(),
-                color: color.unwrap_or_default(),
+                color: env_color.unwrap_or_default(),
                 careful: careful || confirm_changes,
                 confirm_changes,
                 extends,
