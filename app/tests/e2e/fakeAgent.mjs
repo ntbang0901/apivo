@@ -3,7 +3,8 @@
 // so a conversation plays out the same way every time. Used by the service tests and the E2E tests.
 //
 // Steps: say TEXT, stream COUNT, think TEXT, plan A; B, call TOOL JSON, permit TOOL JSON,
-// ask COMMAND, edit PATH, record FILE, raw LINE, stderr TEXT, sleep MS, child, ignore-cancel, crash.
+// ask COMMAND, edit PATH, rename ID NAME, pairs COUNT, record FILE, raw LINE, stderr TEXT, sleep MS,
+// child, ignore-cancel, crash.
 // Lines that are no step are skipped, as is what the app adds about attached items.
 //
 // A `fake-agent.json` in the working folder changes how it starts.
@@ -245,6 +246,22 @@ async function run(sessionId, message) {
         if (chosen === 'no' || chosen === undefined) continue;
       }
       await invoke(name, args, toolCallId);
+    } else if (step === 'rename') {
+      const [, id, name] = rest.match(/^(\S+) (.*)$/);
+      const toolCallId = start({ title: 'apivo edit', name: 'mcp__apivo__edit' });
+      // An edit names the revision it changes, so the item is read first.
+      const server = await tools(session);
+      const read = await server.call('tools/call', { name: 'read', arguments: { ids: [id] } });
+      const [item] = JSON.parse(read.content[0].text.split('\n')[0]).items;
+      const patch = [{ op: 'add', path: '/name', value: name }];
+      await invoke('edit', { changes: [{ id, revision: item.revision, patch }] }, toolCallId);
+    } else if (step === 'pairs') {
+      for (let n = 1; n <= Number(rest) && !session.stopped; n++) {
+        chunk('agent_message_chunk', `line ${n}`);
+        chunk('agent_thought_chunk', `thought ${n}`);
+        // Slower than the app's limit on messages a second.
+        await sleep(14);
+      }
     } else if (step === 'ask') {
       // The title claims to be one of the app's tools, as an agent's title may claim anything.
       const toolCall = {
