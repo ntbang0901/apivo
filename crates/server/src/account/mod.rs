@@ -1,6 +1,7 @@
 //! Accounts and the keys used to call. The raw token is never stored, only its SHA-256.
 
 pub mod attempts;
+mod collections;
 mod email;
 mod keys;
 pub mod login;
@@ -26,6 +27,7 @@ use crate::{
 
 pub fn endpoints() -> Vec<Endpoint> {
     [
+        collections::endpoints(),
         login::endpoints(),
         email::endpoints(),
         second_factor::endpoints(),

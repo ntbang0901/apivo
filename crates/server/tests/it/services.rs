@@ -5,7 +5,7 @@ use std::time::Duration;
 use apivo_server::testing::{Person, TestServer, WORKSPACE};
 use serde_json::{Value, json};
 
-use crate::support::confirmed;
+use crate::support::{confirmed, push, request_op};
 
 async fn made(server: &TestServer, name: &str, role: &str) -> String {
     let new = json!({ "name": name, "role": role, "workspace": WORKSPACE });
@@ -164,4 +164,101 @@ async fn a_short_token_dies_within_the_hour_and_with_the_key_it_came_from() {
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(status_of(&short).await, 401);
+}
+
+async fn collections(who: &Person) -> Value {
+    let path = format!("/workspaces/{WORKSPACE}/collections");
+    let (status, body) = who.get(&path).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+async fn items(who: &Person) -> Value {
+    who.get(&format!("/workspaces/{WORKSPACE}")).await.1["items"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_service_account_can_be_kept_to_one_collection() {
+    let server = TestServer::start().await;
+    let owner = &server.owner;
+    let both = vec![
+        request_op("c-orders", None, "Orders"),
+        request_op("c-billing", None, "Hóa đơn"),
+    ];
+    let (status, body) = push(&server, owner, both).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        collections(owner).await,
+        json!([{ "id": "c-billing", "name": "Hóa đơn" }, { "id": "c-orders", "name": "Orders" }])
+    );
+    confirmed(owner).await;
+    let asked = |role: &str, root: &str| json!({ "name": "CI", "role": role, "workspace": WORKSPACE, "root": root });
+    let (status, body) = owner
+        .call("POST", "/service-accounts", asked("admin", "c-orders"))
+        .await;
+    assert_eq!(status, 400, "{body}");
+    let (status, body) = owner
+        .call("POST", "/service-accounts", asked("viewer", "c-gone"))
+        .await;
+    assert_eq!(status, 404, "{body}");
+    let (_, list) = owner.get("/service-accounts").await;
+    assert_eq!(list, json!([]), "a refused role leaves no account behind");
+
+    let (status, body) = owner
+        .call("POST", "/service-accounts", asked("editor", "c-orders"))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["workspaceName"], "Shared");
+    assert_eq!(body["root"], "c-orders");
+    assert_eq!(body["rootName"], "Orders");
+    let id = body["id"].as_str().unwrap().to_owned();
+    let (key, _) = key_of(&server, &id).await;
+    assert_eq!(
+        collections(&key).await,
+        json!([{ "id": "c-orders", "name": "Orders" }])
+    );
+    assert_eq!(items(&key).await, 1);
+    push(
+        &server,
+        &key,
+        vec![request_op("r-1", Some("c-orders"), "List")],
+    )
+    .await;
+    push(
+        &server,
+        &key,
+        vec![request_op("r-2", Some("c-billing"), "Pay")],
+    )
+    .await;
+    assert_eq!(
+        items(owner).await,
+        3,
+        "only the one in its collection is taken"
+    );
+
+    // The people of the workspace are told it has something there.
+    let path = format!("/workspaces/{WORKSPACE}/people");
+    let (_, people) = owner.get(&path).await;
+    let service = people["people"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["id"] == id.as_str())
+        .unwrap();
+    assert_eq!(
+        (&service["role"], &service["collections"]),
+        (&json!(""), &json!(1))
+    );
+
+    // A new role replaces the old one, whole workspace or collection.
+    let whole = json!({ "role": "viewer", "workspace": WORKSPACE });
+    let (status, body) = owner
+        .call("PATCH", &format!("/service-accounts/{id}"), whole)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        (&body["role"], &body["root"]),
+        (&json!("viewer"), &Value::Null)
+    );
+    assert_eq!(items(&key).await, 3);
 }

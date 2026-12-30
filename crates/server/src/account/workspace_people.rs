@@ -49,7 +49,9 @@ fn read(db: &Connection, workspace: &str) -> Result<WorkspacePeople, Trouble> {
                               ORDER BY g.role = 'admin' DESC, g.role = 'editor' DESC LIMIT 1), ''),
                     EXISTS (SELECT 1 FROM role_grant g WHERE g.holder = a.id
                             AND (g.scope = 'server'
-                                 OR g.scope = 'team' AND g.place = ?2 AND g.role = 'teamManager'))
+                                 OR g.scope = 'team' AND g.place = ?2 AND g.role = 'teamManager')),
+                    (SELECT count(DISTINCT g.root) FROM role_grant g WHERE g.holder = a.id
+                       AND g.scope = 'root' AND g.place = ?1)
              FROM account a
              WHERE a.kind IN ('person', 'service') AND a.state = 'active' AND a.team = ?2
              ORDER BY a.kind, a.name, a.id",
@@ -62,6 +64,7 @@ fn read(db: &Connection, workspace: &str) -> Result<WorkspacePeople, Trouble> {
                 service: r.get(3)?,
                 role: r.get(4)?,
                 everything: r.get(5)?,
+                collections: r.get(6)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;

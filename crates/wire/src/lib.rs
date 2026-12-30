@@ -23,8 +23,8 @@ pub use history::{Epoch, Feed, Head, Version, shared_until};
 pub use item::{Asked, Content, Op, Outcome, Place, Question, digest, fault, holds_secret};
 pub use judge::{Rights, Row, Tree, Verdict, Want, judge};
 pub use team::{
-    Invitation, MemberInfo, Members, OnlinePerson, Overview, WorkspacePeople, WorkspacePerson,
-    WorkspaceSize,
+    CollectionName, Invitation, MemberInfo, Members, OnlinePerson, Overview, WorkspacePeople,
+    WorkspacePerson, WorkspaceSize,
 };
 
 /// Upper bound of one push pack and one pull page.

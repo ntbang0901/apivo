@@ -61,6 +61,16 @@ pub struct WorkspacePerson {
     pub role: String,
     /// Opens it without a role on it, as a team manager or an owner of the server.
     pub everything: bool,
+    /// Single collections of it they have a role on.
+    #[serde(default)]
+    pub collections: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionName {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]

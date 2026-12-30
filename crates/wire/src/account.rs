@@ -199,6 +199,11 @@ pub struct ServiceAccount {
     pub role: String,
     pub workspace: Option<String>,
     pub workspace_name: Option<String>,
+    /// The one collection of that workspace the role is kept to.
+    #[serde(default)]
+    pub root: Option<String>,
+    #[serde(default)]
+    pub root_name: Option<String>,
     pub active: bool,
     #[ts(type = "number")]
     pub created_at: i64,

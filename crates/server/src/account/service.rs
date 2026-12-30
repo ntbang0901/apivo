@@ -9,10 +9,12 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{LONGEST_NAME, NewAccount, create, is_name, keys, login::Done, me::Nothing};
+use super::{
+    LONGEST_NAME, NewAccount, collections, create, is_name, keys, login::Done, me::Nothing,
+};
 use crate::{
     audit,
-    data::Tx,
+    data::{Tx, blob::Blobs},
     door::{Call, Endpoint, Target, error::Trouble},
 };
 
@@ -72,6 +74,9 @@ struct Role {
     role: String,
     #[serde(default)]
     workspace: Option<String>,
+    /// One collection of the workspace, for `viewer` or `editor`.
+    #[serde(default)]
+    root: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -81,6 +86,8 @@ struct Add {
     role: String,
     #[serde(default)]
     workspace: Option<String>,
+    #[serde(default)]
+    root: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -92,6 +99,8 @@ struct Change {
     role: Option<String>,
     #[serde(default)]
     workspace: Option<String>,
+    #[serde(default)]
+    root: Option<String>,
     #[serde(default)]
     active: Option<bool>,
 }
@@ -126,17 +135,22 @@ fn assign(
     given: &Role,
 ) -> Result<(), Trouble> {
     let role = given.role.as_str();
+    let root = given.root.as_deref();
     let (scope, place) = match (role, &given.workspace) {
-        ("developer", None) => ("team", team),
-        ("viewer" | "editor" | "admin", Some(workspace)) => ("workspace", workspace.as_str()),
+        ("developer", None) if root.is_none() => ("team", team),
+        ("viewer" | "editor" | "admin", Some(workspace)) if root.is_none() => {
+            ("workspace", workspace.as_str())
+        }
+        ("viewer" | "editor", Some(workspace)) => ("root", workspace.as_str()),
         _ => {
             return Err(Trouble::invalid_field(
                 "role",
-                "role must be developer, or viewer, editor or admin with a workspace",
+                "role must be developer, viewer, editor or admin with a workspace, or viewer or \
+                 editor with a workspace and a collection",
             ));
         }
     };
-    if scope == "workspace" {
+    if scope != "team" {
         let is_ours = access
             .db
             .prepare_cached(
@@ -147,11 +161,23 @@ fn assign(
             return Err(Trouble::not_found());
         }
     }
+    if let Some(root) = root {
+        let is_collection = access
+            .db
+            .prepare_cached(
+                "SELECT 1 FROM item WHERE workspace = ?1 AND id = ?2 AND parent IS NULL
+                   AND kind = 'collection' AND deleted = 0",
+            )?
+            .exists([place, root])?;
+        if !is_collection {
+            return Err(Trouble::not_found());
+        }
+    }
     let gift = Gift {
         holder: account,
         scope,
         place,
-        root: "",
+        root: root.unwrap_or_default(),
         role,
         party: None,
     };
@@ -164,27 +190,30 @@ fn assign(
 
 fn read(
     db: &Connection,
+    blobs: &Blobs,
     team: &str,
     now: i64,
     id: Option<&str>,
 ) -> Result<Vec<ServiceAccount>, Trouble> {
     let mut query = db.prepare(
         "SELECT a.id, a.name, coalesce(g.role, ''),
-                CASE g.scope WHEN 'workspace' THEN g.place END, w.name, a.state = 'active',
-                a.created_at,
+                CASE WHEN g.scope IN ('workspace', 'root') THEN g.place END, w.name,
+                a.state = 'active', a.created_at,
                 (SELECT count(*) FROM credential c WHERE c.account = a.id AND c.kind = 'key'
                    AND c.revoked_at IS NULL AND (c.expires_at IS NULL OR c.expires_at > ?2)),
-                (SELECT max(used_at) FROM credential c WHERE c.account = a.id)
+                (SELECT max(used_at) FROM credential c WHERE c.account = a.id),
+                CASE g.scope WHEN 'root' THEN g.root END, i.blob
          FROM account a
          LEFT JOIN role_grant g ON g.holder = a.id
-         LEFT JOIN workspace w ON g.scope = 'workspace' AND w.id = g.place
+         LEFT JOIN workspace w ON g.scope IN ('workspace', 'root') AND w.id = g.place
+         LEFT JOIN item i ON g.scope = 'root' AND i.workspace = g.place AND i.id = g.root
          WHERE a.kind = 'service' AND a.team = ?1 AND a.state != 'removed'
            AND (?3 IS NULL OR a.id = ?3)
          GROUP BY a.id ORDER BY a.name, a.id",
     )?;
-    let found = query
+    let found: Vec<(ServiceAccount, Option<String>)> = query
         .query_map(params![team, now, id], |r| {
-            Ok(ServiceAccount {
+            let account = ServiceAccount {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 role: r.get(2)?,
@@ -194,14 +223,31 @@ fn read(
                 created_at: r.get(6)?,
                 keys: r.get(7)?,
                 used_at: r.get(8)?,
-            })
+                root: r.get(9)?,
+                root_name: None,
+            };
+            Ok((account, r.get(10)?))
         })?
         .collect::<rusqlite::Result<_>>()?;
-    Ok(found)
+    found
+        .into_iter()
+        .map(|(mut account, hash)| {
+            if let Some(hash) = hash {
+                account.root_name = Some(collections::name_in(db, blobs, &hash)?);
+            }
+            Ok(account)
+        })
+        .collect()
 }
 
-fn one(db: &Connection, team: &str, now: i64, id: &str) -> Result<ServiceAccount, Trouble> {
-    read(db, team, now, Some(id))?
+fn one(
+    db: &Connection,
+    blobs: &Blobs,
+    team: &str,
+    now: i64,
+    id: &str,
+) -> Result<ServiceAccount, Trouble> {
+    read(db, blobs, team, now, Some(id))?
         .pop()
         .ok_or_else(Trouble::not_found)
 }
@@ -247,10 +293,10 @@ fn drop_callers(tx: &Tx, account: &str) -> Result<(), Trouble> {
 }
 
 async fn list(call: Call, _: Pass<need::Keys>, _: Nothing) -> Result<Vec<ServiceAccount>, Trouble> {
-    let spot = call.spot.clone();
+    let (spot, blobs) = (call.spot.clone(), call.app.store.blobs.clone());
     call.read(move |db, access, who| {
         let team = team_of_pass(&spot.pass::<need::Keys>(access, who)?)?;
-        read(db, &team, access.now, None)
+        read(db, &blobs, &team, access.now, None)
     })
     .await
 }
@@ -258,6 +304,7 @@ async fn list(call: Call, _: Pass<need::Keys>, _: Nothing) -> Result<Vec<Service
 async fn add(call: Call, _: Pass<need::Keys>, asked: Add) -> Result<ServiceAccount, Trouble> {
     sensitive(&call)?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
+    let blobs = call.app.store.blobs.clone();
     call.write(move |tx, access, who| {
         let team = team_of_pass(&spot.pass::<need::Keys>(access, who)?)?;
         let new = NewAccount {
@@ -270,9 +317,10 @@ async fn add(call: Call, _: Pass<need::Keys>, asked: Add) -> Result<ServiceAccou
         let role = Role {
             role: asked.role,
             workspace: asked.workspace,
+            root: asked.root,
         };
         assign(access, who, &team, &id, &role)?;
-        let made = one(tx.db, &team, tx.now, &id)?;
+        let made = one(tx.db, &blobs, &team, tx.now, &id)?;
         note(tx, who, &ip, &team, "service.create", &made, json!({}))?;
         Ok(made)
     })
@@ -282,10 +330,11 @@ async fn add(call: Call, _: Pass<need::Keys>, asked: Add) -> Result<ServiceAccou
 async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<ServiceAccount, Trouble> {
     sensitive(&call)?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
+    let blobs = call.app.store.blobs.clone();
     call.write(move |tx, access, who| {
         let team = team_of_pass(&spot.pass::<need::Keys>(access, who)?)?;
         let id = spot.item.as_str();
-        one(tx.db, &team, tx.now, id)?;
+        one(tx.db, &blobs, &team, tx.now, id)?;
         if let Some(name) = &asked.name {
             tx.db.execute(
                 "UPDATE account SET name = ?2 WHERE id = ?1",
@@ -298,6 +347,7 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
             let role = Role {
                 role: role.clone(),
                 workspace: asked.workspace.clone(),
+                root: asked.root.clone(),
             };
             assign(access, who, &team, id, &role)?;
         }
@@ -312,7 +362,7 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
         if asked.role.is_some() || asked.active == Some(false) {
             drop_callers(tx, id)?;
         }
-        let changed = one(tx.db, &team, tx.now, id)?;
+        let changed = one(tx.db, &blobs, &team, tx.now, id)?;
         let more = json!({ "active": changed.active });
         note(tx, who, &ip, &team, "service.change", &changed, more)?;
         Ok(changed)
@@ -323,10 +373,11 @@ async fn change(call: Call, _: Pass<need::Keys>, asked: Change) -> Result<Servic
 async fn remove(call: Call, _: Pass<need::Keys>, _: Nothing) -> Result<Done, Trouble> {
     sensitive(&call)?;
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
+    let blobs = call.app.store.blobs.clone();
     call.write(move |tx, access, who| {
         let team = team_of_pass(&spot.pass::<need::Keys>(access, who)?)?;
         let id = spot.item.as_str();
-        let gone = one(tx.db, &team, tx.now, id)?;
+        let gone = one(tx.db, &blobs, &team, tx.now, id)?;
         drop_callers(tx, id)?;
         tx.db.execute(
             "UPDATE credential SET revoked_at = ?2 WHERE account = ?1 AND revoked_at IS NULL",
