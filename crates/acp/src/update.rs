@@ -194,7 +194,7 @@ fn places(all: &[acp::ToolCallLocation]) -> Vec<String> {
 }
 
 fn line(call: acp::ToolCall) -> ToolLine {
-    ToolLine {
+    let mut line = ToolLine {
         id: call.tool_call_id.to_string(),
         title: Some(call.title),
         name: call.name,
@@ -204,7 +204,24 @@ fn line(call: acp::ToolCall) -> ToolLine {
         output: call.raw_output,
         content: Some(contents(&call.content)),
         locations: Some(places(&call.locations)),
+    };
+    if call
+        .meta
+        .is_some_and(|meta| meta.get("is_mcp_tool_call") == Some(&Value::Bool(true)))
+    {
+        name_server_tool(&mut line);
     }
+    line
+}
+
+/// Writes the name the way other agents do, from an input of `server`, `tool` and `arguments`.
+fn name_server_tool(line: &mut ToolLine) {
+    let Some(input) = &line.input else { return };
+    let (Some(server), Some(tool)) = (input["server"].as_str(), input["tool"].as_str()) else {
+        return;
+    };
+    line.name = Some(format!("mcp__{server}__{tool}"));
+    line.input = input.get("arguments").cloned();
 }
 
 fn changed(call: acp::ToolCallUpdate) -> ToolLine {
@@ -364,6 +381,29 @@ mod tests {
 
     fn told(update_: Value) -> Result<Option<Update>, String> {
         update(json!({ "sessionId": "s", "update": update_ })).map(|(_, update)| update)
+    }
+
+    /// Codex reports a tool of an MCP server as something it runs, naming it only in the input.
+    #[test]
+    fn a_tool_of_an_mcp_server_is_known_by_its_name() {
+        let input = json!({ "server": "apivo", "tool": "edit", "arguments": { "changes": [] } });
+        let call = |marked: bool| {
+            let mut call = json!({ "sessionUpdate": "tool_call", "toolCallId": "t1",
+                "title": "apivo: edit", "kind": "execute", "rawInput": input });
+            if marked {
+                call["_meta"] = json!({ "is_mcp_tool_call": true });
+            }
+            match told(call) {
+                Ok(Some(Update::Tool(line))) => line,
+                other => panic!("{other:?}"),
+            }
+        };
+        let line = call(true);
+        assert_eq!(line.name.as_deref(), Some("mcp__apivo__edit"));
+        assert_eq!(line.input, Some(json!({ "changes": [] })));
+        // A command may carry anything in its input.
+        let line = call(false);
+        assert_eq!((line.name, line.input), (None, Some(input.clone())));
     }
 
     #[test]
