@@ -4035,6 +4035,11 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['TLS, guessed from port 443', 'TLS, đoán theo cổng 443'],
   ['too many 1xx responses', 'quá nhiều response 1xx'],
   ['too many calls; wait, then try again', 'gọi quá nhiều, chờ rồi thử lại'],
+  ['too many tries; wait 1 second, then try again', 'thử quá nhiều lần, chờ 1 giây rồi thử lại'],
+  [
+    'too many tries; wait {seconds} seconds, then try again',
+    'thử quá nhiều lần, chờ {seconds} giây rồi thử lại',
+  ],
   ['tried to send {name} first, but {error}', 'đã thử gửi {name} trước nhưng {error}'],
   ['tried to send {name} first, but {reason}', 'đã thử gửi {name} trước nhưng {reason}'],
   [

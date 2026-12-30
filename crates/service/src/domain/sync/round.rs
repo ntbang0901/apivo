@@ -74,7 +74,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                 let answer = remote.call(&link.remote_workspace, call).await;
                 let (heard, ended) = match answer {
                     Ok(heard) => (heard, None),
-                    Err(RemoteError::Offline(message)) => {
+                    Err(RemoteError::Offline(message) | RemoteError::Later(message)) => {
                         (Heard::Lost, Some((Outcome::Offline, message, false)))
                     }
                     Err(error @ RemoteError::NoKey(_)) => (

@@ -15,6 +15,9 @@ pub enum RemoteError {
         /// Fingerprint of the certificate the server just presented.
         seen: Option<[u8; 32]>,
     },
+    /// It answered, but asks to be left alone for a while.
+    #[error("{0}")]
+    Later(String),
     #[error("{0}")]
     NoKey(String),
     #[error("{}", .0.message)]

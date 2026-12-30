@@ -367,7 +367,12 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
     };
     Err(match body.error.code {
         ErrorCode::Unauthorized => RemoteError::NoKey(body.error.message),
-        ErrorCode::TooMany | ErrorCode::Busy => RemoteError::Offline(body.error.message),
+        ErrorCode::TooMany => RemoteError::Later(match response.headers.get("retry-after") {
+            Some("1") => "too many tries; wait 1 second, then try again".into(),
+            Some(seconds) => format!("too many tries; wait {seconds} seconds, then try again"),
+            None => body.error.message,
+        }),
+        ErrorCode::Busy => RemoteError::Later(body.error.message),
         _ => RemoteError::Refused(Box::new(body.error)),
     })
 }
@@ -415,6 +420,23 @@ mod tests {
         // 1 Mbit per second.
         assert!(time_to_send(&full).as_secs() as usize * 125_000 > full.len());
         assert_eq!(time_to_send(b"{}"), LIMIT);
+    }
+
+    #[test]
+    fn being_told_to_wait_is_not_being_offline() {
+        let body = r#"{"error":{"code":"tooMany","message":"slow down","requestId":"r"}}"#;
+        let mut told = answer(429, body);
+        let error = read::<Value>(&told).unwrap_err();
+        assert_eq!(error.to_string(), "slow down");
+        told.headers.push("retry-after", "7");
+        let error = read::<Value>(&told).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "too many tries; wait 7 seconds, then try again"
+        );
+        let body = r#"{"error":{"code":"busy","message":"a moment","requestId":"r"}}"#;
+        let error = read::<Value>(&answer(503, body)).unwrap_err();
+        assert!(matches!(error, RemoteError::Later(_)), "{error}");
     }
 
     #[test]

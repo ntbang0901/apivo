@@ -40,6 +40,7 @@ impl Clients {
 pub(crate) fn failure(error: RemoteError) -> ApiError {
     let kind = match &error {
         RemoteError::Offline(_) => "offline",
+        RemoteError::Later(_) => "later",
         RemoteError::WrongServer { .. } => "wrongServer",
         RemoteError::NoKey(_) => "noKey",
         RemoteError::Refused(_)

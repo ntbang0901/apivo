@@ -323,6 +323,33 @@ async fn two_factor_sign_in_is_turned_on_in_the_app_and_then_asked_for() {
     assert_eq!(account["twoFactor"], false);
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn guessing_a_password_is_told_to_wait_and_not_that_the_server_is_away() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let at = an
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    let asked = json!({
+        "server": at["server"], "address": at["address"], "pin": at["pin"],
+        "login": server.owner.login, "password": "not the password at all", "stay": true,
+    });
+    // Hashing on a busy machine can outlast the first waits, so more tries than the five allowed.
+    for _ in 0..12 {
+        let refused = an.fails("remote.signIn", asked.clone()).await;
+        if refused.message == "wrong username or password" {
+            continue;
+        }
+        assert_eq!(need_of(&refused.detail), "later", "{refused}");
+        assert!(
+            refused.message.starts_with("too many tries; wait "),
+            "{refused}"
+        );
+        return;
+    }
+    panic!("never told to wait");
+}
+
 /// Does what the browser does with the page the app asks it to open.
 async fn browse(server: &TestServer, page: &str) {
     let page = url::Url::parse(page).unwrap();
