@@ -5,7 +5,6 @@ import type { NewKey as Made } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { keepInVault } from '@/features/parts/keepInVault';
 import { t } from '@/i18n';
-import { nameOf, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { Dialog } from '@/ui/Dialog';
@@ -13,6 +12,7 @@ import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
+import { CollectionSelect } from './CollectionSelect';
 import { guarded } from './confirm';
 import { actsName } from './keyWords';
 import { useRemote } from './remote';
@@ -84,8 +84,6 @@ function NewKeyForm({
 }) {
   const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
   const policy = useRemote(`${server}/policy`, () => call('remote.keyPolicy', { server }));
-  const nodes = useTree((state) => state.nodes);
-  const collectionIds = useTree((state) => state.collections);
   const [name, setName] = useState('');
   const [acts, setActs] = useState('read');
   const [workspace, setWorkspace] = useState('');
@@ -99,10 +97,6 @@ function NewKeyForm({
   if (longest !== null && !lives.includes(longest)) lives.push(longest);
   const chosenLife =
     life === 'custom' || lives.map(String).includes(life) ? life : String(lives.at(-1));
-  // Only the open workspace's collections can be listed, so only it can narrow a key to one.
-  const collections = workspaces.data?.find((one) => one.id === workspace)?.here
-    ? collectionIds.flatMap((id) => (nodes[id] ? [{ value: id, label: nameOf(nodes[id]) }] : []))
-    : [];
   const days =
     life === 'never'
       ? null
@@ -187,11 +181,12 @@ function NewKeyForm({
               setRoot('');
             }}
           />
-          {collections.length > 0 && (
-            <Select
-              label={t('Collection')}
+          {workspace && (
+            <CollectionSelect
+              key={workspace}
+              server={server}
+              workspace={workspace}
               value={root}
-              options={[{ value: '', label: t('Every collection') }, ...collections]}
               onChange={setRoot}
             />
           )}

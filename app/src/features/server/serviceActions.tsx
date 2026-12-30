@@ -6,6 +6,7 @@ import { confirm, openDialog } from '@/ui/dialogs';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
 import { toast } from '@/ui/toast';
+import { CollectionSelect } from './CollectionSelect';
 import { act } from './confirm';
 import { Doing } from './Doing';
 import { useRemote } from './remote';
@@ -27,7 +28,11 @@ function AccountForm({
   const [name, setName] = useState('');
   const [role, setRole] = useState(account?.role || 'developer');
   const [picked, pick] = useState(account?.workspace ?? '');
+  const [collection, setCollection] = useState(account?.root ?? '');
   const workspace = role === 'developer' ? undefined : picked || shared[0]?.id;
+  // The server gives no admin role on a single collection.
+  const narrows = workspace !== undefined && role !== 'admin';
+  const root = (narrows && collection) || undefined;
   const ready =
     (account !== undefined || name.trim() !== '') && (role === 'developer' || !!workspace);
   const offered = shared.length || role !== 'developer' ? ['viewer', 'editor', 'admin'] : [];
@@ -44,8 +49,8 @@ function AccountForm({
       ready={ready}
       work={() =>
         account
-          ? call('remote.changeService', { server, service: account.id, role, workspace })
-          : call('remote.addService', { server, name, role, workspace })
+          ? call('remote.changeService', { server, service: account.id, role, workspace, root })
+          : call('remote.addService', { server, name, role, workspace, root })
       }
       close={close}
     >
@@ -69,7 +74,9 @@ function AccountForm({
         <span className={styles.dim}>
           {role === 'developer'
             ? t('Reaches what any developer of the team reaches.')
-            : t('Reaches one workspace only.')}
+            : root
+              ? t('Reaches one collection only.')
+              : t('Reaches one workspace only.')}
         </span>
       </div>
       {workspace !== undefined && (
@@ -79,8 +86,20 @@ function AccountForm({
             label={t('Workspace')}
             value={workspace}
             options={shared.map((one) => ({ value: one.id, label: one.name ?? one.id }))}
-            onChange={pick}
+            onChange={(next) => {
+              pick(next);
+              setCollection('');
+            }}
           />
+          {narrows && (
+            <CollectionSelect
+              key={workspace}
+              server={server}
+              workspace={workspace}
+              value={collection}
+              onChange={setCollection}
+            />
+          )}
         </div>
       )}
     </Doing>

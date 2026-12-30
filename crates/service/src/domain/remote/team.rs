@@ -1,6 +1,6 @@
 //! The people of a server, as someone looking after it manages them.
 
-use apivo_wire::{Invitation, Members, Overview, WorkspacePeople};
+use apivo_wire::{CollectionName, Invitation, Members, Overview, WorkspacePeople};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -17,6 +17,7 @@ pub(super) fn routes() -> Vec<Route> {
         Route::new("remote.memberCode", code),
         Route::new("remote.people", people),
         Route::new("remote.setPerson", set_person),
+        Route::new("remote.collections", collections),
     ]
 }
 
@@ -28,6 +29,23 @@ async fn overview(ctx: Ctx, params: ServerId) -> Result<Option<Overview>, ApiErr
             if error.code == apivo_wire::ErrorCode::NotFound =>
         {
             Ok(None)
+        }
+        Err(error) => Err(failure(error)),
+    }
+}
+
+/// Empty when the server is older than this app: a key is then not narrowed past its workspace.
+async fn collections(ctx: Ctx, params: ServerWorkspace) -> Result<Vec<CollectionName>, ApiError> {
+    let path = format!(
+        "/api/v1/workspaces/{}/collections",
+        encode(&params.workspace)
+    );
+    match signed(&ctx, &params.server)?.get(&path).await {
+        Ok(found) => Ok(found),
+        Err(apivo_remote::RemoteError::Refused(error))
+            if error.code == apivo_wire::ErrorCode::NotFound =>
+        {
+            Ok(vec![])
         }
         Err(error) => Err(failure(error)),
     }

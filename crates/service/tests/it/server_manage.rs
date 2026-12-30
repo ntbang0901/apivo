@@ -204,6 +204,38 @@ async fn a_service_account_is_given_keys_of_its_own_and_taken_away_again() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_service_account_is_kept_to_a_collection_picked_by_name() {
+    let (server, owner, id) = signed().await;
+    let workspace = json!({ "server": id, "workspace": WORKSPACE });
+    assert_eq!(
+        owner.call("remote.collections", workspace.clone()).await,
+        json!([])
+    );
+    let (_, chain) = server
+        .owner
+        .get(&format!("/workspaces/{WORKSPACE}/chain"))
+        .await;
+    let orders = json!({ "id": "p-1", "epoch": chain.as_array().unwrap().last().unwrap()["id"],
+        "ops": [{ "id": "c-orders", "kind": "collection",
+                  "content": { "kind": "collection", "name": "Đơn hàng" },
+                  "place": { "parent": null, "order": 1 } }] });
+    let path = format!("/workspaces/{WORKSPACE}/push");
+    let (status, body) = server.owner.call("POST", &path, orders).await;
+    assert_eq!(status, 200, "{body}");
+    let listed = owner.call("remote.collections", workspace).await;
+    assert_eq!(listed, json!([{ "id": "c-orders", "name": "Đơn hàng" }]));
+
+    confirm(&owner, &id, &server.owner.password).await;
+    let new = json!({ "server": id, "name": "Orders CI", "role": "viewer",
+                      "workspace": WORKSPACE, "root": "c-orders" });
+    let made = owner.call("remote.addService", new).await;
+    assert_eq!(made["rootName"], "Đơn hàng", "{made}");
+    let params = json!({ "server": id, "service": made["id"], "role": "developer" });
+    let whole = owner.call("remote.changeService", params).await;
+    assert_eq!(whole["root"], Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_reset_link_pasted_into_the_app_changes_the_password() {
     let (server, owner, id) = signed().await;
     let account = owner.call("remote.account", json!({ "server": id })).await;

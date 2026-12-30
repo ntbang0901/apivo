@@ -31,7 +31,11 @@ export type AddService = { server: string, name: string,
 /**
  * `developer` on the team, or `viewer`, `editor` or `admin` with `workspace`.
  */
-role: string, workspace?: string, };
+role: string, workspace?: string, 
+/**
+ * One collection of the workspace, for `viewer` or `editor`.
+ */
+root?: string, };
 
 export type AddVaultItem = { name: string, 
 /**
@@ -916,7 +920,7 @@ export type ChangeMember = { server: string, member: string, role?: string, acti
 
 export type ChangePassword = { server: string, old: string, new: string, };
 
-export type ChangeService = { server: string, service: string, name?: string, role?: string, workspace?: string, active?: boolean, };
+export type ChangeService = { server: string, service: string, name?: string, role?: string, workspace?: string, root?: string, active?: boolean, };
 
 /**
  * Change history the app keeps locally.
@@ -1150,6 +1154,8 @@ environments: Array<string>,
  * Named run setups, reused by the team and the command line.
  */
 runs: Array<RunConfig>, grpc: GroupGrpc, };
+
+export type CollectionName = { id: string, name: string, };
 
 export type CollectionPoint = { 
 /**
@@ -6019,7 +6025,11 @@ export type ServiceAccount = { id: string, name: string,
 /**
  * `developer` on the team, or `viewer`, `editor` or `admin` on one workspace.
  */
-role: string, workspace: string | null, workspaceName: string | null, active: boolean, createdAt: number, 
+role: string, workspace: string | null, workspaceName: string | null, 
+/**
+ * The one collection of that workspace the role is kept to.
+ */
+root: string | null, rootName: string | null, active: boolean, createdAt: number, 
 /**
  * Keys that still work.
  */
@@ -7498,7 +7508,11 @@ role: string,
 /**
  * Opens it without a role on it, as a team manager or an owner of the server.
  */
-everything: boolean, };
+everything: boolean, 
+/**
+ * Single collections of it they have a role on.
+ */
+collections: number, };
 
 export type WorkspaceSize = { id: string, name: string, items: number, 
 /**
@@ -7783,6 +7797,7 @@ export interface Api {
   'remote.changePassword': { params: ChangePassword; result: null };
   'remote.changeService': { params: ChangeService; result: ServiceAccount };
   'remote.choosePassword': { params: ChoosePassword; result: null };
+  'remote.collections': { params: ServerWorkspace; result: Array<CollectionName> };
   'remote.confirm': { params: ConfirmPassword; result: null };
   'remote.confirmTwoFactor': { params: TwoFactorCode; result: RecoveryCodes };
   'remote.disableTwoFactor': { params: TwoFactorProof; result: null };

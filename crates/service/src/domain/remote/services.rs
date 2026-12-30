@@ -35,10 +35,13 @@ struct AddService {
     /// `developer` on the team, or `viewer`, `editor` or `admin` with `workspace`.
     role: String,
     workspace: Option<String>,
+    /// One collection of the workspace, for `viewer` or `editor`.
+    root: Option<String>,
 }
 
 async fn add(ctx: Ctx, params: AddService) -> Result<ServiceAccount, ApiError> {
-    let body = json!({ "name": params.name, "role": params.role, "workspace": params.workspace });
+    let body = json!({ "name": params.name, "role": params.role,
+                       "workspace": params.workspace, "root": params.root });
     signed(&ctx, &params.server)?
         .post(ALL, &body)
         .await
@@ -53,13 +56,14 @@ struct ChangeService {
     name: Option<String>,
     role: Option<String>,
     workspace: Option<String>,
+    root: Option<String>,
     active: Option<bool>,
 }
 
 async fn change(ctx: Ctx, params: ChangeService) -> Result<ServiceAccount, ApiError> {
     let path = format!("{ALL}/{}", encode(&params.service));
-    let body = json!({ "name": params.name, "role": params.role,
-                       "workspace": params.workspace, "active": params.active });
+    let body = json!({ "name": params.name, "role": params.role, "active": params.active,
+                       "workspace": params.workspace, "root": params.root });
     signed(&ctx, &params.server)?
         .patch(&path, &body)
         .await

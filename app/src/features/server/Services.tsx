@@ -128,9 +128,7 @@ function Row({
       : { label: t('Turn on'), onSelect: () => void after(turnAccount(server, one, true)) },
     { label: t('Delete…'), danger: true, onSelect: () => void after(removeAccount(server, one)) },
   ];
-  const where = one.workspaceName
-    ? `${roleName(one.role)} · ${one.workspaceName}`
-    : roleName(one.role);
+  const where = [roleName(one.role), one.workspaceName, one.rootName].filter(Boolean).join(' · ');
   return (
     <tr aria-label={one.name}>
       <td>

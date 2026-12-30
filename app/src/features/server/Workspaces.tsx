@@ -94,6 +94,13 @@ function People({ server, workspace }: { server: string; workspace: string }) {
                             {one.name} {one.service && <Badge kind="dim">{t('Service')}</Badge>}
                           </span>
                           <span className={styles.dim}>{one.login}</span>
+                          {one.collections > 0 && (
+                            <span className={styles.dim}>
+                              {t('Also has a role on {count} {count:collection|collections} here', {
+                                count: one.collections,
+                              })}
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td>

@@ -13,6 +13,8 @@ const orders: ServiceAccount = {
   role: 'editor',
   workspace: 'w',
   workspaceName: 'Orders',
+  root: null,
+  rootName: null,
   active: true,
   createdAt: 0,
   keys: 0,
@@ -26,6 +28,7 @@ function open(list: ServiceAccount[]) {
   const engine = fakeEngine({
     'remote.services': () => list,
     'remote.workspaces': () => workspaces,
+    'remote.collections': () => [{ id: 'c', name: 'Checkout API' }],
     'remote.addService': () => orders,
     'remote.changeService': () => ({ ...orders, active: false }),
     'remote.removeService': () => null,
@@ -58,6 +61,30 @@ describe('service accounts', () => {
     await waitFor(() => expect(form).not.toBeInTheDocument());
     expect(asked(engine, 'remote.addService')).toEqual([
       { server: 's', name: 'Orders CI', role: 'editor', workspace: 'w' },
+    ]);
+  });
+
+  it('can be kept to one collection, unless the role is admin', async () => {
+    const engine = open([{ ...orders, root: 'c', rootName: 'Checkout API' }]);
+    const row = await screen.findByRole('row', { name: 'Orders CI' });
+    expect(row).toHaveTextContent('Editor · Orders · Checkout API');
+    await userEvent.click(screen.getByRole('button', { name: 'New service account…' }));
+    const form = await screen.findByRole('dialog', { name: 'New service account' });
+    await userEvent.type(within(form).getByLabelText('Account name'), 'Checkout CI');
+    const role = within(form).getByRole('combobox', { name: 'Role' });
+    await userEvent.click(role);
+    await userEvent.click(await screen.findByRole('option', { name: 'Viewer' }));
+    await userEvent.click(await within(form).findByRole('combobox', { name: 'Collection' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Checkout API' }));
+    await userEvent.click(role);
+    await userEvent.click(await screen.findByRole('option', { name: 'Admin' }));
+    expect(within(form).queryByRole('combobox', { name: 'Collection' })).not.toBeInTheDocument();
+    await userEvent.click(role);
+    await userEvent.click(await screen.findByRole('option', { name: 'Viewer' }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Create account' }));
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    expect(asked(engine, 'remote.addService')).toEqual([
+      { server: 's', name: 'Checkout CI', role: 'viewer', workspace: 'w', root: 'c' },
     ]);
   });
 
