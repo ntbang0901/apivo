@@ -20,7 +20,6 @@ use self::live::Live;
 use crate::{App, AppEvent, domain::command_line::search_path, space::lock};
 
 pub(crate) use routes::routes;
-pub(crate) use start::CODE;
 
 /// Agents running at once; each is a whole process with its own model client.
 const AT_ONCE: usize = 3;
@@ -47,6 +46,11 @@ pub(crate) struct ChatCaller {
     pub journal: String,
     pub name: &'static str,
     pub stopped: bool,
+}
+
+/// Whether a session is named like those of the chat panel, which only a running one may be.
+pub(crate) fn is_reserved(session: &str) -> bool {
+    session.starts_with(start::CODE) || session.starts_with("chat:")
 }
 
 impl Hub {

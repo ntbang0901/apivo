@@ -62,3 +62,20 @@ async fn a_secret_an_agent_prints_outside_the_protocol_is_not_logged() {
     assert!(log.contains("not a message"), "{log}");
     assert!(!log.contains(TOKEN), "{log}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_outside_agent_cannot_pose_as_a_conversation() {
+    let bench = bench().await;
+    let chat = start(&bench).await;
+    let mut events = bench.app.events();
+    let outside = call(&bench, &format!("chat:{chat}:1"), "find", json!({}));
+    let app = bench.app.clone();
+    let calling = tokio::spawn(async move { app.call_tool(outside, None, None).await });
+    let AppEvent::Asked { ask } =
+        heard(&mut events, |event| matches!(event, AppEvent::Asked { .. })).await
+    else {
+        panic!()
+    };
+    assert_eq!(ask.chat, None);
+    calling.abort();
+}

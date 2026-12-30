@@ -158,8 +158,8 @@ impl App {
             call.session = chat.label;
             call.by.name = chat.name.into();
             journal = Some(chat.journal);
-        } else if call.session.starts_with(chat::CODE) {
-            // A code of a conversation that is over; it is never written down.
+        } else if chat::is_reserved(&call.session) {
+            // The code of a conversation that is over, or an outside agent posing as one.
             call.session = "ended".into();
         }
         let ctx = self.agent_ctx(call.workspace.as_deref()).await?;
