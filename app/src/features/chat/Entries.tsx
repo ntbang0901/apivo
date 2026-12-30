@@ -93,7 +93,7 @@ export function Tools({ calls, id }: { calls: ToolLine[]; id: string }) {
   const isOpen = useChat(({ unfolded }) => unfolded[id] ?? false);
   const [only] = calls;
   if (calls.length === 1 && only) return <ToolCall call={only} id={`${id}:0`} />;
-  const running = calls.filter((one) => one.status !== 'completed' && one.status !== 'failed');
+  const running = calls.filter((one) => one.status === 'pending' || one.status === 'in_progress');
   return (
     <div className={styles.group}>
       <button type="button" aria-expanded={isOpen} onClick={() => setUnfolded(id, !isOpen)}>
@@ -120,7 +120,9 @@ export function Asked({ entry, agent }: { entry: Entry<'asked'>; agent: string }
       )}
       {!entry.open && (
         <span className={styles.note}>
-          {entry.answer ? t('Answered: {answer}', { answer: entry.answer }) : t('Not answered')}
+          {entry.answer
+            ? t('Answered: {answer}', { answer: visible(entry.answer) })
+            : t('Not answered')}
         </span>
       )}
     </div>
@@ -183,6 +185,7 @@ export function Notice({ entry, agent, retry }: NoticeProps) {
 export async function restart(chat: string, agent: string): Promise<void> {
   try {
     const { problem } = await call('chat.start', { agent, chat });
+    if (useChat.getState().open !== chat) return;
     if (problem) useChat.setState({ failure: { agent, ...problem } });
     else useChat.setState({ failure: null });
     await read();
@@ -191,7 +194,7 @@ export async function restart(chat: string, agent: string): Promise<void> {
   }
 }
 
-function review_(turn: number): void {
+function goToTurn(turn: number): void {
   showArea('drawer', 'agent');
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
@@ -202,7 +205,13 @@ function review_(turn: number): void {
   );
 }
 
-export function TurnEnd({ entry }: { entry: Entry<'end'> }) {
+interface TurnEndProps {
+  entry: Entry<'end'>;
+  /** Why it ended stands right above. */
+  isTold: boolean;
+}
+
+export function TurnEnd({ entry, isTold }: TurnEndProps) {
   const [isBusy, setBusy] = useState(false);
   const turn = useAgents(({ turns }) => turns.find((one) => one.id === entry.turn));
   const sealed = useAgents(({ scripts }) =>
@@ -210,7 +219,9 @@ export function TurnEnd({ entry }: { entry: Entry<'end'> }) {
       (script) => !script.approved && turn?.steps.some((step) => step.item === script.item),
     ),
   );
-  const stopped = stopWords(entry.stop);
+  // Agent activity keeps turns for less time than a conversation is kept.
+  const isForgotten = useAgents(({ isRead }) => isRead) && !turn;
+  const stopped = isTold ? null : stopWords(entry.stop);
   if (!stopped && !entry.changed) return null;
   const undo = async () => {
     setBusy(true);
@@ -225,7 +236,7 @@ export function TurnEnd({ entry }: { entry: Entry<'end'> }) {
           (one) => one.id === entry.turn && one.steps.some((step) => step.state === 'conflict'),
         )
     ) {
-      review_(entry.turn as number);
+      goToTurn(entry.turn as number);
     }
   };
   return (
@@ -234,12 +245,13 @@ export function TurnEnd({ entry }: { entry: Entry<'end'> }) {
       {entry.changed > 0 && entry.turn !== null && (
         <div className={styles.changed}>
           <span>{t('Changed {count} {count:item|items}', { count: entry.changed })}</span>
-          <Button size="sm" onClick={() => review_(entry.turn as number)}>
-            {t('Review')}
-          </Button>
-          {turn?.undone ? (
-            <span className={styles.note}>{t('Undone')}</span>
-          ) : (
+          {!isForgotten && (
+            <Button size="sm" onClick={() => goToTurn(entry.turn as number)}>
+              {t('Review')}
+            </Button>
+          )}
+          {turn?.undone && <span className={styles.note}>{t('Undone')}</span>}
+          {!turn?.undone && !isForgotten && (
             <Button size="sm" icon={Undo2} busy={isBusy} onClick={() => void undo()}>
               {t('Undo turn')}
             </Button>

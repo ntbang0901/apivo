@@ -78,7 +78,8 @@ function State({ status }: { status: string | undefined }) {
   if (status === 'failed') {
     return <X size={13} className={styles.failed} role="img" aria-label={t('Failed')} />;
   }
-  return <Spinner size={12} instant />;
+  // The agent may end its turn without saying how a call went.
+  return status ? <Spinner size={12} instant /> : <span className={styles.unknown} />;
 }
 
 export function ToolCall({ call, id }: { call: ToolLine; id: string }) {

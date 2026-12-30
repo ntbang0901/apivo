@@ -28,6 +28,13 @@ async function render(source: string, isUntrusted: boolean): Promise<string> {
   });
 }
 
+/** What it says without its marks, for reading out loud. */
+export async function plainText(source: string): Promise<string> {
+  const { marked } = await import('marked');
+  const html = untrusted(await marked.parse(source, { gfm: true, breaks: true }), visible);
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
+}
+
 export function Markdown({ source, className, isUntrusted = false }: Props) {
   const [html, setHtml] = useState('');
   useEffect(() => {

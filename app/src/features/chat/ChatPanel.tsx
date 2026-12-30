@@ -5,6 +5,7 @@ import { useChatAsks } from '@/features/parts/chatAsks';
 import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
+import { plainText } from '@/ui/Markdown';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Asking } from './Asking';
@@ -36,9 +37,18 @@ function Announce({ view }: { view: Conversation }) {
     (one, at) =>
       one.entry.type === 'text' && (!view.state.running || at < view.messages.length - 1),
   );
+  const source = done && done.seq > seen && done.entry.type === 'text' ? done.entry.text : '';
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    let stale = false;
+    if (source) void plainText(source).then((text) => !stale && setSaid(text));
+    return () => {
+      stale = true;
+    };
+  }, [source]);
   return (
     <div className="sr-only" aria-live="polite">
-      {done && done.seq > seen && done.entry.type === 'text' ? done.entry.text : ''}
+      {said}
     </div>
   );
 }

@@ -444,6 +444,18 @@ button.itemLink:hover {
   gap: 6px;
 }
 
+.answers {
+  /* However long what is asked about, the answers stay in reach. */
+  position: sticky;
+  bottom: 0;
+  padding-block: 4px;
+  background: var(--surface);
+}
+
+.unknown {
+  width: 13px;
+}
+
 .actions:empty {
   display: none;
 }
@@ -476,7 +488,9 @@ button.itemLink:hover {
   flex-direction: column;
   gap: 8px;
   max-height: 60%;
-  margin: 0 8px 4px;
+  margin: 0 4px 0;
+  /* Room for the focus ring, which the scrolling box would cut. */
+  padding: 0 4px 4px;
   overflow-y: auto;
 }
 

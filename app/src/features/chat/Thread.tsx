@@ -19,7 +19,13 @@ interface Props {
   agent: { name: string; signIn: string };
 }
 
-function Row({ block, view, agent, isLast }: Props & { block: Block; isLast: boolean }) {
+interface RowProps extends Props {
+  block: Block;
+  before: Block | undefined;
+  isLast: boolean;
+}
+
+function Row({ block, before, view, agent, isLast }: RowProps) {
   const id = `${view.id}:${block.key}`;
   if (block.kind === 'tools') return <Tools calls={block.calls} id={id} />;
   const { entry } = block;
@@ -44,7 +50,12 @@ function Row({ block, view, agent, isLast }: Props & { block: Block; isLast: boo
         />
       );
     case 'end':
-      return <TurnEnd entry={entry} />;
+      return (
+        <TurnEnd
+          entry={entry}
+          isTold={before?.kind === 'entry' && before.entry.type === 'notice'}
+        />
+      );
     case 'tool':
       return null;
   }
@@ -138,6 +149,7 @@ export function Thread({ view, agent }: Props) {
                 >
                   <Row
                     block={block}
+                    before={blocks[row.index - 1]}
                     view={view}
                     agent={agent}
                     isLast={row.index >= blocks.length - 2}
