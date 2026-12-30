@@ -8,8 +8,8 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* In a dialog it stands among other boxes instead of running from edge to edge. */
-:global([data-body='']) .banner {
+/* In a dialog, or inside a padded page, it stands among other boxes instead of running from edge to edge. */
+:global(:is([data-body=''], [data-inset])) .banner {
   border-bottom: 0;
   border-radius: var(--radius);
 }
