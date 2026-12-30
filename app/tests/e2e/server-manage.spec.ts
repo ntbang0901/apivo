@@ -340,7 +340,9 @@ test('a long list of keys draws only the rows on screen and still reaches the la
   await bridge.call('remote.confirm', { server, password: team.password });
   const count = 130;
   for (let at = 0; at < count; at++) {
-    await bridge.call('remote.newKey', { server, name: `Khoá ${at}`, limits: {}, days: 30 });
+    const key = { server, name: `Khoá ${at}`, limits: {}, days: 30 };
+    // The server slows down whoever asks this fast.
+    await expect(() => bridge.call('remote.newKey', key)).toPass();
   }
   await openApp();
   await run(page, 'Manage server');
