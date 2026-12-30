@@ -484,3 +484,82 @@ async fn the_program_backs_up_checks_and_restores() {
     );
     assert!(!said.contains("mv "), "{said}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn files_named_in_the_settings_but_not_on_this_machine_are_asked_for() {
+    let server = TestServer::start().await;
+    fs::write(
+        server.data().join("server.yaml"),
+        "address: https://team.example.com\ntls: files\ncertificate: /gone/cert.pem\n\
+         key: /gone/key.pem\nmail:\n  host: smtp.example.com\n  from: no-reply@example.com\n  \
+         user: team\n  passwordFile: /gone/mail\n",
+    )
+    .unwrap();
+    let away = tempfile::tempdir().unwrap();
+    let file = away.path().join("team.apivobackup");
+    server.back_up(&file).unwrap();
+    let data = away.path().join("data");
+    let done = run(&data, &["restore", file.to_str().unwrap()], "");
+    let said = text(&done.stdout) + &text(&done.stderr);
+    assert!(done.status.success(), "{said}");
+    for part in [
+        "/gone/cert.pem",
+        "/gone/key.pem",
+        "/gone/mail",
+        "New recovery code: ",
+        "Address: https://team.example.com",
+        " invite",
+    ] {
+        assert!(said.contains(part), "no {part}: {said}");
+    }
+    assert!(data.join("server.db").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_certificate_made_after_the_recovery_code_does_not_keep_the_server_down() {
+    let mut server = TestServer::start().await;
+    server.stop().await;
+    fs::remove_dir_all(server.data().join("tls")).unwrap();
+    server.restart().await;
+    let away = tempfile::tempdir().unwrap();
+    let file = away.path().join("team.apivobackup");
+    server.back_up(&file).unwrap();
+    let code = server.recovery.clone();
+    let restored = server
+        .lose_and_restore(&file, Some(&code), false)
+        .await
+        .unwrap();
+    assert!(restored.new_certificate && restored.new_code.is_none());
+    let who = server.reconnect(&server.owner);
+    assert_eq!(sign_in(&server, &who).await.0, 200);
+
+    // The code now holds the key of the new certificate.
+    let pin = server.pin.clone();
+    server.back_up(&file).unwrap();
+    let restored = server
+        .lose_and_restore(&file, Some(&code), false)
+        .await
+        .unwrap();
+    assert!(!restored.new_certificate);
+    assert_eq!(server.pin, pin);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_with_other_files_is_left_as_it_was() {
+    let server = TestServer::start().await;
+    let target = tempfile::tempdir().unwrap();
+    let file = target.path().join("team.apivobackup");
+    server.back_up(&file).unwrap();
+    fs::write(target.path().join("notes.txt"), "mine").unwrap();
+    let args = ["restore", file.to_str().unwrap()];
+    let done = run(target.path(), &args, "");
+    assert!(!done.status.success());
+    let said = text(&done.stderr);
+    assert!(said.contains("already contains notes.txt"), "{said}");
+    assert_eq!(files_in(target.path()), ["notes.txt", "team.apivobackup"]);
+
+    // The backup itself may lie in the folder it is restored into.
+    fs::remove_file(target.path().join("notes.txt")).unwrap();
+    let done = run(target.path(), &args, "");
+    assert!(done.status.success(), "{}", text(&done.stderr));
+}

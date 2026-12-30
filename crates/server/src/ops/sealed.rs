@@ -28,6 +28,12 @@ pub struct Keys {
 /// Wraps the keys now in `data` with a new code and returns that code, which is shown once.
 pub fn write(data: &Path) -> Result<String, Trouble> {
     let code = new_recovery_code().map_err(wrong)?;
+    write_with(data, &code)?;
+    Ok(code)
+}
+
+/// Wraps the keys now in `data` with a code the owner already has.
+pub fn write_with(data: &Path, code: &str) -> Result<(), Trouble> {
     let own = tls::own_files(data).1;
     let plain = Plain {
         key: STANDARD.encode(fs::read(data.join("key"))?),
@@ -37,12 +43,12 @@ pub fn write(data: &Path) -> Result<String, Trouble> {
         },
     };
     let text = serde_json::to_string(&plain)?;
-    let sealed = seal_with(&normal_recovery_code(&code), PLACE, &text).map_err(wrong)?;
+    let sealed = seal_with(&normal_recovery_code(code), PLACE, &text).map_err(wrong)?;
     // Renamed into place, so an interruption never leaves half a file for the backups to copy.
     let draft = data.join("key.sealed.new");
     open::private_file(&draft, &serde_json::to_vec(&sealed)?)?;
     fs::rename(draft, data.join(FILE))?;
-    Ok(code)
+    Ok(())
 }
 
 pub fn read(sealed: &[u8], code: &str) -> Result<Keys, Trouble> {

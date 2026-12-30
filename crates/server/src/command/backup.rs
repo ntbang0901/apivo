@@ -8,7 +8,7 @@ use std::{
 
 use serde_json::json;
 
-use super::{ask, read_password, run_command};
+use super::{ask, folder, read_password, run_command, typed_once};
 use crate::{
     clock::{Clock, utc},
     config::Config,
@@ -98,6 +98,8 @@ pub async fn restore(
     revoke_keys: bool,
     paused: bool,
 ) -> Result<String, Trouble> {
+    // Before anything is written there or its permissions change.
+    folder::holds_only_ours(&data, Some(&file))?;
     let code = match code_stdin {
         true => Some(read_password()?),
         false if io::stdin().is_terminal() => {
@@ -149,13 +151,29 @@ fn report(data: &Path, restored: &Restored) -> String {
         "These secrets have to be entered again:",
         restored.secrets.clone(),
     );
+    list(
+        "server.yaml names these files, which a backup does not hold. Put them there before \
+         starting the server:",
+        restored.missing.clone(),
+    );
     if let Some(code) = &restored.new_code {
         text += &format!(
             "\nNo recovery code was given, so the server has new keys: two-factor sign-in is off for \
              everyone, and the apps have to connect with the new invite link.\nNew recovery code: {code}\n"
         );
     }
-    text += &format!("\nInvite link: {}", restored.invite.link);
+    if restored.new_certificate {
+        text += "\nThe recovery code is older than the server's certificate, so the server has a new \
+                 certificate: the apps have to connect with the new invite link. The code stays the \
+                 same.\n";
+    }
+    text += &format!(
+        "\nAddress: {}\nInvite link: {}\nIf this machine has another address, change address in \
+         server.yaml, then get a new link with: {}\n",
+        restored.address,
+        restored.invite.link,
+        typed_once(data, "invite")
+    );
     text += &format!("\nRun the server with: {}", run_command(data));
     text
 }

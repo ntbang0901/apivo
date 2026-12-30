@@ -197,6 +197,8 @@ It asks for the recovery code. Then:
 - Everyone signs in again. What the team changed after the backup was made is sent again by their apps once they do, as long as it is still on their machines.
 - Accounts and API keys are as they were in the backup, so one you turned off or revoked since works again. `restore` lists them for you to check; add `--revoke-keys` to revoke every key.
 - Without the recovery code everything still comes back, but the server gets new keys: two-factor sign-in is off for everyone, and each person connects with the new invite link.
+- The address is the one in the backup. If this machine has another, change `address` in `server.yaml` as shown above and get a new link with `docker compose run --rm server invite`.
+- A backup does not hold files that `server.yaml` only names, such as your own certificate or the password of the mail server. `restore` lists the ones that are missing; put them back before you start the server.
 
 ### Take a workspace out
 

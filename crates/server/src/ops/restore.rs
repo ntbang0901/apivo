@@ -51,6 +51,12 @@ pub struct Restored {
     pub invite: Invite,
     /// Set when the server got new keys: the code to keep from now on.
     pub new_code: Option<String>,
+    /// The code opened no key for the certificate in the backup, so a new one was made.
+    pub new_certificate: bool,
+    /// The address the invite link leads to.
+    pub address: String,
+    /// Files `server.yaml` names that are not on this machine.
+    pub missing: Vec<String>,
     /// API keys that still work, as name and owner.
     pub keys: Vec<(String, String)>,
     /// People who can sign in, as login and name.
@@ -83,17 +89,37 @@ fn into(asked: &Asked, now: i64) -> Result<Restored, Trouble> {
     clear_leftovers(data)?;
     let unpacked = check::unpack(&asked.file, data)?;
     let staged = unpacked.dir.path();
-    let new_code = keys_of(&unpacked, asked.code.as_deref())?;
+    let config = Config::load(staged)?;
+    let (new_code, new_certificate) = keys_of(&unpacked, &config, asked.code.as_deref())?;
     let (keys, people, secrets) = adjust(staged, asked, new_code.is_some(), now)?;
-    let invite = move_in(staged, data)?;
+    move_in(staged, data)?;
     Ok(Restored {
         made_at: unpacked.manifest.at,
-        invite,
+        invite: Invite::of(data, &config)?,
         new_code,
+        new_certificate,
+        address: config.address(),
+        missing: missing(&config),
         keys,
         people,
         secrets,
     })
+}
+
+/// A backup holds nothing from outside the data folder.
+fn missing(config: &Config) -> Vec<String> {
+    let mail = config.mail.as_ref();
+    [
+        config.certificate.as_ref(),
+        config.key.as_ref(),
+        mail.and_then(|mail| mail.password_file.as_ref()),
+        mail.and_then(|mail| mail.ca.as_ref()),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|file| !file.exists())
+    .map(|file| file.display().to_string())
+    .collect()
 }
 
 fn refuse_data(data: &Path) -> Result<(), Trouble> {
@@ -139,10 +165,14 @@ fn clear_leftovers(data: &Path) -> Result<(), Trouble> {
 }
 
 /// Puts the server's keys into the staged folder: those of the backup when the code opens them,
-/// new ones otherwise. Returns the new code in the second case.
-fn keys_of(unpacked: &Unpacked, code: Option<&str>) -> Result<Option<String>, Trouble> {
+/// new ones otherwise. Returns the new code in the second case, and whether the certificate is new
+/// although the code was right.
+fn keys_of(
+    unpacked: &Unpacked,
+    config: &Config,
+    code: Option<&str>,
+) -> Result<(Option<String>, bool), Trouble> {
     let staged = unpacked.dir.path();
-    let config = Config::load(staged)?;
     let (certificate, tls_key) = tls::own_files(staged);
     if let Some(code) = code {
         let bytes = fs::read(staged.join(sealed::FILE)).map_err(|_| {
@@ -154,7 +184,15 @@ fn keys_of(unpacked: &Unpacked, code: Option<&str>) -> Result<Option<String>, Tr
             open::private_dir(&staged.join("tls"))?;
             open::private_file(&tls_key, &key)?;
         }
-        return Ok(None);
+        // Made after the recovery code, so its key was never wrapped with it.
+        let stale =
+            config.tls == TlsMode::SelfSigned && tls::check(&certificate, &tls_key).is_err();
+        if stale {
+            let _ = fs::remove_file(certificate);
+            tls::ensure_own(staged)?;
+            sealed::write_with(staged, code)?;
+        }
+        return Ok((None, stale));
     }
     let _ = fs::remove_file(certificate);
     let _ = fs::remove_file(staged.join(sealed::FILE));
@@ -163,7 +201,7 @@ fn keys_of(unpacked: &Unpacked, code: Option<&str>) -> Result<Option<String>, Tr
     if config.tls == TlsMode::SelfSigned {
         tls::ensure_own(staged)?;
     }
-    sealed::write(staged).map(Some)
+    Ok((Some(sealed::write(staged)?), false))
 }
 
 type Lists = (Vec<(String, String)>, Vec<(String, String)>, Vec<String>);
@@ -238,8 +276,7 @@ fn column(db: &Connection, sql: &str) -> Result<Vec<String>, Trouble> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-fn move_in(staged: &Path, data: &Path) -> Result<Invite, Trouble> {
-    let config = Config::load(staged)?;
+fn move_in(staged: &Path, data: &Path) -> Result<(), Trouble> {
     open::private_file(&data.join(UNFINISHED), b"")?;
     for name in MOVED {
         let (from, to) = (staged.join(name), data.join(name));
@@ -255,5 +292,5 @@ fn move_in(staged: &Path, data: &Path) -> Result<Invite, Trouble> {
     }
     sync_folder(data)?;
     fs::remove_file(data.join(UNFINISHED))?;
-    Invite::of(data, &config)
+    Ok(())
 }

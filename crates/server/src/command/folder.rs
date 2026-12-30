@@ -50,6 +50,12 @@ const OURS: [&str; 16] = [
 pub fn check(data: &Path) -> Result<(), Trouble> {
     #[cfg(unix)]
     belongs_to(data, rustix::process::geteuid().as_raw())?;
+    holds_only_ours(data, None)
+}
+
+/// `besides`: a file that may lie there, such as the backup being restored.
+pub fn holds_only_ours(data: &Path, besides: Option<&Path>) -> Result<(), Trouble> {
+    let besides = besides.and_then(|file| file.canonicalize().ok());
     let wrong = |error| Trouble::invalid(format!("cannot use {}: {error}", data.display()));
     let entries = match fs::read_dir(data) {
         Ok(entries) => entries,
@@ -57,7 +63,8 @@ pub fn check(data: &Path) -> Result<(), Trouble> {
         Err(error) => return Err(wrong(error)),
     };
     for entry in entries {
-        let name = entry.map_err(wrong)?.file_name();
+        let entry = entry.map_err(wrong)?;
+        let name = entry.file_name();
         let name = name.to_string_lossy();
         // `server.db-wal` is ours too.
         let known = name.starts_with('.')
@@ -65,7 +72,8 @@ pub fn check(data: &Path) -> Result<(), Trouble> {
             || name
                 .strip_suffix("-wal")
                 .or(name.strip_suffix("-shm"))
-                .is_some_and(|db| OURS.contains(&db));
+                .is_some_and(|db| OURS.contains(&db))
+            || (besides.is_some() && entry.path().canonicalize().ok() == besides);
         if !known {
             return Err(Trouble::invalid(format!(
                 "{} already contains {name}. Choose an empty folder or a new one; the server needs \

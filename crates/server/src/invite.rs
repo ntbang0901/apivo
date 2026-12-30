@@ -20,7 +20,8 @@ impl Invite {
     pub fn of(data: &Path, config: &Config) -> Result<Self, Trouble> {
         let certificate = match config.tls {
             TlsMode::Proxy => None,
-            TlsMode::Files => config.certificate.clone(),
+            // Not there yet right after a restore on another machine.
+            TlsMode::Files => config.certificate.clone().filter(|file| file.exists()),
             TlsMode::SelfSigned => Some(tls::own_files(data).0),
         };
         let fingerprint = certificate.as_deref().map(tls::fingerprint).transpose()?;
