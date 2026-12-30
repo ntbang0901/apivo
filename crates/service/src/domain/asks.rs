@@ -104,6 +104,8 @@ pub struct Ask {
     /// The collection run that is waiting. `null` for a send.
     pub run: Option<i64>,
     /// The conversation of the chat panel whose agent caused this, so it is asked there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub chat: Option<String>,
     pub about: AskAbout,
 }

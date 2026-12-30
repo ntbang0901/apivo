@@ -3,7 +3,7 @@
 use std::{path::Path, sync::Arc};
 
 use apivo_acp::{Command, Modes, Setting, Usage};
-use apivo_local::{Chat, now};
+use apivo_local::{Chat, ChatLine, now};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 use ts_rs::TS;
@@ -115,6 +115,8 @@ struct ChatReadParams {
 struct ChatStartParams {
     agent: String,
     folder: Option<String>,
+    /// Start the process of this conversation again instead of a new one.
+    chat: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -388,6 +390,9 @@ fn chosen(folder: &str) -> Option<&str> {
 }
 
 async fn new_chat(ctx: Ctx, params: ChatStartParams) -> Result<ChatStarted, ApiError> {
+    if let Some(chat) = params.chat {
+        return restart(&ctx, &chat).await;
+    }
     let space = enabled(&ctx)?.clone();
     let known = agents::known(&params.agent)?;
     let folder = code_folder(params.folder.unwrap_or_default())?;
@@ -414,14 +419,73 @@ async fn new_chat(ctx: Ctx, params: ChatStartParams) -> Result<ChatStarted, ApiE
                 problem: None,
             })
         }
-        Err(Problem { notice, detail }) => {
-            let door = covering(&ctx).await?;
-            let detail = detail.iter().map(|line| door.server(line)).collect();
-            Ok(ChatStarted {
-                id: None,
-                problem: Some(ChatProblem { notice, detail }),
-            })
+        Err(problem) => not_started(&ctx, problem).await,
+    }
+}
+
+async fn not_started(ctx: &Ctx, problem: Problem) -> Result<ChatStarted, ApiError> {
+    let door = covering(ctx).await?;
+    let detail = problem.detail.iter().map(|line| door.server(line));
+    Ok(ChatStarted {
+        id: None,
+        problem: Some(ChatProblem {
+            notice: problem.notice,
+            detail: detail.collect(),
+        }),
+    })
+}
+
+/// How many messages the user has sent, which numbers the turns.
+fn turns_of(lines: &[ChatLine]) -> u32 {
+    let turns = lines
+        .iter()
+        .filter_map(|line| serde_json::from_str::<ChatEntry>(&line.body).ok())
+        .filter(|entry| matches!(entry, ChatEntry::User { .. }))
+        .count();
+    u32::try_from(turns).unwrap_or(u32::MAX)
+}
+
+/// The session to open again. A conversation with no message yet has none worth it.
+fn earlier_session<'a>(chat: &'a Chat, lines: &[ChatLine]) -> Result<Option<&'a str>, Problem> {
+    if lines.is_empty() || chat.session.is_empty() {
+        return Ok(None);
+    }
+    match chat.resumable {
+        true => Ok(Some(&chat.session)),
+        false => Err(Problem::new(ChatNotice::Gone, "")),
+    }
+}
+
+/// Starts the process of an earlier conversation without saying anything to it.
+async fn restart(ctx: &Ctx, id: &str) -> Result<ChatStarted, ApiError> {
+    let mut chat = found(ctx, id)?;
+    let space = ctx.space()?.clone();
+    let known = agents::known(&chat.agent)?;
+    let hub = ctx.app.chats();
+    let started = |chat: Chat| ChatStarted {
+        id: Some(chat.id),
+        problem: None,
+    };
+    let _order = hub.order.lock().await;
+    if hub.live(&chat.id).is_some() {
+        return Ok(started(chat));
+    }
+    let lines = ctx.db().chat_lines(&chat.id, 0)?;
+    let folder = chat.folder.clone();
+    let launched = match earlier_session(&chat, &lines) {
+        Ok(session) => {
+            make_room(&ctx.app)?;
+            start::launch(&ctx.app, wanted(known, &space, chosen(&folder), session)).await
         }
+        Err(problem) => Err(problem),
+    };
+    match launched {
+        Ok(opened) => {
+            let transcript = Transcript::open(&ctx.app, &chat.id)?;
+            run(ctx, &mut chat, known, opened, transcript, turns_of(&lines)).await?;
+            Ok(started(chat))
+        }
+        Err(problem) => not_started(ctx, problem).await,
     }
 }
 
@@ -455,17 +519,12 @@ async fn send(ctx: Ctx, params: ChatSendParams) -> Result<(), ApiError> {
     }
     let known = agents::known(&chat.agent)?;
     let earlier = ctx.db().chat_lines(&chat.id, 0)?;
-    if !earlier.is_empty() && !chat.session.is_empty() && !chat.resumable {
+    if earlier_session(&chat, &earlier).is_err() {
         return Err(ApiError::refused(
             "this agent cannot continue an earlier conversation; start a new one",
         ));
     }
-    let turns = earlier
-        .iter()
-        .filter_map(|line| serde_json::from_str::<ChatEntry>(&line.body).ok())
-        .filter(|entry| matches!(entry, ChatEntry::User { .. }))
-        .count();
-    let turns = u32::try_from(turns).unwrap_or(u32::MAX);
+    let turns = turns_of(&earlier);
     make_room(&ctx.app)?;
     // Recorded before the process starts, so the message is never lost with it.
     let mut transcript = Transcript::open(&ctx.app, &chat.id)?;
@@ -479,8 +538,7 @@ async fn send(ctx: Ctx, params: ChatSendParams) -> Result<(), ApiError> {
     let cancel = Arc::new(Notify::new());
     lock(&hub.starting).insert(chat.id.clone(), cancel.clone());
     ctx.app.chat_changed(&space.id, &chat.id);
-    // A conversation with no earlier message has no session worth opening again.
-    let session = Some(&*chat.session).filter(|one| !one.is_empty() && !earlier.is_empty());
+    let session = earlier_session(&chat, &earlier).ok().flatten();
     let asked = wanted(known, &space, chosen(&chat.folder), session);
     let launched = tokio::select! {
         launched = start::launch(&ctx.app, asked) => Some(launched),

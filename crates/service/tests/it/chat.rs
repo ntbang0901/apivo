@@ -431,3 +431,16 @@ async fn a_conversation_is_renamed_removed_and_brought_back() {
     bench.call("chat.restore", json!({ "chat": chat })).await;
     assert_eq!(entries(&read(&bench, &chat).await, "text").len(), 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_conversation_can_be_started_again_without_saying_anything() {
+    let bench = bench().await;
+    let chat = start(&bench).await;
+    turn(&bench, &chat, "say one\ncrash", 1).await;
+    let again = json!({ "agent": "codex", "chat": chat });
+    let started = bench.call("chat.start", again).await;
+    assert_eq!(started["id"], chat.as_str(), "{started}");
+    let view = read(&bench, &chat).await;
+    assert_eq!(view["state"]["alive"], true);
+    assert_eq!(entries(&view, "user").len(), 1);
+}

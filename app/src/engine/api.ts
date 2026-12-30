@@ -485,7 +485,7 @@ run: number | null,
 /**
  * The conversation of the chat panel whose agent caused this, so it is asked there.
  */
-chat: string | null, about: AskAbout, };
+chat?: string, about: AskAbout, };
 
 export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "signIn", 
 /**
@@ -1022,7 +1022,11 @@ replaceSecrets?: boolean, };
 
 export type ChatSettingValue = { id: string, value: string, };
 
-export type ChatStartParams = { agent: string, folder?: string, };
+export type ChatStartParams = { agent: string, folder?: string, 
+/**
+ * Start the process of this conversation again instead of a new one.
+ */
+chat?: string, };
 
 export type ChatStarted = { 
 /**
