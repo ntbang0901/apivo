@@ -75,7 +75,8 @@ test('an existing user opens to exactly what they arranged, and no key is delete
   const icons = page.locator('aside [data-bar-item]');
   await expect
     .poll(() => icons.evaluateAll((all) => all.map((one) => one.getAttribute('data-bar-item'))))
-    .toEqual(['info', 'variables', 'sends', 'changes']);
+    // A section added since then shows up too.
+    .toEqual(['chat', 'info', 'variables', 'sends', 'changes']);
 
   // Hiding Cookies in the old version does not lose the Tools menu.
   const status = page.getByRole('contentinfo');

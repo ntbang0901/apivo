@@ -42,7 +42,7 @@ export function OwnQuestion({
         </code>
       ))}
       <Diffs call={tool} />
-      <p className={styles.note}>{t("apivo doesn't control this and can't undo it.")}</p>
+      <p className={styles.note}>{t("{app} doesn't control this and can't undo it.")}</p>
       <div className={styles.answers}>
         {ordered.length === 0 && (
           <Button data-safe onClick={() => reply(undefined)}>

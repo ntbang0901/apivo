@@ -20,7 +20,7 @@ function Told() {
     <div className={styles.told}>
       <p>
         {t(
-          "If you set an agent up to act without asking, apivo can't see or stop what it does outside the app.",
+          "If you set an agent up to act without asking, {app} can't see or stop what it does outside the app.",
         )}
       </p>
       <Button

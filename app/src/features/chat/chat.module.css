@@ -249,7 +249,8 @@
   flex: none;
 }
 
-[data-open] {
+/* Scoped: a bare attribute selector would reach every open popup of the app. */
+.panel svg[data-open] {
   transform: rotate(90deg);
 }
 

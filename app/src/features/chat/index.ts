@@ -16,7 +16,7 @@ export const chat: Feature = {
       id: 'chat',
       title: () => t('AI chat'),
       icon: Sparkles,
-      order: 90,
+      order: 1,
       anywhere: true,
       accepts: agentsOn,
       component: ChatPanel,

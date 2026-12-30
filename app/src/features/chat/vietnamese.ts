@@ -56,8 +56,8 @@ export const vietnamese: Dictionary = {
   '{agent} asks to run a command on your computer': '{agent} xin chạy lệnh trên máy bạn',
   '{agent} asks to change files on your computer': '{agent} xin sửa file trên máy bạn',
   '{agent} asks for your permission': '{agent} xin phép bạn',
-  "apivo doesn't control this and can't undo it.":
-    'apivo không kiểm soát được việc này và không hoàn tác được.',
+  "{app} doesn't control this and can't undo it.":
+    '{app} không kiểm soát được việc này và không hoàn tác được.',
   'New chat': 'Chat mới',
   'Set up agents…': 'Thiết lập agent…',
   'Agent: {name}': 'Agent: {name}',
@@ -120,8 +120,8 @@ export const vietnamese: Dictionary = {
   'No conversations yet': 'Chưa có cuộc chat nào',
   'Working…': 'Đang làm…',
   'Rename {name}': 'Đổi tên {name}',
-  "If you set an agent up to act without asking, apivo can't see or stop what it does outside the app.":
-    'Nếu bạn đã chỉnh agent cho tự làm không cần hỏi, apivo không thấy và không chặn được việc nó làm ngoài app.',
+  "If you set an agent up to act without asking, {app} can't see or stop what it does outside the app.":
+    'Nếu bạn đã chỉnh agent cho tự làm không cần hỏi, {app} không thấy và không chặn được việc nó làm ngoài app.',
   'Got it': 'Đã hiểu',
   'Explain what {name} does': 'Giải thích {name} làm gì',
   'Write tests for {name}': 'Viết test cho {name}',

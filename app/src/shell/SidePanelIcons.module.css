@@ -12,12 +12,12 @@
 .head {
   justify-content: flex-end;
   height: 32px;
-  padding-right: clamp(6px, 100% - 216px, 57px);
+  padding-right: clamp(6px, 100% - 258px, 57px);
 }
 
 .head[data-swapped] {
   justify-content: flex-start;
-  padding: 0 0 0 clamp(6px, 100% - 216px, 57px);
+  padding: 0 0 0 clamp(6px, 100% - 258px, 57px);
 }
 
 .row {
@@ -28,6 +28,7 @@
 
 .head .slot {
   display: flex;
+  flex: 0 1 40px;
   min-width: 0;
 }
 
@@ -46,8 +47,9 @@
   content: '';
 }
 
+/* Six of them are wider than the narrowest panel, so they give way instead of overlapping. */
 .head .item.item {
-  width: 40px;
+  width: 100%;
 }
 
 .closed .slot {
