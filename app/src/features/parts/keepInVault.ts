@@ -10,8 +10,12 @@ export function tellKept(name: string, place = vaultPlace(name)): void {
   });
 }
 
-/** Stores a value read somewhere into the vault, for example a token in a response. */
-export async function keepInVault(draft: VaultDraft): Promise<void> {
+/**
+ * Stores a value read somewhere into the vault, for example a token in a response. Whether it was
+ * stored: the person may think better of it.
+ */
+export async function keepInVault(draft: VaultDraft): Promise<boolean> {
   const name = await askForVaultItem(draft);
   if (name) tellKept(name);
+  return Boolean(name);
 }

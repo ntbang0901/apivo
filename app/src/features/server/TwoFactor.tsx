@@ -13,6 +13,7 @@ import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
 import { guarded } from './confirm';
+import { Doing } from './Doing';
 import { Qr } from './Qr';
 import { remoteKind } from './remote';
 import { loseIt } from './Secret';
@@ -88,51 +89,33 @@ function Enable({
   close: (codes?: string[]) => void;
 }) {
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const submit = async () => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      const done = await guarded(server, () =>
-        call('remote.confirmTwoFactor', { server, code: code.trim() }),
-      );
-      if (done) close(done.value.codes);
-      else setBusy(false);
-    } catch (error) {
-      setFailure(errorMessage(error));
-      setBusy(false);
-    }
-  };
   return (
-    <Dialog
+    <Doing
+      server={server}
       title={t('Turn on two-factor sign-in')}
       description={t('Scan the picture with an authenticator app, then type the code it shows.')}
-      size="md"
       steady
       submitLabel={t('Turn on')}
-      submitDisabled={code.trim().length < 6}
-      busy={busy}
-      onClose={() => close()}
-      onSubmit={() => void submit()}
+      ready={code.trim().length >= 6}
+      work={async () =>
+        (await call('remote.confirmTwoFactor', { server, code: code.trim() })).codes
+      }
+      close={close}
     >
-      <div className={styles.form}>
-        <Qr rows={setup.qr} />
-        <div className={styles.field}>
-          <span>{t("Can't scan it? Type this key into the app:")}</span>
-          <code className={styles.secret}>{setup.secret}</code>
-        </div>
-        <TextField
-          label={t('Six-digit code')}
-          data-first-focus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          value={code}
-          onChange={setCode}
-        />
-        {failure && <Banner kind="error">{failure}</Banner>}
+      <Qr rows={setup.qr} />
+      <div className={styles.field}>
+        <span>{t("Can't scan it? Type this key into the app:")}</span>
+        <code className={styles.secret}>{setup.secret}</code>
       </div>
-    </Dialog>
+      <TextField
+        label={t('Six-digit code')}
+        data-first-focus
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        value={code}
+        onChange={setCode}
+      />
+    </Doing>
   );
 }
 
@@ -197,7 +180,10 @@ function Proof({
       danger={danger ?? false}
       submitDisabled={!password || !code.trim()}
       busy={busy}
-      onClose={() => close()}
+      // New codes are shown once; closing while they are made would lose them.
+      onClose={() => {
+        if (!busy) close();
+      }}
       onSubmit={() => void submit()}
     >
       <div className={styles.form}>

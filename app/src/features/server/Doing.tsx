@@ -5,7 +5,10 @@ import { Banner } from '@/ui/Notice';
 import { guarded } from './confirm';
 import styles from './server.module.css';
 
-/** A dialog that runs `work` on submit and stays open, saying why, when it fails. */
+/**
+ * A dialog that runs `work` on submit and stays open, saying why, when it fails. It does not close
+ * while the server answers: a key or a code made meanwhile is shown only once, and would be lost.
+ */
 export function Doing<T>({
   server,
   work,
@@ -20,6 +23,8 @@ export function Doing<T>({
   submitLabel: string;
   danger?: boolean;
   ready?: boolean;
+  /** Clicking outside does not close it. */
+  steady?: boolean;
   work: () => Promise<T>;
   close: (result?: T) => void;
   children: React.ReactNode;
@@ -44,7 +49,9 @@ export function Doing<T>({
       size="md"
       busy={busy}
       submitDisabled={!ready}
-      onClose={() => close()}
+      onClose={() => {
+        if (!busy) close();
+      }}
       onSubmit={() => void submit()}
     >
       <div className={styles.form}>

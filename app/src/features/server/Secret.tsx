@@ -24,9 +24,8 @@ export function Secret({
         <Button
           size="sm"
           icon={Copy}
-          onClick={() => {
-            void copyText(value);
-            onCopied();
+          onClick={async () => {
+            if (await copyText(value)) onCopied();
           }}
         >
           {t('Copy {what}', { what: label.toLowerCase() })}

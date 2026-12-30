@@ -36,9 +36,8 @@ function Invite({ invitation, close }: { invitation: Invitation; close: () => vo
       onClose={() => void leave()}
       steady
       submitLabel={t('Copy message')}
-      onSubmit={() => {
-        void copyText(messageFor(invitation));
-        setKept(true);
+      onSubmit={async () => {
+        if (await copyText(messageFor(invitation))) setKept(true);
       }}
     >
       <div className={styles.form}>

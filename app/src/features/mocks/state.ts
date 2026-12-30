@@ -156,7 +156,7 @@ export async function renameScenario(mock: string, from: string, to: string): Pr
   return true;
 }
 
-export const copyUrl = (url: string): Promise<void> => copyText(url, t('URL copied'), url);
+export const copyUrl = (url: string): Promise<boolean> => copyText(url, t('URL copied'), url);
 
 /** A draft request calling straight into the mock, to try at once. */
 export function openRequestTo(url: string, method = 'GET'): void {
