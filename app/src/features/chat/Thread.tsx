@@ -94,12 +94,28 @@ export function Thread({ view, agent }: Props) {
     lastSent.current = sent;
   }, [sent]);
 
+  // A question opening below takes room from the conversation, whose end would go out of sight.
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      if (isStuck.current) element.scrollTop = element.scrollHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const lastTop = useRef(0);
   const scrolled = () => {
     const element = box.current;
     if (!element) return;
-    const below = element.scrollHeight - element.scrollTop - element.clientHeight;
-    isStuck.current = below < NEAR;
-    setBehind(below > element.clientHeight / 2);
+    const { scrollTop } = element;
+    const below = element.scrollHeight - scrollTop - element.clientHeight;
+    // Only going up leaves the end: with more written or less room, the end is what moved.
+    if (below < NEAR) isStuck.current = true;
+    else if (scrollTop < lastTop.current) isStuck.current = false;
+    lastTop.current = scrollTop;
+    setBehind(!isStuck.current && below > element.clientHeight / 2);
     if (isStuck.current) places.delete(view.id);
     else places.set(view.id, element.scrollTop);
   };

@@ -116,6 +116,28 @@ test('the place read stays while tabs change and the panel closes', async ({
   await expect(conversation(panel).getByText('line 40', { exact: true })).toBeInViewport();
 });
 
+test('the latest stays in sight when a question or a smaller window takes room', async ({
+  openApp,
+}) => {
+  const page = await openApp();
+  const panel = await openChat(page);
+  await say(panel, 'pairs 12', 'say The first end.');
+  const end = conversation(panel).getByText('The first end.', { exact: true });
+  await expect(end).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await expect(end).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const turn of [1, 2, 3]) {
+    await say(panel, 'pairs 3', `say Before question ${turn}.`, 'ask rm -rf build');
+    const last = conversation(panel).getByText(`Before question ${turn}.`, { exact: true });
+    await expect(panel.getByRole('button', { name: 'Reject' })).toBeVisible();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByRole('button', { name: 'Latest' })).toBeHidden();
+    await answerInChat(panel, 'Reject');
+    await expect(panel.getByRole('button', { name: 'Stop', exact: true })).toBeHidden();
+  }
+});
+
 test('an answer that tells the agent what to do sends nothing to a new address unasked', async ({
   openApp,
   workspace,
