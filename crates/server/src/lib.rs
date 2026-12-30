@@ -56,6 +56,7 @@ pub struct Running {
     pub app: Arc<App>,
     listening: listen::Listening,
     chores: tokio::task::JoinHandle<()>,
+    backups: tokio::task::JoinHandle<()>,
 }
 
 impl Running {
@@ -69,6 +70,8 @@ impl Running {
         self.listening.stop().await;
         self.chores.abort();
         let _ = self.chores.await;
+        self.backups.abort();
+        let _ = self.backups.await;
         let after = self.app.clock.now() + 60_000;
         if let Err(error) = self.app.denials.flush(&self.app.store.writer, after).await {
             self.app
@@ -90,16 +93,43 @@ pub async fn start(dir: &Path, config: Config, around: Surroundings) -> Result<R
     let router = door::router(&app, endpoints());
     let listening = listen::listen(app.clone(), router, tls.clone()).await?;
     let chores = tokio::spawn(chores(app.clone(), tls));
+    // Its own task: copying gigabytes must not hold up the other chores.
+    let backups = tokio::spawn(backups(app.clone()));
     Ok(Running {
         app,
         listening,
         chores,
+        backups,
     })
+}
+
+const EVERY: Duration = Duration::from_secs(60);
+
+/// Makes the automatic backups and says when the disk runs low.
+async fn backups(app: Arc<App>) {
+    let mut was_low = false;
+    let mut tick = tokio::time::interval(EVERY);
+    loop {
+        tick.tick().await;
+        let now = app.clock.now();
+        let space = app.disk.space(&app.store.dir);
+        let low = space.is_some_and(|space| space.free < ops::disk::LOW);
+        if low && !was_low {
+            app.log.error(
+                now,
+                None,
+                "the disk of the data folder is running low on space",
+            );
+        }
+        was_low = low;
+        if let Err(error) = ops::schedule::tick(&app).await {
+            app.log.error(now, None, &error.to_string());
+        }
+    }
 }
 
 /// Periodic work: clean up at start and daily, write refused calls, reread a changed certificate.
 async fn chores(app: Arc<App>, tls: Option<Arc<tls::Tls>>) {
-    const EVERY: Duration = Duration::from_secs(60);
     let mut cleaned_on = None;
     let mut tick = tokio::time::interval(EVERY);
     loop {

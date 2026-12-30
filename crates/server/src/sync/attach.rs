@@ -79,6 +79,13 @@ impl Drop for Draft {
 /// would disclose that.
 async fn put(call: Call, _: Pass<need::Edit>, request: Request) -> Result<Response, Trouble> {
     let hash = wanted(&call)?;
+    // Files can wait; what people typed cannot, so sync goes on.
+    if call.app.disk.is_full(&call.app.store.dir) {
+        drain(request.into_body(), call.app.config.limits.blob).await;
+        return Err(Trouble::too_large(
+            "the server's disk is almost full, so it takes no more files; tell the server's owner",
+        ));
+    }
     let limit = call.app.config.limits.blob;
     let too_large = || Trouble::too_large("the file is larger than the server allows");
     let declared = request

@@ -4,5 +4,8 @@ pub mod archive;
 pub mod backup;
 pub mod check;
 pub mod disk;
+pub mod kept;
+pub mod record;
 pub mod restore;
+pub mod schedule;
 pub mod sealed;

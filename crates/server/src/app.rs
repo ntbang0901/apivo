@@ -15,6 +15,7 @@ use crate::{
     door::{Call, error::Trouble, limit::Rates},
     log::Log,
     mail::Mailer,
+    ops::disk::Disk,
     presence::Presence,
     signin::pending::Pending,
 };
@@ -37,6 +38,8 @@ pub struct App {
     pub(crate) mail: Option<Mailer>,
     pub changes: Hub,
     pub presence: Presence,
+    /// Where free space is asked.
+    pub disk: Disk,
     /// When the server started, by its own clock.
     pub started_at: i64,
     /// The server's own ID, which stays when its address changes.
@@ -52,6 +55,7 @@ pub struct Surroundings {
     pub clock: Clock,
     pub log: Log,
     pub rates: Rates,
+    pub disk: Disk,
 }
 
 impl Default for Surroundings {
@@ -60,6 +64,7 @@ impl Default for Surroundings {
             clock: Clock::default(),
             log: Log::stdout(),
             rates: Rates::default(),
+            disk: Disk::default(),
         }
     }
 }
@@ -88,6 +93,7 @@ impl App {
             clock: around.clock,
             log: around.log,
             rates: around.rates,
+            disk: around.disk,
             attempts: Attempts::default(),
             key,
             denials: Denials::default(),

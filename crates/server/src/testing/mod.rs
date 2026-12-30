@@ -26,6 +26,7 @@ use crate::{
         limit::{Pace, Rates},
     },
     log::Log,
+    ops::disk::Disk,
     random, tls,
 };
 
@@ -48,6 +49,8 @@ pub struct TestServer {
     pub team: String,
     /// The recovery code `setup` showed.
     pub recovery: String,
+    /// What the server is told about free space; set before a restart.
+    pub disk: Disk,
     /// The server owner, who created the workspace.
     pub owner: Person,
     dir: tempfile::TempDir,
@@ -106,6 +109,7 @@ impl TestServer {
             clock: Clock::default(),
             team: made.team,
             recovery: made.recovery,
+            disk: Disk::default(),
             owner: Person::default(),
             dir,
             config,
@@ -127,6 +131,7 @@ impl TestServer {
         let around = Surroundings {
             clock: self.clock.clone(),
             log: self.log.0.clone(),
+            disk: self.disk.clone(),
             rates: if self.limited {
                 Rates::default()
             } else {

@@ -667,6 +667,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "icu_normalizer",
+ "jiff 1.1.1",
  "lettre",
  "openssl",
  "portable-pty",

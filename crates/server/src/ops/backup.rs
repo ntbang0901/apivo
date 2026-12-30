@@ -73,6 +73,7 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     if !folder.exists() {
         open::private_dir(folder).map_err(|error| cannot_write(folder, &error))?;
     }
+    clear_leftovers(folder);
     room(data, folder)?;
     let work = tempfile::Builder::new()
         .prefix(".apivo-backup-")
@@ -83,7 +84,7 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     snapshot(&data.join(SERVER_DB), &server)?;
     snapshot(&data.join(RUNS_DB), &runs)?;
 
-    let part = Part(folder.join(format!(".{}.part", random::hex_id::<8>()?)));
+    let part = Part(folder.join(format!(".apivo-{}.part", random::hex_id::<8>()?)));
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -115,6 +116,19 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
         files,
         sealed: data.join(sealed::FILE).exists(),
     })
+}
+
+/// What a run that was killed left behind. Only one backup runs at a time, so nothing here is in use.
+fn clear_leftovers(folder: &Path) {
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with(".apivo-backup-") {
+            let _ = fs::remove_dir_all(entry.path());
+        } else if name.starts_with(".apivo-") && name.ends_with(".part") {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// Removes the unfinished file however the backup fails.
