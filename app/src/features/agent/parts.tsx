@@ -40,14 +40,22 @@ export function AgentStatus() {
   );
 }
 
-/** The mark on a tree row an agent changed, until it is opened. */
+/** On the row and the tab of an item: an agent is working on it, or changed it and it was not opened since. */
 export function AgentMark({ id }: { id: string }) {
+  const isWorking = useAgents((state) => state.working.some((one) => one.item === id));
   const isTouched = useAgents((state) => state.touched.includes(id));
   const isOn = useAgentsOn();
-  if (!isOn || !isTouched) return null;
+  if (!isOn || !(isWorking || isTouched)) return null;
+  const words = isWorking ? t('An agent is working on this') : t('Changed by an agent');
   return (
-    <Tooltip content={t('Changed by an agent')}>
-      <Bot size={12} role="img" aria-label={t('Changed by an agent')} className={styles.mark} />
+    <Tooltip content={words}>
+      <Bot
+        size={12}
+        role="img"
+        aria-label={words}
+        className={styles.mark}
+        data-working={isWorking || undefined}
+      />
     </Tooltip>
   );
 }

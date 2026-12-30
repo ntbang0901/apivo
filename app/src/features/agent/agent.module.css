@@ -324,6 +324,23 @@
   color: var(--accent);
 }
 
+/* An agent is at work on it, not merely done with it. */
+.mark[data-working] {
+  animation: working 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes working {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark[data-working] {
+    animation: none;
+  }
+}
+
 .inline {
   display: flex;
   flex-direction: column;
