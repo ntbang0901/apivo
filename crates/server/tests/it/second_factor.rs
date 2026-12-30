@@ -179,6 +179,34 @@ async fn turning_it_off_and_new_codes_take_the_password_and_a_code() {
     assert!(!log.to_string().contains(&codes[0]));
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn knowing_the_password_does_not_buy_free_guesses_at_the_code() {
+    let server = TestServer::start().await;
+    let owner = &server.owner;
+    let (_, codes) = turned_on(&server, owner).await;
+    let guess = json!({ "password": owner.password, "code": "AAAA-BBBB-CCCC-DDDD" });
+    for path in ["/me/second-factor/off", "/me/recovery-codes"] {
+        let mut slowed = false;
+        for _ in 0..8 {
+            // Entering the right password in between must not start the count again.
+            confirmed(owner).await;
+            slowed |= owner.call("POST", path, guess.clone()).await.0 == 429;
+        }
+        assert!(slowed, "wrong codes at {path} were never slowed down");
+        server.clock.advance(Duration::from_secs(16 * 60));
+    }
+    let mut slowed = false;
+    for _ in 0..8 {
+        confirmed(owner).await;
+        let answer = sign_in(&server, &owner.password, Some("AAAA-BBBB-CCCC-DDDD")).await;
+        slowed |= answer.0 == 429;
+    }
+    assert!(slowed, "wrong codes at sign-in were never slowed down");
+    server.clock.advance(Duration::from_secs(61));
+    let (status, body) = sign_in(&server, &owner.password, Some(&codes[0])).await;
+    assert_eq!(status, 200, "{body}");
+}
+
 #[test]
 fn the_server_machine_can_turn_it_off_for_someone_locked_out() {
     let dir = tempfile::tempdir().unwrap();

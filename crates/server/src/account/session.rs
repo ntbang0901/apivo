@@ -12,6 +12,7 @@ use serde_json::json;
 
 use super::{
     Badge,
+    attempts::Guess,
     login::{self, Done, SHORT_SESSION},
     me::Nothing,
     password, revoke_all,
@@ -260,13 +261,14 @@ pub(super) async fn check_own(
         })
         .await?;
     app.attempts
-        .start(&login, call.ip, app.clock.now())
+        .start(Guess::Password(&login), call.ip, app.clock.now())
         .map_err(Trouble::too_many)?;
     if password::verify(password, Some(phc)).await? == password::Checked::Wrong {
-        app.attempts.failed(&login, call.ip, app.clock.now());
+        app.attempts
+            .failed(Guess::Password(&login), call.ip, app.clock.now());
         return Err(Trouble::invalid_field(field, "wrong password"));
     }
-    app.attempts.succeeded(&login, call.ip);
+    app.attempts.succeeded(Guess::Password(&login), call.ip);
     Ok(login)
 }
 

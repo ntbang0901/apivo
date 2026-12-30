@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::{
-    Issued, LONGEST_NAME, NewCredential, issue, me, normal_login, password, revoke_all,
-    second_factor,
+    Issued, LONGEST_NAME, NewCredential, attempts::Guess, issue, me, normal_login, password,
+    revoke_all, second_factor,
 };
 use crate::{
     app::App,
@@ -70,8 +70,6 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
         ));
     }
     let (found, checked) = check_password(&app, call.ip, &login, asked.password.clone()).await?;
-    // The try stays counted until the code, when there is one to give, has been checked too: whoever
-    // knows the password must not get to guess codes freely.
     let rehashed = match checked {
         password::Checked::Stale => Some(password::hash(asked.password).await?),
         _ => None,
@@ -80,6 +78,7 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
     let ip = call.ip.to_string();
     let server = app.server_id.clone();
     let key = app.key.clone();
+    let (counting, name, from) = (app.clone(), login.clone(), call.ip);
     let done = app
         .store
         .writer
@@ -90,9 +89,16 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
                 let Some(code) = &asked.code else {
                     return Err(Trouble::confirm("code"));
                 };
+                let guess = Guess::Code(&name);
+                counting
+                    .attempts
+                    .start(guess, from, tx.now)
+                    .map_err(Trouble::too_many)?;
                 if !second_factor::accept(tx.db, &key, &found.id, code, tx.now)? {
+                    counting.attempts.failed(guess, from, tx.now);
                     return Err(Trouble::wrong_code());
                 }
+                counting.attempts.succeeded(guess, from);
             }
             if let Some(phc) = rehashed {
                 tx.db.execute(
@@ -122,8 +128,10 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
         })
         .await;
     match &done {
-        Ok(_) => app.attempts.succeeded(&login, call.ip),
-        Err(_) => app.attempts.failed(&login, call.ip, app.clock.now()),
+        Ok(_) => app.attempts.succeeded(Guess::Password(&login), call.ip),
+        Err(_) => app
+            .attempts
+            .failed(Guess::Password(&login), call.ip, app.clock.now()),
     }
     done
 }
@@ -140,7 +148,7 @@ pub(crate) async fn check_password(
         return Err(wrong());
     }
     app.attempts
-        .start(login, ip, app.clock.now())
+        .start(Guess::Password(login), ip, app.clock.now())
         .map_err(Trouble::too_many)?;
     let now = app.clock.now();
     let wanted = login.to_owned();
@@ -173,7 +181,8 @@ pub(crate) async fn check_password(
     match found {
         Some(found) if found.open && checked != password::Checked::Wrong => Ok((found, checked)),
         found => {
-            app.attempts.failed(login, ip, app.clock.now());
+            app.attempts
+                .failed(Guess::Password(login), ip, app.clock.now());
             app.denials.note(
                 app.clock.now(),
                 &audit::Refusal {

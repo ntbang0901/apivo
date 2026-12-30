@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use super::session::check_own;
+use super::{attempts::Guess, session::check_own};
 use crate::{
     audit,
     door::{Call, Endpoint, error::Trouble},
@@ -155,8 +155,10 @@ async fn off(call: Call, _: Caller, asked: Proof) -> Result<Done, Trouble> {
         })
         .await;
     match &done {
-        Ok(_) => app.attempts.succeeded(&login, ip),
-        Err(_) => app.attempts.failed(&login, ip, app.clock.now()),
+        Ok(_) => app.attempts.succeeded(Guess::Code(&login), ip),
+        Err(_) => app
+            .attempts
+            .failed(Guess::Code(&login), ip, app.clock.now()),
     }
     done
 }
@@ -175,8 +177,10 @@ async fn renew(call: Call, _: Caller, asked: Proof) -> Result<RecoveryCodes, Tro
         })
         .await;
     match &done {
-        Ok(_) => app.attempts.succeeded(&login, ip),
-        Err(_) => app.attempts.failed(&login, ip, app.clock.now()),
+        Ok(_) => app.attempts.succeeded(Guess::Code(&login), ip),
+        Err(_) => app
+            .attempts
+            .failed(Guess::Code(&login), ip, app.clock.now()),
     }
     done
 }
@@ -187,7 +191,7 @@ async fn proven(call: &Call, password: String) -> Result<String, Trouble> {
     let login = check_own(call, "password", password).await?;
     call.app
         .attempts
-        .start(&login, call.ip, call.app.clock.now())
+        .start(Guess::Code(&login), call.ip, call.app.clock.now())
         .map_err(Trouble::too_many)?;
     Ok(login)
 }

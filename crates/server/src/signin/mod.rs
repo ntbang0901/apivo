@@ -20,7 +20,7 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use crate::{
-    account::{self, login, normal_login, second_factor},
+    account::{self, attempts::Guess, login, normal_login, second_factor},
     audit,
     door::{Call, Endpoint, error::Trouble, foreign_origin},
 };
@@ -209,6 +209,7 @@ async fn first_step(
         .read(move |db| Ok(second_factor::is_on(db, &account)?))
         .await?;
     let now = app.clock.now();
+    app.attempts.succeeded(Guess::Password(&login), call.ip);
     if needs_code {
         let step = Step {
             person: found,
@@ -219,7 +220,6 @@ async fn first_step(
         let server = server_name(call);
         return Ok(page::code(StatusCode::OK, &server, &asked, &ticket, None));
     }
-    app.attempts.succeeded(&login, call.ip);
     let code = app.sign_ins.issue(None, found, asked.clone(), now)?;
     Ok(sent_back(&asked, &code))
 }
@@ -243,7 +243,9 @@ async fn second_step(
         ));
     };
     // Guessing codes is slowed like guessing passwords.
-    if let Err(seconds) = app.attempts.start(&step.login, call.ip, app.clock.now()) {
+    let login = step.login.clone();
+    let guess = Guess::Code(&login);
+    if let Err(seconds) = app.attempts.start(guess, call.ip, app.clock.now()) {
         let (status, message) = said(&Trouble::too_many(seconds));
         return Ok(page::code(
             status,
@@ -263,7 +265,7 @@ async fn second_step(
     let mut kept = step.asked.clone();
     kept.stay = asked.stay;
     if !is_right {
-        app.attempts.failed(&step.login, call.ip, app.clock.now());
+        app.attempts.failed(guess, call.ip, app.clock.now());
         let message = "That code is wrong or already used.";
         return Ok(page::code(
             StatusCode::OK,
@@ -273,7 +275,7 @@ async fn second_step(
             Some(message),
         ));
     }
-    app.attempts.succeeded(&step.login, call.ip);
+    app.attempts.succeeded(guess, call.ip);
     let code = app
         .sign_ins
         .issue(Some(ticket), step.person, kept.clone(), app.clock.now())?;
