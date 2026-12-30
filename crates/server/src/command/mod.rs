@@ -2,6 +2,7 @@
 
 mod args;
 mod ask;
+mod backup;
 mod doors;
 mod folder;
 mod health;
@@ -63,6 +64,18 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
     let data = cli.data.map_or_else(args::default_data, Ok)?;
     match cli.command {
         args::Command::Setup(asked) => setup::from_command(data, *asked).await,
+        args::Command::Backup { to, json } => backup::backup(&data, to, json).await,
+        args::Command::CheckBackup {
+            file,
+            recovery_code_stdin,
+            json,
+        } => backup::check_backup(file, recovery_code_stdin, json).await,
+        args::Command::Restore {
+            file,
+            recovery_code_stdin,
+            revoke_keys,
+            paused,
+        } => backup::restore(data, file, recovery_code_stdin, revoke_keys, paused).await,
         args::Command::Serve => serve::serve(&data).await.map(|()| String::new()),
         args::Command::Doors { json } => doors::doors(&data, json),
         args::Command::Member { command } => member::member(&data, command),

@@ -18,6 +18,7 @@ mod invite;
 mod listen;
 pub mod log;
 mod mail;
+pub mod ops;
 mod overview;
 mod presence;
 mod random;

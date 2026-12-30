@@ -1,6 +1,8 @@
 //! A real server over HTTPS, and the real `apivo-server` executable.
 
 mod accounts;
+mod backup;
+mod backup_live;
 mod binary;
 mod changes;
 mod crash;

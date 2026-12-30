@@ -25,6 +25,7 @@ use crate::{
     data::{Store, open},
     door::error::Trouble,
     invite::Invite,
+    ops::sealed,
     random, tls,
 };
 
@@ -55,6 +56,8 @@ pub struct Made {
     pub invite: String,
     pub account: String,
     pub team: String,
+    /// Opens the server's keys in a backup. Shown once and kept nowhere.
+    pub recovery: String,
 }
 
 /// Refuses a folder that cannot become a new server.
@@ -96,6 +99,7 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     if config.tls == TlsMode::SelfSigned {
         tls::ensure_own(&data)?;
     }
+    let recovery = sealed::write(&data)?;
     let invite = Invite::of(&data, &config)?;
     let phc = password::hash(options.password).await?;
     let store = Store::open(&data, Clock::default(), Box::new(|_| {}))?;
@@ -146,6 +150,7 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
         invite: invite.link,
         account,
         team,
+        recovery,
     })
 }
 
@@ -219,6 +224,11 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
         text += &format!("Certificate fingerprint: {pin}\n");
     }
     text += &format!("Invite link: {}\n", made.invite);
+    text += &format!(
+        "\nRecovery code: {}\nWrite it down or put it in your password manager. It is shown only now. \
+         Without it, restoring a backup on another machine turns everyone's two-factor sign-in off.\n",
+        made.recovery
+    );
     if made.proxy_unnamed {
         text += &format!(
             "\nNo proxy is declared, so the server sees everyone at one address: when one person mistypes a password many times, \

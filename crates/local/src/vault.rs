@@ -16,7 +16,7 @@ use crate::{Db, DbError, Key, KeyError};
 pub use grants::VaultGrant;
 pub use items::{NewVaultItem, VaultChange, VaultImported, VaultItem, VaultLink};
 use lock::Lock;
-pub use lock::{new_recovery_code, open_with, seal_with};
+pub use lock::{new_recovery_code, open_with, recovery_code as normal_recovery_code, seal_with};
 pub use name::{check_vault_name, vault_name};
 pub use stores::{NewVaultStore, StoreSecret, VaultStore};
 

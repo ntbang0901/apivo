@@ -682,6 +682,7 @@ dependencies = [
  "tokio-openssl",
  "tower",
  "url",
+ "zip",
 ]
 
 [[package]]

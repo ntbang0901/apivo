@@ -67,7 +67,7 @@ pub(super) fn password(text: &str) -> String {
 }
 
 /// The recovery code as generated, even when typed in lowercase, without dashes or with O for 0.
-pub(super) fn recovery_code(text: &str) -> String {
+pub fn recovery_code(text: &str) -> String {
     text.chars()
         .filter(char::is_ascii_alphanumeric)
         .map(|letter| match letter.to_ascii_uppercase() {

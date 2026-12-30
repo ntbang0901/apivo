@@ -11,6 +11,10 @@ use serde::{Deserialize, Deserializer, de::Error as _};
 
 use crate::{data::clean::Keep, door::error::Trouble};
 
+mod backups;
+
+pub use backups::Backups;
+
 pub const FILE: &str = "server.yaml";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -41,6 +45,7 @@ pub struct Config {
     pub limits: Sizes,
     /// Without it the server sends no mail, and a forgotten password needs its owner.
     pub mail: Option<Mail>,
+    pub backup: Backups,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -115,6 +120,7 @@ impl Default for Config {
             session: Session::default(),
             limits: Sizes::default(),
             mail: None,
+            backup: Backups::default(),
         }
     }
 }
@@ -241,6 +247,15 @@ impl Config {
             }
         }
         Ok(())
+    }
+
+    /// Where backups go.
+    pub fn backups_in(&self, data: &Path) -> PathBuf {
+        match &self.backup.dir {
+            // A relative folder is meant from the data folder, not from wherever `serve` runs.
+            Some(dir) => data.join(dir),
+            None => data.join("backups"),
+        }
     }
 
     /// The address printed in invite links and password reset links, without a trailing slash.

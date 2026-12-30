@@ -9,6 +9,7 @@ use crate::{
     tls,
 };
 
+#[derive(Debug)]
 pub struct Invite {
     pub link: String,
     /// Empty when the proxy handles TLS.

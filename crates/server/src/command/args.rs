@@ -49,6 +49,45 @@ pub enum Command {
     /// Run the server until Ctrl-C
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server serve [OPTIONS]")]
     Serve,
+    /// Make a backup of the data folder, also while the server runs
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server backup [OPTIONS]")]
+    Backup {
+        /// File to write, or - for standard output. Defaults to the backup folder
+        #[arg(long, value_name = "FILE")]
+        to: Option<PathBuf>,
+        /// Print as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Open a backup the way a restore would, without changing anything
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server check-backup <FILE> [OPTIONS]")]
+    CheckBackup {
+        /// The backup file
+        #[arg(value_name = "FILE", help_heading = "Arguments")]
+        file: PathBuf,
+        /// Also try the recovery code read from stdin
+        #[arg(long)]
+        recovery_code_stdin: bool,
+        /// Print as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Put a backup into an empty data folder
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server restore <FILE> [OPTIONS]", after_help = "Every session ends. API keys keep working, so check the list that is printed.")]
+    Restore {
+        /// The backup file
+        #[arg(value_name = "FILE", help_heading = "Arguments")]
+        file: PathBuf,
+        /// Read the recovery code from stdin. Without one, everything is restored but the server gets new keys
+        #[arg(long)]
+        recovery_code_stdin: bool,
+        /// Revoke every API key too
+        #[arg(long)]
+        revoke_keys: bool,
+        /// Do not run scheduled work, for a trial restore beside the live server
+        #[arg(long)]
+        paused: bool,
+    },
     /// List every route and what key each one needs
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server doors [OPTIONS]")]
     Doors {

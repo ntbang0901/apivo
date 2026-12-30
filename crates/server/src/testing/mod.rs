@@ -3,6 +3,7 @@
 
 mod certificate;
 mod client;
+mod upkeep;
 
 use std::{
     net::SocketAddr,
@@ -18,7 +19,7 @@ use crate::{
     account::{self, NewAccount, NewCredential, login, password},
     clock::Clock,
     command::{self, Options},
-    config::Config,
+    config::{Backups, Config},
     data::Tx,
     door::{
         error::Trouble,
@@ -45,6 +46,8 @@ pub struct TestServer {
     pub pin: String,
     pub clock: Clock,
     pub team: String,
+    /// The recovery code `setup` showed.
+    pub recovery: String,
     /// The server owner, who created the workspace.
     pub owner: Person,
     dir: tempfile::TempDir,
@@ -78,6 +81,8 @@ impl TestServer {
         let dir = tempfile::tempdir().expect("temporary folder");
         let mut config = Config {
             listen: SocketAddr::from(([127, 0, 0, 1], 0)),
+            // A backup made at every start would hold the lock the cleanup tests need.
+            backup: Backups::off(),
             ..Config::default()
         };
         tune(&mut config);
@@ -100,6 +105,7 @@ impl TestServer {
             pin: made.fingerprint.unwrap_or_default(),
             clock: Clock::default(),
             team: made.team,
+            recovery: made.recovery,
             owner: Person::default(),
             dir,
             config,

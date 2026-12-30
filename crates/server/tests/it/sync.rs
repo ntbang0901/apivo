@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use crate::support::{epoch, key, push, request_op};
 
 /// Pulls to the end like a new machine.
-async fn pull_all(server: &TestServer, who: &Person) -> Vec<Value> {
+pub async fn pull_all(server: &TestServer, who: &Person) -> Vec<Value> {
     let epoch = epoch(server, who).await;
     let (mut view, mut after, mut began) = (String::new(), 0, None);
     let mut items = vec![];

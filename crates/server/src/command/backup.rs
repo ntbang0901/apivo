@@ -1,0 +1,163 @@
+//! `backup`, `check-backup` and `restore`.
+
+use std::{
+    fs::File,
+    io::{self, IsTerminal as _, Write as _},
+    path::{Path, PathBuf, absolute},
+};
+
+use serde_json::json;
+
+use super::{ask, read_password, typed_once};
+use crate::{
+    clock::{Clock, utc},
+    config::Config,
+    door::error::Trouble,
+    ops::{
+        backup, check,
+        restore::{self, Asked, Restored},
+    },
+};
+
+const WHO_CAN_READ: &str = "Whoever has this file can read the team's collections. Passwords, \
+                            sign-in keys and sealed secrets cannot be read from it.";
+
+pub async fn backup(data: &Path, to: Option<PathBuf>, json: bool) -> Result<String, Trouble> {
+    if !super::is_set_up(data)? {
+        return Err(Trouble::conflict(
+            "there is no server in the data folder yet",
+        ));
+    }
+    let now = Clock::default().now();
+    let folder = Config::load(data)?.backups_in(data);
+    let to_output = to.as_deref() == Some(Path::new("-"));
+    let target = match to {
+        Some(file) if !to_output => file,
+        _ => folder.join(backup::name_at(now)),
+    };
+    let data = data.to_owned();
+    let made = blocking(move || backup::make(&data, &target, now)).await?;
+    if to_output {
+        let copied = io::copy(&mut File::open(&made.path)?, &mut io::stdout().lock());
+        std::fs::remove_file(&made.path)?;
+        copied?;
+        io::stdout().flush()?;
+        return Ok(String::new());
+    }
+    let path = absolute(&made.path)?;
+    if json {
+        return Ok(json!({
+            "file": path,
+            "bytes": made.bytes,
+            "files": made.files,
+            "keys": made.sealed,
+        })
+        .to_string());
+    }
+    let mut text = format!(
+        "Backup written: {} ({} KB)\n{WHO_CAN_READ}",
+        path.display(),
+        made.bytes >> 10
+    );
+    if !made.sealed {
+        text += "\nIt holds no server keys, because this server has no recovery code yet. Make one \
+                 with: apivo-server recovery-code";
+    }
+    Ok(text)
+}
+
+pub async fn check_backup(file: PathBuf, code_stdin: bool, json: bool) -> Result<String, Trouble> {
+    let code = code_stdin.then(read_password).transpose()?;
+    let tried = code.is_some();
+    let manifest = blocking(move || check::check(&file, code.as_deref())).await?;
+    if json {
+        return Ok(serde_json::to_string(&manifest)?);
+    }
+    let mut text = format!(
+        "This backup is sound: {} files, made {} by apivo-server {}.",
+        manifest.files.len(),
+        utc(manifest.at),
+        manifest.version
+    );
+    if tried {
+        text += "\nThe recovery code opens its keys.";
+    }
+    Ok(text)
+}
+
+pub async fn restore(
+    data: PathBuf,
+    file: PathBuf,
+    code_stdin: bool,
+    revoke_keys: bool,
+    paused: bool,
+) -> Result<String, Trouble> {
+    let code = match code_stdin {
+        true => Some(read_password()?),
+        false if io::stdin().is_terminal() => {
+            let typed = ask::hidden("Recovery code (press Enter if you do not have it): ").await?;
+            (!typed.trim().is_empty()).then_some(typed)
+        }
+        false => None,
+    };
+    let asked = Asked {
+        data: data.clone(),
+        file,
+        code,
+        revoke_keys,
+        paused,
+    };
+    let now = Clock::default().now();
+    let restored = blocking(move || restore::restore(&asked, now)).await?;
+    Ok(report(&data, &restored))
+}
+
+fn report(data: &Path, restored: &Restored) -> String {
+    let mut text = format!(
+        "Restored the backup of {} into {}.\nEvery session has ended: everyone signs in again.\n",
+        utc(restored.made_at),
+        data.display()
+    );
+    let mut list = |title: &str, lines: Vec<String>| {
+        if !lines.is_empty() {
+            text += &format!("\n{title}\n  {}\n", lines.join("\n  "));
+        }
+    };
+    list(
+        "Removed after the backup was made? These people can sign in again:",
+        restored
+            .people
+            .iter()
+            .map(|(login, name)| format!("{login} ({name})"))
+            .collect(),
+    );
+    list(
+        "And these API keys work again:",
+        restored
+            .keys
+            .iter()
+            .map(|(name, owner)| format!("{name} (of {owner})"))
+            .collect(),
+    );
+    list(
+        "These secrets have to be entered again:",
+        restored.secrets.clone(),
+    );
+    if let Some(code) = &restored.new_code {
+        text += &format!(
+            "\nNo recovery code was given, so the server has new keys: two-factor sign-in is off for \
+             everyone, and the apps have to connect with the new invite link.\nNew recovery code: {code}\n"
+        );
+    }
+    text += &format!("\nInvite link: {}", restored.invite.link);
+    text += &format!("\nRun the server with: {}", typed_once(data, "serve"));
+    text
+}
+
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, Trouble> + Send + 'static,
+) -> Result<T, Trouble> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|error| Trouble::Internal(error.to_string()))?
+}

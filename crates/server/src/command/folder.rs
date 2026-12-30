@@ -27,8 +27,13 @@ pub fn is_set_up(data: &Path) -> Result<bool, Trouble> {
     has_owner().map_err(|error| wrong(error.to_string()))
 }
 
-const OURS: [&str; 10] = [
+const OURS: [&str; 15] = [
     config::FILE,
+    "backups",
+    "backup-record.json",
+    "key.sealed",
+    "status.json",
+    "logs",
     "key",
     "key.lock",
     "tls",

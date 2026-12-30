@@ -13,7 +13,7 @@ path = "src/main.rs"
 
 [features]
 # Starts a server inside the tests of other crates.
-testing = ["dep:http-body-util", "dep:tempfile", "hyper/client"]
+testing = ["dep:http-body-util", "hyper/client"]
 
 [dependencies]
 axum.workspace = true
@@ -37,19 +37,20 @@ serde.workspace = true
 serde-saphyr.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-tempfile = { workspace = true, optional = true }
+tempfile.workspace = true
 tokio = { workspace = true, features = ["signal"] }
 tokio-openssl.workspace = true
 tower.workspace = true
 url.workspace = true
+zip.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-rustix = { workspace = true, features = ["termios"] }
+rustix = { workspace = true, features = ["fs", "termios"] }
 
 [dev-dependencies]
 apivo-server = { path = ".", features = ["testing"] }
 portable-pty.workspace = true
-tempfile.workspace = true
+zip.workspace = true
 
 [lints]
 workspace = true
