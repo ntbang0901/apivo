@@ -8,6 +8,8 @@ pub mod member;
 pub mod password;
 mod policy;
 pub mod session;
+mod team;
+mod workspace_people;
 
 use apivo_access::{Access, Caller};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -25,6 +27,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         me::endpoints(),
         keys::endpoints(),
         policy::endpoints(),
+        team::endpoints(),
+        workspace_people::endpoints(),
     ]
     .into_iter()
     .flatten()

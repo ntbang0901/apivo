@@ -210,6 +210,7 @@ async fn enter(
     };
     take(Bucket::Key(who.credential.clone()))?;
     *account = Some(who.account.clone());
+    app.presence.heard(&who.account, app.clock.now());
     account::session::touch(&app, &who.credential, &badge, call.ip).await;
     call.badge = Some(badge);
     (endpoint.run)(call, Some(who), request).await

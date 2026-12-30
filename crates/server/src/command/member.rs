@@ -8,7 +8,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use super::args::HELP;
 use crate::{
-    account::member::{self, Found, Role},
+    account::member::{self, By, Found, Role},
     clock::{self, DAY},
     config::Config,
     data::open,
@@ -125,7 +125,7 @@ pub fn member(data: &Path, command: MemberCommand) -> Result<String, Trouble> {
         MemberCommand::Add { login, name, role } => {
             // The message is made before anything is kept: without it the code would be lost.
             with_store(data, |db, now| {
-                member::add(db, now, &login, name.as_deref(), role)?;
+                member::add(db, now, By::default(), &login, name.as_deref(), role)?;
                 let found = member::find(db, &login)?;
                 let (code, life) = member::code(db, now, &found)?;
                 Ok(format!(
@@ -138,12 +138,15 @@ pub fn member(data: &Path, command: MemberCommand) -> Result<String, Trouble> {
         }
         MemberCommand::List => with_store(data, |db, now| Ok(table(&member::list(db, now)?))),
         MemberCommand::Role { login, role } => {
-            let Found { login, .. } =
-                with_store(data, |db, now| member::set_role(db, now, &login, role))?;
+            let Found { login, .. } = with_store(data, |db, now| {
+                member::set_role(db, now, By::default(), &login, role)
+            })?;
             Ok(format!("{login} is now {}.", role.typed()))
         }
         MemberCommand::Off { login } => {
-            let (found, _) = with_store(data, |db, now| member::turn_off(db, now, &login))?;
+            let (found, _) = with_store(data, |db, now| {
+                member::turn_off(db, now, By::default(), &login)
+            })?;
             Ok(match found.active {
                 true => format!(
                     "Turned {} off: every device is signed out and every key is revoked.",
@@ -153,7 +156,9 @@ pub fn member(data: &Path, command: MemberCommand) -> Result<String, Trouble> {
             })
         }
         MemberCommand::On { login } => {
-            let found = with_store(data, |db, now| member::turn_on(db, now, &login))?;
+            let found = with_store(data, |db, now| {
+                member::turn_on(db, now, By::default(), &login)
+            })?;
             if found.active {
                 return Ok(format!("{} was not off.", found.login));
             }

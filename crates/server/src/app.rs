@@ -12,6 +12,7 @@ use crate::{
     data::Store,
     door::{Call, error::Trouble, limit::Rates},
     log::Log,
+    presence::Presence,
 };
 
 const LONGEST_ID: usize = 100;
@@ -25,6 +26,9 @@ pub struct App {
     pub attempts: Attempts,
     pub denials: Denials,
     pub changes: Hub,
+    pub presence: Presence,
+    /// When the server started, by its own clock.
+    pub started_at: i64,
     /// The server's own ID, which stays when its address changes.
     pub server_id: String,
     /// Its own address, as a browser writes it in the `Origin` header. Set once the port is open.
@@ -61,6 +65,8 @@ impl App {
         store.new_epoch().await?;
         Ok(Self {
             origin: OnceLock::new(),
+            presence: Presence::default(),
+            started_at: around.clock.now(),
             config,
             clock: around.clock,
             log: around.log,

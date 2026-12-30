@@ -17,6 +17,8 @@ mod hello;
 mod invite;
 mod listen;
 pub mod log;
+mod overview;
+mod presence;
 mod random;
 pub mod sync;
 #[cfg(feature = "testing")]
@@ -38,6 +40,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         sync::endpoints(),
         changes::endpoints(),
         audit::endpoints(),
+        overview::endpoints(),
     ]
     .into_iter()
     .flatten()

@@ -86,6 +86,8 @@ async fn changes(call: Call, who: Caller, asked: Asked) -> Result<Feed, Trouble>
     let deadline = Instant::now() + Duration::from_secs(asked.wait.min(LONGEST_WAIT));
     loop {
         let now = look(&call).await?;
+        // A call that hangs for a while still counts as being there.
+        call.app.presence.heard(&who.account, call.app.clock.now());
         if now.tag != asked.tag || Instant::now() >= deadline || *stopping.borrow() {
             return Ok(now);
         }

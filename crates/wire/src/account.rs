@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use ts_rs::TS;
 
 /// The greeting before there is a key. It carries no version, so a stranger cannot tell how old the
 /// server is.
@@ -15,7 +16,7 @@ pub struct Hello {
     pub sign_in: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum ClientKind {
     #[default]
@@ -102,15 +103,18 @@ pub struct Me {
     pub key: CurrentKey,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {
     pub id: String,
     pub client: ClientKind,
     pub name: String,
+    #[ts(type = "number")]
     pub created_at: i64,
+    #[ts(type = "number | null")]
     pub used_at: Option<i64>,
     pub used_ip: Option<String>,
+    #[ts(type = "number | null")]
     pub expires_at: Option<i64>,
     pub current: bool,
 }
@@ -118,8 +122,9 @@ pub struct SessionInfo {
 /// What a key may do, intersected with its creator's rights at the time of the call. An unknown
 /// field rejects the whole key: a limit an old server does not understand must not turn into no
 /// limit.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(default, deny_unknown_fields)]
+#[ts(optional_fields)]
 pub struct KeyLimits {
     /// `read`, `run`, `write` or `backup`. Empty means everything the creator can do.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -130,10 +135,11 @@ pub struct KeyLimits {
     pub root: Option<String>,
     /// May manage other keys of the same account.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
     pub keys: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct KeyInfo {
     pub id: String,
@@ -143,11 +149,15 @@ pub struct KeyInfo {
     /// Last four characters of the token.
     pub hint: String,
     pub limits: KeyLimits,
+    #[ts(type = "number")]
     pub created_at: i64,
+    #[ts(type = "number | null")]
     pub used_at: Option<i64>,
     pub used_ip: Option<String>,
+    #[ts(type = "number | null")]
     pub expires_at: Option<i64>,
     pub off: bool,
+    #[ts(type = "number | null")]
     pub revoked_at: Option<i64>,
 }
 
@@ -158,10 +168,12 @@ pub struct NewKey {
     pub key: KeyInfo,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct AuditLine {
+    #[ts(type = "number")]
     pub seq: i64,
+    #[ts(type = "number")]
     pub at: i64,
     pub team: Option<String>,
     pub actor: Option<String>,
@@ -172,6 +184,7 @@ pub struct AuditLine {
     pub place: String,
     pub allowed: bool,
     /// Number of refusals counted within one minute.
+    #[ts(type = "number")]
     pub times: i64,
     pub detail: Value,
 }

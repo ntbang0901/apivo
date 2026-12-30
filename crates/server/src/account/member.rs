@@ -46,7 +46,17 @@ pub struct Found {
     pub joined: bool,
 }
 
+/// Who is making a change, for the audit log. Empty for the command line on the server's machine,
+/// which has no account.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct By<'a> {
+    pub account: Option<&'a str>,
+    pub credential: Option<&'a str>,
+    pub ip: Option<&'a str>,
+}
+
 pub struct Member {
+    pub id: String,
     pub login: String,
     pub name: String,
     /// `owner`, a team role, or empty.
@@ -97,6 +107,7 @@ pub fn find(db: &Connection, name: &str) -> Result<Found, Trouble> {
 fn note(
     db: &Connection,
     now: i64,
+    by: By,
     account: &str,
     act: &str,
     detail: serde_json::Value,
@@ -107,6 +118,9 @@ fn note(
         now,
         &audit::Entry {
             team: Some(&team),
+            actor: by.account,
+            credential: by.credential,
+            ip: by.ip,
             act,
             place: &format!("account:{account}"),
             detail,
@@ -134,6 +148,7 @@ fn grant(db: &Connection, now: i64, account: &str, role: Role) -> Result<(), Tro
 pub fn add(
     db: &Connection,
     now: i64,
+    by: By,
     name: &str,
     shown: Option<&str>,
     role: Role,
@@ -174,7 +189,14 @@ pub fn add(
     };
     let id = create(db, now, &new)?;
     grant(db, now, &id, role)?;
-    note(db, now, &id, "member.add", json!({ "role": role.stored() }))?;
+    note(
+        db,
+        now,
+        by,
+        &id,
+        "member.add",
+        json!({ "role": role.stored() }),
+    )?;
     Ok(id)
 }
 
@@ -186,7 +208,8 @@ pub fn list(db: &Connection, now: i64) -> Result<Vec<Member>, Trouble> {
                 a.state = 'active', {JOINED},
                 (SELECT count(*) FROM credential c WHERE c.account = a.id AND c.kind = 'session'
                      AND c.revoked_at IS NULL AND (c.expires_at IS NULL OR c.expires_at > ?1)),
-                (SELECT max(c.used_at) FROM credential c WHERE c.account = a.id)
+                (SELECT max(c.used_at) FROM credential c WHERE c.account = a.id),
+                a.id
          FROM account a WHERE a.kind = 'person' AND a.state != 'removed'
          ORDER BY a.created_at, a.login"
     );
@@ -201,6 +224,7 @@ pub fn list(db: &Connection, now: i64) -> Result<Vec<Member>, Trouble> {
                 joined: r.get(4)?,
                 devices: r.get(5)?,
                 seen: r.get(6)?,
+                id: r.get(7)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?;
@@ -208,7 +232,13 @@ pub fn list(db: &Connection, now: i64) -> Result<Vec<Member>, Trouble> {
 }
 
 /// An owner already has every right, so a team role on one would only look like a change.
-pub fn set_role(db: &Connection, now: i64, name: &str, role: Role) -> Result<Found, Trouble> {
+pub fn set_role(
+    db: &Connection,
+    now: i64,
+    by: By,
+    name: &str,
+    role: Role,
+) -> Result<Found, Trouble> {
     let found = find(db, name)?;
     if found.owner {
         return Err(Trouble::conflict(&format!(
@@ -219,13 +249,18 @@ pub fn set_role(db: &Connection, now: i64, name: &str, role: Role) -> Result<Fou
     }
     grant(db, now, &found.id, role)?;
     let detail = json!({ "role": role.stored() });
-    note(db, now, &found.id, "member.role", detail)?;
+    note(db, now, by, &found.id, "member.role", detail)?;
     Ok(found)
 }
 
 /// Locks the account and revokes every key it holds, of any kind. Returns the account as it was and
 /// the keys revoked.
-pub fn turn_off(db: &Connection, now: i64, name: &str) -> Result<(Found, Vec<String>), Trouble> {
+pub fn turn_off(
+    db: &Connection,
+    now: i64,
+    by: By,
+    name: &str,
+) -> Result<(Found, Vec<String>), Trouble> {
     let found = find(db, name)?;
     let others: i64 = db.query_row(
         &format!(
@@ -252,20 +287,20 @@ pub fn turn_off(db: &Connection, now: i64, name: &str) -> Result<(Found, Vec<Str
         .query_map(params![now, found.id], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
     if found.active {
-        note(db, now, &found.id, "member.off", json!({}))?;
+        note(db, now, by, &found.id, "member.off", json!({}))?;
     }
     Ok((found, revoked))
 }
 
 /// Lets the account sign in again. Keys revoked earlier stay revoked. Returns the account as it was.
-pub fn turn_on(db: &Connection, now: i64, name: &str) -> Result<Found, Trouble> {
+pub fn turn_on(db: &Connection, now: i64, by: By, name: &str) -> Result<Found, Trouble> {
     let found = find(db, name)?;
     db.execute(
         "UPDATE account SET state = 'active' WHERE id = ?1 AND state = 'locked'",
         [&found.id],
     )?;
     if !found.active {
-        note(db, now, &found.id, "member.on", json!({}))?;
+        note(db, now, by, &found.id, "member.on", json!({}))?;
     }
     Ok(found)
 }

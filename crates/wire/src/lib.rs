@@ -10,6 +10,7 @@ mod exchange;
 mod history;
 mod item;
 mod judge;
+mod team;
 
 pub use account::{
     AccountInfo, AccountKind, AuditLine, ClientKind, CurrentKey, Hello, KeyInfo, KeyLimits, Login,
@@ -20,6 +21,10 @@ pub use exchange::{Answer, At, News, Page, Pull, Push, Recalled, Remote};
 pub use history::{Epoch, Feed, Head, Version, shared_until};
 pub use item::{Asked, Content, Op, Outcome, Place, Question, digest, fault, holds_secret};
 pub use judge::{Rights, Row, Tree, Verdict, Want, judge};
+pub use team::{
+    Invitation, MemberInfo, Members, OnlinePerson, Overview, WorkspacePeople, WorkspacePerson,
+    WorkspaceSize,
+};
 
 /// Upper bound of one push pack and one pull page.
 pub const MAX_OPS: usize = 500;
