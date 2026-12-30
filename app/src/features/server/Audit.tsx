@@ -1,10 +1,11 @@
 import { Download } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AuditFilter, AuditLine } from '@/engine/api';
-import { call, errorMessage } from '@/engine/client';
+import { useMemo } from 'react';
+import type { AuditFilter } from '@/engine/api';
+import { call } from '@/engine/client';
 import { useToday } from '@/features/parts/days';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
+import { useHeld } from '@/state/held';
 import { Button } from '@/ui/Button';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
@@ -12,50 +13,12 @@ import { Select } from '@/ui/Select';
 import { Skeleton } from '@/ui/Skeleton';
 import { toast, toastError } from '@/ui/toast';
 import { AuditLines } from './AuditLines';
+import { useLog } from './auditLog';
 import { ACTS, actName } from './auditWords';
-import { Heading } from './Parts';
+import { DateField, Heading, Nothing } from './Parts';
 import { useRemote } from './remote';
 import styles from './server.module.css';
-
-/** Pages of the log, newest first, growing as the reader scrolls. */
-function useLog(server: string, filter: AuditFilter) {
-  const key = JSON.stringify(filter);
-  const [lines, setLines] = useState<AuditLine[] | null>(null);
-  const [next, setNext] = useState<number | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const turn = useRef(0);
-  const read = async (before?: number) => {
-    const mine = before === undefined ? ++turn.current : turn.current;
-    setBusy(true);
-    setProblem(null);
-    try {
-      const page = await call('remote.audit', { server, filter: JSON.parse(key), before });
-      if (mine !== turn.current) return;
-      setLines((old) => (before === undefined ? page.lines : [...(old ?? []), ...page.lines]));
-      setNext(page.next);
-    } catch (error) {
-      if (mine === turn.current) setProblem(errorMessage(error));
-    }
-    if (mine === turn.current) setBusy(false);
-  };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new filter reads from the top
-  useEffect(() => {
-    setLines(null);
-    setNext(null);
-    void read();
-    return () => {
-      turn.current++;
-    };
-  }, [server, key]);
-  return {
-    lines,
-    problem,
-    busy,
-    again: () => void read(),
-    more: next !== null && !busy ? () => void read(next) : null,
-  };
-}
+import { dayOf } from './words';
 
 /** The start of the day typed in a date field, in this machine's time. */
 const startOf = (day: string, plus = 0) => {
@@ -67,15 +30,12 @@ const startOf = (day: string, plus = 0) => {
 
 type Range = 'any' | 'today' | 'week' | 'month' | 'custom';
 
-/** Today in this machine's time, as a date field writes it. */
-const today = (now: number) => new Date(now).toLocaleDateString('en-CA');
-
 export function Audit({ server }: { server: string }) {
-  const [actor, setActor] = useState('');
-  const [chosenAct, setAct] = useState('');
-  const [range, setRange] = useState<Range>('any');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [actor, setActor] = useHeld('audit actor', '');
+  const [chosenAct, setAct] = useHeld('audit act', '');
+  const [range, setRange] = useHeld<Range>('audit range', 'any');
+  const [from, setFrom] = useHeld('audit from', '');
+  const [to, setTo] = useHeld('audit to', '');
   const now = useToday();
   const days = { today: 0, week: 6, month: 29 };
   const filter: AuditFilter = {
@@ -86,13 +46,13 @@ export function Audit({ server }: { server: string }) {
         ? undefined
         : range === 'custom'
           ? startOf(from)
-          : startOf(today(now), -days[range]),
+          : startOf(dayOf(now), -days[range]),
     to: range === 'custom' ? startOf(to, 1) : undefined,
   };
-  const log = useLog(server, filter);
-  const members = useRemote(server, () => call('remote.members', { server }));
-  const services = useRemote(server, () => call('remote.services', { server }));
-  const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
+  const { log, isStale, problem, busy, again, more } = useLog(server, filter);
+  const members = useRemote(`${server}/members`, () => call('remote.members', { server }));
+  const services = useRemote(`${server}/services`, () => call('remote.services', { server }));
+  const workspaces = useRemote(`${server}/workspaces`, () => call('remote.workspaces', { server }));
   const actors = [...(members.data?.people ?? []), ...(services.data ?? [])];
   const names = useMemo(
     () =>
@@ -103,10 +63,19 @@ export function Audit({ server }: { server: string }) {
       ]),
     [members.data, services.data, workspaces.data],
   );
-  const again = () => {
-    log.again();
-    // Lines are told with these names; the server may have been away when they were asked for.
-    for (const one of [members, services, workspaces]) one.reload();
+  // Lines are told with these names, so they wait for them rather than change under the reader's eyes.
+  const told = [members, services, workspaces];
+  const isTold = told.every((one) => one.data !== undefined || one.problem);
+  const refresh = () => {
+    void again();
+    // The server may have been away when they were asked for.
+    for (const one of told) void one.reload();
+  };
+  const isFiltered = actor !== '' || chosenAct !== '' || range !== 'any';
+  const clear = () => {
+    setActor('');
+    setAct('');
+    setRange('any');
   };
   const save = async (format: 'csv' | 'json') => {
     const path = await platform.pickSavePath({
@@ -127,7 +96,7 @@ export function Audit({ server }: { server: string }) {
   return (
     <>
       <Heading title={t('Audit log')}>
-        <Button size="sm" busy={log.busy} onClick={again}>
+        <Button size="sm" busy={busy} onClick={refresh}>
           {t('Refresh')}
         </Button>
         <Menu
@@ -177,53 +146,50 @@ export function Audit({ server }: { server: string }) {
           onChange={(next) => {
             // A date field with nothing in it shows today anyway, so start from what it shows.
             if (next === 'custom') {
-              setFrom((old) => old || today(now));
-              setTo((old) => old || today(now));
+              setFrom((old) => old || dayOf(now));
+              setTo((old) => old || dayOf(now));
             }
             setRange(next);
           }}
         />
         {range === 'custom' && (
           <>
-            <label className={styles.actions}>
-              <span className={styles.dim}>{t('From§date')}</span>
-              <input
-                type="date"
-                className={styles.date}
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-              />
-            </label>
-            <label className={styles.actions}>
-              <span className={styles.dim}>{t('To§date')}</span>
-              <input
-                type="date"
-                className={styles.date}
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-              />
-            </label>
+            <DateField
+              label={t('From§date')}
+              value={from}
+              max={to || dayOf(now)}
+              onChange={setFrom}
+            />
+            <DateField
+              label={t('To§date')}
+              value={to}
+              min={from || undefined}
+              max={dayOf(now)}
+              onChange={setTo}
+            />
           </>
         )}
       </div>
-      {log.problem && (
+      {problem && (
         <Banner
           kind="error"
           actions={
-            <Button size="sm" onClick={again}>
+            <Button size="sm" busy={busy} onClick={refresh}>
               {t('Try again')}
             </Button>
           }
         >
-          {log.problem}
+          {problem}
         </Banner>
       )}
-      {log.lines === null ? (
-        !log.problem && <Skeleton />
+      {!log || !isTold ? (
+        !problem && <Skeleton />
       ) : log.lines.length === 0 ? (
-        <p className={styles.dim}>{t('Nothing in the log matches.')}</p>
+        <Nothing clear={isFiltered && clear}>
+          {isFiltered ? t('Nothing in the log matches.') : t('The log is empty.')}
+        </Nothing>
       ) : (
-        <AuditLines lines={log.lines} names={names} more={log.more} />
+        <AuditLines key={log.key} lines={log.lines} names={names} isStale={isStale} more={more} />
       )}
     </>
   );

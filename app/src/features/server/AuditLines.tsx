@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Ban } from 'lucide-react';
+import { Ban, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AuditLine } from '@/engine/api';
 import { t } from '@/i18n';
@@ -11,10 +11,13 @@ import { momentOf } from './words';
 export function AuditLines({
   lines,
   names,
+  isStale = false,
   more,
 }: {
   lines: AuditLine[];
   names: Map<string, string>;
+  /** Other lines are on their way to take the place of these. */
+  isStale?: boolean;
   more: (() => void) | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -35,7 +38,12 @@ export function AuditLines({
   }, [last, lines.length]);
   const offset = (rows[0]?.start ?? 0) - list.options.scrollMargin;
   return (
-    <div ref={box} style={{ height: list.getTotalSize(), flex: 'none' }}>
+    <div
+      ref={box}
+      className={styles.lines}
+      aria-busy={isStale || undefined}
+      style={{ height: list.getTotalSize() }}
+    >
       <ol className={styles.log} style={{ transform: `translateY(${Math.max(0, offset)}px)` }}>
         {rows.map((row) => {
           const line = lines[row.index] as AuditLine;
@@ -52,6 +60,7 @@ export function AuditLines({
                 aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : line.seq)}
               >
+                <ChevronRight size={14} aria-hidden className={styles.twist} />
                 <time className={styles.dim}>{momentOf(line.at)}</time>
                 <span>{!line.allowed && <Ban size={14} aria-label={t('Refused')} />}</span>
                 <span className={styles.sentence}>{sentenceOf(line, names)}</span>
@@ -67,7 +76,7 @@ export function AuditLines({
 
 function Details({ line }: { line: AuditLine }) {
   return (
-    <dl className={styles.facts}>
+    <dl className={`${styles.facts} selectable`}>
       <dt>{t('IP address')}</dt>
       <dd>{line.ip ?? t('None§value')}</dd>
       <dt>{t('Action§audit')}</dt>
