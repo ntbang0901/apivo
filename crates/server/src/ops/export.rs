@@ -99,11 +99,14 @@ fn find(db: &Connection, wanted: &str) -> Result<(String, String), Trouble> {
     if let [(id, name, _)] = named[..] {
         return Ok((id.clone(), name.clone()));
     }
-    let choices = if named.is_empty() {
+    let choices: Vec<_> = if named.is_empty() {
         shown.collect()
     } else {
         named
     };
+    if choices.is_empty() {
+        return Err(Trouble::invalid("this server has no workspace to export"));
+    }
     let choices: Vec<String> = choices
         .iter()
         .map(|(id, name, _)| format!("\n  {id}  {name}"))

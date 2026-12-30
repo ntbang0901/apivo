@@ -89,7 +89,7 @@ fn shown(status: &ServerStatus, now: i64) -> String {
     }
     let wrong = status.checks.iter().filter(|one| !one.ok).count();
     if wrong > 0 {
-        text += &format!("\n{wrong} checks need attention: apivo-server doctor");
+        text += &format!("\n{}: apivo-server doctor", attention(wrong));
     }
     text
 }
@@ -141,14 +141,14 @@ pub async fn doctor(data: &Path, json: bool, time_from: Option<String>) -> Resul
         return Ok(text);
     }
     say(&text);
-    Err(Trouble::conflict(&format!(
-        "{wrong} {} attention",
-        if wrong == 1 {
-            "check needs"
-        } else {
-            "checks need"
-        }
-    )))
+    Err(Trouble::conflict(&attention(wrong)))
+}
+
+fn attention(wrong: usize) -> String {
+    match wrong {
+        1 => "1 check needs attention".into(),
+        _ => format!("{wrong} checks need attention"),
+    }
 }
 
 /// Seconds this machine's clock is ahead of the `Date` header of `address`. Only asked when the
