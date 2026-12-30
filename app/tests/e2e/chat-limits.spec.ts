@@ -46,6 +46,22 @@ test('Stop ends a request the agent is sending', async ({ openApp, workspace, se
   await expect(conversation(panel)).toContainText('Ready again.');
 });
 
+test('Stop ends a collection the agent is running', async ({ openApp, workspace, server }) => {
+  const path = '/slow?ms=30000&run';
+  const { parent } = await shop(workspace, server.url);
+  const slow = blankRequest({ name: 'Slow one', url: `${server.url}${path}` });
+  await workspace.add({ kind: 'request', ...slow }, { parent });
+  const page = await openApp();
+  const panel = await openChat(page);
+  await say(panel, `call run_tests {"items":["${parent}"]}`);
+  await answerInChat(panel, 'Ask before changes');
+  await answerInChat(panel, 'Allow');
+  await expect.poll(() => server.open.has(path)).toBe(true);
+  await panel.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect.poll(() => server.open.has(path)).toBe(false);
+  await expect(panel.getByText('Stopped', { exact: true })).toBeVisible();
+});
+
 test('an agent that will not stop can be forced, and started again', async ({ openApp }) => {
   const page = await openApp();
   const panel = await openChat(page);
