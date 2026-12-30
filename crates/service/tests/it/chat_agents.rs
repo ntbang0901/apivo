@@ -153,7 +153,11 @@ async fn the_bridge_is_installed_from_the_lock_and_a_wrong_checksum_is_refused()
         bench.app.use_bridge_manifest(package.clone(), lock);
         let install = json!({ "agent": "codex" });
         if is_right {
-            bench.call("chat.install", install).await;
+            // Pressed in two windows at once.
+            tokio::join!(
+                bench.call("chat.install", install.clone()),
+                bench.call("chat.install", install)
+            );
             assert_eq!(states(&found(&bench).await)[0], "ready");
         } else {
             let refused = bench.fails("chat.install", install).await;

@@ -246,7 +246,10 @@ async fn install(ctx: Ctx, params: ChatInstallParams) -> Result<Vec<ChatAgent>, 
         return Err(ApiError::invalid("only Codex needs a bridge"));
     }
     let path = ctx.app.agent_path(true).await;
+    // One at a time: two would empty and fill the same folder at once.
+    let order = ctx.app.chats().order.lock().await;
     agents::install(&ctx.app, &path).await?;
+    drop(order);
     Ok(agents::detect(&ctx.app, &path).await)
 }
 
