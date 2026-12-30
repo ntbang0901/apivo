@@ -2,10 +2,9 @@ import { useState } from 'react';
 import type { Invitation } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { openDialog } from '@/ui/dialogs';
 import { Select } from '@/ui/Select';
 import { TextField } from '@/ui/TextField';
-import { Doing } from './Doing';
+import { Doing, openThen } from './Doing';
 import { showInvitation } from './Invite';
 import styles from './server.module.css';
 import { roleName } from './words';
@@ -50,11 +49,8 @@ function AddMember({ server, roles, close }: Props) {
   );
 }
 
-export async function addMember(server: string, roles: string[]): Promise<boolean> {
-  const added = await openDialog<Invitation>((close) => (
-    <AddMember server={server} roles={roles} close={close} />
-  ));
-  if (!added) return false;
-  void showInvitation(added);
-  return true;
-}
+export const addMember = (server: string, roles: string[]): Promise<boolean> =>
+  openThen<Invitation>(
+    (close) => <AddMember server={server} roles={roles} close={close} />,
+    showInvitation,
+  );

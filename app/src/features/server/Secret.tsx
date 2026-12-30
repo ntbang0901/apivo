@@ -9,10 +9,12 @@ import styles from './server.module.css';
 export function Secret({
   label,
   value,
+  copyLabel = t('Copy {what}', { what: label.toLowerCase() }),
   onCopied,
 }: {
   label: string;
   value: string;
+  copyLabel?: string;
   /** Left out when the dialog's main button does the copying. */
   onCopied?: () => void;
 }) {
@@ -28,7 +30,7 @@ export function Secret({
             if (await copyText(value)) onCopied();
           }}
         >
-          {t('Copy {what}', { what: label.toLowerCase() })}
+          {copyLabel}
         </Button>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { Copy, Download } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { APP_NAME } from '@/brand/name';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
@@ -8,15 +8,15 @@ import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
-import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { toast, toastError } from '@/ui/toast';
 import { guarded } from './confirm';
-import { Doing } from './Doing';
+import { Doing, openThen } from './Doing';
+import { Outcome } from './Outcome';
 import { Qr } from './Qr';
 import { remoteKind } from './remote';
-import { loseIt } from './Secret';
+import { loseIt, Secret } from './Secret';
 import styles from './server.module.css';
 
 type Setup = { secret: string; qr: string[] };
@@ -89,6 +89,16 @@ function Enable({
   close: (codes?: string[]) => void;
 }) {
   const [code, setCode] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const confirm = async () => {
+    try {
+      return (await call('remote.confirmTwoFactor', { server, code })).codes;
+    } catch (error) {
+      // The next code replaces this one whole.
+      field.current?.select();
+      throw error;
+    }
+  };
   return (
     <Doing
       server={server}
@@ -96,24 +106,26 @@ function Enable({
       description={t('Scan the picture with an authenticator app, then type the code it shows.')}
       steady
       submitLabel={t('Turn on')}
-      ready={code.trim().length >= 6}
-      work={async () =>
-        (await call('remote.confirmTwoFactor', { server, code: code.trim() })).codes
-      }
+      ready={/^\d{6}$/.test(code)}
+      work={confirm}
       close={close}
     >
       <Qr rows={setup.qr} />
-      <div className={styles.field}>
-        <span>{t("Can't scan it? Type this key into the app:")}</span>
-        <code className={styles.secret}>{setup.secret}</code>
-      </div>
+      <Secret
+        label={t("Can't scan it? Type this key into the app:")}
+        value={setup.secret}
+        copyLabel={t('Copy key')}
+        onCopied={() => {}}
+      />
       <TextField
         label={t('Six-digit code')}
         data-first-focus
+        ref={field}
         inputMode="numeric"
         autoComplete="one-time-code"
         value={code}
-        onChange={setCode}
+        // Authenticator apps show it as two groups of three.
+        onChange={(next) => setCode(next.replace(/\s/g, ''))}
       />
     </Doing>
   );
@@ -129,12 +141,10 @@ export async function turnOnTwoFactor(server: string): Promise<boolean> {
   }
   if (!setup) return false;
   const { value } = setup;
-  const codes = await openDialog<string[]>((close) => (
-    <Enable server={server} setup={value} close={close} />
-  ));
-  if (!codes) return false;
-  void showCodes(codes);
-  return true;
+  return openThen<string[]>(
+    (close) => <Enable server={server} setup={value} close={close} />,
+    showCodes,
+  );
 }
 
 /** Turning it off and making new codes both take the password and a code. */
@@ -157,18 +167,20 @@ function Proof({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const passwordField = useRef<HTMLInputElement>(null);
+  const codeField = useRef<HTMLInputElement>(null);
   const submit = async () => {
     setBusy(true);
     setFailure(null);
     try {
       close(await work(password, code.trim()));
     } catch (error) {
-      setFailure(
-        remoteKind(error) === 'confirm'
-          ? t('That code is wrong or already used.')
-          : errorMessage(error),
-      );
+      const isCode = remoteKind(error) === 'confirm';
+      setFailure(isCode ? t('That code is wrong or already used.') : errorMessage(error));
       setBusy(false);
+      const wrong = (isCode ? codeField : passwordField).current;
+      wrong?.select();
+      wrong?.focus();
     }
   };
   return (
@@ -180,6 +192,7 @@ function Proof({
       danger={danger ?? false}
       submitDisabled={!password || !code.trim()}
       busy={busy}
+      waiting={busy}
       // New codes are shown once; closing while they are made would lose them.
       onClose={() => {
         if (!busy) close();
@@ -190,6 +203,7 @@ function Proof({
         <TextField
           label={t('Password')}
           type="password"
+          ref={passwordField}
           data-first-focus
           value={password}
           onChange={setPassword}
@@ -197,11 +211,12 @@ function Proof({
         <TextField
           label={t('Two-factor code')}
           hint={t('From your authenticator app, or a recovery code.')}
+          ref={codeField}
           autoComplete="one-time-code"
           value={code}
           onChange={setCode}
         />
-        {failure && <Banner kind="error">{failure}</Banner>}
+        <Outcome failure={failure} />
       </div>
     </Dialog>
   );
@@ -225,19 +240,18 @@ export async function turnOffTwoFactor(server: string): Promise<boolean> {
   return done !== undefined;
 }
 
-export async function newRecoveryCodes(server: string): Promise<boolean> {
-  const codes = await openDialog<string[]>((close) => (
-    <Proof
-      title={t('Make new recovery codes')}
-      description={t('The codes you have now stop working.')}
-      submitLabel={t('Make new codes')}
-      work={async (password, code) =>
-        (await call('remote.newRecoveryCodes', { server, password, code })).codes
-      }
-      close={close}
-    />
-  ));
-  if (!codes) return false;
-  void showCodes(codes);
-  return true;
-}
+export const newRecoveryCodes = (server: string): Promise<boolean> =>
+  openThen<string[]>(
+    (close) => (
+      <Proof
+        title={t('Make new recovery codes')}
+        description={t('The codes you have now stop working.')}
+        submitLabel={t('Make new codes')}
+        work={async (password, code) =>
+          (await call('remote.newRecoveryCodes', { server, password, code })).codes
+        }
+        close={close}
+      />
+    ),
+    showCodes,
+  );

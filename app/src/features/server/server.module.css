@@ -4,6 +4,8 @@
   height: 100%;
   min-height: 0;
   container-type: inline-size;
+  /* Counts on buttons change while they are looked at, and must not move what is beside them. */
+  font-variant-numeric: tabular-nums;
 }
 
 .head {
@@ -21,10 +23,6 @@
   overflow-wrap: anywhere;
 }
 
-.notice {
-  padding: 8px 16px 0;
-}
-
 .body {
   display: flex;
   flex: 1;
@@ -34,41 +32,65 @@
 .nav {
   display: flex;
   flex: none;
-  flex-direction: column;
-  gap: 2px;
   width: 200px;
-  padding: 8px;
-  overflow: auto;
-  scrollbar-width: thin;
   border-inline-end: 1px solid var(--border);
 }
 
-.nav button {
+.entries {
   display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.entries button {
+  display: flex;
+  flex: none;
   gap: 8px;
   align-items: center;
-  min-height: var(--row-lg);
-  padding: 4px 8px;
+  height: var(--row-lg);
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius);
   background: none;
-  color: var(--text-2);
   text-align: start;
   white-space: nowrap;
 }
 
-.nav button svg {
+.entries svg {
   flex: none;
+  color: var(--text-3);
 }
 
-.nav button:hover {
+.entries button:hover {
   background: var(--hover);
-  color: var(--text);
 }
 
-.nav button[aria-current='page'] {
+.entries button[aria-current] {
   background: var(--selected);
-  color: var(--text);
+  font-weight: 600;
+}
+
+.entries button[aria-current]:hover {
+  background: var(--selected-hover);
+}
+
+.entries button[aria-current] svg {
+  color: var(--accent);
+}
+
+/* The list scrolls and would cut a ring drawn around it. */
+.entries button:focus-visible,
+.entry > button:focus-visible {
+  outline-offset: -2px;
+}
+
+.every {
+  display: none;
 }
 
 .page {
@@ -78,7 +100,13 @@
   gap: 16px;
   min-width: 0;
   padding: 16px;
-  overflow: auto;
+  /* The scroll bar's room is always there, so a list growing longer does not push the buttons aside. */
+  overflow: auto scroll;
+}
+
+/* Only the keyboard is put here, after what it was on went away. */
+.title:focus {
+  outline: none;
 }
 
 @container (max-width: 640px) {
@@ -87,10 +115,27 @@
   }
 
   .nav {
-    flex-direction: row;
     width: auto;
     border-inline-end: 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  .entries {
+    flex-direction: row;
+    scrollbar-width: none;
+  }
+
+  /* Bold is wider, and would push along the names after it. */
+  .entries button[aria-current] {
+    font-weight: inherit;
+  }
+
+  .every {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-inline: 8px;
+    border-inline-start: 1px solid var(--border);
   }
 
   .page {
@@ -148,11 +193,15 @@
   /* A box that scrolls may otherwise be squeezed by the column it is in, cutting rows. */
   flex-shrink: 0;
   overflow-x: auto;
+  /* A row under the pointer is colored a little past its words, which stay in line with the page. */
+  margin-inline: -8px;
 }
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  /* Collapsed, the line above a row would not follow the cell that stays in place. */
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .table th {
@@ -170,9 +219,29 @@
   vertical-align: middle;
 }
 
-.table td:last-child,
-.table th:last-child {
-  padding-inline-end: 0;
+.table :is(td, th):first-child {
+  padding-inline-start: 8px;
+}
+
+.table :is(td, th):last-child {
+  padding-inline-end: 8px;
+}
+
+.table .tick {
+  width: 40px;
+}
+
+.table .tick [role='checkbox'] {
+  position: relative;
+  /* On the baseline an empty box and a ticked one sit at different heights, and the row with them. */
+  vertical-align: middle;
+}
+
+/* The box is small; what takes the click is not. */
+.table .tick [role='checkbox']::after {
+  position: absolute;
+  inset: -8px;
+  content: '';
 }
 
 .table .end {
@@ -189,11 +258,6 @@
   width: 40px;
 }
 
-.table .gap,
-.table .gap:hover {
-  background: none;
-}
-
 /* The row's menu stays in reach while a narrow window scrolls the table sideways. */
 .table td:last-child,
 .table th:last-child {
@@ -202,13 +266,32 @@
   background: var(--surface);
 }
 
+.table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+/* The wait is after the question, if one is asked, and only once it is long enough to notice. */
+:global(body:not(:has([data-dialog]))) .table tr[aria-busy] td {
+  opacity: 0.55;
+  transition: opacity 0s 200ms;
+}
+
+.table .pull {
+  /* The words of the button in line with the heading above. */
+  padding-inline-start: 0;
+}
+
+.pull > button {
+  margin-inline-start: -8px;
+}
+
 .table .nowrap {
   white-space: nowrap;
 }
 
 .who {
   display: grid;
-  min-width: 140px;
+  min-width: 76px;
 }
 
 .who span {
@@ -242,7 +325,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -315,6 +398,36 @@
   justify-items: start;
 }
 
+/* As the name above a text field. */
+.field > span:first-child {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.field [data-wrong] {
+  color: var(--error);
+}
+
+.outcome {
+  min-height: 36px;
+}
+
+.role {
+  width: 128px;
+}
+
+.limit {
+  width: 100px;
+}
+
+.day {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
 .secret {
   display: block;
   padding: 8px 12px;
@@ -328,17 +441,42 @@
 }
 
 .date {
-  height: var(--control);
+  height: var(--control-sm);
   padding: 0 8px;
   border: 1px solid var(--line-input);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
+  font-size: var(--text-sm);
+  transition: border-color var(--quick);
+}
+
+.date:hover:not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.date:focus {
+  border-color: var(--highlight);
+  outline: none;
+}
+
+.form .date {
+  height: var(--control);
+  font-size: inherit;
+}
+
+.lines {
+  flex: none;
+}
+
+.lines[aria-busy] .log {
+  opacity: 0.5;
+  transition: opacity 0s 200ms;
 }
 
 .log {
   display: grid;
-  margin: 0;
+  margin: 0 -8px;
   padding: 0;
   list-style: none;
 }
@@ -349,11 +487,11 @@
 
 .entry > button {
   display: grid;
-  grid-template-columns: max-content 16px minmax(0, 1fr);
+  grid-template-columns: 14px max-content 14px minmax(0, 1fr);
   gap: 8px;
   align-items: start;
   width: 100%;
-  padding: 6px 4px;
+  padding: 6px 8px;
   border: 0;
   background: none;
   color: inherit;
@@ -361,7 +499,7 @@
 }
 
 .entry > button:hover {
-  background: var(--hover);
+  background: var(--surface-2);
 }
 
 .entry svg {
@@ -369,21 +507,33 @@
   color: var(--warn);
 }
 
+.entry .twist {
+  color: var(--text-3);
+}
+
+.entry > button[aria-expanded='true'] .twist {
+  transform: rotate(90deg);
+}
+
 .sentence {
   overflow-wrap: anywhere;
 }
 
 .entry .facts {
-  padding: 4px 4px 12px;
+  padding: 4px 8px 12px 30px;
 }
 
 @container (max-width: 520px) {
-  .entry > button {
-    grid-template-columns: 16px minmax(0, 1fr);
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .entry > button > time {
-    grid-column: 1 / -1;
+  .entry > button {
+    grid-template-columns: 14px minmax(0, 1fr) 14px;
+  }
+
+  .sentence {
+    grid-column: 2 / -1;
   }
 }
 

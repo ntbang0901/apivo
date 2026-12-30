@@ -1,9 +1,27 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { errorMessage } from '@/engine/client';
 import { Dialog } from '@/ui/Dialog';
-import { Banner } from '@/ui/Notice';
+import { openDialog } from '@/ui/dialogs';
 import { guarded } from './confirm';
+import { Outcome } from './Outcome';
 import styles from './server.module.css';
+
+/**
+ * Opens a form, then what `show` opens with the result: in one step, as closing that has to lead the
+ * keyboard back to where the form was opened from. Whether the form was filled in.
+ */
+export async function openThen<T>(
+  form: (close: (result?: T) => void) => ReactNode,
+  show: (result: T) => unknown,
+): Promise<boolean> {
+  const result = await openDialog<T>((close) =>
+    form((made) => {
+      if (made !== undefined) show(made);
+      close(made);
+    }),
+  );
+  return result !== undefined;
+}
 
 /**
  * A dialog that runs `work` on submit and stays open, saying why, when it fails. It does not close
@@ -27,7 +45,7 @@ export function Doing<T>({
   steady?: boolean;
   work: () => Promise<T>;
   close: (result?: T) => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -48,6 +66,7 @@ export function Doing<T>({
       {...words}
       size="md"
       busy={busy}
+      waiting={busy}
       submitDisabled={!ready}
       onClose={() => {
         if (!busy) close();
@@ -56,7 +75,7 @@ export function Doing<T>({
     >
       <div className={styles.form}>
         {children}
-        {failure && <Banner kind="error">{failure}</Banner>}
+        <Outcome failure={failure} />
       </div>
     </Dialog>
   );

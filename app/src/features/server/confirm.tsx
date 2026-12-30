@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { Dialog } from '@/ui/Dialog';
 import { openDialog } from '@/ui/dialogs';
-import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { toastError } from '@/ui/toast';
+import { Outcome } from './Outcome';
 import { remoteKind } from './remote';
 import styles from './server.module.css';
 
@@ -13,6 +13,7 @@ function ConfirmPassword({ server, close }: { server: string; close: (done?: boo
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
   const submit = async () => {
     setBusy(true);
     setFailure(null);
@@ -22,6 +23,9 @@ function ConfirmPassword({ server, close }: { server: string; close: (done?: boo
     } catch (error) {
       setFailure(errorMessage(error));
       setBusy(false);
+      // Usually a mistyped password: selected, retyping is all it takes.
+      field.current?.select();
+      field.current?.focus();
     }
   };
   return (
@@ -32,6 +36,7 @@ function ConfirmPassword({ server, close }: { server: string; close: (done?: boo
       submitLabel={t('Confirm')}
       submitDisabled={!password}
       busy={busy}
+      waiting={busy}
       onClose={() => close()}
       onSubmit={() => void submit()}
     >
@@ -39,11 +44,12 @@ function ConfirmPassword({ server, close }: { server: string; close: (done?: boo
         <TextField
           label={t('Password')}
           type="password"
+          ref={field}
           data-first-focus
           value={password}
           onChange={setPassword}
         />
-        {failure && <Banner kind="error">{failure}</Banner>}
+        <Outcome failure={failure} />
       </div>
     </Dialog>
   );

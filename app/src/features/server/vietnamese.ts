@@ -1,9 +1,9 @@
 import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
-  'Copied the invite link': 'Đã copy invite link',
+  'Copied the invite link': 'Đã chép invite link',
   Members: 'Thành viên',
-  'Copy invite link': 'Copy invite link',
+  'Copy invite link': 'Chép invite link',
   'Add member…': 'Thêm thành viên…',
   'Which accounts': 'Loại tài khoản',
   'Members ({count})': 'Thành viên ({count})',
@@ -22,8 +22,14 @@ export const vietnamese: Dictionary = {
   Online: 'Online',
   'Never seen': 'Chưa thấy lần nào',
   'Seen {when}': 'Hoạt động {when}',
+  'Seen just now': 'Vừa hoạt động',
+  'Under a minute': 'Chưa tới một phút',
+  'Clear filters': 'Bỏ lọc',
+  'Search keys': 'Tìm key',
+  'Pick a day after today.': 'Hãy chọn một ngày sau hôm nay.',
+  'The log is empty.': 'Chưa có dòng log nào.',
   'This key': 'Key này',
-  'Copy the key “{name}” now': 'Copy key “{name}” ngay bây giờ',
+  'Copy the key “{name}” now': 'Chép key “{name}” ngay bây giờ',
   'It is shown only this once. In a pipeline, set it as {variable}.':
     'Key chỉ hiện một lần này. Trong pipeline, đặt nó vào {variable}.',
   'Save to vault…': 'Lưu vào vault…',
@@ -54,8 +60,8 @@ export const vietnamese: Dictionary = {
   'Online now': 'Đang online',
   'No workspace has been shared with this server yet.':
     'Chưa workspace nào được đưa lên server này.',
-  'Copy {what}': 'Copy {what}',
-  'Close without copying?': 'Đóng mà chưa copy?',
+  'Copy {what}': 'Chép {what}',
+  'Close without copying?': 'Đóng mà chưa chép?',
   "{what} can't be shown again. You would have to make a new one.":
     '{what} không hiện lại được nữa. Bạn sẽ phải tạo cái mới.',
   'Close anyway': 'Vẫn đóng',
@@ -166,13 +172,13 @@ export const vietnamese: Dictionary = {
   'Keep your recovery codes': 'Cất kỹ recovery code',
   'Each code signs you in once when your authenticator is not at hand. They are shown only now.':
     'Mỗi mã đăng nhập được một lần khi không có app xác thực bên cạnh. Chỉ hiện lúc này.',
-  'Copy codes': 'Copy các mã',
+  'Copy codes': 'Chép các mã',
   'Download .txt': 'Tải file .txt',
   'I saved these codes': 'Tôi đã cất các mã này',
   'Turn on two-factor sign-in': 'Bật đăng nhập hai lớp',
   'Scan the picture with an authenticator app, then type the code it shows.':
     'Quét hình bằng app xác thực, rồi gõ mã app hiện ra.',
-  "Can't scan it? Type this key into the app:": 'Không quét được? Gõ khóa này vào app:',
+  "Can't scan it? Type this key into the app:": 'Không quét được? Gõ key này vào app:',
   'Six-digit code': 'Mã sáu số',
   "Couldn't turn on two-factor sign-in": 'Không bật được đăng nhập hai lớp',
   'Turn off two-factor sign-in?': 'Tắt đăng nhập hai lớp?',
@@ -203,7 +209,7 @@ export const vietnamese: Dictionary = {
   'Between two dates…': 'Từ ngày tới ngày…',
   'Never§expiry': 'Không hết hạn',
   'Status§member': 'Trạng thái',
-  'Copy key': 'Copy key',
+  'Copy key': 'Chép key',
   'My account': 'Tài khoản của tôi',
   Role: 'Role',
   'Add member': 'Thêm thành viên',
@@ -249,7 +255,7 @@ export const vietnamese: Dictionary = {
   'Send this to {name}': 'Gửi cái này cho {name}',
   'Send it privately. The code works once, until {time}, and is shown only now.':
     'Gửi riêng cho họ. Mã dùng được một lần, tới {time}, và chỉ hiện bây giờ.',
-  'Copy message': 'Copy tin nhắn',
+  'Copy message': 'Chép tin nhắn',
   'Invite link': 'Invite link',
   'One-time code': 'Mã dùng một lần',
   'Revoke the key “{name}”?': 'Thu hồi key “{name}”?',
