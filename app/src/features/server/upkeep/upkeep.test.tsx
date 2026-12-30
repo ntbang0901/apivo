@@ -228,4 +228,25 @@ describe('looking after a server', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(engine.paramsOf('remote.setUpkeepSettings')).toHaveLength(1);
   });
+
+  it('tells who can read a backup and what the recovery code is for', async () => {
+    open('owner');
+    const page = await operations();
+    expect(await within(page).findByText(/can read the team's collections/)).toBeVisible();
+    expect(within(page).queryByText(/opens only with the recovery code/)).not.toBeInTheDocument();
+  });
+
+  it('names no file when the folder already had the newest backup', async () => {
+    const already: BackupCopies = {
+      folder: '/copies',
+      keep: 7,
+      doneAt: 1,
+      file: null,
+      error: null,
+      stopped: false,
+    };
+    open('owner', { 'remote.backupCopies': () => already });
+    const page = await operations();
+    expect(await within(page).findByText(/^Last copy .*\.$/)).toBeVisible();
+  });
 });

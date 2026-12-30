@@ -93,7 +93,7 @@ export function Backups({
       </p>
       <p className={own.line}>
         {t(
-          'A backup holds everything on the server, and opens only with the recovery code shown when the server was set up.',
+          "Whoever has the file can read the team's collections, but no password, sign-in key or sealed secret. The recovery code shown when the server was set up brings back the server's own keys.",
         )}
       </p>
       {failure && (

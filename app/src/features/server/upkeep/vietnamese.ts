@@ -50,8 +50,8 @@ export const vietnamese: Dictionary = {
     'Đang tắt tự sao lưu. Bản sao lưu nằm ở {folder} trên server.',
   'None has been copied away yet.': 'Chưa bản nào được chép ra ngoài.',
   'Last copied away {when}.': 'Lần gần nhất chép ra ngoài: {when}.',
-  'A backup holds everything on the server, and opens only with the recovery code shown when the server was set up.':
-    'Bản sao lưu chứa mọi thứ trên server, và chỉ mở được bằng recovery code đã hiện lúc set up server.',
+  "Whoever has the file can read the team's collections, but no password, sign-in key or sealed secret. The recovery code shown when the server was set up brings back the server's own keys.":
+    'Ai có file đều đọc được collection của team, nhưng không đọc được mật khẩu, key đăng nhập hay secret đã mã hóa. Recovery code đã hiện lúc set up server dùng để lấy lại key của chính server.',
   'The last automatic backup failed: {message}': 'Lần tự sao lưu gần nhất bị lỗi: {message}',
   'No backup yet.': 'Chưa có bản sao lưu nào.',
   Made: 'Tạo lúc',
@@ -75,6 +75,7 @@ export const vietnamese: Dictionary = {
   'Copy now': 'Chép ngay',
   'Copies to keep': 'Số bản giữ lại',
   'No copy yet.': 'Chưa có bản chép nào.',
+  'Last copy {when}.': 'Bản chép gần nhất {when}.',
   'Last copy {when}: {file}': 'Bản chép gần nhất {when}: {file}',
   'Earlier versions and deleted items': 'Phiên bản cũ và thứ đã xóa',
   'Audit log': 'Audit log',

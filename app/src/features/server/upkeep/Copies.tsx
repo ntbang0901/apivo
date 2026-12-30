@@ -41,6 +41,15 @@ export function Copies({ server, copied }: { server: string; copied: () => Promi
   );
 }
 
+function lastCopy({ doneAt, file }: BackupCopies) {
+  if (doneAt === null) return t('No copy yet.');
+  const when = momentOf(doneAt);
+  // The folder may already have held the newest backup, so nothing was written.
+  return file === null
+    ? t('Last copy {when}.', { when })
+    : t('Last copy {when}: {file}', { when, file });
+}
+
 function Daily({
   server,
   found,
@@ -142,14 +151,7 @@ function Daily({
               onDone={saveKeep}
             />
           </div>
-          <p className={own.line}>
-            {found.doneAt === null
-              ? t('No copy yet.')
-              : t('Last copy {when}: {file}', {
-                  when: momentOf(found.doneAt),
-                  file: found.file ?? '',
-                })}
-          </p>
+          <p className={own.line}>{lastCopy(found)}</p>
           {found.error && <Banner kind="warn">{sentence(found.error)}</Banner>}
         </div>
       )}
