@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test as base, expect } from './app';
 import { type Bridge, startBridge } from './bridge';
 import { type SyncServer, startSyncServer } from './syncServer';
@@ -161,7 +161,8 @@ test('a pipeline gets an account of its own, which a developer cannot manage', a
   }
   await section(page, 'Overview');
   await section(page, 'Service accounts');
-  await account.getByRole('button', { name: '1 key' }).click();
+  // The account opened before is still open.
+  await expect(account.getByRole('button', { name: '1 key', expanded: true })).toBeVisible();
   await page.setViewportSize({ width: 880, height: 560 });
   await expect(services.getByRole('row', { name: 'pipeline' })).toBeAttached();
   const cut = await services.getByRole('table').evaluateAll((tables) =>
@@ -208,6 +209,58 @@ test('a pipeline gets an account of its own, which a developer cannot manage', a
   await expect(second.call('remote.audit', { server })).rejects.toThrow();
   await expect(second.call('remote.keys', { server, team: true })).rejects.toThrow();
   await expect(second.call('remote.members', { server })).rejects.toThrow();
+});
+
+test('nothing moves away from the pointer while pages and answers come in', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+}) => {
+  test.setTimeout(90_000);
+  const server = await signIn(bridge, team, team.login, team.password);
+  await bridge.call('remote.confirm', { server, password: team.password });
+  await bridge.call('remote.newKey', { server, name: 'nightly', limits: {}, days: 3 });
+  await keepCopies(page);
+  await openApp();
+  await run(page, 'Manage server');
+  const nav = page.getByRole('navigation', { name: 'Server sections' });
+  const placeOf = (what: Locator) => what.evaluate((one) => one.getBoundingClientRect().y);
+  const last = nav.getByRole('button', { name: 'Audit log' });
+  await expect(last).toBeVisible();
+  const before = await placeOf(last);
+  for (const name of ['Members', 'API keys', 'Team keys', 'Audit log', 'Overview']) {
+    await section(page, name);
+    expect(await placeOf(last), name).toBe(before);
+  }
+
+  const members = await section(page, 'Members');
+  await members.getByRole('button', { name: 'Add member…' }).click();
+  const form = page.getByRole('dialog', { name: 'Add member' });
+  await form.getByRole('textbox', { name: 'Username' }).fill(team.login);
+  const add = form.getByRole('button', { name: 'Add member' });
+  const buttonBefore = await placeOf(add);
+  await page.keyboard.press('Enter');
+  await expect(form.getByRole('alert')).toBeVisible();
+  expect(await placeOf(add)).toBe(buttonBefore);
+
+  // One box opened another; closing the last leads the keyboard back to what opened the first.
+  await form.getByRole('textbox', { name: 'Username' }).fill('linh');
+  await page.keyboard.press('Enter');
+  const invitation = page.getByRole('dialog', { name: 'Send this to linh' });
+  await invitation.getByRole('button', { name: 'Copy message' }).click();
+  await expect(page.getByText('Copied')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(members.getByRole('button', { name: 'Add member…' })).toBeFocused();
+  await expect(members.getByRole('row', { name: 'linh' })).toContainText('Invited');
+
+  // In a narrow tab the pages are in a row, and a menu holds the ones past its end.
+  await page.setViewportSize({ width: 640, height: 620 });
+  await nav.getByRole('button', { name: 'More sections' }).click();
+  await page.getByRole('menuitem', { name: 'Audit log' }).click();
+  await expect(page.getByRole('region', { name: 'Audit log' })).toBeVisible();
+  await expect(last).toBeInViewport({ ratio: 1 });
 });
 
 test('a machine signed out from another one says so', async ({
