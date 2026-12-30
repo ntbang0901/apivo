@@ -34,6 +34,10 @@ struct Args {
     /// Do not run monitors on schedule, so tests trigger each run with `apivo monitor tick`.
     #[arg(long)]
     no_clock: bool,
+    /// Runs this program in place of every coding agent, so tests need none installed.
+    #[cfg(debug_assertions)]
+    #[arg(long)]
+    agent: Option<PathBuf>,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -54,6 +58,10 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
         bin_dirs: args.bin,
     })?;
     app.diary().watch_panics();
+    #[cfg(debug_assertions)]
+    if let Some(agent) = args.agent {
+        app.use_fake_agent(agent);
+    }
     app.listen_for_agents();
     match args.no_clock {
         // The UI still has to hear when another process has just run a monitor.
@@ -69,7 +77,7 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
     println!("http://127.0.0.1:{port}/#token={token}");
     std::io::stdout().flush()?;
     let bridge = Bridge {
-        app,
+        app: app.clone(),
         token,
         dist: args.dist,
     };
@@ -79,6 +87,8 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
         () = closed(), if args.stop_with_stdin => {}
         result = tokio::signal::ctrl_c() => result?,
     }
+    // Agents run in groups of their own, which nothing else would end.
+    app.end_agents();
     Ok(())
 }
 

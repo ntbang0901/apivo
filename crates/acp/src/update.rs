@@ -19,9 +19,9 @@ pub struct ToolLine {
     pub kind: Option<String>,
     /// `pending`, `in_progress`, `completed` or `failed`.
     pub status: Option<String>,
-    #[ts(type = "unknown")]
+    #[ts(optional, type = "unknown")]
     pub input: Option<Value>,
-    #[ts(type = "unknown")]
+    #[ts(optional, type = "unknown")]
     pub output: Option<Value>,
     pub content: Option<Vec<Content>>,
     /// Files it says it touches.

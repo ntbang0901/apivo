@@ -168,7 +168,16 @@ export type AgentSettings = {
 /**
  * Off closes the door agents connect through and hides everything about them.
  */
-enabled: boolean, };
+enabled: boolean, 
+/**
+ * Days to keep a conversation in the chat panel, 0 forever.
+ */
+keepDays: number, };
+
+/**
+ * What stands between the user and talking to an agent. Each has one next step.
+ */
+export type AgentState = "ready" | "missing" | "outdated" | "needsNode" | "needsBridge";
 
 export type AgentStatus = { 
 /**
@@ -358,7 +367,7 @@ workspace: string, } | { "type": "mocksChanged" } | { "type": "scenarioRenamed",
 /**
  * Empty when too many at once: the UI rereads from the log.
  */
-rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "agentChanged" } | { "type": "resync" };
+rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "agentChanged" } | { "type": "chatChanged", chat: string, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -472,7 +481,11 @@ export type Ask = { id: number,
 /**
  * The collection run that is waiting. `null` for a send.
  */
-run: number | null, about: AskAbout, };
+run: number | null, 
+/**
+ * The conversation of the chat panel whose agent caused this, so it is asked there.
+ */
+chat: string | null, about: AskAbout, };
 
 export type AskAbout = { "type": "questions", request: string, questions: Array<Asked>, } | { "type": "signIn", 
 /**
@@ -904,6 +917,151 @@ path: Array<string>, };
  */
 export type CharsetSource = "chosen" | "header" | "mark" | "content" | "default";
 
+export type ChatAgent = { id: string, name: string, state: AgentState, version: string | null, 
+/**
+ * The version needed, of the agent when outdated, of Node when that is missing.
+ */
+needs: string | null, 
+/**
+ * Typed in a terminal to sign in.
+ */
+signIn: string, 
+/**
+ * Where to get it.
+ */
+page: string, 
+/**
+ * For the bridge: the package, its version, where it comes from and where it goes.
+ */
+bridge: ChatBridge | null, };
+
+export type ChatAgentsParams = { 
+/**
+ * Ask the terminal for its `PATH` again, after installing something.
+ */
+refresh?: boolean, };
+
+export type ChatAnswerParams = { chat: string, question: number, 
+/**
+ * Absent to cancel.
+ */
+option?: string, };
+
+export type ChatBridge = { package: string, version: string, source: string, folder: string, };
+
+export type ChatCheckParams = { text: string, };
+
+export type ChatConfigureParams = { chat: string, mode?: string, setting?: ChatSettingValue, 
+/**
+ * Empty for the agent's own folder.
+ */
+folder?: string, };
+
+export type ChatEntry = { "type": "user", text: string, items: Array<ChatItem>, 
+/**
+ * The agent's task list for this turn, as last told.
+ */
+plan: Array<PlanEntry>, } | { "type": "text", text: string, } | { "type": "thought", text: string, } | { "type": "tool", call: ToolLine, } | { "type": "asked", tool: ToolLine, 
+/**
+ * The choice taken, by its name. `None` while open or when cancelled.
+ */
+answer: string | null, open: boolean, } | { "type": "notice", notice: ChatNotice, 
+/**
+ * The agent's or the system's words, for the details.
+ */
+detail: Array<string>, } | { "type": "end", stop: ChatStop, 
+/**
+ * The line of Agent activity holding what the turn changed.
+ */
+turn: number | null, changed: number, };
+
+export type ChatIdParams = { chat: string, };
+
+export type ChatInstallParams = { agent: string, };
+
+/**
+ * Something attached to a message. The agent gets the ID and the name and reads it itself, so it
+ * always comes through the door that covers secrets.
+ */
+export type ChatItem = { kind: ChatItemKind, id: string, name: string, };
+
+export type ChatItemKind = "request" | "folder" | "collection" | "environment" | "send" | "run";
+
+export type ChatMessage = { seq: number, rev: number, entry: ChatEntry, };
+
+/**
+ * Why a conversation could not go on.
+ */
+export type ChatNotice = "exited" | "tooLong" | "tooFast" | "notProtocol" | "version" | "silent" | "refused" | "signIn" | "startFailed" | "gone" | "forced";
+
+export type ChatProblem = { notice: ChatNotice, detail: Array<string>, };
+
+/**
+ * A question of the agent about its own tools, open in the conversation.
+ */
+export type ChatQuestion = { id: number, tool: ToolLine, choices: Array<Choice>, };
+
+/**
+ * A message typed while the agent was still working.
+ */
+export type ChatQueued = { id: number, text: string, };
+
+export type ChatReadParams = { chat: string, 
+/**
+ * Only messages changed after this revision.
+ */
+after?: number, };
+
+export type ChatRenameParams = { chat: string, title: string, };
+
+export type ChatSendParams = { chat: string, text: string, items?: Array<ChatItem>, 
+/**
+ * Write secret values found in the text as their variable names.
+ */
+replaceSecrets?: boolean, };
+
+export type ChatSettingValue = { id: string, value: string, };
+
+export type ChatStartParams = { agent: string, folder?: string, };
+
+export type ChatStarted = { 
+/**
+ * The new conversation, unless the agent could not be started.
+ */
+id: string | null, problem: ChatProblem | null, };
+
+export type ChatState = { running: boolean, 
+/**
+ * The process is being started for a message.
+ */
+starting: boolean, stoppingSince: number | null, queue: Array<ChatQueued>, questions: Array<ChatQuestion>, modes: Modes | null, settings: Array<Setting>, commands: Array<Command>, usage: Usage | null, 
+/**
+ * The process is running.
+ */
+alive: boolean, 
+/**
+ * The agent cannot open this conversation again.
+ */
+readOnly: boolean, 
+/**
+ * The code folder the agent works in.
+ */
+folder: string | null, };
+
+export type ChatStop = "done" | "stopped" | "limit" | "declined" | "failed";
+
+export type ChatStopParams = { chat: string, 
+/**
+ * End the process of an agent that does not stop.
+ */
+force?: boolean, };
+
+export type ChatSummary = { id: string, agent: string, title: string, updatedAt: number, running: boolean, };
+
+export type ChatUnqueueParams = { chat: string, id: number, };
+
+export type ChatView = { id: string, agent: string, title: string, messages: Array<ChatMessage>, state: ChatState, };
+
 export type CheckDatasetSql = { id: string, doc?: DatasetDoc, sql: string, environment?: string, };
 
 /**
@@ -986,6 +1144,13 @@ export type Checkout = { server: string, workspace: string,
  * A new directory to download into.
  */
 path: string, };
+
+/**
+ * One answer an agent offers to its own question.
+ */
+export type Choice = { id: string, name: string, kind: ChoiceKind, };
+
+export type ChoiceKind = "allowOnce" | "allowAlways" | "rejectOnce" | "rejectAlways";
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -1104,6 +1269,15 @@ export type CollectionPoint = {
 id: string, reference: string, };
 
 export type ColumnKind = "text" | "number" | "boolean";
+
+/**
+ * A slash command of the agent.
+ */
+export type Command = { name: string, description: string, 
+/**
+ * What to type after the name, when it takes something.
+ */
+hint: string | null, };
 
 export type CommandLineInfo = { state: CommandState, 
 /**
@@ -1357,6 +1531,12 @@ export type ConsoleEntry = { id: number, at: number,
  * The send or run that produced this line.
  */
 send: string, item: string | null, name: string | null, body: ConsoleBody, };
+
+export type Content = { "type": "text", text: string, } | { "type": "diff", path: string, 
+/**
+ * `None` for a new file.
+ */
+before: string | null, after: string, };
 
 /**
  * How to show content.
@@ -3472,6 +3652,10 @@ run?: number, };
 
 export type MockTemplate = "users" | "products" | "orders" | "posts";
 
+export type Mode = { id: string, name: string, description: string | null, };
+
+export type Modes = { current: string, all: Array<Mode>, };
+
 /**
  * How a collection differs from when the user fixed the request list.
  */
@@ -3953,6 +4137,12 @@ field: string,
  * only recognized by the field name.
  */
 from?: number, };
+
+export type PlanEntry = { content: string, 
+/**
+ * `pending`, `in_progress` or `completed`.
+ */
+status: string, };
 
 export type Point = { mock: string, 
 /**
@@ -5831,6 +6021,13 @@ export type SetValues = { scope: string, values: Array<OwnValue>, };
 
 export type SetVaultValue = { id: string, value: string, };
 
+/**
+ * A choice the agent offers, such as the model.
+ */
+export type Setting = { id: string, name: string, category: string | null, current: string, choices: Array<SettingChoice>, };
+
+export type SettingChoice = { value: string, name: string, };
+
 export type SettingsChange = { 
 /**
  * Only what the user just changed, so changes from another window are not overwritten.
@@ -6487,6 +6684,27 @@ expiresAt: number | null,
 canRefresh: boolean, hasIdToken: boolean, hasRefreshToken: boolean, };
 
 /**
+ * A tool call as far as it has been told. Later messages fill in or replace single fields.
+ */
+export type ToolLine = { id: string, title?: string, 
+/**
+ * The tool's own name, when the agent gives one.
+ */
+name?: string, 
+/**
+ * `read`, `edit`, `delete`, `move`, `search`, `execute`, `think`, `fetch` or `other`.
+ */
+kind?: string, 
+/**
+ * `pending`, `in_progress`, `completed` or `failed`.
+ */
+status?: string, input?: unknown, output?: unknown, content?: Array<Content>, 
+/**
+ * Files it says it touches.
+ */
+locations?: Array<string>, };
+
+/**
  * What caused the exchange.
  */
 export type TrafficSource = "request" | "login" | "script" | "nested" | "token";
@@ -6771,6 +6989,11 @@ method: string,
  * The address shown, with secret-looking values masked.
  */
 url: string, source: UrlSource, };
+
+/**
+ * How full the model's context is.
+ */
+export type Usage = { used: number, size: number, };
 
 export type UseTemplate = { id: string, 
 /**
@@ -7254,6 +7477,20 @@ export interface Api {
   'change.restore': { params: RestoreVersion; result: null };
   'change.restoreTree': { params: CollectionPoint; result: RestoredCollection };
   'change.show': { params: ShowVersion; result: ShownVersion };
+  'chat.agents': { params: ChatAgentsParams; result: Array<ChatAgent> };
+  'chat.answer': { params: ChatAnswerParams; result: null };
+  'chat.check': { params: ChatCheckParams; result: Array<string> };
+  'chat.configure': { params: ChatConfigureParams; result: null };
+  'chat.install': { params: ChatInstallParams; result: Array<ChatAgent> };
+  'chat.list': { params: Nothing; result: Array<ChatSummary> };
+  'chat.read': { params: ChatReadParams; result: ChatView };
+  'chat.remove': { params: ChatIdParams; result: null };
+  'chat.rename': { params: ChatRenameParams; result: null };
+  'chat.restore': { params: ChatIdParams; result: null };
+  'chat.send': { params: ChatSendParams; result: null };
+  'chat.start': { params: ChatStartParams; result: ChatStarted };
+  'chat.stop': { params: ChatStopParams; result: Array<string> };
+  'chat.unqueue': { params: ChatUnqueueParams; result: null };
   'check.describe': { params: Rows; result: Array<CheckLine> };
   'check.fromResponse': { params: FromResponse; result: Array<CheckDoc> };
   'check.paths': { params: ResponseId; result: Array<JsonPlace> };

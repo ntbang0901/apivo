@@ -8,7 +8,9 @@ mod process;
 mod update;
 mod wire;
 
-pub use client::{CallError, Capabilities, Client, Incoming, McpServer, RpcError, Session};
+pub use client::{
+    CallError, Capabilities, Client, Incoming, McpServer, RpcError, Session, settings_in,
+};
 pub use process::{Launch, Process};
 pub use update::{
     Choice, ChoiceKind, Command, Content, Mode, Modes, Permission, PlanEntry, Setting,

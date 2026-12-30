@@ -309,14 +309,20 @@ impl Client {
     }
 }
 
+/// The settings in an answer to `session/set_config_option`, which may have changed others too.
+pub fn settings_in(told: &Value) -> Option<Vec<Setting>> {
+    let part = told.get("configOptions")?.clone();
+    let settings = serde_json::from_value::<Vec<acp::SessionConfigOption>>(part);
+    settings.map(update::settings).ok()
+}
+
 fn session(id: String, told: Value) -> Session {
     let part = |name: &str| told.get(name).cloned().unwrap_or(Value::Null);
     let modes = serde_json::from_value::<acp::SessionModeState>(part("modes")).ok();
-    let settings = serde_json::from_value::<Vec<acp::SessionConfigOption>>(part("configOptions"));
     Session {
         id,
         modes: modes.map(update::modes),
-        settings: settings.map(update::settings).unwrap_or_default(),
+        settings: settings_in(&told).unwrap_or_default(),
     }
 }
 

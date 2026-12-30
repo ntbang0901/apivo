@@ -4,6 +4,7 @@ pub(crate) mod agent;
 pub(crate) mod app;
 pub(crate) mod asks;
 pub(crate) mod change;
+pub(crate) mod chat;
 pub(crate) mod check;
 pub(crate) mod command_line;
 pub(crate) mod compare;
@@ -57,6 +58,7 @@ pub(crate) fn routes() -> Vec<Route> {
         app::routes(),
         asks::routes(),
         change::routes(),
+        chat::routes(),
         check::routes(),
         command_line::routes(),
         compare::routes(),

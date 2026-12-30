@@ -16,6 +16,7 @@ use crate::{
     domain::{
         self, agent,
         asks::Asks,
+        chat,
         console::Console,
         dataset::Datasets,
         import::Imports,
@@ -97,6 +98,7 @@ struct Inner {
     datasets: Datasets,
     asks: Asks,
     agents: agent::Hub,
+    chats: chat::Hub,
     sync: domain::sync::Hub,
     clock: Clock,
     /// Stands in for the operating system scheduler in tests.
@@ -127,6 +129,7 @@ impl App {
             diary.note(&format!("could not open: {}", scrub(&error.message)));
         })?;
         app.datasets().sweep();
+        app.purge_chats();
         Ok(app)
     }
 
@@ -195,6 +198,7 @@ impl App {
             datasets,
             asks: Asks::default(),
             agents: agent::Hub::default(),
+            chats: chat::Hub::default(),
             sync: domain::sync::Hub::default(),
             clock: Clock::default(),
             background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
@@ -393,6 +397,10 @@ impl App {
         &self.0.agents
     }
 
+    pub(crate) fn chats(&self) -> &chat::Hub {
+        &self.0.chats
+    }
+
     /// Calls a method with a context already made, such as one carrying who is calling.
     pub(crate) async fn route(
         &self,
@@ -534,6 +542,9 @@ impl App {
         self.keystores().use_network(|| self.keystore_client());
         self.emit(None, AppEvent::SettingsChanged);
         self.agents().settings_changed.send_replace(());
+        if !self.settings().agents.enabled {
+            self.close_chats(None);
+        }
         Ok(())
     }
 
@@ -570,6 +581,7 @@ impl App {
             space.sockets.close_all();
             self.terminals().close_workspace(id);
             self.mocks().stop_workspace(id);
+            self.close_chats(Some(id));
         }
     }
 
@@ -592,6 +604,7 @@ impl App {
         self.sync().left(id);
         self.terminals().close_workspace(id);
         self.mocks().stop_workspace(id);
+        self.close_chats(Some(id));
     }
 
     fn spaces(&self) -> std::sync::MutexGuard<'_, HashMap<String, Arc<Space>>> {

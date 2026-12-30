@@ -103,6 +103,8 @@ pub struct Ask {
     pub id: u64,
     /// The collection run that is waiting. `null` for a send.
     pub run: Option<i64>,
+    /// The conversation of the chat panel whose agent caused this, so it is asked there.
+    pub chat: Option<String>,
     pub about: AskAbout,
 }
 
@@ -303,7 +305,16 @@ pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer
     let asks = app.asks();
     let id = asks.last.fetch_add(1, Ordering::Relaxed) + 1;
     let run = replies.run.get().copied();
-    let ask = Ask { id, run, about };
+    let chat = ctx.agent.as_ref().and_then(|seat| {
+        let message = seat.session.strip_prefix("chat:")?;
+        Some(message.split(':').next()?.to_owned())
+    });
+    let ask = Ask {
+        id,
+        run,
+        chat,
+        about,
+    };
     let (reply, answered) = oneshot::channel();
     let waiting = Waiting {
         workspace: workspace.clone(),

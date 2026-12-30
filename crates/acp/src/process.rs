@@ -155,6 +155,15 @@ impl Process {
     }
 }
 
+/// Nothing it started is left behind, also when its owner forgot or gave up halfway.
+impl Drop for Process {
+    fn drop(&mut self) {
+        if !self.has_left() || self.group_is_alive() {
+            self.signal(true);
+        }
+    }
+}
+
 async fn keep(stderr: tokio::process::ChildStderr, errors: Arc<Mutex<VecDeque<String>>>) {
     let mut reader = BufReader::new(stderr);
     loop {

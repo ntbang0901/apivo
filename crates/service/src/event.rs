@@ -223,6 +223,11 @@ pub enum AppEvent {
     },
     /// An AI agent started or finished something, or its permissions changed.
     AgentChanged,
+    /// A conversation in the chat panel got text, a question, or a new state. Read it with
+    /// `chat.read`.
+    ChatChanged {
+        chat: String,
+    },
     /// Events were lost because a listener was too slow. The UI must reread everything.
     Resync,
 }

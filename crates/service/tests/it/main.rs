@@ -6,6 +6,7 @@ mod agents_abuse;
 mod aws;
 mod bindings;
 mod changes;
+mod chat;
 mod checks;
 mod command_line;
 mod compare;

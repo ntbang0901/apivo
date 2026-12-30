@@ -234,6 +234,10 @@ fn open_app() {
         RunEvent::Opened { urls } => arrivals::receive(handle, arrivals::from_urls(&urls)),
         // If this line is missing from the log, the app was killed that time.
         RunEvent::Exit => {
+            // Agents run in process groups of their own, which nothing else would end.
+            if let Some(app) = handle.state::<Engine>().opened() {
+                app.end_agents();
+            }
             note(handle, "app closed");
             updates::finish(handle);
         }
