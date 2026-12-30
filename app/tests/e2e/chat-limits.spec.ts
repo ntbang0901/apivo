@@ -118,6 +118,7 @@ test('what an agent writes loads nothing and opens nothing by itself', async ({
     panel,
     `say <img src="${server.url}/a"> ![b](${server.url}/b) <iframe src="${server.url}/c"></iframe>`,
     'say  [run](javascript:alert(1)) [docs](https://example.com/x)',
+    `say \\n\\n<table background="${server.url}/d"><tr><td background="${server.url}/e">f</td></tr></table>`,
   );
   await expect(conversation(panel)).toContainText(`${server.url}/b`);
   await expect(conversation(panel).getByRole('link', { name: 'docs' })).toBeVisible();

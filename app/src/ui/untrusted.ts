@@ -1,6 +1,8 @@
 /** Elements that fetch or show something from elsewhere without being asked. */
 const FETCHING = 'img, picture, source, video, audio, track, iframe, object, embed, svg, math';
 const OPENABLE = /^https?:\/\//i;
+/** Any other could fetch too, the way `background` does on a table. */
+const HARMLESS = ['href', 'align', 'start', 'colspan', 'rowspan'];
 
 /**
  * Makes HTML built from an agent's words safe to read: nothing is fetched, a picture becomes a line
@@ -12,6 +14,11 @@ export function untrusted(html: string, visible: (text: string) => string): stri
     const address = element.getAttribute('src') ?? element.getAttribute('data') ?? '';
     const line = address ? `[${element.localName}: ${visible(address)}]` : '';
     element.replaceWith(page.createTextNode(line));
+  }
+  for (const element of page.body.querySelectorAll('*')) {
+    for (const name of element.getAttributeNames()) {
+      if (!HARMLESS.includes(name)) element.removeAttribute(name);
+    }
   }
   for (const link of page.body.querySelectorAll('a')) {
     const address = link.getAttribute('href') ?? '';

@@ -27,3 +27,11 @@ test('only web addresses can be opened', () => {
   expect(box.querySelector('a')?.hasAttribute('href')).toBe(false);
   expect(box.textContent).toBe('click (javascript:alert(1))');
 });
+
+test('no attribute fetches or dresses anything up', () => {
+  const box = read(
+    '<table background="https://la.example/t"><tr><td colspan="2" background="//la.example/d" class="x">a</td></tr></table><a href="https://shop.vn" ping="https://la.example/p" title="bank.vn">shop.vn</a><q cite="https://la.example/q">b</q>',
+  );
+  const left = [...box.querySelectorAll('*')].flatMap((one) => one.getAttributeNames());
+  expect(left).toEqual(['colspan', 'href']);
+});
