@@ -156,12 +156,12 @@ function Days({
           />
         ))}
       </div>
-      <Outcome failure={failure} />
       <div className={styles.actions}>
         <Button type="submit" busy={busy} disabled={Object.keys(changes).length === 0}>
           {t('Save')}
         </Button>
       </div>
+      <Outcome failure={failure} />
     </form>
   );
 }

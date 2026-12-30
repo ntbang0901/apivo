@@ -4406,6 +4406,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['there is room on the disk', 'đĩa còn đủ chỗ'],
   ['only {} MB are free on the disk', 'đĩa chỉ còn trống {} MB'],
   [
+    'only {} GB are free on the disk, under a tenth of it',
+    'đĩa chỉ còn trống {} GB, chưa tới một phần mười',
+  ],
+  [
     'free some space, or move the data to a larger disk',
     'dọn bớt chỗ, hoặc chuyển dữ liệu sang đĩa lớn hơn',
   ],

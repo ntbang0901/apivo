@@ -102,7 +102,13 @@ pub fn checks(facts: &Facts) -> Vec<HealthCheck> {
             "disk",
             enough,
             "there is room on the disk",
-            format!("only {} MB are free on the disk", space.free >> 20),
+            match space.free < LOW {
+                true => format!("only {} MB are free on the disk", space.free >> 20),
+                false => format!(
+                    "only {} GB are free on the disk, under a tenth of it",
+                    space.free >> 30
+                ),
+            },
             "free some space, or move the data to a larger disk",
         ));
     }

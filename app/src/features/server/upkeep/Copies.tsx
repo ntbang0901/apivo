@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BackupCopies } from '@/engine/api';
 import { call } from '@/engine/client';
-import { sentence, t } from '@/i18n';
+import { fromEngine, sentence, t } from '@/i18n';
 import { platform } from '@/platform';
 import { onEngine } from '@/state/events';
 import { Button } from '@/ui/Button';
@@ -118,7 +118,7 @@ function Daily({
             </>
           }
         >
-          {t('Stopped downloading backups: {why}', { why: sentence(found.error ?? '') })}
+          {t('Stopped downloading backups: {why}', { why: fromEngine(found.error ?? '') })}
         </Banner>
       )}
       {on && found && (
