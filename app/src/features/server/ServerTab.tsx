@@ -12,6 +12,7 @@ import { Skeleton } from '@/ui/Skeleton';
 import { Account } from './Account';
 import { Audit } from './Audit';
 import { Devices } from './Devices';
+import { holdStill } from './holdStill';
 import { Keys } from './Keys';
 import { keepFocus } from './keepFocus';
 import { expiresSoon } from './keyWords';
@@ -77,7 +78,7 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
     void mine.reload();
   };
   return (
-    <div className={styles.tab}>
+    <div ref={keepFocus} className={styles.tab}>
       <header className={styles.head}>
         <h1>{name}</h1>
         <span className={`${styles.dim} selectable`}>{address}</span>
@@ -121,7 +122,7 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
                 lowDisk={owner && person.lowDisk}
                 changed={upkeep.reload}
               />
-              <div ref={keepFocus} className={styles.body}>
+              <div ref={holdStill} className={styles.body}>
                 <Nav sections={sections} shown={shown} go={go} />
                 <section
                   key={shown}
