@@ -39,7 +39,7 @@ pub async fn login(args: LoginArgs) -> Result<u8> {
     check_place(&known, &hello.server, &server)?;
     let entered = match args.with_api_key {
         Some(given) => with_key(&server, given).await?,
-        None if browser::is_usable(&server, &hello) => {
+        None if !args.no_browser && browser::is_usable(&server, &hello) => {
             with_browser(&link, &server, args.name.as_deref()).await?
         }
         None => with_password(&link, args.name.as_deref()).await?,

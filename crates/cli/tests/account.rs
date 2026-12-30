@@ -354,6 +354,51 @@ exit [lindex [wait] 3]
         assert_eq!(told["account"]["login"], "an");
     }
 
+    const ASKED_HERE: &str = r#"
+set timeout 20
+spawn -noecho $env(PROGRAM) login $env(ADDRESS) --no-browser
+expect {
+    "Username: " { send "$env(LOGIN)\r" }
+    timeout { exit 90 }
+}
+expect {
+    "Password: " { send "$env(PASSWORD)\r" }
+    timeout { exit 91 }
+}
+expect {
+    eof {}
+    timeout { exit 93 }
+}
+exit [lindex [wait] 3]
+"#;
+
+    /// On a machine where the browser could not reach this program, the terminal does instead.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn no_browser_asks_at_the_terminal_even_when_the_certificate_is_trusted() {
+        let (server, authority) = TestServer::start_trusted().await;
+        let place = Place::new();
+        let mut command = std::process::Command::new("/usr/bin/expect");
+        command
+            .args(["-c", ASKED_HERE])
+            .current_dir(place.dir.path())
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", place.dir.path())
+            .env("APIVO_DATA", place.path("data"))
+            .env("SSL_CERT_FILE", authority.file())
+            .env("BROWSER", a_browser(&place))
+            .env("PROGRAM", env!("CARGO_BIN_EXE_apivo"))
+            .env("ADDRESS", format!("https://{}", server.address))
+            .env("LOGIN", &server.owner.login)
+            .env("PASSWORD", &server.owner.password)
+            .stdin(std::process::Stdio::null());
+        let running = tokio::task::spawn_blocking(move || Ran::from(command.output().unwrap()));
+        let ran = running.await.unwrap().exits(0);
+        assert!(ran.out.contains("Signed in to https://"), "{ran:?}");
+        never_shows(&ran, &server.owner.password);
+        assert!(!place.path("opened").exists(), "a browser was started");
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_typed_password_and_code_sign_in_and_sign_out_ends_it_on_the_server() {
         let server = TestServer::start().await;

@@ -31,6 +31,9 @@ pub struct LoginArgs {
     /// Sign in with an API key. Without a value it is read from stdin, or typed hidden
     #[arg(long, value_name = "KEY", num_args = 0..=1, help_heading = "Sign-in")]
     pub with_api_key: Option<Option<String>>,
+    /// Ask for the username and password here, even where a browser could be used
+    #[arg(long, help_heading = "Sign-in")]
+    pub no_browser: bool,
     /// What this machine is called in the list of devices
     #[arg(long, value_name = "NAME", help_heading = "Sign-in")]
     pub name: Option<String>,
