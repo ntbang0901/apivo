@@ -352,3 +352,21 @@ async fn a_question_of_an_agent_that_died_is_closed() {
     assert_eq!(entries(&view, "asked")[0]["open"], false);
     assert_eq!(view["state"]["questions"], json!([]));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn how_a_call_went_is_not_made_up_when_the_agent_never_said() {
+    let bench = bench().await;
+    let chat = start(&bench).await;
+    let call = json!({ "sessionUpdate": "tool_call", "toolCallId": "z", "title": "Look" });
+    send(&bench, &chat, &format!("{}\nsleep 600", update(&call))).await;
+    let view = until(&bench, &chat, "the call", |view| {
+        entries(view, "tool").len() == 1
+    })
+    .await;
+    assert_eq!(entries(&view, "tool")[0]["call"]["status"], "pending");
+    let view = until(&bench, &chat, "the end", |view| ended(view, 1)).await;
+    let told = entries(&view, "tool")[0]["call"].as_object().unwrap();
+    assert!(!told.contains_key("status"), "{told:?}");
+    // What was not told is left out: the interface would show `null` as a value.
+    assert!(!told.values().any(Value::is_null), "{told:?}");
+}

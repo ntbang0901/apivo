@@ -88,7 +88,10 @@ impl Live {
             }),
             None => {
                 let id = later.id.clone();
-                let at = state.transcript.push(ChatEntry::Tool { call: later });
+                let mut call = later;
+                // What the protocol takes a call without one as.
+                call.status.get_or_insert_with(|| "pending".into());
+                let at = state.transcript.push(ChatEntry::Tool { call });
                 state.tools.insert(id, at);
             }
         }

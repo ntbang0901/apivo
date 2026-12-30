@@ -12,19 +12,27 @@ use ts_rs::TS;
 #[ts(optional_fields)]
 pub struct ToolLine {
     pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
     /// The tool's own name, when the agent gives one.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// `read`, `edit`, `delete`, `move`, `search`, `execute`, `think`, `fetch` or `other`.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     /// `pending`, `in_progress`, `completed` or `failed`.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     #[ts(optional, type = "unknown")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub input: Option<Value>,
     #[ts(optional, type = "unknown")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub output: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub content: Option<Vec<Content>>,
     /// Files it says it touches.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub locations: Option<Vec<String>>,
 }
 
