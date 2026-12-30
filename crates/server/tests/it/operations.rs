@@ -28,21 +28,76 @@ async fn edited(server: &TestServer, times: usize) {
 async fn renamed(server: &TestServer, name: &str) {
     let items = pull_all(server, &server.owner).await;
     let mut op = request_op("c1", None, name);
-    op["baseContent"] = items[0]["item"]["contentRev"].clone();
+    let now = items
+        .iter()
+        .find(|news| news["item"]["id"] == "c1")
+        .unwrap();
+    op["baseContent"] = now["item"]["contentRev"].clone();
     op.as_object_mut().unwrap().remove("place");
     let (status, body) = push(server, &server.owner, vec![op]).await;
     assert_eq!(status, 200, "{body}");
     assert!(body["ops"][0]["done"].is_object(), "{body}");
 }
 
-async fn versions(server: &TestServer) -> i64 {
+/// How many earlier versions, deleted items and deleted workspaces there are, as `wouldForget`
+/// counts them.
+async fn forgettable(server: &TestServer) -> [i64; 3] {
     server
         .write(|tx| {
-            Ok(tx
-                .db
-                .query_row("SELECT count(*) FROM item_version", [], |r| r.get(0))?)
+            let count = |of: &str| {
+                let sql = format!("SELECT count(*) FROM {of}");
+                tx.db.query_row(&sql, [], |r| r.get(0))
+            };
+            Ok([
+                count("item_version")?,
+                count("item WHERE deleted = 1")?,
+                count("workspace WHERE removed_at IS NOT NULL")?,
+            ])
         })
         .await
+}
+
+fn deletion(id: &str, item: &Value) -> Value {
+    json!({
+        "id": id, "kind": item["kind"], "delete": true,
+        "baseContent": item["contentRev"], "basePlace": item["placeRev"],
+    })
+}
+
+/// A collection with a request, both deleted, and a deleted collection whose request was brought
+/// back by nobody and is still asked about.
+async fn deleted(server: &TestServer) {
+    let ops = vec![
+        request_op("c2", None, "Gone"),
+        request_op("r2", Some("c2"), "Gone too"),
+        request_op("c3", None, "Asked about"),
+        request_op("r3", Some("c3"), "Which name?"),
+    ];
+    assert_eq!(push(server, &server.owner, ops).await.0, 200);
+    server
+        .write(|tx| {
+            tx.db.execute(
+                "INSERT INTO question (workspace, id, team, owner, item, fields, mine, theirs, seq)
+                 SELECT workspace, 'q', team, owner, id, '[]', '{}', '{}', 1 FROM item WHERE id = 'r3'",
+                [],
+            )?;
+            Ok(())
+        })
+        .await;
+    let items = pull_all(server, &server.owner).await;
+    for id in ["r2", "c2", "r3", "c3"] {
+        let news = items.iter().find(|news| news["item"]["id"] == id).unwrap();
+        let (status, body) = push(server, &server.owner, vec![deletion(id, &news["item"])]).await;
+        assert!(
+            status == 200 && body["ops"][0]["done"].is_object(),
+            "{id}: {body}"
+        );
+    }
+    let owner = confirmed(&server.owner).await;
+    let new = json!({ "name": "Old", "id": "w-old" });
+    assert_eq!(owner.call("POST", "/workspaces", new).await.0, 200);
+    let (status, body) = owner.call("DELETE", "/workspaces/w-old", json!({})).await;
+    assert_eq!(status, 200, "{body}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -187,6 +242,7 @@ async fn a_backup_is_made_once_an_hour_and_downloaded_in_parts() {
 async fn retention_changed_in_the_app_is_said_first_then_obeyed() {
     let mut server = TestServer::start().await;
     edited(&server, 3).await;
+    deleted(&server).await;
     let owner = &server.owner;
     let (_, found) = owner.get("/server/settings").await;
     assert_eq!(found["history"], json!({ "days": 90, "from": "default" }));
@@ -195,15 +251,26 @@ async fn retention_changed_in_the_app_is_said_first_then_obeyed() {
     renamed(&server, "Ten days on").await;
     server.clock.advance(Duration::from_secs(10 * 24 * 3600));
     renamed(&server, "Twenty days on").await;
-    let before = versions(&server).await;
+    let before = forgettable(&server).await;
     let ask = json!({ "history": 5, "dryRun": true });
     let (status, would) = server.owner.call("PATCH", "/server/settings", ask).await;
     assert_eq!(status, 200, "{would}");
-    let dropped = would["wouldDrop"].as_i64().unwrap();
-    assert!(dropped > 0, "{would}");
+    let count = |of: &str| would["wouldForget"][of].as_i64().unwrap();
+    let gone = [count("versions"), count("items"), count("workspaces")];
+    // r3 is still asked about and c3 is where it was, so both stay.
+    assert!(gone[0] > 0 && gone[1..] == [2, 1], "{would}");
     assert_eq!(would["history"]["days"], 90, "nothing changed yet");
-    assert_eq!(versions(&server).await, before);
+    assert_eq!(forgettable(&server).await, before);
 
+    // It cannot be undone, so a session left open is not enough. A longer time is.
+    for sooner in [json!({ "history": 5 }), json!({ "audit": 30 })] {
+        let (_, body) = server.owner.call("PATCH", "/server/settings", sooner).await;
+        assert_eq!(body["error"]["detail"]["need"], "password", "{body}");
+    }
+    let longer = json!({ "history": 120, "audit": 181 });
+    let (status, body) = server.owner.call("PATCH", "/server/settings", longer).await;
+    assert_eq!(status, 200, "{body}");
+    confirmed(&server.owner).await;
     let wanted = json!({ "history": 5, "audit": 30 });
     let (status, now) = server.owner.call("PATCH", "/server/settings", wanted).await;
     assert_eq!(status, 200, "{now}");
@@ -213,11 +280,13 @@ async fn retention_changed_in_the_app_is_said_first_then_obeyed() {
     let keep = server.app().in_force().keep;
     assert_eq!((keep.history, keep.audit), (5, 30));
     clean(&server.app().store, keep.into()).await.unwrap();
-    assert_eq!(versions(&server).await, before - dropped);
+    let after = forgettable(&server).await;
+    assert_eq!([0, 1, 2].map(|n| before[n] - after[n]), gone);
 
     for wrong in [
         json!({ "history": 0 }),
         json!({ "audit": 100000 }),
+        json!({ "history": i64::MIN, "dryRun": true }),
         json!({ "sessionIdle": 50, "sessionMax": 10 }),
         json!({ "listen": "0.0.0.0:1" }),
     ] {

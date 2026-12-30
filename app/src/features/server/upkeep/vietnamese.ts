@@ -87,7 +87,13 @@ export const vietnamese: Dictionary = {
   'How long things are kept': 'Giữ lại trong bao lâu',
   'Remind me when no backup leaves the server for a week':
     'Nhắc tôi khi cả tuần không bản sao lưu nào rời server',
-  '{count} earlier {count:version is|versions are} removed.': '{count} phiên bản cũ sẽ bị xóa.',
+  'Earlier versions and deleted items older than {count} {count:day|days} are removed.':
+    'Phiên bản cũ và thứ đã xóa quá {count} ngày sẽ bị xóa hẳn.',
+  'Right now that is {list}.': 'Lúc này là {list}.',
+  'Nothing is that old yet.': 'Hiện chưa có gì cũ tới mức đó.',
+  '{count} earlier {count:version|versions}': '{count} phiên bản cũ',
+  '{count} deleted {count:item|items}': '{count} thứ đã xóa',
+  '{count} deleted {count:workspace|workspaces}': '{count} workspace đã xóa',
   'Audit lines older than {count} {count:day is|days are} removed.':
     'Dòng audit cũ hơn {count} ngày sẽ bị xóa.',
   'Keep them for a shorter time?': 'Giữ trong thời gian ngắn hơn?',

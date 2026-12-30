@@ -15,7 +15,7 @@ mod upkeep;
 
 pub use upkeep::{
     BackupFile, BackupState, Days, HealthCheck, ServerProblem, ServerSettings, ServerStatus,
-    SettingFrom,
+    SettingFrom, WouldForget,
 };
 
 pub use account::{

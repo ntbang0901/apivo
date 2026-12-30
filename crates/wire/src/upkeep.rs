@@ -110,7 +110,18 @@ pub struct ServerSettings {
     pub session_idle: Days,
     /// And never lives longer than this.
     pub session_max: Days,
-    /// With `dryRun`: earlier versions the shorter history would remove at the next cleanup.
-    #[ts(type = "number | null")]
-    pub would_drop: Option<i64>,
+    /// With `dryRun`: what the next cleanup would remove with this history.
+    pub would_forget: Option<WouldForget>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+pub struct WouldForget {
+    /// Earlier versions, those of the items below included.
+    #[ts(type = "number")]
+    pub versions: i64,
+    /// Deleted items that could still be brought back.
+    #[ts(type = "number")]
+    pub items: i64,
+    #[ts(type = "number")]
+    pub workspaces: i64,
 }

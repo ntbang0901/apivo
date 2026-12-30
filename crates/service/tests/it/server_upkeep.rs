@@ -141,7 +141,7 @@ async fn one_backup_is_downloaded_where_asked_and_the_retention_is_changed() {
 
     let params = json!({ "server": id, "history": 30, "dryRun": true });
     let would = owner.call("remote.setUpkeepSettings", params).await;
-    assert!(would["wouldDrop"].is_number(), "{would}");
+    assert!(would["wouldForget"]["versions"].is_number(), "{would}");
     assert_eq!(would["history"]["from"], "default");
     let params = json!({ "server": id, "history": 30 });
     owner.call("remote.setUpkeepSettings", params).await;

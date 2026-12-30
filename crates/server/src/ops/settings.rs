@@ -68,7 +68,7 @@ pub fn read(db: &Connection, config: &Config) -> Result<ServerSettings, Trouble>
         audit: days(db, AUDIT, config.keep.audit, keep.audit)?,
         session_idle: days(db, IDLE, config.session.idle_days, session.idle_days)?,
         session_max: days(db, MAX, config.session.max_days, session.max_days)?,
-        would_drop: None,
+        would_forget: None,
     })
 }
 
@@ -86,7 +86,7 @@ pub fn in_force(db: &Connection, config: &Config) -> Result<InForce, Trouble> {
     })
 }
 
-fn check(wanted: &Change, now: &ServerSettings) -> Result<(), Trouble> {
+pub fn check(wanted: &Change, now: &ServerSettings) -> Result<(), Trouble> {
     let asked = [
         ("history", wanted.history),
         ("audit", wanted.audit),
@@ -112,24 +112,11 @@ fn check(wanted: &Change, now: &ServerSettings) -> Result<(), Trouble> {
     Ok(())
 }
 
-/// Earlier versions the next cleanup would remove if history were kept `days` days.
-pub fn would_drop(db: &Connection, now: i64, days: i64) -> Result<i64, Trouble> {
-    // The next cleanup marks today first, so without an older mark it cuts at where things are now.
-    let before: i64 = db.query_row(
-        "SELECT ifnull((SELECT seq FROM day WHERE day >= ?1 ORDER BY day LIMIT 1),
-                       (SELECT seq FROM meta))",
-        [now / DAY - days],
-        |row| row.get(0),
-    )?;
-    // The rule of `clean::forget_versions`: each item keeps its last version before the mark.
-    Ok(db.query_row(
-        "SELECT count(*) FROM item_version v WHERE v.seq <= ?1
-           AND EXISTS (SELECT 1 FROM item_version n WHERE n.workspace = v.workspace AND n.item = v.item
-                       AND n.seq > v.seq AND n.seq <= ?1)
-           AND NOT EXISTS (SELECT 1 FROM version_pin p WHERE p.workspace = v.workspace AND p.seq = v.seq)",
-        [before],
-        |row| row.get(0),
-    )?)
+/// Whether something already kept would be removed sooner, which cannot be undone.
+pub fn forgets_sooner(db: &Connection, config: &Config, wanted: &Change) -> Result<bool, Trouble> {
+    let now = read(db, config)?;
+    let shorter = |days: Option<i64>, now: Days| days.is_some_and(|days| days < now.days);
+    Ok(shorter(wanted.history, now.history) || shorter(wanted.audit, now.audit))
 }
 
 /// Checks and stores what was asked, and returns how things stand then.

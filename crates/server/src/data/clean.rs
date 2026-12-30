@@ -1,7 +1,9 @@
 //! Forgets what is past its retention. Works in small batches so it does not block people pushing.
 
 mod files;
+mod foretell;
 
+pub use foretell::would_forget;
 use rusqlite::{OptionalExtension, params};
 
 use super::{Store, Tx};

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ServerSettings, SettingFrom } from '@/engine/api';
+import type { ServerSettings, SettingFrom, WouldForget } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
@@ -25,6 +25,18 @@ type Name = (typeof FIELDS)[number]['name'];
 
 const fromWords = (from: SettingFrom) =>
   from === 'app' ? t('Changed here') : from === 'file' ? t('From server.yaml') : t('Default');
+
+/** What the next cleanup removes, or that nothing is that old yet. */
+function forgotten({ versions, items, workspaces }: WouldForget) {
+  const parts = [
+    versions > 0 && t('{count} earlier {count:version|versions}', { count: versions }),
+    items > 0 && t('{count} deleted {count:item|items}', { count: items }),
+    workspaces > 0 && t('{count} deleted {count:workspace|workspaces}', { count: workspaces }),
+  ].filter((part) => part !== false);
+  return parts.length === 0
+    ? t('Nothing is that old yet.')
+    : t('Right now that is {list}.', { list: parts.join(', ') });
+}
 
 export function Keep({
   server,
@@ -97,10 +109,13 @@ function Days({
         call('remote.setUpkeepSettings', { server, ...changes, dryRun: true }),
       );
       if (!asked) return false;
-      const count = asked.value.wouldDrop ?? 0;
-      if (count > 0) {
-        lost.push(t('{count} earlier {count:version is|versions are} removed.', { count }));
-      }
+      const count = changes.history;
+      lost.push(
+        t('Earlier versions and deleted items older than {count} {count:day|days} are removed.', {
+          count,
+        }),
+      );
+      if (asked.value.wouldForget) lost.push(forgotten(asked.value.wouldForget));
     }
     if (changes.audit !== undefined && changes.audit < found.audit.days) {
       const count = changes.audit;

@@ -55,7 +55,7 @@ const settings: ServerSettings = {
   audit: days(365),
   sessionIdle: days(30),
   sessionMax: days(90),
-  wouldDrop: null,
+  wouldForget: null,
 };
 
 type Handlers = Parameters<typeof fakeEngine>[0];
@@ -180,7 +180,10 @@ describe('looking after a server', () => {
 
   it('says how much a shorter history removes before removing it', async () => {
     const engine = open('owner', {
-      'remote.setUpkeepSettings': () => ({ ...settings, wouldDrop: 12 }),
+      'remote.setUpkeepSettings': () => ({
+        ...settings,
+        wouldForget: { versions: 12, items: 1, workspaces: 0 },
+      }),
     });
     const page = await operations();
     const field = await within(page).findByRole('textbox', {
@@ -190,7 +193,10 @@ describe('looking after a server', () => {
     await userEvent.type(field, '30');
     await userEvent.click(within(page).getByRole('button', { name: 'Save' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('12 earlier versions are removed.');
+    expect(dialog).toHaveTextContent(
+      'Earlier versions and deleted items older than 30 days are removed. ' +
+        'Right now that is 12 earlier versions, 1 deleted item.',
+    );
     expect(engine.paramsOf('remote.setUpkeepSettings')).toEqual([
       { server: 's', history: 30, dryRun: true },
     ]);
@@ -201,5 +207,25 @@ describe('looking after a server', () => {
         history: 30,
       }),
     );
+  });
+
+  it('asks before shortening the history even when nothing is that old yet', async () => {
+    const engine = open('owner', {
+      'remote.setUpkeepSettings': () => ({
+        ...settings,
+        wouldForget: { versions: 0, items: 0, workspaces: 0 },
+      }),
+    });
+    const page = await operations();
+    const field = await within(page).findByRole('textbox', {
+      name: 'Earlier versions and deleted items',
+    });
+    await userEvent.clear(field);
+    await userEvent.type(field, '1');
+    await userEvent.click(within(page).getByRole('button', { name: 'Save' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('older than 1 day are removed. Nothing is that old yet.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(engine.paramsOf('remote.setUpkeepSettings')).toHaveLength(1);
   });
 });

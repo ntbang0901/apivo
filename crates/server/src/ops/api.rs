@@ -33,6 +33,7 @@ use crate::{
     app::App,
     audit,
     clock::HOUR,
+    data::clean::would_forget,
     door::{Call, Endpoint, Target, error::Trouble},
 };
 
@@ -136,7 +137,7 @@ struct Asked {
     /// `false` turns off the reminder to copy backups away.
     #[serde(default)]
     remind: Option<bool>,
-    /// Change nothing, only say how many earlier versions a shorter history would remove.
+    /// Change nothing, only say what a shorter history would remove.
     #[serde(default)]
     dry_run: bool,
 }
@@ -148,16 +149,6 @@ async fn change(
 ) -> Result<ServerSettings, Trouble> {
     call.session_only()?;
     let config = call.app.config.clone();
-    if asked.dry_run {
-        return call
-            .read(move |db, access, _| {
-                let mut found = settings::read(db, &config)?;
-                let days = asked.history.unwrap_or(found.history.days);
-                found.would_drop = Some(settings::would_drop(db, access.now, days)?);
-                Ok(found)
-            })
-            .await;
-    }
     let wanted = Change {
         history: asked.history,
         audit: asked.audit,
@@ -165,11 +156,27 @@ async fn change(
         session_max: asked.session_max,
         remind: asked.remind,
     };
+    if asked.dry_run {
+        return call
+            .read(move |db, access, _| {
+                let mut found = settings::read(db, &config)?;
+                settings::check(&wanted, &found)?;
+                let days = wanted.history.unwrap_or(found.history.days);
+                found.would_forget = Some(would_forget(db, access.now, days)?);
+                Ok(found)
+            })
+            .await;
+    }
+    let confirmed = call.confirmed().is_ok();
     let ip = call.ip.to_string();
     let spot = call.spot.clone();
     let (changed, in_force) = call
         .write(move |tx, access, who| {
             spot.pass::<need::ServerSettings>(access, who)?;
+            // Deleting what the team could still bring back takes more than a session left open.
+            if !confirmed && settings::forgets_sooner(tx.db, &config, &wanted)? {
+                return Err(Trouble::confirm("password"));
+            }
             let changed = settings::change(tx, &config, &wanted, &who.account)?;
             audit::write(
                 tx.db,

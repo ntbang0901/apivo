@@ -6308,9 +6308,9 @@ sessionIdle: Days,
  */
 sessionMax: Days, 
 /**
- * With `dryRun`: earlier versions the shorter history would remove at the next cleanup.
+ * With `dryRun`: what the next cleanup would remove with this history.
  */
-wouldDrop: number | null, };
+wouldForget: WouldForget | null, };
 
 export type ServerStatus = { version: string, 
 /**
@@ -7893,6 +7893,16 @@ export type WorkspaceSize = { id: string, name: string, items: number,
  * Current contents, without earlier versions.
  */
 bytes: number, changedAt: number | null, };
+
+export type WouldForget = { 
+/**
+ * Earlier versions, those of the items below included.
+ */
+versions: number, 
+/**
+ * Deleted items that could still be brought back.
+ */
+items: number, workspaces: number, };
 
 export type WriteExport = { 
 /**
