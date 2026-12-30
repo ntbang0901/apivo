@@ -40,7 +40,7 @@ pub async fn touch(app: &Arc<App>, credential: &str, badge: &Badge, ip: IpAddr) 
         && badge
             .expires_at
             .is_some_and(|until| until - badge.created_at > SHORT_SESSION);
-    let session = app.config.session;
+    let session = app.in_force().session;
     // Only kept sessions get their expiry pushed out. Other keys keep the stored expiry: the expiry
     // in `badge` was read earlier, and writing it back would revive a token just rotated.
     let expires = stays

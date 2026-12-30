@@ -16,6 +16,7 @@ mod mail_tls;
 mod measure;
 mod members;
 mod net;
+mod operations;
 mod second_factor;
 mod services;
 mod setup;

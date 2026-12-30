@@ -44,6 +44,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         changes::endpoints(),
         audit::endpoints(),
         overview::endpoints(),
+        ops::api::endpoints(),
         signin::endpoints(),
     ]
     .into_iter()
@@ -139,7 +140,7 @@ async fn chores(app: Arc<App>, tls: Option<Arc<tls::Tls>>) {
         let report = |error: Trouble| app.log.error(now, None, &error.to_string());
         if cleaned_on != Some(now / clock::DAY) {
             cleaned_on = Some(now / clock::DAY);
-            if let Err(error) = data::clean::clean(&app.store, app.config.keep.into()).await {
+            if let Err(error) = data::clean::clean(&app.store, app.in_force().keep.into()).await {
                 report(error);
             }
         }

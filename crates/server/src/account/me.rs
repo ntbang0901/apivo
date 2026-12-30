@@ -7,7 +7,10 @@ use rusqlite::{Connection, OptionalExtension, params};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::door::{Call, Endpoint, error::Trouble};
+use crate::{
+    door::{Call, Endpoint, error::Trouble},
+    ops::disk,
+};
 
 #[derive(Deserialize, JsonSchema)]
 pub struct Nothing {}
@@ -22,8 +25,12 @@ pub fn endpoints() -> Vec<Endpoint> {
 }
 
 async fn me(call: Call, _: Caller, _: Nothing) -> Result<Me, Trouble> {
-    call.read(|db, access, who| read(db, access.now, &who.account, &who.credential))
-        .await
+    let space = call.app.disk.space(&call.app.store.dir);
+    let mut me = call
+        .read(|db, access, who| read(db, access.now, &who.account, &who.credential))
+        .await?;
+    me.low_disk = space.is_some_and(|space| space.free < disk::LOW);
+    Ok(me)
 }
 
 pub fn account_info(db: &Connection, account: &str) -> Result<AccountInfo, Trouble> {
@@ -90,6 +97,7 @@ pub fn read(db: &Connection, now: i64, account: &str, credential: &str) -> Resul
         roles,
         two_factor: super::second_factor::is_on(db, account)?,
         recovery_left: super::second_factor::recovery_left(db, account)?,
+        low_disk: false,
         key: CurrentKey {
             id: badge.id,
             kind: badge.kind,

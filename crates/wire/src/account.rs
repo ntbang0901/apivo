@@ -119,6 +119,9 @@ pub struct Me {
     /// Recovery codes not used yet.
     #[serde(default)]
     pub recovery_left: u32,
+    /// The server's disk is running out of room.
+    #[serde(default)]
+    pub low_disk: bool,
 }
 
 impl Me {

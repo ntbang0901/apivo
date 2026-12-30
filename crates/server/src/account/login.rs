@@ -216,7 +216,7 @@ pub(crate) fn still_so(db: &rusqlite::Connection, found: &Found) -> Result<(), T
 
 /// How long sessions live on this server.
 pub(crate) fn session_of(app: &App) -> Session {
-    app.config.session
+    app.in_force().session
 }
 
 /// A sign-in that has passed every check.

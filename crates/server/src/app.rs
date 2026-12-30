@@ -1,7 +1,10 @@
 //! Everything a running server holds: the store, the configuration and the counters kept only in
 //! memory.
 
-use std::{path::Path, sync::OnceLock};
+use std::{
+    path::Path,
+    sync::{OnceLock, PoisonError, RwLock, atomic::AtomicI64},
+};
 
 use apivo_local::{FileKey, Key, KeySource};
 
@@ -15,7 +18,10 @@ use crate::{
     door::{Call, error::Trouble, limit::Rates},
     log::Log,
     mail::Mailer,
-    ops::disk::Disk,
+    ops::{
+        disk::Disk,
+        settings::{self, InForce},
+    },
     presence::Presence,
     signin::pending::Pending,
 };
@@ -24,6 +30,10 @@ const LONGEST_ID: usize = 100;
 
 pub struct App {
     pub config: Config,
+    /// Retention and sign-in limits: `server.yaml`, then what the owner changed in the app.
+    in_force: RwLock<InForce>,
+    /// When a backup was last asked for over the network.
+    pub(crate) asked_backup: AtomicI64,
     pub store: Store,
     pub clock: Clock,
     pub log: Log,
@@ -79,6 +89,11 @@ impl App {
             .read(|db| Ok(db.query_row("SELECT server FROM meta", [], |r| r.get(0))?))
             .await?;
         let mail = config.mail.as_ref().map(Mailer::new).transpose()?;
+        let kept = config.clone();
+        let in_force = store
+            .readers
+            .read(move |db| settings::in_force(db, &kept))
+            .await?;
         let key = FileKey(dir.join("key"))
             .key()
             .map_err(|error| Trouble::Internal(error.to_string()))?;
@@ -89,6 +104,8 @@ impl App {
             origin: OnceLock::new(),
             presence: Presence::default(),
             started_at: around.clock.now(),
+            in_force: RwLock::new(in_force),
+            asked_backup: AtomicI64::default(),
             config,
             clock: around.clock,
             log: around.log,
@@ -103,6 +120,17 @@ impl App {
             server_id,
             store,
         })
+    }
+
+    pub fn in_force(&self) -> InForce {
+        *self.in_force.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn set_in_force(&self, now: InForce) {
+        *self
+            .in_force
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = now;
     }
 
     /// Records a call refused at the door in the audit log of the caller's team.
