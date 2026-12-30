@@ -79,6 +79,20 @@ async fn an_item_changed_twice_in_a_turn_counts_once() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_huge_result_is_kept_only_in_part() {
+    let bench = bench().await;
+    let chat = start(&bench).await;
+    let long = "ữ".repeat(400_000);
+    let call = json!({ "sessionUpdate": "tool_call", "toolCallId": "z", "title": "Look",
+        "status": "completed", "rawInput": { "query": "orders" }, "rawOutput": { "body": long },
+        "content": [{ "type": "content", "content": { "type": "text", "text": long } }] });
+    let view = turn(&bench, &chat, &update(&call), 1).await;
+    let kept = entries(&view, "tool")[0]["call"].to_string();
+    assert!(kept.len() < 200_000, "{}", kept.len());
+    assert!(kept.contains("ữữữ") && kept.contains("orders"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_secret_an_agent_prints_outside_the_protocol_is_not_logged() {
     let bench = bench().await;
     let set = json!({ "scope": "globals", "name": "token", "value": TOKEN, "secret": true });

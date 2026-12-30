@@ -118,12 +118,34 @@ pub(crate) enum ChatEntry {
     },
 }
 
+/// Characters kept of what a call gave back. The rest is never shown, and a response can be megabytes.
+const RESULT: usize = 20_000;
+
+fn start_of(text: String) -> String {
+    match text.char_indices().nth(RESULT) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text,
+    }
+}
+
+fn result(value: serde_json::Value) -> serde_json::Value {
+    let text = match &value {
+        serde_json::Value::String(text) => text.clone(),
+        other => other.to_string(),
+    };
+    match text.chars().nth(RESULT) {
+        Some(_) => serde_json::Value::String(start_of(text)),
+        None => value,
+    }
+}
+
 fn cover_tool(tool: &ToolLine, door: &Covering) -> ToolLine {
     let mut tool = tool.clone();
     tool.title = tool.title.map(|text| door.text(&text));
     // What a call was given and gave back may come from a server or from a file the agent read.
     tool.input = tool.input.map(|value| door.json(value));
-    tool.output = tool.output.map(|value| door.json(value));
+    // Cut only once covered, or the cut could go through a secret and leave half of it readable.
+    tool.output = tool.output.map(|value| result(door.json(value)));
     tool.locations = tool
         .locations
         .map(|all| all.iter().map(|one| door.text(one)).collect());
@@ -131,7 +153,7 @@ fn cover_tool(tool: &ToolLine, door: &Covering) -> ToolLine {
         all.into_iter()
             .map(|content| match content {
                 apivo_acp::Content::Text { text } => apivo_acp::Content::Text {
-                    text: door.server(&text),
+                    text: start_of(door.server(&text)),
                 },
                 apivo_acp::Content::Diff {
                     path,
@@ -179,7 +201,7 @@ impl ChatEntry {
             },
             Self::Asked { tool, answer, open } => Self::Asked {
                 tool: cover_tool(tool, door),
-                answer: answer.clone(),
+                answer: answer.as_deref().map(|name| door.text(name)),
                 open: *open,
             },
             Self::Notice { notice, detail } => Self::Notice {
