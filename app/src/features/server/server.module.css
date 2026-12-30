@@ -177,6 +177,14 @@
   text-align: end;
 }
 
+/* The row's menu stays in reach while a narrow window scrolls the table sideways. */
+.table td:last-child,
+.table th:last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  background: var(--surface);
+}
+
 .table .nowrap {
   white-space: nowrap;
 }

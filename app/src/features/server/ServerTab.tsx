@@ -102,18 +102,20 @@ function Expiring({
   go,
 }: {
   server: string;
-  section: SectionId | null;
+  section: SectionId;
   go: (section: SectionId) => void;
 }) {
   const mine = useRemote(server, () => call('remote.keys', { server, team: false }));
   const now = useToday();
   const { reload } = mine;
   // Read again on leaving a section, where the key may have been rotated or revoked.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the section is the reason to read again
   useEffect(() => {
-    if (section) reload();
+    reload();
   }, [section, reload]);
   const soon = (mine.data ?? []).filter((key) => expiresSoon(key, now));
-  if (!soon.length || section === 'keys') return null;
+  // Both of these say it themselves.
+  if (!soon.length || section === 'keys' || section === 'overview') return null;
   return (
     <div className={styles.notice}>
       <Banner
@@ -147,46 +149,48 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
           </span>
         )}
       </header>
-      <Expiring server={id} section={chosen} go={choose} />
       <Answer from={account}>
         {({ manages }) => {
           const sections = SECTIONS.filter((section) => manages || !section.managing);
           const current = sections.find((section) => section.id === chosen) ?? sections[0];
           const shown = current?.id ?? 'account';
           return (
-            <div className={styles.body}>
-              <nav className={styles.nav} aria-label={t('Server sections')}>
-                {sections.map(({ id: own, title, icon: Icon }) => (
-                  <button
-                    key={own}
-                    type="button"
-                    aria-current={own === shown ? 'page' : undefined}
-                    onClick={() => choose(own)}
-                  >
-                    <Icon size={15} aria-hidden />
-                    {title()}
-                  </button>
-                ))}
-              </nav>
-              <section className={styles.page} aria-label={current?.title()}>
-                {shown === 'overview' && <Overview server={id} go={choose} />}
-                {shown === 'members' && <Members server={id} />}
-                {shown === 'workspaces' && <Workspaces server={id} />}
-                {shown === 'account' && account.data && (
-                  <Account
-                    server={id}
-                    name={name}
-                    account={account.data}
-                    changed={account.reload}
-                  />
-                )}
-                {shown === 'devices' && <Devices server={id} />}
-                {shown === 'keys' && <Keys key="mine" server={id} team={false} />}
-                {shown === 'teamKeys' && <Keys key="team" server={id} team />}
-                {shown === 'services' && <Services server={id} />}
-                {shown === 'audit' && <Audit server={id} />}
-              </section>
-            </div>
+            <>
+              <Expiring server={id} section={shown} go={choose} />
+              <div className={styles.body}>
+                <nav className={styles.nav} aria-label={t('Server sections')}>
+                  {sections.map(({ id: own, title, icon: Icon }) => (
+                    <button
+                      key={own}
+                      type="button"
+                      aria-current={own === shown ? 'page' : undefined}
+                      onClick={() => choose(own)}
+                    >
+                      <Icon size={15} aria-hidden />
+                      {title()}
+                    </button>
+                  ))}
+                </nav>
+                <section className={styles.page} aria-label={current?.title()}>
+                  {shown === 'overview' && <Overview server={id} go={choose} />}
+                  {shown === 'members' && <Members server={id} />}
+                  {shown === 'workspaces' && <Workspaces server={id} />}
+                  {shown === 'account' && account.data && (
+                    <Account
+                      server={id}
+                      name={name}
+                      account={account.data}
+                      changed={account.reload}
+                    />
+                  )}
+                  {shown === 'devices' && <Devices server={id} />}
+                  {shown === 'keys' && <Keys key="mine" server={id} team={false} />}
+                  {shown === 'teamKeys' && <Keys key="team" server={id} team />}
+                  {shown === 'services' && <Services server={id} />}
+                  {shown === 'audit' && <Audit server={id} />}
+                </section>
+              </div>
+            </>
           );
         }}
       </Answer>
