@@ -76,9 +76,16 @@ export function KeyTable({ server, rows, now, names, done, owners, me, chosen, c
               <span className={styles.dim}>{scopeName(key.limits, names)}</span>
             </div>
           </td>
-          <td className={styles.nowrap}>
-            {key.expiresAt === null ? t('Never§expiry') : dateOf(key.expiresAt)}{' '}
-            {expiresSoon(key, now) && <Badge kind="warn">{t('Soon')}</Badge>}
+          <td>
+            <div className={styles.who}>
+              <span className={styles.nowrap}>
+                {key.expiresAt === null ? t('Never§expiry') : dateOf(key.expiresAt)}{' '}
+                {expiresSoon(key, now) && <Badge kind="warn">{t('Soon')}</Badge>}
+              </span>
+              <span className={styles.dim}>
+                {t('Created {date}', { date: dateOf(key.createdAt) })}
+              </span>
+            </div>
           </td>
           <td>
             <div className={styles.who}>

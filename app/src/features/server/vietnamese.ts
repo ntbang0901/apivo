@@ -87,6 +87,7 @@ export const vietnamese: Dictionary = {
   'Deleted a workspace': 'Xóa workspace',
   'Restored a workspace': 'Khôi phục workspace',
   'Created an API key': 'Tạo API key',
+  'Created {date}': 'Tạo {date}',
   'Changed an API key': 'Sửa API key',
   'Rotated an API key': 'Xoay API key',
   'Revoked an API key': 'Thu hồi API key',

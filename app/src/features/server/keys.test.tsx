@@ -104,6 +104,22 @@ describe('a key just made', () => {
 });
 
 describe('the keys of the team', () => {
+  it('say who made each and when, how long it lasts and when it was last used', async () => {
+    const day = (text: string) => new Date(`${text}T12:00:00`).getTime();
+    const theirs = key({
+      name: 'nightly',
+      account: 'linh',
+      accountName: 'Linh',
+      createdAt: day('2026-01-05'),
+      expiresAt: day('2126-02-06'),
+    });
+    open(true, [theirs], () => made);
+    const row = await screen.findByRole('row', { name: 'nightly' });
+    expect(row).toHaveTextContent('Linh · …wxyz');
+    expect(row).toHaveTextContent('Feb 6, 2126 Created Jan 5, 2026');
+    expect(row).toHaveTextContent('Never');
+  });
+
   it('offer to rotate only what the server lets this person rotate', async () => {
     const theirs = key({ id: '1', name: 'theirs', account: 'linh', accountName: 'Linh' });
     const robot = key({ id: '2', name: 'robot', account: 'svc', service: true });
