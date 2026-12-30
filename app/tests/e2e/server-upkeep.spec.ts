@@ -127,3 +127,28 @@ test('the owner backs up, keeps a daily copy, and is told when its key stops wor
   await expect(operations).toContainText('Stopped downloading backups');
   await expect(daily).not.toBeChecked();
 });
+
+test('a shorter history says what goes, asks for the password and stays after a reload', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+}) => {
+  test.setTimeout(90_000);
+  await openOperations(bridge, page, openApp, team);
+  const kept = page.getByRole('region', { name: 'How long things are kept' });
+  const history = kept.getByRole('textbox', { name: 'Earlier versions and deleted items' });
+  await history.fill('30');
+  await kept.getByRole('button', { name: 'Save' }).click();
+  const said = page.getByRole('dialog', { name: 'Keep them for a shorter time?' });
+  await expect(said).toContainText('older than 30 days are removed. Nothing is that old yet.');
+  await said.getByRole('button', { name: 'Shorten' }).click();
+  const asked = page.getByRole('dialog', { name: 'Confirm your password' });
+  await asked.getByLabel('Password').fill(team.password);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(kept).toContainText('Changed here');
+  await page.reload();
+  await expect(history).toHaveValue('30');
+});

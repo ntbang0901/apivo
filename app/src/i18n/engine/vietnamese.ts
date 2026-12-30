@@ -4501,6 +4501,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'chạy apivo-server mới nhất; nó tự nâng cấp dữ liệu khi khởi động',
   ],
   [
+    'the server makes one backup an hour when asked, and it has made one',
+    'mỗi giờ server chỉ sao lưu một lần khi được yêu cầu, và nó vừa làm rồi',
+  ],
+  [
     "the server's disk is almost full, so no backup was made; free some space first",
     'đĩa của server sắp đầy nên không sao lưu được; hãy dọn bớt chỗ trước đã',
   ],

@@ -107,6 +107,8 @@ async fn a_file_of_the_same_name_is_left_alone_and_copied_beside_only_once() {
     let folder = tempfile::tempdir().unwrap();
     let made = owner.call("remote.backUp", json!({ "server": id })).await;
     let name = made["name"].as_str().unwrap();
+    let again = owner.fails("remote.backUp", json!({ "server": id })).await;
+    assert!(again.message.contains("one backup an hour"), "{again:?}");
     std::fs::write(folder.path().join(name), "someone else's").unwrap();
     confirm(&owner, &id, &server.owner.password).await;
     keep(&owner, &id, folder.path(), 7).await;

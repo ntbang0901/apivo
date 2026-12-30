@@ -100,5 +100,13 @@ pub(super) async fn make(remote: &Remote) -> Result<BackupFile, RemoteError> {
 }
 
 async fn back_up(ctx: Ctx, params: ServerId) -> Result<BackupFile, ApiError> {
-    make(&signed(&ctx, &params.server)?).await.map_err(failure)
+    make(&signed(&ctx, &params.server)?)
+        .await
+        .map_err(|error| match error {
+            // "Too many tries" would puzzle whoever pressed the button twice.
+            RemoteError::Later(_) => ApiError::refused(
+                "the server makes one backup an hour when asked, and it has made one",
+            ),
+            error => failure(error),
+        })
 }
