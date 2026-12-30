@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -104,9 +105,14 @@ export function Dialog({
   // Read before the content mounts: a field with `autoFocus` takes focus before Base UI looks, which
   // then remembers that field as the place to return to.
   const [opener] = useState(actingElement);
-  useEffect(() => {
-    if (popup.current) openers.set(popup.current, opener);
-  }, [opener]);
+  // Not in an effect: the box is drawn after this component, so there would be nothing to note yet.
+  const place = useCallback(
+    (box: HTMLDivElement | null) => {
+      popup.current = box;
+      if (box) openers.set(box, opener);
+    },
+    [opener],
+  );
   const returnTo = () => {
     const now = document.activeElement;
     const isElsewhere = now && now !== document.body && !popup.current?.contains(now);
@@ -185,7 +191,7 @@ export function Dialog({
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup
           data-dialog
-          ref={popup}
+          ref={place}
           onKeyDown={onKeyDown}
           initialFocus={() => firstFocus(popup.current, danger)}
           finalFocus={returnTo}
