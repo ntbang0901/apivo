@@ -265,8 +265,18 @@ impl Remote {
         path: &str,
         body: &P,
     ) -> Result<R, RemoteError> {
+        self.post_within(path, body, Duration::ZERO).await
+    }
+
+    /// `work`: how long the server may take over it, besides what the sending takes.
+    pub async fn post_within<P: Serialize, R: DeserializeOwned>(
+        &self,
+        path: &str,
+        body: &P,
+        work: Duration,
+    ) -> Result<R, RemoteError> {
         let body = serde_json::to_vec(body).map_err(|_| RemoteError::Broken)?;
-        let limit = time_to_send(&body);
+        let limit = time_to_send(&body) + work;
         read(&self.send("POST", path, Some(body), limit).await?)
     }
 

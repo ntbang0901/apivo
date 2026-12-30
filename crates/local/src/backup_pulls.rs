@@ -92,13 +92,14 @@ impl Db {
         Ok(())
     }
 
-    /// How the last try went. The settings and the key stay as they are.
+    /// How the last try went. The settings and the key stay as they are; a try that ends after the
+    /// folder was changed says nothing about the new one.
     pub fn record_backup_pull(&self, pull: &BackupPull) -> Result<(), DbError> {
         let files = serde_json::to_string(&pull.files).unwrap_or_default();
         self.lock().execute(
             "UPDATE backup_pull
              SET files = ?2, tried_at = ?3, done_at = ?4, error = ?5, stopped = ?6
-             WHERE remote = ?1 AND key_id = ?7",
+             WHERE remote = ?1 AND key_id = ?7 AND folder = ?8",
             params![
                 pull.remote,
                 files,
@@ -106,7 +107,8 @@ impl Db {
                 pull.done_at,
                 pull.error,
                 pull.stopped,
-                pull.key_id
+                pull.key_id,
+                pull.folder
             ],
         )?;
         Ok(())

@@ -1,5 +1,7 @@
 //! Looking after a server: how it is doing, what it keeps and its backups.
 
+use std::time::Duration;
+
 use apivo_remote::{Remote, RemoteError};
 use apivo_wire::{BackupFile, ErrorCode, ServerSettings, ServerStatus};
 use serde::Deserialize;
@@ -86,9 +88,15 @@ async fn change(ctx: Ctx, params: ChangeUpkeep) -> Result<ServerSettings, ApiErr
         .map_err(failure)
 }
 
-/// Makes a backup on the server now.
+/// Reading and packing tens of gigabytes takes this long on a slow disk.
+const LONGEST_BACKUP: Duration = Duration::from_secs(60 * 60);
+
+/// Makes a backup on the server now, and waits until it is whole.
 pub(super) async fn make(remote: &Remote) -> Result<BackupFile, RemoteError> {
-    remote.post("/api/v1/server/backup", &json!({})).await
+    let nothing = json!({});
+    remote
+        .post_within("/api/v1/server/backup", &nothing, LONGEST_BACKUP)
+        .await
 }
 
 async fn back_up(ctx: Ctx, params: ServerId) -> Result<BackupFile, ApiError> {

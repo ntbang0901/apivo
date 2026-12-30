@@ -172,6 +172,19 @@ fn free_name(folder: &Path, name: &str) -> String {
     free
 }
 
+/// Whether `free_name` made this name for the server's file `name`.
+fn is_copy_of(kept: &str, name: &str) -> bool {
+    let rest = kept
+        .strip_prefix(name.trim_end_matches(".apivobackup"))
+        .and_then(|rest| rest.strip_suffix(".apivobackup"));
+    rest.is_some_and(|rest| {
+        rest.is_empty()
+            || rest
+                .strip_prefix('-')
+                .is_some_and(|count| count.parse::<u32>().is_ok())
+    })
+}
+
 /// Puts the newest backup into the folder, then removes the oldest copies beyond what is kept.
 async fn copy(remote: &Remote, pull: &mut BackupPull) -> Result<(), Missed> {
     let folder = PathBuf::from(&pull.folder);
@@ -183,8 +196,15 @@ async fn copy(remote: &Remote, pull: &mut BackupPull) -> Result<(), Missed> {
     if !is_backup_name(&first.name) {
         return Err(RemoteError::Broken.into());
     }
-    let there = std::fs::metadata(folder.join(&first.name));
-    if there.is_ok_and(|there| there.len() == first.total) {
+    // Its own copy may have another name, when a file of someone else already had this one.
+    let own = pull
+        .files
+        .iter()
+        .filter(|kept| is_copy_of(kept, &first.name));
+    let is_there = own.chain([&first.name]).any(|name| {
+        std::fs::metadata(folder.join(name)).is_ok_and(|there| there.len() == first.total)
+    });
+    if is_there {
         return Ok(());
     }
     let server_name = first.name.clone();

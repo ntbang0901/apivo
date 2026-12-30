@@ -102,6 +102,24 @@ async fn a_copy_of_the_server_is_kept_here_until_the_key_is_taken_away() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_file_of_the_same_name_is_left_alone_and_copied_beside_only_once() {
+    let (server, owner, id) = signed().await;
+    let folder = tempfile::tempdir().unwrap();
+    let made = owner.call("remote.backUp", json!({ "server": id })).await;
+    let name = made["name"].as_str().unwrap();
+    std::fs::write(folder.path().join(name), "someone else's").unwrap();
+    confirm(&owner, &id, &server.owner.password).await;
+    keep(&owner, &id, folder.path(), 7).await;
+    for _ in 0..3 {
+        copy_now(&owner, &id).await;
+    }
+    let beside = name.replace(".apivobackup", "-2.apivobackup");
+    assert_eq!(files(folder.path()), [beside, name.to_owned()]);
+    let kept = std::fs::read(folder.path().join(name)).unwrap();
+    assert_eq!(kept, b"someone else's");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn signing_out_ends_the_copies_and_says_so() {
     let (server, owner, id) = signed().await;
     let folder = tempfile::tempdir().unwrap();

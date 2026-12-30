@@ -170,3 +170,28 @@ async fn a_browser_sign_in_comes_back_to_this_machine_and_becomes_a_session() {
     let remote = Remote::new(client(), target, Some(Token::new(signed.token)));
     assert_eq!(remote.workspaces().await.unwrap()[0].id, WORKSPACE);
 }
+
+/// Packing a large server takes far longer than any other answer.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "waits for 31 seconds"]
+async fn an_answer_that_takes_longer_than_usual_is_waited_for_when_asked() {
+    let slow = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = slow.local_addr().unwrap();
+    tokio::spawn(async move {
+        let (mut line, _) = slow.accept().await.unwrap();
+        let _ = line.read(&mut [0; 4096]).await;
+        tokio::time::sleep(Duration::from_secs(31)).await;
+        let said = "HTTP/1.1 200 OK\r\ncontent-length: 4\r\n\r\ntrue";
+        line.write_all(said.as_bytes()).await.unwrap();
+    });
+    let server = Server {
+        address: url::Url::parse(&format!("http://{address}")).unwrap(),
+        pin: None,
+    };
+    let remote = Remote::new(client(), server, None);
+    let work = Duration::from_secs(60);
+    let done: Result<bool, _> = remote
+        .post_within("/slow", &serde_json::json!({}), work)
+        .await;
+    assert!(done.unwrap());
+}
