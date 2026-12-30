@@ -26,6 +26,7 @@ import { request } from './request';
 import { runner } from './runner';
 import { scan } from './scan';
 import { search } from './search';
+import { server } from './server';
 import { settings } from './settings';
 import { snippets } from './snippets';
 import { sockets } from './sockets';
@@ -76,6 +77,7 @@ export const FEATURES: Feature[] = [
   vault,
   git,
   sync,
+  server,
   changes,
   problems,
   files,

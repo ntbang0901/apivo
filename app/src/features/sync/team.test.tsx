@@ -2,13 +2,13 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LinkState, ServerView, Shared, WorkspaceInfo } from '@/engine/api';
+import { openChangePassword } from '@/features/parts/PasswordDialog';
 import { useSession } from '@/state/session';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { openConnect } from './ConnectDialog';
-import { openChangePassword } from './PasswordDialog';
 import { SyncView } from './SyncView';
 import { useSync } from './state';
 

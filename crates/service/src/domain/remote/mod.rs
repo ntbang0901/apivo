@@ -363,18 +363,30 @@ struct RemoteSpace {
     #[ts(type = "number")]
     items: i64,
     can_edit: bool,
+    /// May give and take roles on it.
+    can_share: bool,
+    /// The open workspace is connected to it, so its collections are the ones on screen.
+    here: bool,
 }
 
 async fn workspaces(ctx: Ctx, params: ServerId) -> Result<Vec<RemoteSpace>, ApiError> {
     let (remote, _) = connect(&ctx.app, &params.server)?;
     let found = remote.workspaces().await.map_err(failure)?;
+    let open = ctx.space().ok().map(|space| space.id.clone());
+    let here = ctx.db().sync_links()?.into_iter().find(|link| {
+        link.remote == params.server && open.as_deref() == Some(link.workspace.as_str())
+    });
     Ok(found
         .into_iter()
         .map(|space| RemoteSpace {
+            here: here
+                .as_ref()
+                .is_some_and(|link| link.remote_workspace == space.id),
+            can_edit: space.can.iter().any(|act| act == "edit"),
+            can_share: space.can.iter().any(|act| act == "members"),
             id: space.id,
             name: space.name,
             items: space.items,
-            can_edit: space.can.iter().any(|act| act == "edit"),
         })
         .collect())
 }

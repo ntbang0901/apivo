@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import { LINK_SCHEME } from '@/brand/name';
 import type { MovedServer, Peeked, ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
+import { PasswordDialog } from '@/features/parts/PasswordDialog';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -10,7 +11,6 @@ import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { Checkbox } from '@/ui/Toggle';
 import { openSyncView } from './actions';
-import { PasswordDialog } from './PasswordDialog';
 import styles from './sync.module.css';
 import { WorkspaceStep } from './WorkspaceStep';
 

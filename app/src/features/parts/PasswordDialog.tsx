@@ -7,7 +7,7 @@ import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { TextField } from '@/ui/TextField';
 import { toast } from '@/ui/toast';
-import styles from './sync.module.css';
+import styles from './PasswordDialog.module.css';
 
 /** The server's own minimum. */
 const SHORTEST = 12;
@@ -62,7 +62,7 @@ export function PasswordDialog({ asksCurrent, onSubmit, onClose, onBack, ...word
       onClose={onClose}
       onSubmit={() => void submit()}
     >
-      <div className={styles.form} data-step="password">
+      <div className={styles.form}>
         {asksCurrent && (
           <TextField
             label={t('Current password')}

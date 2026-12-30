@@ -1,0 +1,214 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { test as base, expect } from './app';
+import { type Bridge, startBridge } from './bridge';
+import { type SyncServer, startSyncServer } from './syncServer';
+
+const test = base.extend<{ team: SyncServer; second: Bridge }>({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the first parameter to be an object
+  team: async ({}, use) => {
+    const server = await startSyncServer();
+    await use(server);
+    await server.remove();
+  },
+  // biome-ignore lint/correctness/noEmptyPattern: as above
+  second: async ({}, use) => {
+    const bridge = await startBridge();
+    await use(bridge);
+    await bridge.stop();
+  },
+});
+
+/** Signs a machine in the way the app does, without its screens. Returns the ID of the server. */
+async function signIn(who: Bridge, team: SyncServer, login: string, password: string) {
+  const { server, address, pin } = await who.call('remote.peek', { text: team.invite });
+  await who.call('remote.signIn', { server, address, pin, login, password, stay: true });
+  return server;
+}
+
+async function run(page: Page, command: string) {
+  await page.keyboard.press('ControlOrMeta+Shift+P');
+  await page
+    .getByRole('dialog', { name: 'Quick search' })
+    .getByRole('combobox')
+    .fill(`> ${command}`);
+  await page.keyboard.press('Enter');
+}
+
+const section = async (page: Page, name: string) => {
+  await page
+    .getByRole('navigation', { name: 'Server sections' })
+    .getByRole('button', { name, exact: true })
+    .click();
+  return page.getByRole('region', { name, exact: true });
+};
+
+/** The server asks for the password again before a change, the first time. */
+async function confirmPassword(page: Page, password: string) {
+  const asked = page.getByRole('dialog', { name: 'Confirm your password' });
+  await asked.getByLabel('Password').fill(password);
+  await asked.getByRole('button', { name: 'Confirm' }).click();
+  await expect(asked).toBeHidden();
+}
+
+/** Keeps what the app copies, so the test never touches the clipboard of this machine. */
+const keepCopies = (page: Page) =>
+  page.addInitScript(() => {
+    navigator.clipboard.writeText = async () => {};
+  });
+
+test('the owner adds a teammate, watches them join, and turns them off', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+  second,
+}) => {
+  test.setTimeout(90_000);
+  await signIn(bridge, team, team.login, team.password);
+  await keepCopies(page);
+  await openApp();
+  await run(page, 'Manage server');
+
+  const overview = page.getByRole('region', { name: 'Overview', exact: true });
+  await expect(overview).toContainText('Version');
+
+  const members = await section(page, 'Members');
+  await members.getByRole('button', { name: 'Add member…' }).click();
+  const add = page.getByRole('dialog', { name: 'Add member' });
+  await add.getByRole('textbox', { name: 'Username' }).fill('linh');
+  await add.getByRole('textbox', { name: 'Full name' }).fill('Linh Trần 😀');
+  await add.getByRole('button', { name: 'Add member' }).click();
+  await confirmPassword(page, team.password);
+  const invitation = page.getByRole('dialog', { name: 'Send this to linh' });
+  const code = (await invitation.getByText(/^s1p_/).textContent()) ?? '';
+  await invitation.getByRole('button', { name: 'Copy message' }).click();
+  await invitation.getByRole('button', { name: 'Done' }).click();
+  await expect(invitation).toBeHidden();
+
+  await members.getByRole('radio', { name: 'Invited (1)' }).click();
+  await expect(members.getByRole('row', { name: 'Linh Trần 😀' })).toContainText('Invited');
+
+  // Linh joins from her own machine with the one-time code.
+  const { server, address, pin } = await second.call('remote.peek', { text: team.invite });
+  const chosen = 'linh keeps a long passphrase';
+  await second.call('remote.choosePassword', {
+    server,
+    address,
+    pin,
+    login: 'linh',
+    code,
+    password: chosen,
+  });
+  await signIn(second, team, 'linh', chosen);
+
+  await section(page, 'Overview');
+  await section(page, 'Members');
+  await members.getByRole('radio', { name: 'Members (2)' }).click();
+  const linh = members.getByRole('row', { name: 'Linh Trần 😀' });
+  await expect(linh).toContainText('Seen');
+
+  await linh.getByRole('button', { name: 'Actions for Linh Trần 😀' }).click();
+  await page.getByRole('menuitem', { name: 'Turn off account…' }).click();
+  const off = page.getByRole('dialog', { name: 'Turn off the account of Linh Trần 😀?' });
+  await expect(off).toContainText("the app can't remove them");
+  await off.getByRole('button', { name: 'Turn off account' }).click();
+  await expect(linh).toContainText('Turned off');
+  await expect(second.call('remote.account', { server })).rejects.toThrow();
+});
+
+test('a lost device is signed out from the list of devices', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+  second,
+}) => {
+  test.setTimeout(90_000);
+  await signIn(bridge, team, team.login, team.password);
+  const server = await signIn(second, team, team.login, team.password);
+  await openApp();
+  await run(page, 'Manage server');
+  const devices = await section(page, 'Devices');
+  const rows = devices.getByRole('row').filter({ hasText: 'App' });
+  await expect(rows).toHaveCount(2);
+  const other = rows.filter({ hasNotText: 'This device' });
+  await other.getByRole('button', { name: 'Sign out' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(second.call('remote.account', { server })).rejects.toThrow();
+});
+
+test('a key works until it is revoked, and the log shows who did what', async ({
+  bridge,
+  page,
+  workspace,
+  openApp,
+  team,
+  playwright,
+}) => {
+  test.setTimeout(90_000);
+  await signIn(bridge, team, team.login, team.password);
+  await keepCopies(page);
+  await openApp();
+  await run(page, 'Manage server');
+
+  const keys = await section(page, 'API keys');
+  await keys.getByRole('button', { name: 'New key…' }).click();
+  const form = page.getByRole('dialog', { name: 'New API key' });
+  await form.getByRole('textbox', { name: 'Key name' }).fill('CI đơn hàng, bản "mới" 🚀');
+  await form.getByRole('button', { name: 'Create key' }).click();
+  await confirmPassword(page, team.password);
+  const shown = page.getByRole('dialog', { name: /^Copy the key/ });
+  const token = (await shown.getByText(/^s1k_/).textContent()) ?? '';
+  // Closing without copying would lose it for good, so the app asks first.
+  await shown.getByRole('button', { name: 'Done' }).click();
+  const lose = page.getByRole('dialog', { name: 'Close without copying?' });
+  await lose.getByRole('button', { name: 'Cancel' }).click();
+  await shown.getByRole('button', { name: 'Copy key' }).click();
+  await shown.getByRole('button', { name: 'Done' }).click();
+  await expect(shown).toBeHidden();
+  await expect(page.getByText(token)).toHaveCount(0);
+
+  const address = /at=([^&]+)/.exec(team.invite)?.[1] ?? '';
+  const outside = await playwright.request.newContext({
+    baseURL: decodeURIComponent(address),
+    ignoreHTTPSErrors: true,
+    extraHTTPHeaders: { authorization: `Bearer ${token}` },
+  });
+  expect((await outside.get('/api/v1/me')).status()).toBe(200);
+
+  const teamKeys = await section(page, 'Team keys');
+  await expect(teamKeys.getByRole('row', { name: /CI đơn hàng/ })).toContainText('127.0.0.1');
+  await teamKeys.getByRole('button', { name: 'Revoke all…' }).click();
+  const all = page.getByRole('dialog', { name: 'Revoke every key of the team?' });
+  const confirm = all.getByRole('button', { name: 'Revoke all keys' });
+  await all.getByLabel('Type revoke to confirm').fill('revok');
+  await expect(confirm).toBeDisabled();
+  await all.getByLabel('Type revoke to confirm').fill('revoke');
+  await confirm.click();
+  await expect(all).toBeHidden();
+  await expect(teamKeys).toContainText('No API keys yet.');
+  expect((await outside.get('/api/v1/me')).status()).toBe(401);
+  await outside.dispose();
+
+  const log = await section(page, 'Audit log');
+  await expect(log.getByRole('button', { name: /Revoked an API key/ }).first()).toBeVisible();
+  await log.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Export as CSV…' }).click();
+  const path = join(workspace.path, '..', 'audit.csv');
+  const ask = page.getByRole('dialog', { name: 'Export the audit log' });
+  await ask.getByRole('textbox').fill(path);
+  await page.keyboard.press('Enter');
+  const toast = page.getByText(/^Exported \d+ rows?$/);
+  await expect(toast).toBeVisible();
+  const rows = Number(/\d+/.exec((await toast.textContent()) ?? '')?.[0]);
+  const csv = await readFile(path, 'utf8');
+  // A header and one line each; the key's name, inside the JSON of the last column, keeps its comma
+  // and quotes through both kinds of escaping.
+  expect(csv.trimEnd().split('\n')).toHaveLength(rows + 1);
+  expect(csv).toContain(String.raw`CI đơn hàng, bản \""mới\"" 🚀`);
+  expect(csv).not.toContain(token);
+});

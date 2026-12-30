@@ -550,7 +550,7 @@ export type AuditFilter = { actor?: string, act?: string,
 /**
  * Milliseconds since 1970.
  */
-from: number, to: number, };
+from?: number, to?: number, };
 
 export type AuditFormat = "csv" | "json";
 
@@ -1326,7 +1326,7 @@ answers?: { [key in string]: string }, };
 
 export type Config = { "kind": "hashiCorp" } & HashiCorp | { "kind": "aws" } & AwsStore | { "kind": "onePassword" } & OnePassword | { "kind": "command" } & CommandStore;
 
-export type Confirm = { server: string, password: string, };
+export type ConfirmPassword = { server: string, password: string, };
 
 export type ConflictField = { 
 /**
@@ -1743,6 +1743,8 @@ variableSuggestions: boolean, vim: boolean, };
 export type EnableMonitor = { id: string, on: boolean, };
 
 export type EncodeText = { kind: PayloadKind, text: string, };
+
+export type EndSession = { server: string, session: string, };
 
 export type Ended = { revoked: number, };
 
@@ -3187,8 +3189,6 @@ export type MarkResolved = { key: string, };
 
 export type MediaPiece = "opening" | "middle";
 
-export type Member = { server: string, member: string, };
-
 export type MemberInfo = { id: string, login: string, name: string, 
 /**
  * `owner`, `teamManager`, `admin`, `developer` or empty.
@@ -4268,7 +4268,7 @@ export type ReadAudit = { server: string, filter?: AuditFilter,
 /**
  * Only rows older than this one.
  */
-before: number, };
+before?: number, };
 
 export type ReadBytes = { id: string, from: number, count: number, };
 
@@ -4510,7 +4510,15 @@ export type RemoteSpace = { id: string,
 /**
  * `null` when only some items in it can be seen.
  */
-name: string | null, items: number, canEdit: boolean, };
+name: string | null, items: number, canEdit: boolean, 
+/**
+ * May give and take roles on it.
+ */
+canShare: boolean, 
+/**
+ * The open workspace is connected to it, so its collections are the ones on screen.
+ */
+here: boolean, };
 
 export type RemoteView = { name: string, url: string, };
 
@@ -5928,6 +5936,8 @@ manages: boolean, };
 
 export type ServerId = { server: string, };
 
+export type ServerMember = { server: string, member: string, };
+
 export type ServerRef = { id: string, name: string, address: string, };
 
 export type ServerView = { id: string, name: string, address: string, 
@@ -5944,7 +5954,7 @@ account: Account | null,
  */
 workspaces: Array<string>, };
 
-export type Session = { server: string, session: string, };
+export type ServerWorkspace = { server: string, workspace: string, };
 
 export type SessionInfo = { id: string, client: ClientKind, name: string, createdAt: number, usedAt: number | null, usedIp: string | null, expiresAt: number | null, current: boolean, };
 
@@ -7326,8 +7336,6 @@ settings: SendSettings, connection: SocketConnection, };
 
 export type Who = { "who": "you" } | { "who": "person", name: string, } | { "who": "had" } | { "who": "unknown" };
 
-export type Workspace = { server: string, workspace: string, };
-
 export type WorkspaceAt = { 
 /**
  * The workspace directory.
@@ -7674,20 +7682,20 @@ export interface Api {
   'remote.changeMember': { params: ChangeMember; result: null };
   'remote.changePassword': { params: ChangePassword; result: null };
   'remote.choosePassword': { params: ChoosePassword; result: null };
-  'remote.confirm': { params: Confirm; result: null };
+  'remote.confirm': { params: ConfirmPassword; result: null };
   'remote.endOtherSessions': { params: ServerId; result: Ended };
-  'remote.endSession': { params: Session; result: null };
+  'remote.endSession': { params: EndSession; result: null };
   'remote.exportAudit': { params: ExportAudit; result: Exported };
   'remote.forget': { params: ServerId; result: null };
   'remote.keyPolicy': { params: ServerId; result: KeyPolicy };
   'remote.keys': { params: ListKeys; result: Array<KeyInfo> };
   'remote.list': { params: Nothing; result: Array<ServerView> };
-  'remote.memberCode': { params: Member; result: Invitation };
+  'remote.memberCode': { params: ServerMember; result: Invitation };
   'remote.members': { params: ServerId; result: Members };
   'remote.newKey': { params: CreateKey; result: NewKey };
   'remote.overview': { params: ServerId; result: Overview | null };
   'remote.peek': { params: Peek; result: Peeked };
-  'remote.people': { params: Workspace; result: WorkspacePeople };
+  'remote.people': { params: ServerWorkspace; result: WorkspacePeople };
   'remote.revokeKeys': { params: RevokeKeys; result: Revoked };
   'remote.rotateKey': { params: RotateKey; result: NewKey };
   'remote.sessions': { params: ServerId; result: Array<SessionInfo> };

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ServerView, SyncListen } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
+import { openServer } from '@/features/parts/openServer';
+import { openChangePassword } from '@/features/parts/PasswordDialog';
 import { useFitsSearch } from '@/features/parts/settingSearch';
 import { t } from '@/i18n';
 import { onEngine } from '@/state/events';
@@ -12,7 +14,6 @@ import { confirm } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { Segmented } from '@/ui/Toggle';
 import { openConnect, openSignIn } from './ConnectDialog';
-import { openChangePassword } from './PasswordDialog';
 import styles from './sync.module.css';
 
 function useServers() {
@@ -67,6 +68,9 @@ function Server({ server }: { server: ServerView }) {
       <div className={styles.buttons}>
         {account ? (
           <>
+            <Button size="sm" variant="primary" onClick={() => openServer(server.id)}>
+              {t('Manage')}
+            </Button>
             <Button size="sm" onClick={() => void openChangePassword(server)}>
               {t('Change password…')}
             </Button>

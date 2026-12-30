@@ -201,16 +201,7 @@ export const vietnamese: Dictionary = {
   'Choose your password': 'Tự đặt mật khẩu',
   'The one-time code works once. From now on you sign in as {name} with this password.':
     'Mã dùng một lần chỉ dùng được một lượt. Từ nay bạn đăng nhập tên {name} bằng mật khẩu này.',
-  'Current password': 'Mật khẩu hiện tại',
-  'New password': 'Mật khẩu mới',
-  'New password again': 'Gõ lại mật khẩu mới',
-  'At least {count} characters': 'Ít nhất {count} ký tự',
-  "The two passwords don't match": 'Hai mật khẩu chưa giống nhau',
-  'Change password': 'Đổi mật khẩu',
   'Change password…': 'Đổi mật khẩu…',
-  'For your account on {server}. Your other devices are signed out.':
-    'Cho tài khoản của bạn trên {server}. Các máy khác sẽ bị đăng xuất.',
-  'Password changed': 'Đã đổi mật khẩu',
   'Who can open it': 'Ai mở được',
   'Team can edit': 'Cả team cùng sửa',
   'Team can view': 'Cả team chỉ xem',

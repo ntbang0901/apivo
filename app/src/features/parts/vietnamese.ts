@@ -658,4 +658,13 @@ export const vietnamese: Dictionary = {
   'This name is very close to {name}. Is it a typo?':
     'Tên này gần giống {name}, có thể là gõ nhầm.',
   'This row has a value but no header name.': 'Dòng này có giá trị mà chưa có tên header.',
+  'Current password': 'Mật khẩu hiện tại',
+  'New password': 'Mật khẩu mới',
+  'New password again': 'Gõ lại mật khẩu mới',
+  'At least {count} characters': 'Ít nhất {count} ký tự',
+  "The two passwords don't match": 'Hai mật khẩu chưa giống nhau',
+  'Change password': 'Đổi mật khẩu',
+  'For your account on {server}. Your other devices are signed out.':
+    'Cho tài khoản của bạn trên {server}. Các máy khác sẽ bị đăng xuất.',
+  'Password changed': 'Đã đổi mật khẩu',
 };

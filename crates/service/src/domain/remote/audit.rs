@@ -29,9 +29,9 @@ struct AuditFilter {
     actor: Option<String>,
     act: Option<String>,
     /// Milliseconds since 1970.
-    #[ts(type = "number")]
+    #[ts(optional, type = "number")]
     from: Option<i64>,
-    #[ts(type = "number")]
+    #[ts(optional, type = "number")]
     to: Option<i64>,
 }
 
@@ -59,7 +59,7 @@ struct ReadAudit {
     #[serde(default)]
     filter: Option<AuditFilter>,
     /// Only rows older than this one.
-    #[ts(type = "number")]
+    #[ts(optional, type = "number")]
     before: Option<i64>,
 }
 
