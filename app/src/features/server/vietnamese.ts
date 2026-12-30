@@ -312,6 +312,8 @@ export const vietnamese: Dictionary = {
   'New key for {name}': 'Key mới cho {name}',
   'It can never do more than the service account can.':
     'Key không bao giờ làm được nhiều hơn service account.',
+  Rename: 'Đổi tên',
+  'Rename the key “{name}”': 'Đổi tên key “{name}”',
   'Email for password reset': 'Email để đặt lại mật khẩu',
   'If you forget your password, a link goes here. Leave it empty to remove it.':
     'Nếu quên mật khẩu, link sẽ được gửi tới đây. Để trống để xóa.',

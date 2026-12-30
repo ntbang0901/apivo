@@ -3,6 +3,7 @@ import type { KeyInfo } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
+import { ask } from '@/ui/dialogs';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Select } from '@/ui/Select';
 import { toast } from '@/ui/toast';
@@ -39,11 +40,22 @@ export function KeyMenu({
     );
     done();
   };
+  const rename = async () => {
+    const title = t('Rename the key “{name}”', { name: item.name });
+    const submitLabel = t('Rename');
+    const name = await ask({ title, label: t('Key name'), initial: item.name, submitLabel });
+    if (name === null || name === item.name) return;
+    await act(server, t("Couldn't change the key"), () =>
+      call('remote.changeKey', { server, key: item.id, name }),
+    );
+    done();
+  };
   const entries: MenuEntry[] = [
     state === 'active' && {
       label: t('Rotate…'),
       onSelect: () => void rotateKey(server, item).then((rotated) => rotated && done()),
     },
+    { label: t('Rename…'), onSelect: () => void rename() },
     state === 'active' && { label: t('Disable'), onSelect: () => void turn(true) },
     state === 'off' && { label: t('Enable'), onSelect: () => void turn(false) },
     { label: t('Revoke…'), danger: true, onSelect: () => void revoke([item]) },
