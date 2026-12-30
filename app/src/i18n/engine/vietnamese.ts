@@ -4332,4 +4332,39 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'đây không phải link đặt lại mật khẩu. Hãy chép cả link trong thư',
   ],
   ['the sign-in code is too long', 'mã đăng nhập quá dài'],
+  [
+    'there is already an account named {login}; login names ignore letter case',
+    'đã có tài khoản tên {login}; tên đăng nhập không phân biệt hoa thường',
+  ],
+  [
+    'there is already an account named {login} (login names ignore letter case), turned off; turn that one back on instead',
+    'đã có tài khoản tên {login} (tên đăng nhập không phân biệt hoa thường) đang bị tắt; hãy bật lại tài khoản đó',
+  ],
+  ['the login name must be 1 to 100 characters', 'tên đăng nhập phải dài từ 1 tới 100 ký tự'],
+  ['the name must be 1 to 100 characters', 'tên phải dài từ 1 tới 100 ký tự'],
+  ['a key name must be 1 to 200 characters', 'tên key phải dài từ 1 tới 200 ký tự'],
+  [
+    'days must be between 1 and {LONGEST_DAYS}',
+    'số ngày phải nằm trong khoảng 1 tới {LONGEST_DAYS}',
+  ],
+  ['the team limits keys to 1 day at most', 'team chỉ cho key sống tối đa 1 ngày'],
+  ['the team limits keys to {longest} days at most', 'team chỉ cho key sống tối đa {longest} ngày'],
+  ['the team does not allow API keys', 'team không cho dùng API key'],
+  ["you do not manage the team's keys", 'bạn không quản lý key của team'],
+  ["only the key's owner can rotate its token", 'chỉ chủ của key mới xoay được token của nó'],
+  [
+    'a revoked, disabled or expired key cannot be rotated',
+    'key đã thu hồi, đang tắt hoặc hết hạn thì không xoay được',
+  ],
+  [
+    'a revoked or expired key cannot be re-enabled; create a new one',
+    'key đã thu hồi hoặc hết hạn thì không bật lại được; hãy tạo key mới',
+  ],
+  ['at most 500 keys can be revoked at once', 'mỗi lần chỉ thu hồi được tối đa 500 key'],
+  ['enter the two-factor code', 'hãy nhập mã 2FA'],
+  ['that two-factor code is wrong or already used', 'mã 2FA này sai hoặc đã dùng rồi'],
+  [
+    'the server failed; look up the request ID in the server log',
+    'server bị lỗi; hãy tìm mã request trong log của server',
+  ],
 ];

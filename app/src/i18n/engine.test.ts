@@ -120,6 +120,12 @@ it('cover what a sync server refuses', () => {
     'cannot write /tmp/audit.csv: permission denied',
     'you cannot give a role that reaches further than your own',
     'this is not a reset link. Copy the whole link from the mail',
+    'there is already an account named linh; login names ignore letter case',
+    'the team limits keys to 30 days at most',
+    'a key name must be 1 to 200 characters',
+    "only the key's owner can rotate its token",
+    'that two-factor code is wrong or already used',
+    'too many tries; wait 7 seconds, then try again',
   ]) {
     expect(inVietnamese(said), said).not.toBe(said);
   }

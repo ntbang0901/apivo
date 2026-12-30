@@ -175,7 +175,7 @@ pub fn add(
         Some(false) => {
             return Err(Trouble::conflict(&format!(
                 "there is already an account named {login} (login names ignore letter case), \
-                    turned off; turn it back on with member on"
+                    turned off; turn that one back on instead"
             )));
         }
         None => {}
