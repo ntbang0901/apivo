@@ -117,7 +117,8 @@ fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
 /// The same program is both the app and the `apivo` command in a terminal, depending on the name it
 /// was called by, so the app does not have to ship a second copy of the request engine.
 fn main() -> ExitCode {
-    if apivo_cli::is_command_name(env::args_os().next().as_deref()) {
+    let args: Vec<_> = env::args_os().collect();
+    if apivo_cli::is_command(&args, apivo_cli::appimage_name().as_deref()) {
         return apivo_cli::main();
     }
     open_app();

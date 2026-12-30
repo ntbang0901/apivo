@@ -1,5 +1,4 @@
 use std::{
-    env,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock, PoisonError},
     time::{Duration, Instant},
@@ -59,7 +58,7 @@ impl Engine {
 /// This same program is also the `apivo` command, except on Windows, where the app cannot print to the
 /// command line.
 fn program() -> Option<PathBuf> {
-    env::current_exe().ok().filter(|_| !cfg!(windows))
+    apivo_cli::own_program().filter(|_| !cfg!(windows))
 }
 
 /// The folder named to run the app on other data, for example while testing.
