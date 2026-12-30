@@ -62,6 +62,7 @@ async fn hello(call: Call, _: Nothing) -> Result<Hello, Trouble> {
         api: API,
         server: call.app.server_id.clone(),
         sign_in: vec!["password".into(), "browser".into()],
+        password_mail: call.app.mail.is_some(),
     })
 }
 

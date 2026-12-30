@@ -311,44 +311,62 @@ pub fn set_password(
 }
 
 async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
-    let app = call.app.clone();
-    let hash = super::token_hash(&asked.token);
+    let login = asked.login.as_deref();
+    use_code(&call.app, call.ip, &asked.token, asked.password, login).await?;
+    Ok(Done {})
+}
+
+/// Whose code this is, when it still works.
+pub(crate) fn code_holder(
+    db: &rusqlite::Connection,
+    now: i64,
+    token: &str,
+) -> Result<(String, String, Option<String>), Trouble> {
+    db.query_row(
+        "SELECT a.id, a.login, a.team FROM credential c JOIN account a ON a.id = c.account
+         WHERE c.hash = ?1 AND c.kind = 'reset' AND c.revoked_at IS NULL AND c.expires_at > ?2
+           AND a.state = 'active'",
+        params![super::token_hash(token), now],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )
+    .optional()?
+    .ok_or_else(|| {
+        Trouble::invalid(
+            "the one-time code is wrong, already used or expired; ask the server owner for a new one",
+        )
+    })
+}
+
+/// Sets the password of whoever the code belongs to, and spends the code.
+pub(crate) async fn use_code(
+    app: &App,
+    ip: IpAddr,
+    token: &str,
+    password: String,
+    typed_login: Option<&str>,
+) -> Result<(), Trouble> {
+    let token = token.to_owned();
     let now = app.clock.now();
-    let code =
-        move |db: &rusqlite::Connection| -> Result<(String, String, Option<String>), Trouble> {
-            db.query_row(
-                "SELECT a.id, a.login, a.team FROM credential c JOIN account a ON a.id = c.account
-             WHERE c.hash = ?1 AND c.kind = 'reset' AND c.revoked_at IS NULL AND c.expires_at > ?2
-               AND a.state = 'active'",
-                params![hash, now],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-            )
-            .optional()?
-            .ok_or_else(|| {
-                Trouble::invalid(
-                    "the one-time code is wrong, already used or expired; ask the server owner for \
-                        a new one",
-                )
-            })
-        };
-    let (_, login, _) = app.store.readers.read(code).await?;
-    if asked
-        .login
-        .is_some_and(|typed| normal_login(&typed) != login)
-    {
+    let code = token.clone();
+    let (_, login, _) = app
+        .store
+        .readers
+        .read(move |db| code_holder(db, now, &code))
+        .await?;
+    if typed_login.is_some_and(|typed| normal_login(typed) != login) {
         return Err(Trouble::invalid(
             "this one-time code belongs to another username",
         ));
     }
-    password::check_policy("password", &asked.password, &login)?;
-    let phc = password::hash(asked.password).await?;
-    let ip = call.ip.to_string();
+    password::check_policy("password", &password, &login)?;
+    let phc = password::hash(password).await?;
+    let ip = ip.to_string();
     app.store
         .writer
         .run(move |tx| {
             // Read again inside the write transaction: of two calls with the same code only one
             // succeeds.
-            let (account, _, team) = code(tx.db)?;
+            let (account, _, team) = code_holder(tx.db, now, &token)?;
             let revoked = set_password(tx.db, tx.now, &account, &phc, None)?;
             tx.changed(|c| c.credentials.extend(revoked));
             audit::write(
@@ -363,7 +381,7 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
                     ..audit::Entry::default()
                 },
             )?;
-            Ok(Done {})
+            Ok(())
         })
         .await
 }

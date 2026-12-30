@@ -60,7 +60,8 @@ pub fn write(options: &Options, data: &Path) -> Result<(), Trouble> {
         "# apivo-server configuration. Restart the server after editing.\n\
          # Defaults: listen 127.0.0.1:8443, tls self,\n\
          # keep { history: 90, audit: 180 }, session { idleDays: 30, maxDays: 180 },\n\
-         # limits { push: 8MB, blob: 100MB }\n",
+         # limits { push: 8MB, blob: 100MB }\n\
+         # mail { host, port: 587, security: starttls, user, passwordFile, from }: unset, so no mail\n",
     );
     if let Some(listen) = options.listen {
         text += &format!("listen: {}\n", quoted(&listen.to_string()));

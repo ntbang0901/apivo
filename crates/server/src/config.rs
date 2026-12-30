@@ -39,6 +39,37 @@ pub struct Config {
     pub keep: KeepDays,
     pub session: Session,
     pub limits: Sizes,
+    /// Without it the server sends no mail, and a forgotten password needs its owner.
+    pub mail: Option<Mail>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Mail {
+    pub host: String,
+    #[serde(default = "submission")]
+    pub port: u16,
+    #[serde(default)]
+    pub security: Security,
+    pub user: Option<String>,
+    /// A file holding the password, so it is not written in this one.
+    pub password_file: Option<PathBuf>,
+    /// Such as `apivo <no-reply@example.com>`.
+    pub from: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Security {
+    #[default]
+    Starttls,
+    Tls,
+    /// Plain text, only to a mail server on this machine.
+    None,
+}
+
+fn submission() -> u16 {
+    587
 }
 
 /// Days to keep history and the audit log.
@@ -81,6 +112,7 @@ impl Default for Config {
             keep: KeepDays::default(),
             session: Session::default(),
             limits: Sizes::default(),
+            mail: None,
         }
     }
 }
@@ -194,6 +226,17 @@ impl Config {
             && !address.starts_with("https://")
         {
             return wrong("address must start with https://");
+        }
+        if let Some(mail) = &self.mail {
+            if mail.user.is_some() != mail.password_file.is_some() {
+                return wrong("mail.user and mail.passwordFile go together");
+            }
+            let local = matches!(mail.host.as_str(), "127.0.0.1" | "::1" | "localhost");
+            if mail.security == Security::None && !local {
+                return wrong(
+                    "mail.security: none would send reset links in the clear; use starttls or tls",
+                );
+            }
         }
         Ok(())
     }

@@ -14,6 +14,7 @@ use crate::{
     data::Store,
     door::{Call, error::Trouble, limit::Rates},
     log::Log,
+    mail::Mailer,
     presence::Presence,
     signin::pending::Pending,
 };
@@ -32,6 +33,8 @@ pub struct App {
     pub denials: Denials,
     /// Browser sign-ins between their steps.
     pub(crate) sign_ins: Pending,
+    /// `None` when `server.yaml` names no mail server.
+    pub(crate) mail: Option<Mailer>,
     pub changes: Hub,
     pub presence: Presence,
     /// When the server started, by its own clock.
@@ -68,6 +71,7 @@ impl App {
             .readers
             .read(|db| Ok(db.query_row("SELECT server FROM meta", [], |r| r.get(0))?))
             .await?;
+        let mail = config.mail.as_ref().map(Mailer::new).transpose()?;
         let key = FileKey(dir.join("key"))
             .key()
             .map_err(|error| Trouble::Internal(error.to_string()))?;
@@ -85,6 +89,7 @@ impl App {
             key,
             denials: Denials::default(),
             sign_ins: Pending::default(),
+            mail,
             changes,
             server_id,
             store,

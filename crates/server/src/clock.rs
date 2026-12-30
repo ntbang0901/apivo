@@ -8,7 +8,8 @@ use std::{
     time::Duration,
 };
 
-pub const DAY: i64 = 24 * 60 * 60 * 1000;
+pub const HOUR: i64 = 60 * 60 * 1000;
+pub const DAY: i64 = 24 * HOUR;
 
 #[derive(Clone, Debug, Default)]
 pub struct Clock(Arc<AtomicI64>);

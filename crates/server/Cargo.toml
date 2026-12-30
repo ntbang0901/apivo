@@ -25,6 +25,7 @@ http-body-util = { workspace = true, optional = true }
 hyper.workspace = true
 hyper-util = { workspace = true, features = ["service"] }
 icu_normalizer.workspace = true
+lettre.workspace = true
 openssl.workspace = true
 rusqlite.workspace = true
 apivo-access.workspace = true

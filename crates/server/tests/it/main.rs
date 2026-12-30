@@ -7,6 +7,7 @@ mod crash;
 mod doors;
 mod keys;
 mod leak;
+mod mail;
 mod measure;
 mod members;
 mod net;

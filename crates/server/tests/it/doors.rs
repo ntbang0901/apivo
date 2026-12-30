@@ -22,9 +22,12 @@ const OPEN: &[&str] = &[
     "GET /api/v1/hello",
     "POST /api/v1/login",
     "POST /api/v1/password/reset",
+    "POST /api/v1/password/forgot",
     "GET /sign-in",
     "POST /sign-in",
     "POST /api/v1/token",
+    "GET /reset",
+    "POST /reset",
 ];
 
 struct Ids {

@@ -4,6 +4,7 @@
 
 mod page;
 pub(crate) mod pending;
+mod reset;
 
 use std::{collections::HashMap, net::IpAddr};
 
@@ -30,7 +31,7 @@ const LARGEST_FORM: usize = 16 * 1024;
 const LONGEST_MACHINE: usize = 100;
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![
+    let mut all = vec![
         Endpoint::raw_open(
             Method::GET,
             "/sign-in",
@@ -52,7 +53,9 @@ pub fn endpoints() -> Vec<Endpoint> {
             "Trade a browser sign-in code for a session",
             token,
         ),
-    ]
+    ];
+    all.extend(reset::endpoints());
+    all
 }
 
 fn fields(text: &[u8]) -> HashMap<String, String> {

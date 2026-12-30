@@ -14,6 +14,9 @@ pub struct Hello {
     /// The server's own ID, which stays when its address changes.
     pub server: String,
     pub sign_in: Vec<String>,
+    /// The server can mail a link to whoever forgot their password.
+    #[serde(default)]
+    pub password_mail: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]

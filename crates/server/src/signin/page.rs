@@ -87,8 +87,38 @@ pub fn back_to(address: &str) -> Response {
 
 /// A dead end, with what to do about it.
 pub fn problem(status: StatusCode, message: &str) -> Response {
+    dead_end(status, "Can't sign in", message)
+}
+
+pub fn dead_end(status: StatusCode, title: &str, message: &str) -> Response {
     let body = format!("<div role=\"alert\">{}</div>\n", safe(message));
-    show(status, "Can't sign in", &body)
+    show(status, title, &body)
+}
+
+pub fn new_password(server: &str, login: &str, code: &str, message: Option<&str>) -> Response {
+    // The username travels in the form so a password manager saves the new password under it.
+    let body = format!(
+        "<p>For <strong>{login}</strong> on <strong>{server}</strong>.</p>\n{alert}\
+         <form method=\"post\" action=\"reset\">\n{code}\
+         <input name=\"login\" value=\"{login}\" autocomplete=\"username\" type=\"text\" hidden>\n\
+         <label>New password<input name=\"password\" type=\"password\" \
+         autocomplete=\"new-password\" minlength=\"12\" required autofocus></label>\n\
+         <label>New password again<input name=\"again\" type=\"password\" \
+         autocomplete=\"new-password\" required></label>\n\
+         <p>At least 12 characters. You are signed out everywhere; API keys keep working.</p>\n\
+         <button type=\"submit\">Change password</button>\n</form>\n",
+        login = safe(login),
+        server = safe(server),
+        alert = alert(message),
+        code = hidden("code", code),
+    );
+    show(StatusCode::OK, "Choose a new password", &body)
+}
+
+pub fn password_changed() -> Response {
+    let body =
+        "<p>Sign in with it in the app or on the command line. You can close this page.</p>\n";
+    show(StatusCode::OK, "Your password is changed", body)
 }
 
 fn alert(message: Option<&str>) -> String {
