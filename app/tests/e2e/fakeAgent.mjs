@@ -3,7 +3,7 @@
 // so a conversation plays out the same way every time. Used by the service tests and the E2E tests.
 //
 // Steps: say TEXT, stream COUNT, think TEXT, plan A; B, call TOOL JSON, permit TOOL JSON,
-// ask COMMAND, edit PATH, rename ID NAME, pairs COUNT, record FILE, raw LINE, stderr TEXT, sleep MS,
+// ask COMMAND, edit PATH, rename ID NAME, script ID SOURCE, pairs COUNT, record FILE, raw LINE, stderr TEXT, sleep MS,
 // child, ignore-cancel, crash.
 // Lines that are no step are skipped, as is what the app adds about attached items.
 //
@@ -246,14 +246,19 @@ async function run(sessionId, message) {
         if (chosen === 'no' || chosen === undefined) continue;
       }
       await invoke(name, args, toolCallId);
-    } else if (step === 'rename') {
-      const [, id, name] = rest.match(/^(\S+) (.*)$/);
+    } else if (step === 'rename' || step === 'script') {
+      // script ID SOURCE writes SOURCE as the script run after the response.
+      const [, id, value] = rest.match(/^(\S+) (.*)$/);
       const toolCallId = start({ title: 'apivo edit', name: 'mcp__apivo__edit' });
       // An edit names the revision it changes, so the item is read first.
       const server = await tools(session);
       const read = await server.call('tools/call', { name: 'read', arguments: { ids: [id] } });
       const [item] = JSON.parse(read.content[0].text.split('\n')[0]).items;
-      const patch = [{ op: 'add', path: '/name', value: name }];
+      const change =
+        step === 'rename'
+          ? { path: '/name', value }
+          : { path: '/scripts', value: { afterResponse: value } };
+      const patch = [{ op: 'add', ...change }];
       await invoke('edit', { changes: [{ id, revision: item.revision, patch }] }, toolCallId);
     } else if (step === 'pairs') {
       for (let n = 1; n <= Number(rest) && !session.stopped; n++) {

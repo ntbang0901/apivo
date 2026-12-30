@@ -76,6 +76,7 @@ export const vietnamese: Dictionary = {
   'Add code folder…': 'Thêm folder code…',
   'Remove code folder': 'Bỏ folder code',
   'Chat options': 'Tùy chọn chat',
+  'What {agent} may change': '{agent} được thay đổi gì',
   'Mode: {name}': 'Chế độ: {name}',
   'Waiting to be sent': 'Đang chờ gửi',
   'Do not send: {text}': 'Không gửi: {text}',

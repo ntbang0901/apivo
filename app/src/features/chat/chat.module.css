@@ -534,10 +534,16 @@ button.itemLink:hover {
   border-color: var(--focus);
 }
 
-.composer[data-dragging] {
+/* The whole panel takes what is dragged in: it steps back, and the field says where it goes. */
+.panel[data-dragging] > * {
+  opacity: 0.5;
+}
+
+.panel[data-dragging] .composer {
   border-style: dashed;
   border-color: var(--accent);
   background: var(--accent-soft);
+  opacity: 1;
 }
 
 .input {

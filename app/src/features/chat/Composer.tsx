@@ -1,69 +1,26 @@
-import { ArrowUp, AtSign, Settings2, Square, X } from 'lucide-react';
-import { type DragEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { ArrowUp, AtSign, Square, X } from 'lucide-react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import type { ChatItem } from '@/engine/api';
-import { call } from '@/engine/client';
-import { ITEMS_DRAG } from '@/features/parts/dragTypes';
 import { t } from '@/i18n';
-import { platform } from '@/platform';
-import { showArea } from '@/shell/areas';
-import { openSettings } from '@/state/settingsPage';
 import { useTabs } from '@/state/tabs';
 import { Button, IconButton } from '@/ui/Button';
-import { Dialog } from '@/ui/Dialog';
-import { openDialog } from '@/ui/dialogs';
-import { Menu } from '@/ui/Menu';
 import styles from './chat.module.css';
 import {
   attachable,
   type Choice,
   commandChoices,
-  itemOfNode,
   kindWords,
   narrowed,
   openRequest,
   typing,
 } from './choices';
-import {
-  attach,
-  codeFolder,
-  configure,
-  detach,
-  keyOf,
-  send,
-  setDraft,
-  start,
-  stop,
-  unqueue,
-  useChat,
-} from './store';
+import { Choices, Options } from './Options';
+import { howToSend } from './secretQuestion';
+import { attach, detach, keyOf, send, setDraft, start, stop, unqueue, useChat } from './store';
 
 const NONE: never[] = [];
 /** An agent that has not stopped by then is not going to on its own. */
 const PATIENCE = 5000;
-
-type Sent = 'name' | 'written' | null;
-
-/** Before a known secret goes to a model, the user says how it goes. */
-async function howToSend(text: string): Promise<Sent> {
-  const names = await call('chat.check', { text }).catch(() => []);
-  if (!names.length) return 'written';
-  const answer = await openDialog<Sent>((close) => (
-    <Dialog
-      title={t('This looks like the value of {name}', { name: names.join(', ') })}
-      onClose={() => close(null)}
-      onSubmit={() => close('name')}
-      submitLabel={t('Send the variable name')}
-      extra={<Button onClick={() => close('written')}>{t('Send as written')}</Button>}
-    >
-      <p>
-        {t(
-          'The agent does not need the value: it reads variables through the app, which hides secrets.',
-        )}
-      </p>
-    </Dialog>
-  ));
-  return answer ?? null;
-}
 
 function useForced(since: number | null): boolean {
   const [isDue, setDue] = useState(false);
@@ -75,87 +32,6 @@ function useForced(since: number | null): boolean {
     return () => clearTimeout(timer);
   }, [since]);
   return isDue;
-}
-
-async function addFolder(): Promise<void> {
-  const folder = await platform.pickFolder({ title: t('Which code should the agent read?') });
-  if (folder) await configure({ folder });
-}
-
-function Options() {
-  const view = useChat((state) => state.view);
-  const folder = view?.state.folder ?? (view ? '' : codeFolder());
-  return (
-    <Menu
-      items={[
-        {
-          label: folder ? t('Change code folder…') : t('Add code folder…'),
-          onSelect: () => void addFolder(),
-        },
-        !!folder && {
-          label: t('Remove code folder'),
-          hint: folder,
-          onSelect: () => void configure({ folder: '' }),
-        },
-        '-',
-        { label: t('Agent activity'), onSelect: () => showArea('drawer', 'agent') },
-        { label: t('Agent settings'), onSelect: () => openSettings('agents') },
-      ]}
-    >
-      <IconButton label={t('Chat options')} icon={Settings2} size="sm" />
-    </Menu>
-  );
-}
-
-/** The model, the mode and whatever else the agent lets be chosen. */
-function Choices() {
-  const state = useChat((chat) => chat.view?.state);
-  if (!state?.alive) return null;
-  const { modes, settings } = state;
-  const mode = modes?.all.find((one) => one.id === modes.current);
-  return (
-    <>
-      {settings.map((setting) => {
-        const current = setting.choices.find((one) => one.value === setting.current);
-        return (
-          <Menu
-            key={setting.id}
-            items={setting.choices.map((one) => ({
-              label: one.name,
-              checked: one.value === setting.current,
-              onSelect: () => void configure({ setting: { id: setting.id, value: one.value } }),
-            }))}
-          >
-            <button
-              type="button"
-              className={styles.choose}
-              aria-label={`${setting.name}: ${current?.name ?? ''}`}
-              title={setting.name}
-            >
-              {current?.name ?? setting.name}
-            </button>
-          </Menu>
-        );
-      })}
-      {modes && mode && (
-        <Menu
-          items={modes.all.map((one) => ({
-            label: one.name,
-            checked: one.id === modes.current,
-            onSelect: () => void configure({ mode: one.id }),
-          }))}
-        >
-          <button
-            type="button"
-            className={styles.choose}
-            aria-label={t('Mode: {name}', { name: mode.name })}
-          >
-            {mode.name}
-          </button>
-        </Menu>
-      )}
-    </>
-  );
 }
 
 function Queue() {
@@ -201,7 +77,6 @@ export function Composer({ agent }: { agent: string }) {
   const [all, setAll] = useState<Choice[]>(NONE);
   const [at, setAt] = useState(0);
   const [closedAt, setClosedAt] = useState<string | null>(null);
-  const [isDragging, setDragging] = useState(false);
   const list = useId();
 
   const word = typing(text, caret);
@@ -264,35 +139,8 @@ export function Composer({ agent }: { agent: string }) {
     }
   };
 
-  const takes = (event: DragEvent) => event.dataTransfer.types.includes(ITEMS_DRAG);
-  const onDrop = (event: DragEvent) => {
-    setDragging(false);
-    if (!takes(event)) return;
-    event.preventDefault();
-    for (const id of JSON.parse(event.dataTransfer.getData(ITEMS_DRAG)) as string[]) {
-      const item = itemOfNode(id);
-      if (item) attach(item);
-    }
-    field.current?.focus();
-  };
-
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: dropping is a shortcut for typing @
-    <div
-      className={styles.composer}
-      data-dragging={isDragging || undefined}
-      onDragOver={(event) => {
-        if (!takes(event)) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect =
-          event.dataTransfer.effectAllowed === 'move' ? 'move' : 'copy';
-        setDragging(true);
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
-      }}
-      onDrop={onDrop}
-    >
+    <div className={styles.composer}>
       <Queue />
       {isPicking && (
         <div
@@ -369,7 +217,7 @@ export function Composer({ agent }: { agent: string }) {
         onKeyDown={onKeyDown}
       />
       <div className={styles.bar}>
-        <Options />
+        <Options agent={agent} />
         <IconButton
           label={t('Attach')}
           icon={AtSign}

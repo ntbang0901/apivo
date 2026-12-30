@@ -264,16 +264,27 @@ export async function send(
     attached: { ...state.attached, [key]: [] },
     dropped: { ...state.dropped, [key]: [] },
   }));
+  if (await post(chat, text, items, replaceSecrets)) return true;
+  useChat.setState((state) => ({
+    drafts: { ...state.drafts, [key]: state.drafts[key] || text },
+    attached: { ...state.attached, [key]: items },
+  }));
+  return false;
+}
+
+/** Hands a message to the agent of a conversation, telling why when it did not go. */
+export async function post(
+  chat: string,
+  text: string,
+  items: ChatItem[],
+  replaceSecrets: boolean,
+): Promise<boolean> {
   try {
     await call('chat.send', { chat, text, items, replaceSecrets });
     void read();
     void readList();
     return true;
   } catch (error) {
-    useChat.setState((state) => ({
-      drafts: { ...state.drafts, [key]: state.drafts[key] || text },
-      attached: { ...state.attached, [key]: items },
-    }));
     toastError(t("Couldn't send the message"), error);
     return false;
   }

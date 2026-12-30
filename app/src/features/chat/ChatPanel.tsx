@@ -8,6 +8,7 @@ import { copyText } from '@/ui/copy';
 import { Menu } from '@/ui/Menu';
 import { Banner } from '@/ui/Notice';
 import { Asking } from './Asking';
+import { deliver } from './asked';
 import { asText } from './blocks';
 import { Composer } from './Composer';
 import styles from './chat.module.css';
@@ -15,17 +16,16 @@ import { Notice, restart } from './Entries';
 import { History } from './History';
 import { Start } from './Start';
 import {
-  attach,
   type Conversation,
   chooseAgent,
   ensureRead,
-  setDraft,
   show,
   startOver,
   stop,
   useChat,
 } from './store';
 import { Thread } from './Thread';
+import { useItemDrop } from './useItemDrop';
 
 /** Reads out what the agent says as each part of it is done, not letter by letter. */
 function Announce({ view }: { view: Conversation }) {
@@ -42,15 +42,17 @@ function Announce({ view }: { view: Conversation }) {
   );
 }
 
-/** Takes what another part of the app asked to be sent, for the user to look over. */
+/** Sends what another part of the app asked, once it is known which conversation takes it. */
 function useRequest(): void {
   const request = useAskedAgent((state) => state.request);
+  const isKnown = useChat(
+    (state) => state.agents !== null && (!state.open || state.view?.id === state.open),
+  );
   useEffect(() => {
-    if (!request) return;
+    if (!request || !isKnown) return;
     useAskedAgent.setState({ request: null });
-    setDraft(request.prompt);
-    for (const item of request.items) attach(item);
-  }, [request]);
+    void deliver(request);
+  }, [request, isKnown]);
 }
 
 export function ChatPanel() {
@@ -60,6 +62,9 @@ export function ChatPanel() {
   const chosen = useChat((state) => state.agent);
   const failure = useChat((state) => state.failure);
   const box = useRef<HTMLDivElement>(null);
+  const drop = useItemDrop(() =>
+    box.current?.querySelector<HTMLElement>('[data-chat-input]')?.focus(),
+  );
 
   useEffect(ensureRead, []);
   useRequest();
@@ -88,7 +93,7 @@ export function ChatPanel() {
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Esc stops the agent from anywhere in the chat
-    <div ref={box} className={styles.panel} onKeyDown={onKeyDown}>
+    <div ref={box} className={styles.panel} onKeyDown={onKeyDown} {...drop}>
       <header className={styles.head}>
         <h3 title={view?.title}>{view?.title || t('New chat')}</h3>
         {isNew && agent ? (
