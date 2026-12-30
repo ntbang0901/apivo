@@ -255,7 +255,9 @@ pub(in crate::domain::chat) async fn pump(live: Arc<Live>, mut incoming: mpsc::R
                 }
                 Some(Incoming::Ignored(why)) => {
                     if let Some(app) = live.app.upgrade() {
-                        let why = crate::diary::scrub(&why);
+                        // An agent may print anything, a secret of the workspace included.
+                        let door = live.state().door.clone();
+                        let why = crate::diary::scrub(&door.text(&why));
                         app.diary().note(&format!("{}: {why}", live.agent.id));
                     }
                 }

@@ -13,35 +13,40 @@ use crate::{
     support::Bench,
 };
 
-fn fake() -> PathBuf {
+pub(super) fn fake() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../app/tests/e2e/fakeAgent.mjs")
 }
 
 /// An app whose agents are all the fake one.
-async fn bench() -> Bench {
+pub(super) async fn bench() -> Bench {
     let bench = Bench::with(|dir, options| options.program = Some(dir.join("apivo"))).await;
     bench.app.use_fake_agent(fake());
     bench
 }
 
 /// How the next agent process of this workspace starts.
-fn options(bench: &Bench, options: Value) {
+pub(super) fn options(bench: &Bench, options: Value) {
     let folder = bench.data_dir().join("agents/work").join(&bench.workspace);
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("fake-agent.json"), options.to_string()).unwrap();
 }
 
-async fn start(bench: &Bench) -> String {
+pub(super) async fn start(bench: &Bench) -> String {
     let started = bench.call("chat.start", json!({ "agent": "codex" })).await;
     let id = started["id"].as_str();
     id.unwrap_or_else(|| panic!("{started}")).to_owned()
 }
 
-async fn read(bench: &Bench, chat: &str) -> Value {
+pub(super) async fn read(bench: &Bench, chat: &str) -> Value {
     bench.call("chat.read", json!({ "chat": chat })).await
 }
 
-async fn until(bench: &Bench, chat: &str, what: &str, done: impl Fn(&Value) -> bool) -> Value {
+pub(super) async fn until(
+    bench: &Bench,
+    chat: &str,
+    what: &str,
+    done: impl Fn(&Value) -> bool,
+) -> Value {
     let since = Instant::now();
     loop {
         let view = read(bench, chat).await;
@@ -56,30 +61,30 @@ async fn until(bench: &Bench, chat: &str, what: &str, done: impl Fn(&Value) -> b
     }
 }
 
-fn entries<'a>(view: &'a Value, kind: &str) -> Vec<&'a Value> {
+pub(super) fn entries<'a>(view: &'a Value, kind: &str) -> Vec<&'a Value> {
     let all = view["messages"].as_array().unwrap().iter();
     all.map(|one| &one["entry"])
         .filter(|entry| entry["type"] == kind)
         .collect()
 }
 
-fn ended(view: &Value, turns: usize) -> bool {
+pub(super) fn ended(view: &Value, turns: usize) -> bool {
     entries(view, "end").len() >= turns && view["state"]["running"] == false
 }
 
-async fn send(bench: &Bench, chat: &str, text: &str) {
+pub(super) async fn send(bench: &Bench, chat: &str, text: &str) {
     bench
         .call("chat.send", json!({ "chat": chat, "text": text }))
         .await;
 }
 
-async fn turn(bench: &Bench, chat: &str, text: &str, number: usize) -> Value {
+pub(super) async fn turn(bench: &Bench, chat: &str, text: &str, number: usize) -> Value {
     send(bench, chat, text).await;
     until(bench, chat, text, |view| ended(view, number)).await
 }
 
 /// What the fake agent saw, written by its `record` step.
-async fn seen(bench: &Bench, chat: &str, number: usize, more: &str) -> Value {
+pub(super) async fn seen(bench: &Bench, chat: &str, number: usize, more: &str) -> Value {
     let file = bench.dir().join("seen.json");
     turn(
         bench,
@@ -91,12 +96,12 @@ async fn seen(bench: &Bench, chat: &str, number: usize, more: &str) -> Value {
     serde_json::from_slice(&fs::read(file).unwrap()).unwrap()
 }
 
-fn code_of(seen: &Value) -> String {
+pub(super) fn code_of(seen: &Value) -> String {
     seen["env"]["APIVO_AGENT_SESSION"].as_str().unwrap().into()
 }
 
 /// Every byte the app keeps on this machine for itself.
-fn database(bench: &Bench) -> String {
+pub(super) fn database(bench: &Bench) -> String {
     let mut all = String::new();
     for entry in fs::read_dir(bench.data_dir()).unwrap() {
         let path = entry.unwrap().path();
@@ -107,7 +112,7 @@ fn database(bench: &Bench) -> String {
     all
 }
 
-fn alive(pid: &str) -> bool {
+pub(super) fn alive(pid: &str) -> bool {
     let told = std::process::Command::new("ps")
         .args(["-p", pid, "-o", "stat="])
         .output()

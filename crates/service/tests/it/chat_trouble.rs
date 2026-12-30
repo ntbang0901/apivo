@@ -1,0 +1,64 @@
+//! The chat when things go wrong at the same time: a process on its way out, a slow start, a crash.
+
+use std::{
+    fs,
+    time::{Duration, Instant},
+};
+
+use serde_json::{Value, json};
+
+use crate::{
+    agents::{TOKEN, User, call, change, parsed},
+    chat::{alive, bench, code_of, ended, entries, options, read, seen, send, start, turn, until},
+    support::{Bench, heard},
+};
+use apivo_service::AppEvent;
+
+/// A message about the conversation, as an agent writes it.
+fn update(update: &Value) -> String {
+    let params = json!({ "sessionId": "s", "update": update });
+    format!(
+        "raw {}",
+        json!({ "method": "session/update", "params": params })
+    )
+}
+
+fn texts(view: &Value) -> Vec<&str> {
+    let all = entries(view, "text");
+    all.iter()
+        .map(|one| one["text"].as_str().unwrap())
+        .collect()
+}
+
+/// Every agent process started so far, once the next one had time to start.
+fn pids(bench: &Bench) -> Vec<String> {
+    let list = fs::read_to_string(bench.dir().join("pids")).unwrap_or_default();
+    list.lines().map(str::to_owned).collect()
+}
+
+async fn all_gone(bench: &Bench) {
+    let since = Instant::now();
+    while pids(bench).is_empty() || pids(bench).iter().any(|pid| alive(pid)) {
+        assert!(
+            since.elapsed() < Duration::from_secs(12),
+            "{:?}",
+            pids(bench)
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_secret_an_agent_prints_outside_the_protocol_is_not_logged() {
+    let bench = bench().await;
+    let set = json!({ "scope": "globals", "name": "token", "value": TOKEN, "secret": true });
+    bench.call("variables.keep", set).await;
+    let chat = start(&bench).await;
+    let odd = json!({ "method": "session/update",
+        "params": { "sessionId": "s", "update": { "sessionUpdate": TOKEN } } });
+    let said = format!("raw debug {TOKEN}\nraw {odd}\nraw {{\"method\":\"{TOKEN}\"}}\nsay ok");
+    turn(&bench, &chat, &said, 1).await;
+    let log = fs::read_to_string(bench.app.diary().file()).unwrap_or_default();
+    assert!(log.contains("not a message"), "{log}");
+    assert!(!log.contains(TOKEN), "{log}");
+}

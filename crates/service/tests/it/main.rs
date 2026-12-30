@@ -9,6 +9,7 @@ mod changes;
 mod chat;
 #[cfg(unix)]
 mod chat_agents;
+mod chat_trouble;
 mod checks;
 mod command_line;
 mod compare;
