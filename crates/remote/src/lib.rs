@@ -247,6 +247,29 @@ impl Remote {
         read(&self.send("POST", path, Some(body), limit).await?)
     }
 
+    pub async fn patch<P: Serialize, R: DeserializeOwned>(
+        &self,
+        path: &str,
+        body: &P,
+    ) -> Result<R, RemoteError> {
+        let body = serde_json::to_vec(body).map_err(|_| RemoteError::Broken)?;
+        read(&self.send("PATCH", path, Some(body), LIMIT).await?)
+    }
+
+    pub async fn delete<R: DeserializeOwned>(&self, path: &str) -> Result<R, RemoteError> {
+        read(&self.send("DELETE", path, None, LIMIT).await?)
+    }
+
+    /// An answer that is not JSON, such as a CSV export.
+    pub async fn text(&self, path: &str) -> Result<String, RemoteError> {
+        let response = self.send("GET", path, None, LIMIT * 4).await?;
+        if response.status != 200 {
+            read::<Value>(&response)?;
+            return Err(RemoteError::Broken);
+        }
+        String::from_utf8(response.body.to_vec()).map_err(|_| RemoteError::Broken)
+    }
+
     async fn send(
         &self,
         method: &str,

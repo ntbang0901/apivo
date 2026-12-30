@@ -161,7 +161,7 @@ pub struct KeyInfo {
     pub revoked_at: Option<i64>,
 }
 
-#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Serialize, Deserialize, JsonSchema, TS)]
 pub struct NewKey {
     /// Shown only this once.
     pub token: String,

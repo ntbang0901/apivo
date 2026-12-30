@@ -23,6 +23,8 @@ export type Account = { id: string, login: string, name: string, };
 
 export type AddKeystore = { name: string, config: Config, credentials?: { [key in string]: string }, remember?: boolean, };
 
+export type AddMember = { server: string, login: string, name?: string, role: string, };
+
 export type AddRemote = { url: string, };
 
 export type AddVaultItem = { name: string, 
@@ -544,6 +546,26 @@ options: Array<string>,
  */
 masked: boolean, };
 
+export type AuditFilter = { actor?: string, act?: string, 
+/**
+ * Milliseconds since 1970.
+ */
+from: number, to: number, };
+
+export type AuditFormat = "csv" | "json";
+
+export type AuditLine = { seq: number, at: number, team: string | null, actor: string | null, actorName: string | null, credential: string | null, ip: string | null, act: string, place: string, allowed: boolean, 
+/**
+ * Number of refusals counted within one minute.
+ */
+times: number, detail: JsonValue, };
+
+export type AuditPage = { lines: Array<AuditLine>, 
+/**
+ * Pass as `before` for the next page. `null` at the end of the log.
+ */
+next: number | null, };
+
 /**
  * Authorization type and its parameters, named as in the collection format.
  */
@@ -858,11 +880,15 @@ problems: Array<CertificateProblem>, };
 
 export type ChangeAction = "added" | "changed" | "removed" | "moved" | "conflict";
 
+export type ChangeKey = { server: string, key: string, name?: string, off?: boolean, };
+
 export type ChangeKeystore = { id: string, name?: string, config?: Config, 
 /**
  * Only keys being replaced. Empty text removes that key.
  */
 credentials?: { [key in string]: string }, remember?: boolean, };
+
+export type ChangeMember = { server: string, member: string, role?: string, active?: boolean, };
 
 export type ChangePassword = { server: string, old: string, new: string, };
 
@@ -1020,6 +1046,8 @@ host: string, cert: string,
  * Empty when the key is in the certificate file, or for PFX.
  */
 key: string, enabled: boolean, };
+
+export type ClientKind = "app" | "cli" | "web";
 
 export type CloneJob = { job: string, };
 
@@ -1298,6 +1326,8 @@ answers?: { [key in string]: string }, };
 
 export type Config = { "kind": "hashiCorp" } & HashiCorp | { "kind": "aws" } & AwsStore | { "kind": "onePassword" } & OnePassword | { "kind": "command" } & CommandStore;
 
+export type Confirm = { server: string, password: string, };
+
 export type ConflictField = { 
 /**
  * Key in the file, such as `url` or `headers`.
@@ -1419,6 +1449,16 @@ expires: number | null, secure: boolean, httpOnly: boolean,
 sameSite: string | null, };
 
 export type CreateItem = { doc: Doc, place: Spot, };
+
+export type CreateKey = { server: string, name: string, limits: KeyLimits, 
+/**
+ * `null`: it never expires.
+ */
+days: number | null, 
+/**
+ * A service account of the team to own the key.
+ */
+service?: string, };
 
 export type CreateWorkspace = { path: string, name: string, 
 /**
@@ -1704,6 +1744,8 @@ export type EnableMonitor = { id: string, on: boolean, };
 
 export type EncodeText = { kind: PayloadKind, text: string, };
 
+export type Ended = { revoked: number, };
+
 /**
  * An address the mock can answer, or will once it has an example.
  */
@@ -1817,6 +1859,8 @@ language: string, };
 
 export type ExampleView = { id: string, name: string, status: number, };
 
+export type ExportAudit = { server: string, filter?: AuditFilter, path: string, format: AuditFormat, };
+
 export type ExportCookies = { path: string, 
 /**
  * Empty means every domain.
@@ -1886,6 +1930,8 @@ password?: string, plain?: boolean,
  * Missing means every item.
  */
 ids?: Array<string>, };
+
+export type Exported = { rows: number, };
 
 export type ExportedVault = { count: number, 
 /**
@@ -2689,6 +2735,11 @@ done: boolean,
  */
 tourDue: boolean, };
 
+/**
+ * What someone needs to choose a password. The code is shown only this once.
+ */
+export type Invitation = { login: string, link: string, code: string, expiresAt: number, };
+
 export type ItemFacts = { path: string, 
 /**
  * Relative to the workspace directory.
@@ -2747,6 +2798,33 @@ export type JwtView = { header: JsonValue, claims: JsonValue, };
 export type KeepBody = "whole" | "head";
 
 export type KeepHistory = { ids: Array<number>, kept: boolean, };
+
+export type KeyInfo = { id: string, name: string, account: string, accountName: string, 
+/**
+ * Last four characters of the token.
+ */
+hint: string, limits: KeyLimits, createdAt: number, usedAt: number | null, usedIp: string | null, expiresAt: number | null, off: boolean, revokedAt: number | null, };
+
+/**
+ * What a key may do, intersected with its creator's rights at the time of the call. An unknown
+ * field rejects the whole key: a limit an old server does not understand must not turn into no
+ * limit.
+ */
+export type KeyLimits = { 
+/**
+ * `read`, `run`, `write` or `backup`. Empty means everything the creator can do.
+ */
+acts?: string, workspace?: string, root?: string, 
+/**
+ * May manage other keys of the same account.
+ */
+keys?: boolean, };
+
+export type KeyPolicy = { 
+/**
+ * `null`: no limit.
+ */
+maxDays: number | null, };
 
 export type KeystoreAwsProfile = { name: string, needsLogin: boolean, problem: string | null, };
 
@@ -2932,6 +3010,12 @@ id?: string, name: string, store: string, place: string, domains?: Array<string>
 
 export type LinkedVaultItem = { id: string, };
 
+export type ListKeys = { server: string, 
+/**
+ * Every key of the team rather than one's own.
+ */
+team: boolean, };
+
 export type ListTemplates = { language: TemplateLanguage, };
 
 export type LoadDatasetSource = { id: string, doc?: DatasetDoc, source: string, 
@@ -3102,6 +3186,40 @@ export type MarkParams = { keys: Array<string>, status: ScanStatus, reason?: str
 export type MarkResolved = { key: string, };
 
 export type MediaPiece = "opening" | "middle";
+
+export type Member = { server: string, member: string, };
+
+export type MemberInfo = { id: string, login: string, name: string, 
+/**
+ * `owner`, `teamManager`, `admin`, `developer` or empty.
+ */
+role: string, active: boolean, 
+/**
+ * Has chosen a password.
+ */
+joined: boolean, 
+/**
+ * Live sign-ins.
+ */
+devices: number, 
+/**
+ * Milliseconds since 1970 of the latest call with any of their keys.
+ */
+seen: number | null, online: boolean, 
+/**
+ * The person asking.
+ */
+you: boolean, 
+/**
+ * Roles the person asking may give this one. Empty when the role cannot be changed.
+ */
+canGive: Array<string>, canTurnOff: boolean, canReset: boolean, };
+
+export type Members = { people: Array<MemberInfo>, 
+/**
+ * Roles the person asking may give to someone new.
+ */
+canAdd: Array<string>, };
 
 export type Message = { headers: Array<[string, string]>, body: string, 
 /**
@@ -3671,6 +3789,12 @@ export type NeedsOf = { ids: Array<string>, from?: string, to?: string,
  */
 into?: string, };
 
+export type NewKey = { 
+/**
+ * Shown only this once.
+ */
+token: string, key: KeyInfo, };
+
 export type NewLink = { name: string, place: string, };
 
 export type NextRuns = { cron: string, 
@@ -3705,6 +3829,8 @@ export type OnePassword = { signIn: OnePasswordSignIn,
 account: string, };
 
 export type OnePasswordSignIn = "app" | "serviceAccount";
+
+export type OnlinePerson = { id: string, name: string, };
 
 export type OpenWorkspace = { path: string, };
 
@@ -3760,6 +3886,16 @@ export type OutlineNode = { kind: Kind, name: string,
  * Requests only.
  */
 method: string | null, children: Array<OutlineNode>, };
+
+export type Overview = { version: string, 
+/**
+ * Milliseconds the server has been running.
+ */
+runningFor: number, people: number, invited: number, turnedOff: number, online: Array<OnlinePerson>, workspaces: Array<WorkspaceSize>, 
+/**
+ * Live API keys that stop working within seven days.
+ */
+keysExpiring: number, };
 
 /**
  * The local value of a non-secret variable.
@@ -4127,6 +4263,12 @@ hidden: boolean,
 spots: Array<SpotView>, };
 
 export type ReachId = { secret: string, origin: string, };
+
+export type ReadAudit = { server: string, filter?: AuditFilter, 
+/**
+ * Only rows older than this one.
+ */
+before: number, };
 
 export type ReadBytes = { id: string, from: number, count: number, };
 
@@ -4735,6 +4877,20 @@ changed: Array<string>, };
 export type RevokeCookies = { owner: string, host: string, };
 
 export type RevokeGrant = { workspace: string, owner: string, };
+
+export type RevokeKeys = { server: string, ids: Array<string>, all: boolean, 
+/**
+ * The word the person typed. Revoking all needs `revoke`.
+ */
+confirm: string, };
+
+export type Revoked = { revoked: number, };
+
+export type RotateKey = { server: string, key: string, 
+/**
+ * How long the old token keeps working.
+ */
+graceHours: number, };
 
 export type RowOutcome = "passed" | "failed" | "error" | "skipped";
 
@@ -5760,6 +5916,16 @@ parent: string | null,
  */
 exact: boolean, };
 
+export type ServerAccount = { login: string, name: string, 
+/**
+ * `owner`, `teamManager`, `admin`, `developer` or empty.
+ */
+role: string, 
+/**
+ * Looks after people, keys and the audit log. The server refuses the rest anyway.
+ */
+manages: boolean, };
+
 export type ServerId = { server: string, };
 
 export type ServerRef = { id: string, name: string, address: string, };
@@ -5778,7 +5944,13 @@ account: Account | null,
  */
 workspaces: Array<string>, };
 
+export type Session = { server: string, session: string, };
+
+export type SessionInfo = { id: string, client: ClientKind, name: string, createdAt: number, usedAt: number | null, usedIp: string | null, expiresAt: number | null, current: boolean, };
+
 export type SetAccess = { workspace: string, name: string, access: string, };
+
+export type SetKeyPolicy = { server: string, maxDays: number | null, };
 
 export type SetLook = { 
 /**
@@ -5804,6 +5976,12 @@ export type SetPassword = { password: string,
  * The current password or recovery code, when the vault has a password.
  */
 current?: string, };
+
+export type SetPerson = { server: string, workspace: string, member: string, 
+/**
+ * Empty takes the role away.
+ */
+role: string, };
 
 export type SetScanMode = { mode: ScanMode, };
 
@@ -7148,6 +7326,8 @@ settings: SendSettings, connection: SocketConnection, };
 
 export type Who = { "who": "you" } | { "who": "person", name: string, } | { "who": "had" } | { "who": "unknown" };
 
+export type Workspace = { server: string, workspace: string, };
+
 export type WorkspaceAt = { 
 /**
  * The workspace directory.
@@ -7191,6 +7371,36 @@ ownLook: Look | null,
  * Scratch space: the UI names it by language and offers to move to a real workspace.
  */
 scratch: boolean, };
+
+export type WorkspacePeople = { 
+/**
+ * `invited` or `team`.
+ */
+audience: string, 
+/**
+ * What the whole team gets when the audience is the team.
+ */
+teamRole: string, people: Array<WorkspacePerson>, };
+
+export type WorkspacePerson = { id: string, login: string, name: string, 
+/**
+ * A service account rather than a person.
+ */
+service: boolean, 
+/**
+ * The role given on this workspace: `viewer`, `editor`, `admin` or empty.
+ */
+role: string, 
+/**
+ * Opens it without a role on it, as a team manager or an owner of the server.
+ */
+everything: boolean, };
+
+export type WorkspaceSize = { id: string, name: string, items: number, 
+/**
+ * Current contents, without earlier versions.
+ */
+bytes: number, changedAt: number | null, };
 
 export type WriteExport = { 
 /**
@@ -7457,11 +7667,32 @@ export interface Api {
   'presets.save': { params: SavePreset; result: Array<HeaderPreset> };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };
+  'remote.account': { params: ServerId; result: ServerAccount };
+  'remote.addMember': { params: AddMember; result: Invitation };
+  'remote.audit': { params: ReadAudit; result: AuditPage };
+  'remote.changeKey': { params: ChangeKey; result: KeyInfo };
+  'remote.changeMember': { params: ChangeMember; result: null };
   'remote.changePassword': { params: ChangePassword; result: null };
   'remote.choosePassword': { params: ChoosePassword; result: null };
+  'remote.confirm': { params: Confirm; result: null };
+  'remote.endOtherSessions': { params: ServerId; result: Ended };
+  'remote.endSession': { params: Session; result: null };
+  'remote.exportAudit': { params: ExportAudit; result: Exported };
   'remote.forget': { params: ServerId; result: null };
+  'remote.keyPolicy': { params: ServerId; result: KeyPolicy };
+  'remote.keys': { params: ListKeys; result: Array<KeyInfo> };
   'remote.list': { params: Nothing; result: Array<ServerView> };
+  'remote.memberCode': { params: Member; result: Invitation };
+  'remote.members': { params: ServerId; result: Members };
+  'remote.newKey': { params: CreateKey; result: NewKey };
+  'remote.overview': { params: ServerId; result: Overview | null };
   'remote.peek': { params: Peek; result: Peeked };
+  'remote.people': { params: Workspace; result: WorkspacePeople };
+  'remote.revokeKeys': { params: RevokeKeys; result: Revoked };
+  'remote.rotateKey': { params: RotateKey; result: NewKey };
+  'remote.sessions': { params: ServerId; result: Array<SessionInfo> };
+  'remote.setKeyPolicy': { params: SetKeyPolicy; result: KeyPolicy };
+  'remote.setPerson': { params: SetPerson; result: null };
   'remote.signIn': { params: SignIn; result: ServerView };
   'remote.signOut': { params: ServerId; result: null };
   'remote.workspaces': { params: ServerId; result: Array<RemoteSpace> };

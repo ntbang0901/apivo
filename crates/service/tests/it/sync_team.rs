@@ -16,7 +16,15 @@ const CHOSEN: &str = "a password of their own, long";
 async fn add_member(server: &TestServer, login: &'static str, name: &'static str) -> String {
     server
         .write(move |tx| {
-            member::add(tx.db, tx.now, login, Some(name), member::Role::Developer)?;
+            let by = member::By::default();
+            member::add(
+                tx.db,
+                tx.now,
+                by,
+                login,
+                Some(name),
+                member::Role::Developer,
+            )?;
             let found = member::find(tx.db, login)?;
             Ok(member::code(tx.db, tx.now, &found)?.0)
         })
@@ -215,7 +223,7 @@ async fn turning_one_of_three_off_stops_only_them() {
 
     server
         .write(|tx| {
-            let (_, revoked) = member::turn_off(tx.db, tx.now, "linh")?;
+            let (_, revoked) = member::turn_off(tx.db, tx.now, member::By::default(), "linh")?;
             tx.changed(|changes| changes.credentials.extend(revoked));
             Ok(())
         })

@@ -44,8 +44,17 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
         | RemoteError::Version { .. }
         | RemoteError::Broken => "refused",
     };
+    let mut detail = json!({ "remote": kind });
+    // The server asks for the password again before something sensitive. The app asks for it on
+    // the spot and repeats the call.
+    if let RemoteError::Refused(refusal) = &error
+        && refusal.code == apivo_wire::ErrorCode::Confirm
+    {
+        detail =
+            json!({ "remote": "confirm", "need": refusal.detail.as_ref().map(|d| &d["need"]) });
+    }
     ApiError {
-        detail: Some(json!({ "remote": kind })),
+        detail: Some(detail),
         ..ApiError::new(ErrorCode::Refused, error.to_string())
     }
 }

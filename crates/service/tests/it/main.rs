@@ -71,6 +71,7 @@ mod scratch;
 mod search;
 mod send;
 mod sent_along;
+mod server_manage;
 mod settings;
 mod snippet;
 mod snippet_leaks;

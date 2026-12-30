@@ -1,7 +1,11 @@
 //! Self-hosted servers this machine knows, and sessions on them.
 
+mod account;
+mod audit;
 mod connect;
+mod keys;
 mod password;
+mod team;
 
 use apivo_core::APP_NAME;
 use apivo_local::{RemoteRow, SessionRow, now};
@@ -29,7 +33,16 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
     .into_iter()
     .chain(password::routes())
+    .chain(account::routes())
+    .chain(team::routes())
+    .chain(audit::routes())
+    .chain(keys::routes())
     .collect()
+}
+
+/// One part of a path or a query.
+fn encode(part: &str) -> String {
+    url::form_urlencoded::byte_serialize(part.as_bytes()).collect()
 }
 
 /// Who is signed in to a server.
