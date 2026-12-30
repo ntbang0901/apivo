@@ -39,19 +39,23 @@ export function ForgotPassword({ server, address, pin }: Place) {
       variant="ghost"
       size="sm"
       className={styles.forgot}
-      onClick={() => void openDialog((close) => <Forgot place={place} close={close} />)}
+      onClick={() => void openForgot(place)}
     >
       {t('Forgot password?')}
     </Button>
   );
 }
 
+/** Goes straight to choosing the password when the link is already at hand. */
+export const openForgot = (place: Place, link = ''): Promise<unknown> =>
+  openDialog((close) => <Forgot place={place} link={link} close={close} />);
+
 type Stage = 'ask' | 'sent' | 'link' | 'password';
 
-function Forgot({ place, close }: { place: Place; close: () => void }) {
-  const [stage, setStage] = useState<Stage>('ask');
+function Forgot({ place, link: given, close }: { place: Place; link: string; close: () => void }) {
+  const [stage, setStage] = useState<Stage>(given ? 'password' : 'ask');
   const [email, setEmail] = useState('');
-  const [link, setLink] = useState('');
+  const [link, setLink] = useState(given);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const go = (next: Stage) => {

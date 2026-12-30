@@ -1,4 +1,4 @@
-import { CloudUpload, ListChecks, RefreshCw, Server } from 'lucide-react';
+import { CloudUpload, KeyRound, ListChecks, RefreshCw, Server } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { addLinkHandler, SCHEMES } from '@/state/links';
@@ -6,6 +6,7 @@ import { openSyncView, syncNow } from './actions';
 import { openConnect } from './ConnectDialog';
 import { openQuestions } from './QuestionDialog';
 import { QuestionNotice } from './QuestionNotice';
+import { openReset, serverOfReset } from './resetLink';
 import { listenRow, ServerPage } from './ServerPage';
 import { SyncStatus } from './SyncStatus';
 import { SyncView } from './SyncView';
@@ -75,6 +76,23 @@ export const sync: Feature = {
               run: () => openConnect(invite(text)),
             }
           : null,
+    },
+    {
+      id: 'sync.reset',
+      order: 41,
+      read: (text) => {
+        const detail = serverOfReset(text);
+        return detail
+          ? {
+              title: t('Choose a new password'),
+              detail,
+              icon: KeyRound,
+              action: t('Open'),
+              first: true,
+              run: () => openReset(text),
+            }
+          : null;
+      },
     },
   ],
   commands: [

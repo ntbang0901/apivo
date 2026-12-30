@@ -235,5 +235,8 @@ export const vietnamese: Dictionary = {
   'The server mails a link to the address saved on your account.':
     'Server gửi link tới địa chỉ đã lưu trên tài khoản của bạn.',
   'Send link': 'Gửi link',
+  'Connect to this server first, then choose “Forgot password?” and paste the link.':
+    'Hãy kết nối server này trước, rồi chọn “Quên mật khẩu?” và dán link vào đó.',
+  "Couldn't open the reset link": 'Không mở được link đặt lại mật khẩu',
   Email: 'Email',
 };
