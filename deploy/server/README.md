@@ -162,10 +162,10 @@ docker compose exec server apivo-server recovery-code
 - Fetch one from a script, for example from `cron` on another machine:
 
   ```sh
-  docker compose exec -T server apivo-server backup --to - &gt; team.apivobackup
+  docker compose exec -T server apivo-server backup --to - > team.apivobackup
   ```
 
-- Have the server write them to another disk. Make a folder there for it (`sudo mkdir /mnt/backups &amp;&amp; sudo chown 65532:65532 /mnt/backups`), add `- /mnt/backups:/backups` under `volumes` in `compose.yaml`, add this to `server.yaml` and run `docker compose up -d`:
+- Have the server write them to another disk. Make a folder there for it (`sudo mkdir /mnt/backups && sudo chown 65532:65532 /mnt/backups`), add `- /mnt/backups:/backups` under `volumes` in `compose.yaml`, add this to `server.yaml` and run `docker compose up -d`:
 
   ```yaml
   backup:
@@ -176,7 +176,7 @@ Under `backup:` you can also set `at`, `days` and `weeks`, or write `backup: off
 
 ```sh
 docker compose exec server apivo-server backup                                     # one now
-docker compose exec server apivo-server check-backup /data/backups/&lt;file&gt;          # can it be restored?
+docker compose exec server apivo-server check-backup /data/backups/<file>          # can it be restored?
 docker compose cp server:/data/backups/. ./backups                                 # copy them all out
 ```
 
@@ -205,8 +205,11 @@ It asks for the recovery code. Then:
 ```sh
 docker compose exec server apivo-server export "Shop" --to /data/export-shop
 docker compose cp server:/data/export-shop ./shop
-docker compose exec server apivo-server export "Shop" --to /data/export-old --from /data/backups/&lt;file&gt;
+docker run --rm -v apivo_data:/data alpine rm -r /data/export-shop    # the copy left on the server
+docker compose exec server apivo-server export "Shop" --to /data/export-old --from /data/backups/<file>
 ```
+
+`--from` reads a backup file instead of the running server.
 
 ### Remove
 
