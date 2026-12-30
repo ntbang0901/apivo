@@ -35,19 +35,22 @@ pub async fn backup(data: &Path, to: Option<PathBuf>, json: bool) -> Result<Stri
     let shelf = Shelf::of(data, &Config::load(data)?)?;
     let to_output = to.as_deref() == Some(Path::new("-"));
     let target = match to {
-        Some(file) if !to_output => file,
-        _ => shelf.folder.join(shelf.name_at(now)),
+        // Hidden and unfinished by name, so it is never taken for one of the nightly backups.
+        Some(_) if to_output => shelf.folder.join(shelf.passing_name()?),
+        Some(file) => file,
+        None => shelf.folder.join(shelf.name_at(now)),
     };
     let data_dir = data.to_owned();
     let data = data.to_owned();
     let made = blocking(move || backup::make(&data, &target, now)).await?;
     if to_output {
+        let file = File::open(&made.path);
+        std::fs::remove_file(&made.path)?;
+        let mut out = io::stdout().lock();
+        io::copy(&mut file?, &mut out)?;
+        out.flush()?;
         // Piped to another machine, which is the point of asking for standard output.
         record::mark_left(&data_dir, now)?;
-        let copied = io::copy(&mut File::open(&made.path)?, &mut io::stdout().lock());
-        std::fs::remove_file(&made.path)?;
-        copied?;
-        io::stdout().flush()?;
         return Ok(String::new());
     }
     let path = absolute(&made.path)?;

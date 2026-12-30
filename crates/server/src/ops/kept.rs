@@ -11,7 +11,7 @@ use jiff::{Timestamp, ZonedDateTime, civil::DateTime, tz::TimeZone};
 use rusqlite::{Connection, OpenFlags};
 
 use super::archive::EXTENSION;
-use crate::{clock::utc, config::Config, data::open::SERVER_DB, door::error::Trouble};
+use crate::{clock::utc, config::Config, data::open::SERVER_DB, door::error::Trouble, random};
 
 /// The backup folder as one server sees it. Several servers may keep their backups in one folder,
 /// so each names its own and never touches the others.
@@ -40,8 +40,14 @@ pub fn server_id(data: &Path) -> Result<String, Trouble> {
 }
 
 /// What the names of one server's files share.
-pub fn short(server: &str) -> &str {
+fn short(server: &str) -> &str {
     server.get(..8).unwrap_or(server)
+}
+
+/// How the names of a server's files start until they are whole. What a killed run leaves is found by
+/// it and removed by the next backup.
+pub fn unfinished(server: &str) -> String {
+    format!(".apivo-{}-", short(server))
 }
 
 impl Shelf {
@@ -66,6 +72,12 @@ impl Shelf {
         let time = utc(now).replace(['-', ':'], "");
         let time = time.split('.').next().unwrap_or_default().replace('T', "-");
         format!("apivo-{}-{time}.{EXTENSION}", self.server)
+    }
+
+    /// The name of a backup that only passes through the folder, on its way to somewhere else.
+    pub fn passing_name(&self) -> Result<String, Trouble> {
+        let start = unfinished(&self.server);
+        Ok(format!("{start}{}.part", random::hex_id::<8>()?))
     }
 
     /// `None` for a file this server did not name, which is never touched.

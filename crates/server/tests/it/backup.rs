@@ -563,3 +563,30 @@ async fn a_folder_with_other_files_is_left_as_it_was() {
     let done = run(target.path(), &args, "");
     assert!(done.status.success(), "{}", text(&done.stderr));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_backup_sent_elsewhere_leaves_nothing_here_and_counts_once_it_arrived() {
+    let server = TestServer::start().await;
+    let left = server.data().join("backup-left");
+    let args = ["backup", "--to", "-"];
+
+    // Whoever was to take it hung up.
+    let mut gone = command(server.data(), &args)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    drop(gone.stdout.take());
+    assert!(!gone.wait().unwrap().success());
+    assert!(!left.exists(), "nothing has left");
+    assert!(files_in(&server.data().join("backups")).is_empty());
+
+    let done = run(server.data(), &args, "");
+    assert!(done.status.success(), "{}", text(&done.stderr));
+    let away = tempfile::tempdir().unwrap();
+    let file = away.path().join("got.apivobackup");
+    fs::write(&file, &done.stdout).unwrap();
+    check::check(&file, Some(&server.recovery)).unwrap();
+    assert!(left.exists());
+    assert!(files_in(&server.data().join("backups")).is_empty());
+}

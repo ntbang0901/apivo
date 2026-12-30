@@ -65,7 +65,7 @@ pub fn make(data: &Path, target: &Path, now: i64) -> Result<Made, Trouble> {
     if !folder.exists() {
         open::private_dir(folder).map_err(|error| cannot_write(folder, &error))?;
     }
-    let unfinished = format!(".apivo-{}-", kept::short(&kept::server_id(data)?));
+    let unfinished = kept::unfinished(&kept::server_id(data)?);
     clear_leftovers(folder, &unfinished);
     room(data, folder)?;
     let work = tempfile::Builder::new()
