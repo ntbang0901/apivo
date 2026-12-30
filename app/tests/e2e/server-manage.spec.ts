@@ -206,6 +206,11 @@ test('a machine signed out from another one says so', async ({
   await openApp();
   const bar = page.getByRole('contentinfo');
   await expect(bar).toContainText('Synced');
+  // The server tab is a step away from what the status bar says about sync.
+  await bar.getByRole('button', { name: /Synced/ }).click();
+  await page.getByRole('button', { name: 'More sync actions' }).click();
+  await page.getByRole('menuitem', { name: 'Manage server' }).click();
+  await expect(page.getByRole('navigation', { name: 'Server sections' })).toBeVisible();
   await signIn(second, team, team.login, team.password);
   await second.call('remote.endOtherSessions', { server });
   await expect(bar).toContainText('Signed out', { timeout: 40_000 });

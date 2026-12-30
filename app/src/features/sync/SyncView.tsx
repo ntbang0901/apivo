@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { HeldItem, LinkState, QuestionView, Shared, Sharing } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
 import { attempt } from '@/features/parts/items';
+import { openServer } from '@/features/parts/openServer';
 import { openChangePassword } from '@/features/parts/PasswordDialog';
 import { t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
@@ -72,7 +73,10 @@ function LinkedMenu({ state }: { state: LinkState }) {
           ? { label: t('Resume syncing'), icon: Play, onSelect: () => void setPaused(false) }
           : { label: t('Pause syncing'), icon: Pause, onSelect: () => void setPaused(true) },
         ...(server
-          ? [{ label: t('Change password…'), onSelect: () => void openChangePassword(server) }]
+          ? [
+              { label: t('Manage server'), onSelect: () => openServer(server.id) },
+              { label: t('Change password…'), onSelect: () => void openChangePassword(server) },
+            ]
           : []),
         { label: t('Servers'), onSelect: () => openSettings('server') },
         '-',
