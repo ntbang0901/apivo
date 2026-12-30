@@ -1,44 +1,7 @@
-import { join } from 'node:path';
-import type { Locator, Page } from '@playwright/test';
 import { a11yProblems } from './a11yRules';
 import { answer, shop } from './agentSteps';
-import { test as base, expect } from './app';
-import { startBridge } from './bridge';
-
-const test = base.extend({
-  // Every agent is the fake one, so the test needs none installed and finds none of the user's.
-  bridge: async ({ language }, use) => {
-    const agent = join(import.meta.dirname, 'fakeAgent.mjs');
-    const bridge = await startBridge(undefined, { language, flags: ['--agent', agent] });
-    await use(bridge);
-    await bridge.stop();
-  },
-});
-
-async function openChat(page: Page): Promise<Locator> {
-  await page.keyboard.press('ControlOrMeta+Alt+KeyI');
-  const panel = page.getByRole('complementary', { name: 'AI chat' });
-  await expect(panel.getByRole('button', { name: 'Agent: Codex' })).toBeVisible();
-  return panel;
-}
-
-const field = (panel: Locator) => panel.getByRole('textbox', { name: /^Message to/ });
-
-/** One step per line, which the fake agent follows. */
-async function say(panel: Locator, ...steps: string[]): Promise<void> {
-  await field(panel).fill(steps.join('\n'));
-  await field(panel).press('Enter');
-}
-
-const conversation = (panel: Locator) => panel.getByRole('region', { name: 'Conversation' });
-
-/** Answers a question of the app in the conversation. One ignores answers given as it comes up. */
-async function answerInChat(panel: Locator, name: string): Promise<void> {
-  const button = panel.getByRole('button', { name, exact: true });
-  await expect(button).toBeVisible();
-  await panel.page().waitForTimeout(600);
-  await button.click();
-}
+import { expect } from './app';
+import { answerInChat, conversation, field, openChat, say, test } from './chatSteps';
 
 test('a conversation opens with no tab, streams, and stays while tabs change', async ({
   openApp,
@@ -93,7 +56,9 @@ test('an edit is asked for in the conversation, shows in the tab, and the turn i
   await expect(page.getByRole('dialog')).toBeHidden();
   await answerInChat(panel, 'Ask before changes');
   // The change itself, with what is there now and what would be.
-  await expect(panel.getByRole('region', { name: /List orders|change/i })).toContainText('List orders');
+  await expect(panel.getByRole('region', { name: /List orders|change/i })).toContainText(
+    'List orders',
+  );
   expect((await workspace.call('item.read', { id: get })).doc.name).toBe('Get orders');
   await answerInChat(panel, 'Allow');
 
