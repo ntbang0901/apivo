@@ -1,6 +1,6 @@
 import { Settings2 } from 'lucide-react';
 import { useState } from 'react';
-import type { AgentConnectionView } from '@/engine/api';
+import type { AgentConnectionView, Setting } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
@@ -57,6 +57,10 @@ function useAccess(agent: string): { entries: MenuEntry[]; read: () => void } {
 
 export function Options({ agent }: { agent: string }) {
   const view = useChat((state) => state.view);
+  // What else the agent lets be chosen, which would not fit in the bar.
+  const others = view?.state.alive
+    ? view.state.settings.filter((one, at, all) => !isBeside(one, at, all))
+    : [];
   const folder = view?.state.folder ?? (view ? '' : codeFolder());
   const access = useAccess(agent);
   return (
@@ -64,6 +68,11 @@ export function Options({ agent }: { agent: string }) {
       onOpenChange={(open) => open && access.read()}
       items={[
         ...access.entries,
+        ...others.map((one) => ({
+          label: `${one.name}: ${currentOf(one)}`,
+          items: choicesOf(one),
+        })),
+        others.length > 0 && '-',
         {
           label: folder ? t('Change code folder…') : t('Add code folder…'),
           onSelect: () => void addFolder(),
@@ -83,7 +92,22 @@ export function Options({ agent }: { agent: string }) {
   );
 }
 
-/** The model, the mode and whatever else the agent lets be chosen. */
+/** The model stays beside the field, and so does the mode, which decides what the agent asks about. */
+const isBeside = (one: Setting, at: number, all: Setting[]): boolean =>
+  one.category === 'mode' ||
+  one.category === 'model' ||
+  (at === 0 && !all.some((other) => other.category === 'model'));
+
+const choicesOf = (setting: Setting): MenuEntry[] =>
+  setting.choices.map((one) => ({
+    label: one.name,
+    checked: one.value === setting.current,
+    onSelect: () => void configure({ setting: { id: setting.id, value: one.value } }),
+  }));
+
+const currentOf = (setting: Setting): string =>
+  setting.choices.find((one) => one.value === setting.current)?.name ?? '';
+
 export function Choices() {
   const state = useChat((chat) => chat.view?.state);
   if (!state?.alive) return null;
@@ -91,28 +115,18 @@ export function Choices() {
   const mode = modes?.all.find((one) => one.id === modes.current);
   return (
     <>
-      {settings.map((setting) => {
-        const current = setting.choices.find((one) => one.value === setting.current);
-        return (
-          <Menu
-            key={setting.id}
-            items={setting.choices.map((one) => ({
-              label: one.name,
-              checked: one.value === setting.current,
-              onSelect: () => void configure({ setting: { id: setting.id, value: one.value } }),
-            }))}
+      {settings.filter(isBeside).map((setting) => (
+        <Menu key={setting.id} items={choicesOf(setting)}>
+          <button
+            type="button"
+            className={styles.choose}
+            aria-label={`${setting.name}: ${currentOf(setting)}`}
+            title={setting.name}
           >
-            <button
-              type="button"
-              className={styles.choose}
-              aria-label={`${setting.name}: ${current?.name ?? ''}`}
-              title={setting.name}
-            >
-              {current?.name ?? setting.name}
-            </button>
-          </Menu>
-        );
-      })}
+            {currentOf(setting) || setting.name}
+          </button>
+        </Menu>
+      ))}
       {modes && mode && (
         <Menu
           items={modes.all.map((one) => ({

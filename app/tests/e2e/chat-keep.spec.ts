@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -125,6 +125,39 @@ test('a script left unreviewed is said so under the turn, and a known secret is 
   await question.getByRole('button', { name: 'Send the variable name' }).click();
   await expect(conversation(panel)).toContainText('Use {{token}} now.');
   await expect(conversation(panel)).not.toContainText(value);
+});
+
+test('however many settings an agent offers, the send button stays in reach', async ({
+  openApp,
+  workspace,
+  bridge,
+}) => {
+  const home = join(bridge.folder, 'data/agents/work', workspace.id);
+  await mkdir(home, { recursive: true });
+  await writeFile(join(home, 'fake-agent.json'), JSON.stringify({ many: true }));
+  const page = await openApp();
+  await page.setViewportSize({ width: 900, height: 700 });
+  const panel = await openChat(page);
+  await say(panel, 'say Settings are in.');
+  await expect(conversation(panel)).toContainText('Settings are in.');
+  await expect(panel.getByRole('button', { name: 'Model: Small' })).toBeVisible();
+  // The mode arrives both as a setting and as a mode; one control is enough.
+  await expect(panel.getByRole('button', { name: /^Mode: / })).toHaveCount(1);
+  await expect(panel.getByRole('button', { name: 'Send', exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  const overflows = await panel.evaluate((element) =>
+    [element, ...element.querySelectorAll('*')].some(
+      (one) => one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).overflowX === 'auto',
+    ),
+  );
+  expect(overflows).toBe(false);
+
+  await panel.getByRole('button', { name: 'Chat options' }).click();
+  await page.getByRole('menuitem', { name: /Reasoning effort/ }).click();
+  await page.getByRole('menu').getByText('Low').click();
+  await panel.getByRole('button', { name: 'Chat options' }).click();
+  await expect(page.getByRole('menuitem', { name: /Reasoning effort: Low/ })).toBeVisible();
 });
 
 test('a row dragged from the tree is attached wherever it lands in the chat', async ({

@@ -567,6 +567,15 @@ button.itemLink:hover {
   min-width: 0;
 }
 
+/* A long name of a model gives way, never the button to send. */
+.bar .choose {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: var(--control-sm);
+  white-space: nowrap;
+}
+
 .spring {
   flex: 1;
 }

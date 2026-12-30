@@ -84,9 +84,11 @@ const client = link(process.stdin, process.stdout, {
       case 'session/set_mode':
         sessions.get(params.sessionId).mode = params.modeId;
         return {};
-      case 'session/set_config_option':
-        sessions.get(params.sessionId).model = params.value;
-        return { configOptions: settings(params.value) };
+      case 'session/set_config_option': {
+        const { chosen } = sessions.get(params.sessionId);
+        chosen[params.configId] = params.value;
+        return { configOptions: settings(chosen) };
+      }
       case 'session/prompt':
         return run(params.sessionId, params.prompt.map((block) => block.text ?? '').join('\n'));
       default:
@@ -102,21 +104,22 @@ const client = link(process.stdin, process.stdout, {
   },
 });
 
-function settings(model) {
-  const choices = [
-    { value: 'small', name: 'Small' },
-    { value: 'large', name: 'Large' },
+function settings(chosen = {}) {
+  const select = (id, name, category, ...names) => ({
+    id,
+    name,
+    category,
+    type: 'select',
+    currentValue: chosen[id] ?? names[0].toLowerCase(),
+    options: names.map((one) => ({ value: one.toLowerCase(), name: one })),
+  });
+  // `many`: as many as a real agent offers, to see that they fit beside the field.
+  const more = [
+    select('effort', 'Reasoning effort', 'thought_level', 'Extra high effort', 'Low'),
+    select('speed', 'Speed', 'speed', 'Standard', 'Fast'),
+    select('mode', 'Mode', 'mode', 'Workspace access', 'Full access'),
   ];
-  return [
-    {
-      id: 'model',
-      name: 'Model',
-      category: 'model',
-      type: 'select',
-      currentValue: model,
-      options: choices,
-    },
-  ];
+  return [select('model', 'Model', 'model', 'Small', 'Large'), ...(options.many ? more : [])];
 }
 
 const COMMANDS = [
@@ -125,7 +128,7 @@ const COMMANDS = [
 ];
 
 function open(sessionId, { cwd, mcpServers }) {
-  sessions.set(sessionId, { cwd, server: mcpServers[0], calls: 0 });
+  sessions.set(sessionId, { cwd, server: mcpServers[0], calls: 0, chosen: {} });
   setTimeout(() => {
     const update = { sessionUpdate: 'available_commands_update', availableCommands: COMMANDS };
     client.tell('session/update', { sessionId, update });
@@ -139,7 +142,7 @@ function open(sessionId, { cwd, mcpServers }) {
         { id: 'auto', name: 'Auto edit' },
       ],
     },
-    configOptions: settings('small'),
+    configOptions: settings(),
   };
 }
 
