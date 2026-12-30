@@ -26,7 +26,7 @@ test('the interface reads Vietnamese, keeps technical terms and translates engin
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await expect(page.getByRole('tab', { name: /^Headers/ }).last()).toBeVisible();
   await expect(page.getByRole('contentinfo')).toContainText('Globals');
-  expect(server.received.map(({ path }) => path)).toContain('/books');
+  await expect.poll(() => server.received.map(({ path }) => path)).toContain('/books');
 
   await page.getByRole('treeitem', { name: /Gọi vào chỗ trống/ }).dblclick();
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();

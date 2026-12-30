@@ -397,6 +397,9 @@ test('a long list of keys draws only the rows on screen and still reaches the la
     // The server slows down whoever asks this fast.
     await expect(() => bridge.call('remote.newKey', key)).toPass();
   }
+  // By now the server may refuse the very next call, and the page would show that instead of the
+  // keys. It lets 20 more through each second.
+  await page.waitForTimeout(2_000);
   await openApp();
   await run(page, 'Manage server');
   const keys = await section(page, 'Team keys');
