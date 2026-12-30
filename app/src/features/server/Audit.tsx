@@ -103,6 +103,11 @@ export function Audit({ server }: { server: string }) {
       ]),
     [members.data, services.data, workspaces.data],
   );
+  const again = () => {
+    log.again();
+    // Lines are told with these names; the server may have been away when they were asked for.
+    for (const one of [members, services, workspaces]) one.reload();
+  };
   const save = async (format: 'csv' | 'json') => {
     const path = await platform.pickSavePath({
       title: t('Export the audit log'),
@@ -122,7 +127,7 @@ export function Audit({ server }: { server: string }) {
   return (
     <>
       <Heading title={t('Audit log')}>
-        <Button size="sm" busy={log.busy} onClick={log.again}>
+        <Button size="sm" busy={log.busy} onClick={again}>
           {t('Refresh')}
         </Button>
         <Menu
@@ -205,7 +210,7 @@ export function Audit({ server }: { server: string }) {
         <Banner
           kind="error"
           actions={
-            <Button size="sm" onClick={log.again}>
+            <Button size="sm" onClick={again}>
               {t('Try again')}
             </Button>
           }
