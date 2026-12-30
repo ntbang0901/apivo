@@ -321,7 +321,9 @@ fn session(id: String, told: Value) -> Session {
     let modes = serde_json::from_value::<acp::SessionModeState>(part("modes")).ok();
     let settings = settings_in(&told).unwrap_or_default();
     // Agents send their modes a second time as a setting, which then is the one to use.
-    let is_offered = settings.iter().any(|one| one.category.as_deref() == Some("mode"));
+    let is_offered = settings
+        .iter()
+        .any(|one| one.category.as_deref() == Some("mode"));
     Session {
         id,
         modes: modes.filter(|_| !is_offered).map(update::modes),
