@@ -36,6 +36,14 @@ pub struct Create {
     for_service: Option<String>,
 }
 
+impl Create {
+    /// Makes the key for this service account, whatever the body said.
+    pub(in crate::account) fn for_service(mut self, account: &str) -> Self {
+        self.for_service = Some(account.to_owned());
+        self
+    }
+}
+
 fn present<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Option<i64>>, D::Error> {
     Option::deserialize(from).map(Some)
 }

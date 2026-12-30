@@ -176,6 +176,35 @@ pub struct KeyInfo {
     pub revoked_at: Option<i64>,
 }
 
+/// A token that stops working within the hour.
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortToken {
+    pub token: String,
+    /// Milliseconds since 1970.
+    pub expires_at: i64,
+}
+
+/// An account for a pipeline: it has no password, only API keys, and belongs to the team rather
+/// than to whoever made it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceAccount {
+    pub id: String,
+    pub name: String,
+    /// `developer` on the team, or `viewer`, `editor` or `admin` on one workspace.
+    pub role: String,
+    pub workspace: Option<String>,
+    pub workspace_name: Option<String>,
+    pub active: bool,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    /// Keys that still work.
+    pub keys: u32,
+    #[ts(type = "number | null")]
+    pub used_at: Option<i64>,
+}
+
 #[derive(Clone, Serialize, Deserialize, JsonSchema, TS)]
 pub struct NewKey {
     /// Shown only this once.

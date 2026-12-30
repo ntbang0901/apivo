@@ -11,6 +11,7 @@ mod measure;
 mod members;
 mod net;
 mod second_factor;
+mod services;
 mod setup;
 mod signin;
 mod support;

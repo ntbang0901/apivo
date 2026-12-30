@@ -8,7 +8,9 @@ pub mod member;
 pub mod password;
 mod policy;
 pub mod second_factor;
+mod service;
 pub mod session;
+mod short;
 mod team;
 mod workspace_people;
 
@@ -31,6 +33,8 @@ pub fn endpoints() -> Vec<Endpoint> {
         policy::endpoints(),
         team::endpoints(),
         workspace_people::endpoints(),
+        service::endpoints(),
+        short::endpoints(),
     ]
     .into_iter()
     .flatten()
@@ -83,7 +87,7 @@ pub fn create(db: &Connection, now: i64, account: &NewAccount) -> Result<String,
 
 pub struct NewCredential<'a> {
     pub account: &'a str,
-    /// `session`, `key` or `reset`.
+    /// `session`, `key`, `short` or `reset`.
     pub kind: &'a str,
     pub name: &'a str,
     pub client: Option<&'a str>,
@@ -102,6 +106,7 @@ pub fn issue(db: &Connection, now: i64, new: &NewCredential) -> Result<Issued, T
     let prefix = match new.kind {
         "session" => "s1s_",
         "reset" => "s1p_",
+        "short" => "s1t_",
         _ => "s1k_",
     };
     let token = random::token(prefix)?;

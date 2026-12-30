@@ -128,8 +128,22 @@ impl Access<'_> {
             .optional()?;
         let (credential, account, limits) = row.ok_or(Denied::Unknown)?;
         // A key whose limits cannot be read is unusable; it is not a key without limits.
-        let limits = serde_json::from_str(&limits).map_err(|_| Denied::Unknown)?;
+        let limits: Limits = serde_json::from_str(&limits).map_err(|_| Denied::Unknown)?;
+        if let Some(origin) = &limits.from
+            && !self.is_live_key(origin)?
+        {
+            return Err(Denied::Unknown);
+        }
         Ok(self.load(account, credential, limits)?)
+    }
+
+    fn is_live_key(&self, credential: &str) -> rusqlite::Result<bool> {
+        self.db
+            .prepare_cached(
+                "SELECT 1 FROM credential WHERE id = ?1 AND kind = 'key' AND revoked_at IS NULL
+                   AND off_at IS NULL AND (expires_at IS NULL OR expires_at > ?2)",
+            )?
+            .exists(params![credential, self.now])
     }
 
     fn load(

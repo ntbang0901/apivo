@@ -13,7 +13,8 @@ mod issue;
 mod revoke;
 mod rules;
 
-use issue::{create, rotate};
+use issue::rotate;
+pub(super) use issue::{Create, create};
 use revoke::{revoke_many, revoke_one};
 use rules::{COLUMNS, Stored, find, keeper, manages_team, name_of, stored, within};
 
@@ -77,6 +78,22 @@ pub fn endpoints() -> Vec<Endpoint> {
             revoke_one,
         ),
     ]
+}
+
+/// The keys of one account, newest first. The caller has checked who may see them.
+pub(super) fn of_account(
+    db: &rusqlite::Connection,
+    account: &str,
+) -> Result<Vec<KeyInfo>, Trouble> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM credential c JOIN account a ON a.id = c.account
+         WHERE c.kind = 'key' AND c.account = ?1 ORDER BY c.created_at DESC, c.id"
+    );
+    let rows: Vec<Stored> = db
+        .prepare(&sql)?
+        .query_map([account], stored)?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(rows.into_iter().map(|row| row.info).collect())
 }
 
 const STATES: [&str; 4] = ["active", "off", "expired", "revoked"];

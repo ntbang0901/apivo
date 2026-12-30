@@ -19,6 +19,8 @@ pub struct Limits {
     pub root: Option<String>,
     /// May manage other keys of the same account.
     pub keys: bool,
+    /// The key a short-lived token was traded for: the token is worth nothing once that key is not.
+    pub from: Option<String>,
 }
 
 #[derive(Clone, Debug)]

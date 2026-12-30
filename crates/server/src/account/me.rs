@@ -79,6 +79,11 @@ pub fn read(db: &Connection, now: i64, account: &str, credential: &str) -> Resul
         })?
         .collect::<rusqlite::Result<_>>()?;
     let badge = super::badge(db, credential)?;
+    let mut limits: serde_json::Value = serde_json::from_str(&badge.limits)?;
+    // Which key a short-lived token came from is the server's own business.
+    if let Some(limits) = limits.as_object_mut() {
+        limits.remove("from");
+    }
     Ok(Me {
         account: account_info(db, account)?,
         team,
@@ -89,7 +94,7 @@ pub fn read(db: &Connection, now: i64, account: &str, credential: &str) -> Resul
             id: badge.id,
             kind: badge.kind,
             name: badge.name,
-            limits: serde_json::from_str(&badge.limits)?,
+            limits: serde_json::from_value(limits)?,
             expires_at: badge.expires_at,
         },
     })

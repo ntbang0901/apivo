@@ -14,7 +14,8 @@ mod team;
 
 pub use account::{
     AccountInfo, AccountKind, AuditLine, ClientKind, CurrentKey, Hello, KeyInfo, KeyLimits, Login,
-    Me, NewKey, RoleInfo, SessionInfo, SignedIn, TeamInfo, TokenRequest, WorkspaceInfo,
+    Me, NewKey, RoleInfo, ServiceAccount, SessionInfo, ShortToken, SignedIn, TeamInfo,
+    TokenRequest, WorkspaceInfo,
 };
 pub use error::{ErrorBody, ErrorCode, ErrorInfo};
 pub use exchange::{Answer, At, News, Page, Pull, Push, Recalled, Remote};
