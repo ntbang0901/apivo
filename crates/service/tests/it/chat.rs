@@ -414,6 +414,21 @@ async fn processes_are_few_and_end_with_the_switch_and_what_they_started() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn quitting_the_app_leaves_no_agent_and_nothing_it_started() {
+    let bench = bench().await;
+    let chat = start(&bench).await;
+    let view = turn(&bench, &chat, "child", 1).await;
+    let told = entries(&view, "text")[0]["text"].as_str().unwrap();
+    let child = told.split(' ').nth(1).unwrap().to_owned();
+    assert!(alive(&child));
+    let app = bench.app.clone();
+    tokio::task::spawn_blocking(move || app.end_agents())
+        .await
+        .unwrap();
+    assert!(!alive(&child), "{child}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_conversation_is_renamed_removed_and_brought_back() {
     let bench = bench().await;
     let chat = start(&bench).await;

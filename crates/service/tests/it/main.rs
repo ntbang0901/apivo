@@ -7,6 +7,8 @@ mod aws;
 mod bindings;
 mod changes;
 mod chat;
+#[cfg(unix)]
+mod chat_agents;
 mod checks;
 mod command_line;
 mod compare;
