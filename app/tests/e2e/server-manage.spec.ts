@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -211,4 +212,74 @@ test('a key works until it is revoked, and the log shows who did what', async ({
   expect(csv.trimEnd().split('\n')).toHaveLength(rows + 1);
   expect(csv).toContain(String.raw`CI đơn hàng, bản \""mới\"" 🚀`);
   expect(csv).not.toContain(token);
+});
+
+/** What an authenticator app holding `secret` shows at `at` (RFC 6238). */
+function codeAt(secret: string, at: number): string {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret].map((one) => letters.indexOf(one).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const step = Buffer.alloc(8);
+  step.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac('sha1', key).update(step).digest();
+  const offset = (mac.at(-1) ?? 0) & 0x0f;
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+test('two-factor sign-in is turned on by scanning, then asked for, and a recovery code works once', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+}) => {
+  test.setTimeout(90_000);
+  const server = await signIn(bridge, team, team.login, team.password);
+  await openApp();
+  await run(page, 'Manage server');
+  const account = await section(page, 'My account');
+  await account.getByRole('button', { name: 'Turn on two-factor sign-in…' }).click();
+  await confirmPassword(page, team.password);
+  const enable = page.getByRole('dialog', { name: 'Turn on two-factor sign-in' });
+  await expect(
+    enable.getByRole('img', { name: 'QR code for your authenticator app' }),
+  ).toBeVisible();
+  const secret = (await enable.getByText(/^[A-Z2-7]{32}$/).textContent()) ?? '';
+  await enable.getByRole('textbox', { name: 'Six-digit code' }).fill(codeAt(secret, Date.now()));
+  await enable.getByRole('button', { name: 'Turn on' }).click();
+
+  const kept = page.getByRole('dialog', { name: 'Keep your recovery codes' });
+  const codes = await kept.getByRole('listitem').allTextContents();
+  expect(codes).toHaveLength(10);
+  // Closing before saying they are saved would lose them, so the app asks first.
+  await expect(kept.getByRole('button', { name: 'Done' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  const lose = page.getByRole('dialog', { name: 'Close without copying?' });
+  await lose.getByRole('button', { name: 'Cancel' }).click();
+  await kept.getByRole('checkbox', { name: 'I saved these codes' }).check();
+  await kept.getByRole('button', { name: 'Done' }).click();
+  await expect(account).toContainText('Recovery codes left10');
+
+  const signInAgain = async (code: string) => {
+    await page.getByRole('tab', { name: /127\.0\.0\.1/ }).click();
+    await bridge.call('remote.signOut', { server });
+    await page.getByRole('button', { name: 'Open server settings' }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sign in to the server' });
+    await dialog.getByRole('textbox', { name: 'Username' }).fill(team.login);
+    await dialog.getByLabel('Password').fill(team.password);
+    await dialog.getByRole('button', { name: 'Sign in' }).click();
+    await dialog.getByRole('textbox', { name: 'Two-factor code' }).fill(code);
+    await dialog.getByRole('button', { name: 'Sign in' }).click();
+    return dialog;
+  };
+  await expect(await signInAgain(codes[0] ?? '')).toBeHidden();
+  const used = await signInAgain(codes[0] ?? '');
+  await expect(used).toContainText('That code is wrong or already used.');
+  // The authenticator's next code gets in too.
+  await used
+    .getByRole('textbox', { name: 'Two-factor code' })
+    .fill(codeAt(secret, Date.now() + 30_000));
+  await used.getByRole('button', { name: 'Sign in' }).click();
+  await expect(used).toBeHidden();
 });

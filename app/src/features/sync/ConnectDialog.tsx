@@ -3,6 +3,7 @@ import { LINK_SCHEME } from '@/brand/name';
 import type { MovedServer, Peeked, ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { PasswordDialog } from '@/features/parts/PasswordDialog';
+import { remoteDetail } from '@/features/parts/remoteError';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -68,6 +69,9 @@ function Connect({ invite, known, close }: Props) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const secret = useRef<HTMLInputElement>(null);
+  // Set once the server says the account signs in with a second factor.
+  const [asksCode, setAsksCode] = useState(false);
+  const [twoFactor, setTwoFactor] = useState('');
 
   // Whatever step fails, it stays there with the typed text intact.
   const attempt = async (work: () => Promise<void>) => {
@@ -76,10 +80,17 @@ function Connect({ invite, known, close }: Props) {
     try {
       await work();
     } catch (error) {
-      setFailure(errorMessage(error));
-      // A failed sign-in is usually a mistyped password: select it so retyping is all it takes.
-      secret.current?.select();
-      secret.current?.focus();
+      const detail = remoteDetail(error);
+      if (detail?.need === 'code') {
+        setAsksCode(true);
+        setTwoFactor('');
+        setFailure(detail.wrong ? t('That code is wrong or already used.') : null);
+      } else {
+        setFailure(errorMessage(error));
+        // A failed sign-in is usually a mistyped password: select it so retyping is all it takes.
+        secret.current?.select();
+        secret.current?.focus();
+      }
     } finally {
       setBusy(false);
     }
@@ -101,6 +112,7 @@ function Connect({ invite, known, close }: Props) {
       login,
       password: secretText,
       stay,
+      code: twoFactor.trim() || undefined,
     });
     setPassword('');
     if (known) close();
@@ -223,7 +235,7 @@ function Connect({ invite, known, close }: Props) {
       ? t('Server “{name}” is already on this machine.', { name: step.known })
       : t('Use your account on the server, or the one-time code you were sent as the password.'),
     submitLabel: t('Sign in'),
-    disabled: !login.trim() || !password,
+    disabled: !login.trim() || !password || (asksCode && !twoFactor.trim()),
     onSubmit: signIn,
     extra: !known && (
       <Button
@@ -269,6 +281,16 @@ function Connect({ invite, known, close }: Props) {
           data-first-focus={login ? true : undefined}
           onChange={setPassword}
         />
+        {asksCode && (
+          <TextField
+            label={t('Two-factor code')}
+            hint={t('From your authenticator app, or a recovery code.')}
+            autoFocus
+            autoComplete="one-time-code"
+            value={twoFactor}
+            onChange={setTwoFactor}
+          />
+        )}
         <Checkbox label={t('Stay signed in on this machine')} checked={stay} onChange={setStay} />
       </>
     ),

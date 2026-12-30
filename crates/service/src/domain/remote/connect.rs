@@ -50,8 +50,9 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
     if let RemoteError::Refused(refusal) = &error
         && refusal.code == apivo_wire::ErrorCode::Confirm
     {
-        detail =
-            json!({ "remote": "confirm", "need": refusal.detail.as_ref().map(|d| &d["need"]) });
+        let said = |name: &str| refusal.detail.as_ref().map(|detail| detail[name].clone());
+        // `wrong` tells a code that did not pass from one not asked for yet.
+        detail = json!({ "remote": "confirm", "need": said("need"), "wrong": said("wrong") });
     }
     ApiError {
         detail: Some(detail),

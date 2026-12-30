@@ -32,6 +32,9 @@ struct ServerAccount {
     role: String,
     /// Looks after people, keys and the audit log. The server refuses the rest anyway.
     manages: bool,
+    two_factor: bool,
+    /// Recovery codes not used yet.
+    recovery_left: u32,
 }
 
 fn role_of(me: &Me) -> &str {
@@ -53,6 +56,8 @@ async fn account(ctx: Ctx, params: ServerId) -> Result<ServerAccount, ApiError> 
         login: me.account.login.unwrap_or_default(),
         name: me.account.name,
         role,
+        two_factor: me.two_factor,
+        recovery_left: me.recovery_left,
     })
 }
 

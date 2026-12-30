@@ -26,6 +26,7 @@ apivo-exchange.workspace = true
 apivo-grpc.workspace = true
 apivo-grpc-call.workspace = true
 openssl.workspace = true
+qrcode.workspace = true
 apivo-http.workspace = true
 apivo-inspect.workspace = true
 apivo-keystore.workspace = true

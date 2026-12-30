@@ -5,6 +5,7 @@ mod audit;
 mod connect;
 mod keys;
 mod password;
+mod security;
 mod team;
 
 use apivo_core::APP_NAME;
@@ -37,6 +38,7 @@ pub(crate) fn routes() -> Vec<Route> {
     .chain(team::routes())
     .chain(audit::routes())
     .chain(keys::routes())
+    .chain(security::routes())
     .collect()
 }
 
@@ -228,6 +230,10 @@ struct SignIn {
     password: String,
     /// Keeps the sign-in on this machine.
     stay: bool,
+    /// From the authenticator app, or a recovery code, when the server asks for one.
+    #[serde(default)]
+    #[ts(optional)]
+    code: Option<String>,
 }
 
 /// The server at the address the user was shown, before anything secret is sent to it.
@@ -266,7 +272,7 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         client: ClientKind::App,
         name: format!("{APP_NAME} ({})", std::env::consts::OS),
         stay: params.stay,
-        code: None,
+        code: params.code,
     };
     let signed = remote.login(&login).await.map_err(|error| match error {
         // Said in the app's own words, since the server speaks of a key.

@@ -10,6 +10,10 @@ export const ACTS = [
   'password.change',
   'password.reset',
   'password.resetByOwner',
+  'twoFactor.on',
+  'twoFactor.off',
+  'twoFactor.codes',
+  'twoFactor.recovery',
   'member.add',
   'member.role',
   'member.code',
@@ -37,6 +41,10 @@ export function actName(act: string): string {
   if (act === 'password.change') return t('Changed their password');
   if (act === 'password.reset') return t('Set a password with a one-time code');
   if (act === 'password.resetByOwner') return t('Reset a password on the server machine');
+  if (act === 'twoFactor.on') return t('Turned on two-factor sign-in');
+  if (act === 'twoFactor.off') return t('Turned off two-factor sign-in');
+  if (act === 'twoFactor.codes') return t('Made new recovery codes');
+  if (act === 'twoFactor.recovery') return t('Used a recovery code');
   if (act === 'member.add') return t('Added a member');
   if (act === 'member.role') return t('Changed a role');
   if (act === 'member.code') return t('Made a one-time code');

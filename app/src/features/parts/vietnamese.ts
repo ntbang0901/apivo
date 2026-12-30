@@ -667,4 +667,7 @@ export const vietnamese: Dictionary = {
   'For your account on {server}. Your other devices are signed out.':
     'Cho tài khoản của bạn trên {server}. Các máy khác sẽ bị đăng xuất.',
   'Password changed': 'Đã đổi mật khẩu',
+  'Two-factor code': 'Mã two-factor',
+  'From your authenticator app, or a recovery code.': 'Từ app xác thực, hoặc một recovery code.',
+  'That code is wrong or already used.': 'Mã sai hoặc đã dùng rồi.',
 };

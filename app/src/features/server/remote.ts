@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerView } from '@/engine/api';
-import { call, EngineError, errorMessage } from '@/engine/client';
+import { call, errorMessage } from '@/engine/client';
+import { remoteDetail } from '@/features/parts/remoteError';
 import { onEngine } from '@/state/events';
 
 /** Why a call to the server failed, as far as the screen has to tell them apart. */
-export function remoteKind(error: unknown): string | null {
-  if (!(error instanceof EngineError)) return null;
-  const detail = error.detail;
-  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return null;
-  return typeof detail.remote === 'string' ? detail.remote : null;
-}
+export const remoteKind = (error: unknown): string | null => remoteDetail(error)?.remote ?? null;
 
 export interface Loaded<T> {
   /** The last answer, kept while asking again. `undefined` until the first one. */

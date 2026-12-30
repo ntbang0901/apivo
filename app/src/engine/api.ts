@@ -4489,6 +4489,8 @@ export type RecoveryCode = {
  */
 code: string, };
 
+export type RecoveryCodes = { codes: Array<string>, };
+
 export type RefusedCookieView = { name: string, reason: string, };
 
 export type Relink = { id: string, 
@@ -5932,7 +5934,11 @@ role: string,
 /**
  * Looks after people, keys and the audit log. The server refuses the rest anyway.
  */
-manages: boolean, };
+manages: boolean, twoFactor: boolean, 
+/**
+ * Recovery codes not used yet.
+ */
+recoveryLeft: number, };
 
 export type ServerId = { server: string, };
 
@@ -6082,7 +6088,11 @@ server: string, address: string, pin: string | null, login: string, password: st
 /**
  * Keeps the sign-in on this machine.
  */
-stay: boolean, };
+stay: boolean, 
+/**
+ * From the authenticator app, or a recovery code, when the server asks for one.
+ */
+code?: string, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -6874,6 +6884,21 @@ roots?: Array<string>, };
 export type TryPlace = { store: string, place: string, };
 
 export type TurnId = { turn: number, };
+
+export type TwoFactorCode = { server: string, code: string, };
+
+export type TwoFactorProof = { server: string, password: string, code: string, };
+
+export type TwoFactorSetup = { 
+/**
+ * To type into an authenticator that can't read the picture.
+ */
+secret: string, 
+/**
+ * The QR code, a string per row with `1` for a dark square. The app draws it itself: nothing
+ * that came from the server is put on the page as markup.
+ */
+qr: Array<string>, };
 
 export type Unabsorb = { receipt: Receipt, };
 
@@ -7683,6 +7708,8 @@ export interface Api {
   'remote.changePassword': { params: ChangePassword; result: null };
   'remote.choosePassword': { params: ChoosePassword; result: null };
   'remote.confirm': { params: ConfirmPassword; result: null };
+  'remote.confirmTwoFactor': { params: TwoFactorCode; result: RecoveryCodes };
+  'remote.disableTwoFactor': { params: TwoFactorProof; result: null };
   'remote.endOtherSessions': { params: ServerId; result: Ended };
   'remote.endSession': { params: EndSession; result: null };
   'remote.exportAudit': { params: ExportAudit; result: Exported };
@@ -7693,6 +7720,7 @@ export interface Api {
   'remote.memberCode': { params: ServerMember; result: Invitation };
   'remote.members': { params: ServerId; result: Members };
   'remote.newKey': { params: CreateKey; result: NewKey };
+  'remote.newRecoveryCodes': { params: TwoFactorProof; result: RecoveryCodes };
   'remote.overview': { params: ServerId; result: Overview | null };
   'remote.peek': { params: Peek; result: Peeked };
   'remote.people': { params: ServerWorkspace; result: WorkspacePeople };
@@ -7703,6 +7731,7 @@ export interface Api {
   'remote.setPerson': { params: SetPerson; result: null };
   'remote.signIn': { params: SignIn; result: ServerView };
   'remote.signOut': { params: ServerId; result: null };
+  'remote.startTwoFactor': { params: ServerId; result: TwoFactorSetup };
   'remote.workspaces': { params: ServerId; result: Array<RemoteSpace> };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Outgoing; result: PreviewView };

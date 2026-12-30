@@ -120,7 +120,12 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
                 {shown === 'members' && <Members server={id} />}
                 {shown === 'workspaces' && <Workspaces server={id} />}
                 {shown === 'account' && account.data && (
-                  <Account server={id} name={name} account={account.data} />
+                  <Account
+                    server={id}
+                    name={name}
+                    account={account.data}
+                    changed={account.reload}
+                  />
                 )}
                 {shown === 'devices' && <Devices server={id} />}
                 {shown === 'keys' && <Keys key="mine" server={id} team={false} />}

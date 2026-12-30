@@ -75,6 +75,7 @@ notify-debouncer-full = "0.8"
 objc2 = "0.6.5"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSObject", "NSProcessInfo", "NSString"] }
 openssl = { version = "0.10.83", features = ["vendored"] }
+qrcode = { version = "0.14.1", default-features = false }
 percent-encoding = "2"
 rmcp = { version = "=3.17.0", default-features = false, features = ["elicitation", "server", "transport-io"] }
 portable-pty = "0.9"

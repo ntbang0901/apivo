@@ -1,9 +1,12 @@
 //! Looking after a server from the app: the same calls its screens make, against a real server.
 
-use apivo_server::testing::{TestServer, WORKSPACE};
+use apivo_server::testing::{TestServer, WORKSPACE, two_factor_code};
 use serde_json::{Value, json};
 
-use crate::{support::Bench, sync::sign_in};
+use crate::{
+    support::Bench,
+    sync::{link, sign_in},
+};
 
 async fn signed() -> (TestServer, Bench, String) {
     let server = TestServer::start().await;
@@ -154,4 +157,59 @@ async fn keys_devices_and_the_audit_log_are_read_and_exported() {
         .call("remote.keyPolicy", json!({ "server": id }))
         .await;
     assert_eq!(read["maxDays"], 60);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_factor_sign_in_is_turned_on_in_the_app_and_then_asked_for() {
+    let (server, owner, id) = signed().await;
+    let password = server.owner.password.clone();
+    confirm(&owner, &id, &password).await;
+    let setup = owner
+        .call("remote.startTwoFactor", json!({ "server": id }))
+        .await;
+    let secret = setup["secret"].as_str().unwrap();
+    // The picture is a square of dark and light, drawn by the app.
+    let rows = setup["qr"].as_array().unwrap();
+    assert!(rows.len() > 20);
+    for row in rows {
+        assert_eq!(row.as_str().unwrap().len(), rows.len());
+    }
+    let code = two_factor_code(secret, server.clock.now());
+    let done = owner
+        .call(
+            "remote.confirmTwoFactor",
+            json!({ "server": id, "code": code }),
+        )
+        .await;
+    let recovery = done["codes"][0].clone();
+    let account = owner.call("remote.account", json!({ "server": id })).await;
+    assert_eq!(
+        (&account["twoFactor"], &account["recoveryLeft"]),
+        (&json!(true), &json!(10))
+    );
+
+    let other = Bench::new().await;
+    let peeked = other
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    let mut asked = json!({
+        "server": peeked["server"], "address": peeked["address"], "pin": peeked["pin"],
+        "login": server.owner.login, "password": password, "stay": true,
+    });
+    let refused = other.fails("remote.signIn", asked.clone()).await;
+    let detail = refused.detail.unwrap();
+    assert_eq!(
+        (&detail["need"], &detail["wrong"]),
+        (&json!("code"), &Value::Null)
+    );
+    asked["code"] = json!("AAAA-BBBB-CCCC-DDDD");
+    let refused = other.fails("remote.signIn", asked.clone()).await;
+    assert_eq!(refused.detail.unwrap()["wrong"], true);
+    asked["code"] = recovery;
+    other.call("remote.signIn", asked).await;
+
+    let proof = json!({ "server": id, "password": password, "code": done["codes"][1] });
+    owner.call("remote.disableTwoFactor", proof).await;
+    let account = owner.call("remote.account", json!({ "server": id })).await;
+    assert_eq!(account["twoFactor"], false);
 }
