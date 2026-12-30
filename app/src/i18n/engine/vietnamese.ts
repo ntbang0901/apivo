@@ -4496,4 +4496,30 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'run the newest apivo-server; it upgrades the data when it starts',
     'chạy apivo-server mới nhất; nó tự nâng cấp dữ liệu khi khởi động',
   ],
+  [
+    "the server's disk is almost full, so no backup was made; free some space first",
+    'đĩa của server sắp đầy nên không sao lưu được; hãy dọn bớt chỗ trước đã',
+  ],
+  [
+    'the disk is almost full, so no backup was made',
+    'đĩa sắp đầy nên không có bản sao lưu nào được tạo',
+  ],
+  [
+    'another backup or the daily cleanup is running; try again in a few minutes',
+    'đang có một lần sao lưu khác hoặc việc dọn hằng ngày chạy; vài phút nữa hãy thử lại',
+  ],
+  [
+    'not enough room in {} for a backup: {} MB free, up to {} MB needed',
+    '{} không đủ chỗ cho một bản sao lưu: còn trống {} MB, cần tới {} MB',
+  ],
+  ['could not write the backup in {}: {error}', 'không ghi được bản sao lưu vào {}: {error}'],
+  ['the newest backup does not open: {error}', 'bản sao lưu mới nhất không mở được: {error}'],
+  ['this backup cannot be trusted: {what}', 'bản sao lưu này không tin được: {what}'],
+  ['{} does not match its checksum', '{} không khớp checksum của nó'],
+  [
+    'no backup was made: the stored file {hash} {what}. Used by: {names}',
+    'không tạo được bản sao lưu: file lưu trên server {hash} {what}. Nơi dùng: {names}',
+  ],
+  ['is missing', 'bị mất'],
+  ['is damaged', 'bị hỏng'],
 ];

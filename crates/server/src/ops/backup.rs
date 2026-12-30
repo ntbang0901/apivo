@@ -221,13 +221,13 @@ fn add_blobs(packing: &mut Packing, data: &Path, server: &Path) -> Result<(), Tr
 }
 
 fn lost(db: &Connection, hash: &str, what: &str) -> Trouble {
-    let users = used_by(db, hash).unwrap_or_default();
-    let users = match users.is_empty() {
+    let names = used_by(db, hash).unwrap_or_default();
+    let names = match names.is_empty() {
         true => "nothing named".to_owned(),
-        false => users.join(", "),
+        false => names.join(", "),
     };
     Trouble::conflict(&format!(
-        "no backup was made: the stored file {hash} {what}. Used by: {users}"
+        "no backup was made: the stored file {hash} {what}. Used by: {names}"
     ))
 }
 

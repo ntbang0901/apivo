@@ -58,6 +58,15 @@ describe('messages from the engine', () => {
     );
   });
 
+  it('say in Vietnamese why the nightly backup of a server failed', () => {
+    const lost =
+      'no backup was made: the stored file ab12 is missing. Used by: Shop / c1, Shop / c2';
+    expect(inVietnamese(`the last automatic backup failed: ${lost}`)).toBe(
+      'lần tự sao lưu gần nhất bị lỗi: không tạo được bản sao lưu: ' +
+        'file lưu trên server ab12 bị mất. Nơi dùng: Shop / c1, Shop / c2',
+    );
+  });
+
   it('read braces the engine filled in, and where a file edited by hand went wrong', () => {
     expect(inVietnamese('a quote is never closed (line 2, column 7)')).toBe(
       'có dấu nháy chưa đóng (dòng 2, cột 7)',
