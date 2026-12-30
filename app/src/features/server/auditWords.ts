@@ -38,6 +38,10 @@ export const ACTS = [
   'workspace.create',
   'item.delete',
   'server.setup',
+  'server.settings',
+  'server.restore',
+  'backup.make',
+  'backup.download',
 ];
 
 /** What was done, as a phrase that follows the name of who did it. */
@@ -74,6 +78,10 @@ export function actName(act: string): string {
   if (act === 'workspace.create') return t('Created a workspace');
   if (act === 'item.delete') return t('Deleted an item');
   if (act === 'server.setup') return t('Set up the server');
+  if (act === 'server.settings') return t('Changed how long the server keeps things');
+  if (act === 'server.restore') return t('Restored the server from a backup');
+  if (act === 'backup.make') return t('Backed the server up');
+  if (act === 'backup.download') return t('Downloaded a backup');
   // Anything else, such as a call refused at the door, is shown as the server wrote it.
   return act.replace(/^denied /, `${t('Refused')}: `);
 }

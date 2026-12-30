@@ -4367,4 +4367,129 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'the server failed; look up the request ID in the server log',
     'server bị lỗi; hãy tìm mã request trong log của server',
   ],
+  [
+    'the server no longer takes the key for this: it was revoked or has expired',
+    'server không nhận key cho việc này nữa: key đã bị thu hồi hoặc hết hạn',
+  ],
+  ['the server has no backup to copy', 'server chưa có bản sao lưu nào để chép'],
+  ['the copy could not be written: {error}', 'không ghi được bản chép: {error}'],
+  ['the folder {place} is not there', 'không thấy folder {place}'],
+  ['the copy came out incomplete', 'bản chép bị thiếu'],
+  ['choose a folder that exists on this computer', 'hãy chọn một folder đang có trên máy này'],
+  ['keep between 1 and 365 copies', 'giữ lại từ 1 tới 365 bản'],
+  ['that is not the name of a backup', 'đó không phải tên của một bản sao lưu'],
+  [
+    'you signed out of this server, so the daily copies stopped',
+    'bạn đã đăng xuất khỏi server này nên việc chép hằng ngày đã dừng',
+  ],
+  [
+    "the server's disk is almost full, so it takes no more files; tell the server's owner",
+    'đĩa của server sắp đầy nên server không nhận thêm file; hãy báo cho chủ server',
+  ],
+  ['days must be between 1 and {LONGEST}', 'số ngày phải nằm trong khoảng 1 tới {LONGEST}'],
+  [
+    'a sign-in cannot last longer unused than it lasts altogether',
+    'thời gian để không của một lần đăng nhập không được dài hơn cả thời gian sống của nó',
+  ],
+  ['the data folder can be read and written', 'đọc và ghi được folder dữ liệu'],
+  ['the data folder cannot be written', 'không ghi được vào folder dữ liệu'],
+  [
+    'give the user that runs the server this folder, then restart it',
+    'trao folder này cho user chạy server rồi khởi động lại server',
+  ],
+  ["only the server's user can read the data", 'chỉ user của server đọc được dữ liệu'],
+  ['others on this machine can read {}', 'người khác trên máy này đọc được {}'],
+  [
+    'run chmod 700 on the folders and chmod 600 on the files',
+    'chạy chmod 700 cho các folder và chmod 600 cho các file',
+  ],
+  ['there is room on the disk', 'đĩa còn đủ chỗ'],
+  ['only {} MB are free on the disk', 'đĩa chỉ còn trống {} MB'],
+  [
+    'free some space, or move the data to a larger disk',
+    'dọn bớt chỗ, hoặc chuyển dữ liệu sang đĩa lớn hơn',
+  ],
+  ['the database is sound', 'database không lỗi'],
+  ['the database is damaged: {}', 'database bị hỏng: {}'],
+  [
+    'stop the server and restore the newest backup into an empty folder',
+    'dừng server rồi restore bản sao lưu mới nhất vào một folder trống',
+  ],
+  ['the clock is right', 'đồng hồ đúng giờ'],
+  ["this machine's clock is off by {} seconds", 'đồng hồ của máy này lệch {} giây'],
+  ['turn on time synchronisation on this machine', 'bật đồng bộ giờ trên máy này'],
+  ['the certificate is good for a while', 'certificate còn hạn lâu'],
+  ['the certificate ends in {} days', 'certificate còn {} ngày nữa là hết hạn'],
+  [
+    'renew the certificate files; the server rereads them by itself',
+    'gia hạn các file certificate; server tự đọc lại',
+  ],
+  [
+    'the address in the invite link answers from this machine',
+    'địa chỉ trong invite link gọi được từ chính máy này',
+  ],
+  ['{} does not answer from this machine', '{} không trả lời khi gọi từ máy này'],
+  [
+    'check address in server.yaml and the firewall; some networks do not let a machine reach its own public address',
+    'kiểm tra address trong server.yaml và tường lửa; có mạng không cho máy gọi vào địa chỉ công khai của chính nó',
+  ],
+  [
+    'the server does not listen on a public address by itself',
+    'server không tự nghe ở địa chỉ công khai',
+  ],
+  [
+    'the server listens on a public address, so anyone on the Internet can knock',
+    'server đang nghe ở địa chỉ công khai, ai trên Internet cũng gõ cửa được',
+  ],
+  [
+    'if that is not wanted, set listen in server.yaml to an address of your own network',
+    'nếu không muốn vậy, đặt listen trong server.yaml thành địa chỉ trong mạng của bạn',
+  ],
+  ['there is a recent backup', 'có bản sao lưu mới'],
+  ['the last automatic backup failed: {failure}', 'lần tự sao lưu gần nhất bị lỗi: {failure}'],
+  ['no backup was made in the last two days', 'hai ngày qua không có bản sao lưu nào'],
+  [
+    'automatic backups are off and there is no recent one',
+    'đang tắt tự sao lưu và không có bản nào mới',
+  ],
+  ['run apivo-server backup and read what it says', 'chạy apivo-server backup rồi đọc thông báo'],
+  [
+    'a backup was copied away from this server lately',
+    'gần đây đã có bản sao lưu được chép khỏi server này',
+  ],
+  [
+    'no backup has left this server in the last seven days; if the disk dies, they die with it',
+    'bảy ngày qua không có bản sao lưu nào rời server này; đĩa hỏng là mất theo',
+  ],
+  [
+    'download one in the app, or copy a file from the backup folder to another machine',
+    'tải một bản trong app, hoặc chép một file trong folder sao lưu sang máy khác',
+  ],
+  ['backups are copied to another place', 'bản sao lưu có được chép sang nơi khác'],
+  ['backups are kept on the same disk as the data', 'bản sao lưu nằm cùng đĩa với dữ liệu'],
+  [
+    'set backup.dir in server.yaml to a folder on another disk, or download them',
+    'đặt backup.dir trong server.yaml sang folder ở đĩa khác, hoặc tải bản sao lưu về',
+  ],
+  [
+    "backups hold the server's keys, wrapped with the recovery code",
+    'bản sao lưu chứa key của server, khóa bằng recovery code',
+  ],
+  [
+    'this server has no recovery code, so its backups hold no keys',
+    'server này chưa có recovery code nên bản sao lưu không chứa key',
+  ],
+  [
+    'run apivo-server recovery-code and write the code down',
+    'chạy apivo-server recovery-code rồi ghi mã lại',
+  ],
+  ['the data matches this version', 'dữ liệu khớp với phiên bản này'],
+  [
+    'the data is at version {data} and this apivo-server writes version {program}',
+    'dữ liệu đang ở phiên bản {data} còn apivo-server này ghi phiên bản {program}',
+  ],
+  [
+    'run the newest apivo-server; it upgrades the data when it starts',
+    'chạy apivo-server mới nhất; nó tự nâng cấp dữ liệu khi khởi động',
+  ],
 ];

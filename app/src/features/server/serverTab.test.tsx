@@ -45,6 +45,7 @@ function open(more: Handlers = {}) {
       name: 'Linh',
       role: 'developer',
       manages: false,
+      lowDisk: false,
       twoFactor: false,
       recoveryLeft: 0,
       email: null,

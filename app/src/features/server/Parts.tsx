@@ -119,6 +119,16 @@ export function Nothing({ children, clear }: { children: string; clear?: (() => 
   );
 }
 
+export function Card({ name, value, note }: { name: string; value: string; note?: string }) {
+  return (
+    <div className={styles.card}>
+      <span className={styles.dim}>{name}</span>
+      <strong>{value}</strong>
+      {note && <span className={styles.dim}>{note}</span>}
+    </div>
+  );
+}
+
 export function Badge({ kind, children }: { kind?: 'ok' | 'warn' | 'dim'; children: ReactNode }) {
   return (
     <span className={styles.badge} data-kind={kind}>

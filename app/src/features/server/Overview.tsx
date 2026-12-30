@@ -4,7 +4,7 @@ import { formatBytes } from '@/i18n/units';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
-import { Answer, Heading } from './Parts';
+import { Answer, Card, Heading } from './Parts';
 import { useRemote } from './remote';
 import type { SectionId } from './Sections';
 import styles from './server.module.css';
@@ -141,14 +141,4 @@ export function Overview({
 // The server does not look for releases itself; the app, released with it, is what knows.
 function isBehind(server: string, app: string): boolean {
   return server.localeCompare(app, 'en', { numeric: true }) < 0;
-}
-
-function Card({ name, value, note }: { name: string; value: string; note?: string }) {
-  return (
-    <div className={styles.card}>
-      <span className={styles.dim}>{name}</span>
-      <strong>{value}</strong>
-      {note && <span className={styles.dim}>{note}</span>}
-    </div>
-  );
 }

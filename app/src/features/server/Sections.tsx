@@ -10,6 +10,7 @@ import {
   ScrollText,
   UserRound,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { t } from '@/i18n';
@@ -19,6 +20,7 @@ import styles from './server.module.css';
 
 export type SectionId =
   | 'overview'
+  | 'operations'
   | 'members'
   | 'workspaces'
   | 'account'
@@ -34,10 +36,13 @@ export interface Section {
   icon: LucideIcon;
   /** Only for someone who looks after the server. The server itself refuses everyone else. */
   managing?: boolean;
+  /** Only for the server's owner. */
+  owner?: boolean;
 }
 
 export const SECTIONS: Section[] = [
   { id: 'overview', title: () => t('Overview'), icon: Activity, managing: true },
+  { id: 'operations', title: () => t('Operations'), icon: Wrench, owner: true },
   { id: 'members', title: () => t('Members'), icon: Users, managing: true },
   { id: 'workspaces', title: () => t('Workspace access'), icon: FolderKey, managing: true },
   { id: 'account', title: () => t('My account'), icon: UserRound },

@@ -22,6 +22,8 @@ import { SignedAs, useRemote, useServers } from './remote';
 import { Nav, SECTIONS, type SectionId } from './Sections';
 import { Services } from './Services';
 import styles from './server.module.css';
+import { Operations } from './upkeep/Operations';
+import { Reminder } from './upkeep/Reminder';
 import { Workspaces } from './Workspaces';
 import { roleName } from './words';
 
@@ -58,7 +60,13 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
   const [chosen, choose] = useMemory<SectionId | null>(`server.section.${id}`, null);
   const now = useToday();
   const manages = account.data?.manages ?? false;
-  const sections = SECTIONS.filter((section) => manages || !section.managing);
+  const owner = account.data?.role === 'owner';
+  const upkeep = useRemote(`${id}/upkeep/${owner}`, () =>
+    owner ? call('remote.upkeep', { server: id }) : Promise.resolve(null),
+  );
+  const sections = SECTIONS.filter(
+    (section) => (manages || !section.managing) && (owner || !section.owner),
+  );
   const current = sections.find((section) => section.id === chosen) ?? sections[0];
   const shown = current?.id ?? 'account';
   const scroll = useHeldScroll(shown);
@@ -67,6 +75,7 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
     choose(section);
     // A key may have been rotated or revoked on the page being left.
     void mine.reload();
+    void upkeep.reload();
   };
   return (
     <div className={styles.tab}>
@@ -81,8 +90,9 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
       </header>
       <Answer from={account}>
         {(person) =>
-          // The line about keys sits above everything, so nothing is drawn until it is known.
-          !mine.data && !mine.problem ? (
+          // The lines about keys and backups sit above everything, so nothing is drawn until they
+          // are known.
+          (!mine.data && !mine.problem) || (upkeep.data === undefined && !upkeep.problem) ? (
             <Skeleton />
           ) : (
             <>
@@ -106,6 +116,12 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
                   )}
                 </Banner>
               )}
+              <Reminder
+                server={id}
+                status={upkeep.data}
+                lowDisk={owner && person.lowDisk}
+                changed={upkeep.reload}
+              />
               <div ref={keepFocus} className={styles.body}>
                 <Nav sections={sections} shown={shown} go={go} />
                 <section
@@ -116,6 +132,7 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
                   data-inset
                 >
                   {shown === 'overview' && <Overview server={id} own={soon.length} go={go} />}
+                  {shown === 'operations' && <Operations server={id} upkeep={upkeep} />}
                   {shown === 'members' && <Members server={id} />}
                   {shown === 'workspaces' && <Workspaces server={id} />}
                   {shown === 'account' && (

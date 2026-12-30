@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { openSettings } from '@/state/settingsPage';
 import { ServerLabel, ServerTab } from './ServerTab';
+import { vietnamese as upkeep } from './upkeep/vietnamese';
 import { vietnamese } from './vietnamese';
 
 /** Opens the server one is signed in to; with none, the page where one is added. */
@@ -16,7 +17,7 @@ async function manage(): Promise<void> {
 
 export const server: Feature = {
   id: 'server',
-  vietnamese,
+  vietnamese: { ...upkeep, ...vietnamese },
   tabs: [{ type: 'server', component: ServerTab, label: ServerLabel }],
   commands: [
     {
