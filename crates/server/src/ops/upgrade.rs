@@ -15,33 +15,47 @@ use crate::{
 
 const VERSION: &str = "server.version";
 
-/// Brings the database at `file` up to `steps`. The copy taken before is kept in `safety`.
-pub fn database(
-    file: &Path,
-    steps: &[&str],
-    safety: &Path,
-    durable: bool,
-) -> Result<Connection, Trouble> {
-    let mut db = open::connect(file, durable)?;
-    let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version as usize > steps.len() {
-        return Err(newer(&db));
+/// One database and all its steps.
+pub struct Upgrade<'a> {
+    pub file: &'a Path,
+    pub steps: &'a [&'a str],
+    pub durable: bool,
+}
+
+/// Brings every database up to its steps. The copies taken before are kept in `safety`. The steps of
+/// all are tried first, so one that fails leaves all of them at the version the earlier server reads.
+pub fn databases(all: &[Upgrade], safety: &Path) -> Result<(), Trouble> {
+    let mut ready = vec![];
+    for one in all {
+        let db = open::connect(one.file, one.durable)?;
+        let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version as usize > one.steps.len() {
+            return Err(newer(&db));
+        }
+        let is_old = version > 0 && (version as usize) < one.steps.len();
+        if is_old {
+            try_out(&db, one, safety)?;
+        }
+        ready.push((db, one.steps, is_old));
     }
-    if version > 0 && (version as usize) < steps.len() {
-        let kept = copy_before(&db, file, safety)?;
-        rehearse(&kept, steps, safety).map_err(|error| {
-            Trouble::conflict(&format!(
-                "the data could not be upgraded and was not changed: {error}. A copy from before \
-                 is at {}; keep using the earlier apivo-server until this is fixed",
-                kept.display()
-            ))
-        })?;
+    for (mut db, steps, is_old) in ready {
+        open::migrate(&mut db, steps)?;
+        if is_old {
+            verify(&db)?;
+        }
     }
-    open::migrate(&mut db, steps)?;
-    if version > 0 && (version as usize) < steps.len() {
-        verify(&db)?;
-    }
-    Ok(db)
+    Ok(())
+}
+
+fn try_out(db: &Connection, one: &Upgrade, safety: &Path) -> Result<(), Trouble> {
+    let kept = copy_before(db, one.file, safety)?;
+    rehearse(&kept, one.steps, safety).map_err(|error| {
+        Trouble::conflict(&format!(
+            "the data could not be upgraded and was not changed: {error}. A copy from before is at \
+             {}; keep using the earlier apivo-server until this is fixed",
+            kept.display()
+        ))
+    })
 }
 
 /// Remembers who opened the data last, so an older server can say which version it needs.
@@ -121,9 +135,19 @@ mod tests {
         INSERT INTO thing VALUES ('kept');";
     const TWO: &str = "ALTER TABLE thing ADD COLUMN size INTEGER;";
 
+    fn database(file: &Path, steps: &[&str], safety: &Path) -> Result<Connection, Trouble> {
+        let one = Upgrade {
+            file,
+            steps,
+            durable: false,
+        };
+        databases(&[one], safety)?;
+        open::connect(file, false)
+    }
+
     fn first(dir: &Path) -> PathBuf {
         let file = dir.join("server.db");
-        drop(database(&file, &[ONE], &dir.join("backups"), false).unwrap());
+        drop(database(&file, &[ONE], &dir.join("backups")).unwrap());
         file
     }
 
@@ -134,7 +158,7 @@ mod tests {
         let before = fs::read(&file).unwrap();
         let broken = "ALTER TABLE thing ADD COLUMN size INTEGER; INSERT INTO nowhere VALUES (1);";
         let safety = dir.path().join("backups");
-        let error = database(&file, &[ONE, broken], &safety, false)
+        let error = database(&file, &[ONE, broken], &safety)
             .unwrap_err()
             .to_string();
         assert!(
@@ -143,7 +167,7 @@ mod tests {
         );
         assert_eq!(fs::read(&file).unwrap(), before);
         // Fixed in a later build: it goes through.
-        let db = database(&file, &[ONE, TWO], &safety, false).unwrap();
+        let db = database(&file, &[ONE, TWO], &safety).unwrap();
         let names: i64 = db
             .query_row("SELECT count(size) + count(name) FROM thing", [], |r| {
                 r.get(0)
@@ -153,11 +177,32 @@ mod tests {
     }
 
     #[test]
+    fn a_step_that_fails_in_the_second_database_leaves_the_first_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let server = first(dir.path());
+        let runs = dir.path().join("runs.db");
+        let safety = dir.path().join("backups");
+        database(&runs, &[ONE], &safety).unwrap();
+        let of = |file, steps| Upgrade {
+            file,
+            steps,
+            durable: false,
+        };
+        let broken = [ONE, "INSERT INTO nowhere VALUES (1);"];
+        let both = [of(&server, &[ONE, TWO][..]), of(&runs, &broken)];
+        let error = databases(&both, &safety).unwrap_err().to_string();
+        assert!(error.contains("not changed"), "{error}");
+        // The earlier server still opens it.
+        database(&server, &[ONE], &safety).unwrap();
+        database(&runs, &[ONE], &safety).unwrap();
+    }
+
+    #[test]
     fn a_copy_from_before_the_upgrade_is_kept() {
         let dir = tempfile::tempdir().unwrap();
         let file = first(dir.path());
         let safety = dir.path().join("backups");
-        database(&file, &[ONE, TWO], &safety, false).unwrap();
+        database(&file, &[ONE, TWO], &safety).unwrap();
         let kept: Vec<_> = fs::read_dir(&safety).unwrap().flatten().collect();
         assert_eq!(kept.len(), 1, "{kept:?}");
         let db = Connection::open(kept[0].path()).unwrap();
@@ -186,7 +231,7 @@ mod tests {
             fs::copy(dir.path().join(name), dead.path().join(name)).unwrap();
         }
         let file = dead.path().join("server.db");
-        let db = database(&file, &[ONE, TWO], &safety, false).unwrap();
+        let db = database(&file, &[ONE, TWO], &safety).unwrap();
         let rows: i64 = db
             .query_row("SELECT count(*) FROM thing", [], |r| r.get(0))
             .unwrap();
@@ -197,11 +242,11 @@ mod tests {
     fn an_older_server_says_which_version_it_needs() {
         let dir = tempfile::tempdir().unwrap();
         let file = first(dir.path());
-        let db = database(&file, &[ONE], &dir.path().join("backups"), false).unwrap();
+        let db = database(&file, &[ONE], &dir.path().join("backups")).unwrap();
         stamp(&db, 1).unwrap();
         db.pragma_update(None, "user_version", 2).unwrap();
         drop(db);
-        let error = database(&file, &[ONE], &dir.path().join("backups"), false)
+        let error = database(&file, &[ONE], &dir.path().join("backups"))
             .unwrap_err()
             .to_string();
         let needed = format!("apivo-server {} or newer", env!("CARGO_PKG_VERSION"));
