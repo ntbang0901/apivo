@@ -9,3 +9,4 @@ pub mod record;
 pub mod restore;
 pub mod schedule;
 pub mod sealed;
+pub mod upgrade;

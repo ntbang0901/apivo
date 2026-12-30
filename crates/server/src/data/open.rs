@@ -6,7 +6,7 @@ use std::{
 
 use rusqlite::{Connection, params};
 
-use crate::{door::error::Trouble, random};
+use crate::{door::error::Trouble, ops::upgrade, random};
 
 pub const SERVER_DB: &str = "server.db";
 pub const RUNS_DB: &str = "runs.db";
@@ -83,13 +83,14 @@ pub fn migrate(db: &mut Connection, steps: &[&str]) -> Result<(), Trouble> {
 
 /// Opens both data files, upgrades them and returns the connection to `server.db`.
 pub fn prepare(dir: &Path) -> Result<Connection, Trouble> {
-    let mut db = connect(&dir.join(SERVER_DB), true)?;
-    migrate(&mut db, SERVER_STEPS)?;
+    let safety = dir.join("backups");
+    let db = upgrade::database(&dir.join(SERVER_DB), SERVER_STEPS, &safety, true)?;
     db.execute(
         "INSERT OR IGNORE INTO meta (one, server, seq, floor) VALUES (1, ?1, 0, 0)",
         params![random::hex_id::<16>()?],
     )?;
-    migrate(&mut connect(&dir.join(RUNS_DB), false)?, RUNS_STEPS)?;
+    upgrade::database(&dir.join(RUNS_DB), RUNS_STEPS, &safety, false)?;
+    upgrade::stamp(&db, apivo_local::now())?;
     Ok(db)
 }
 
