@@ -34,6 +34,8 @@ function makeCertificate(folder: string) {
 
 /** The real `apivo-server` on a temporary folder. */
 export interface SyncServer {
+  /** Where its data is, to change behind its back while it is stopped. */
+  data: string;
   invite: string;
   address: string;
   /** The authority file of a server started with `trusted`. */
@@ -127,6 +129,7 @@ export async function startSyncServer({ trusted = false, mailPort = 0 } = {}): P
   };
   await start();
   return {
+    data,
     invite,
     address: `https://127.0.0.1:${port}`,
     authority: tls?.authority ?? null,
