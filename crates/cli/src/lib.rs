@@ -1,5 +1,6 @@
 //! The `apivo` command. A library so the app can ship the command without carrying a second program.
 
+mod account;
 mod answers;
 mod args;
 mod ask;
@@ -150,6 +151,9 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Send(args) => send::send(*args).await,
             Command::Open(args) => open::open(&args.targets),
             Command::Scan(args) => scan::scan(&args),
+            Command::Login(args) => account::login(args).await,
+            Command::Logout(args) => account::logout(args).await,
+            Command::Whoami(args) => account::whoami(args).await,
             Command::Dataset { command, json } => Ok(dataset::command(command, json).await),
             Command::Mock { command } => match command {
                 MockCommand::Run(args) => mock::run(*args).await,

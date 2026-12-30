@@ -1,3 +1,4 @@
+mod account;
 mod dataset;
 mod exchange;
 mod items;
@@ -7,6 +8,7 @@ mod space;
 mod values;
 mod variables;
 
+pub use account::*;
 pub use exchange::*;
 pub use items::*;
 pub use manage::*;
@@ -170,6 +172,15 @@ pub enum Command {
         #[command(subcommand)]
         command: MockCommand,
     },
+    /// Sign in to a sync server
+    #[command(help_template = HELP, override_usage = "apivo login [SERVER] [OPTIONS]", after_help = LOGIN_NOTES)]
+    Login(LoginArgs),
+    /// Sign out of a sync server
+    #[command(help_template = HELP, override_usage = "apivo logout [SERVER]")]
+    Logout(LogoutArgs),
+    /// Show which account and key the server sees
+    #[command(help_template = HELP, override_usage = "apivo whoami [OPTIONS]", after_help = WHOAMI_NOTES)]
+    Whoami(WhoamiArgs),
     /// View and add items in this machine's vault, shared with the app
     #[command(help_template = HELP, override_usage = "apivo secret <COMMAND>", after_help = VAULT_NOTES, subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Secret {

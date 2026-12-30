@@ -77,7 +77,15 @@ fn an_environment_is_created_listed_read_and_deleted() {
 fn a_new_environment_takes_a_color_beside_the_flag_that_colors_output() {
     let place = Place::new();
     space::workspace(&place);
-    let args = ["env", "create", "Prod", "--env-color", "red", "--color", "off"];
+    let args = [
+        "env",
+        "create",
+        "Prod",
+        "--env-color",
+        "red",
+        "--color",
+        "off",
+    ];
     run(&place, &args).exits(0);
     assert!(space::everything(&place).contains("color: red"));
 }
