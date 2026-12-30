@@ -27,6 +27,12 @@ export type AddMember = { server: string, login: string, name?: string, role: st
 
 export type AddRemote = { url: string, };
 
+export type AddService = { server: string, name: string, 
+/**
+ * `developer` on the team, or `viewer`, `editor` or `admin` with `workspace`.
+ */
+role: string, workspace?: string, };
+
 export type AddVaultItem = { name: string, 
 /**
  * Missing leaves it empty, to fill later.
@@ -909,6 +915,8 @@ credentials?: { [key in string]: string }, remember?: boolean, };
 export type ChangeMember = { server: string, member: string, role?: string, active?: boolean, };
 
 export type ChangePassword = { server: string, old: string, new: string, };
+
+export type ChangeService = { server: string, service: string, name?: string, role?: string, workspace?: string, active?: boolean, };
 
 /**
  * Change history the app keeps locally.
@@ -3848,6 +3856,8 @@ account: string, };
 
 export type OnePasswordSignIn = "app" | "serviceAccount";
 
+export type OneService = { server: string, service: string, };
+
 export type OnlinePerson = { id: string, name: string, };
 
 export type OpenWorkspace = { path: string, };
@@ -5985,6 +5995,20 @@ workspaces: Array<string>, };
 
 export type ServerWorkspace = { server: string, workspace: string, };
 
+/**
+ * An account for a pipeline: it has no password, only API keys, and belongs to the team rather
+ * than to whoever made it.
+ */
+export type ServiceAccount = { id: string, name: string, 
+/**
+ * `developer` on the team, or `viewer`, `editor` or `admin` on one workspace.
+ */
+role: string, workspace: string | null, workspaceName: string | null, active: boolean, createdAt: number, 
+/**
+ * Keys that still work.
+ */
+keys: number, usedAt: number | null, };
+
 export type SessionInfo = { id: string, client: ClientKind, name: string, createdAt: number, usedAt: number | null, usedIp: string | null, expiresAt: number | null, current: boolean, };
 
 export type SetAccess = { workspace: string, name: string, access: string, };
@@ -7725,6 +7749,7 @@ export interface Api {
   'problem.list': { params: Nothing; result: Array<Finding> };
   'remote.account': { params: ServerId; result: ServerAccount };
   'remote.addMember': { params: AddMember; result: Invitation };
+  'remote.addService': { params: AddService; result: ServiceAccount };
   'remote.audit': { params: ReadAudit; result: AuditPage };
   'remote.browserCancel': { params: BrowserId; result: null };
   'remote.browserStart': { params: BrowserStart; result: BrowserPage };
@@ -7732,6 +7757,7 @@ export interface Api {
   'remote.changeKey': { params: ChangeKey; result: KeyInfo };
   'remote.changeMember': { params: ChangeMember; result: null };
   'remote.changePassword': { params: ChangePassword; result: null };
+  'remote.changeService': { params: ChangeService; result: ServiceAccount };
   'remote.choosePassword': { params: ChoosePassword; result: null };
   'remote.confirm': { params: ConfirmPassword; result: null };
   'remote.confirmTwoFactor': { params: TwoFactorCode; result: RecoveryCodes };
@@ -7750,8 +7776,11 @@ export interface Api {
   'remote.overview': { params: ServerId; result: Overview | null };
   'remote.peek': { params: Peek; result: Peeked };
   'remote.people': { params: ServerWorkspace; result: WorkspacePeople };
+  'remote.removeService': { params: OneService; result: null };
   'remote.revokeKeys': { params: RevokeKeys; result: Revoked };
   'remote.rotateKey': { params: RotateKey; result: NewKey };
+  'remote.serviceKeys': { params: OneService; result: Array<KeyInfo> };
+  'remote.services': { params: ServerId; result: Array<ServiceAccount> };
   'remote.sessions': { params: ServerId; result: Array<SessionInfo> };
   'remote.setKeyPolicy': { params: SetKeyPolicy; result: KeyPolicy };
   'remote.setPerson': { params: SetPerson; result: null };

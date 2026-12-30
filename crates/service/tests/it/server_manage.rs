@@ -161,6 +161,49 @@ async fn keys_devices_and_the_audit_log_are_read_and_exported() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_service_account_is_given_keys_of_its_own_and_taken_away_again() {
+    let (server, owner, id) = signed().await;
+    let new = json!({ "server": id, "name": "Orders CI", "role": "editor",
+                      "workspace": WORKSPACE });
+    let asked = owner.fails("remote.addService", new.clone()).await;
+    assert_eq!(need_of(&asked.detail), "confirm", "{asked}");
+    confirm(&owner, &id, &server.owner.password).await;
+    let made = owner.call("remote.addService", new).await;
+    assert_eq!(
+        (&made["role"], &made["keys"]),
+        (&json!("editor"), &json!(0))
+    );
+
+    let params = json!({ "server": id, "name": "pipeline", "service": made["id"],
+                         "limits": {}, "days": 30 });
+    let key = owner.call("remote.newKey", params).await;
+    assert_eq!(key["key"]["accountName"], "Orders CI");
+    let ci = server.owner.with(key["token"].as_str().unwrap());
+    assert_eq!(ci.get("/me").await.0, 200);
+    let of = json!({ "server": id, "service": made["id"] });
+    let keys = owner.call("remote.serviceKeys", of.clone()).await;
+    assert_eq!(keys[0]["name"], "pipeline");
+
+    let params = json!({ "server": id, "service": made["id"], "active": false });
+    let off = owner.call("remote.changeService", params).await;
+    assert_eq!(off["active"], false);
+    assert_eq!(ci.get("/me").await.0, 401);
+    let params = json!({ "server": id, "service": made["id"], "active": true,
+                         "name": "Billing CI", "role": "developer" });
+    let back = owner.call("remote.changeService", params).await;
+    assert_eq!(
+        (&back["name"], &back["role"], &back["workspace"]),
+        (&json!("Billing CI"), &json!("developer"), &Value::Null)
+    );
+    assert_eq!(ci.get("/me").await.0, 200);
+
+    owner.call("remote.removeService", of).await;
+    assert_eq!(ci.get("/me").await.0, 401);
+    let left = owner.call("remote.services", json!({ "server": id })).await;
+    assert_eq!(left, json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn two_factor_sign_in_is_turned_on_in_the_app_and_then_asked_for() {
     let (server, owner, id) = signed().await;
     let password = server.owner.password.clone();

@@ -16,11 +16,7 @@ use tokio::{sync::Notify, time::timeout};
 use ts_rs::TS;
 
 use super::{ServerView, failure, keep, reach};
-use crate::{
-    ApiError,
-    ctx::Ctx,
-    route::Route,
-};
+use crate::{ApiError, ctx::Ctx, route::Route};
 
 /// Long enough to find the password and the phone.
 const PATIENCE: Duration = Duration::from_secs(5 * 60);
@@ -88,9 +84,7 @@ async fn start(ctx: Ctx, params: BrowserStart) -> Result<BrowserPage, ApiError> 
     let name = format!("{APP_NAME} ({})", std::env::consts::OS);
     let browser = Browser::start(&at, ClientKind::App, &name)
         .await
-        .map_err(|error| {
-            ApiError::refused(format!("cannot wait for the browser: {error}"))
-        })?;
+        .map_err(|error| ApiError::refused(format!("cannot wait for the browser: {error}")))?;
     let page = BrowserPage {
         id: NEXT.fetch_add(1, Ordering::Relaxed).to_string(),
         url: browser.url().to_owned(),

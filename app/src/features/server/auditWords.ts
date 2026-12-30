@@ -27,6 +27,10 @@ export const ACTS = [
   'key.change',
   'key.rotate',
   'key.revoke',
+  'service.create',
+  'service.change',
+  'service.delete',
+  'login.reused',
   'session.revoke',
   'session.revokeOthers',
   'team.keyPolicy',
@@ -58,6 +62,10 @@ export function actName(act: string): string {
   if (act === 'key.change') return t('Changed an API key');
   if (act === 'key.rotate') return t('Rotated an API key');
   if (act === 'key.revoke') return t('Revoked an API key');
+  if (act === 'service.create') return t('Created a service account');
+  if (act === 'service.change') return t('Changed a service account');
+  if (act === 'service.delete') return t('Deleted a service account');
+  if (act === 'login.reused') return t('Refused a sign-in code used a second time');
   if (act === 'session.revoke') return t('Signed out a device');
   if (act === 'session.revokeOthers') return t('Signed out other devices');
   if (act === 'team.keyPolicy') return t('Changed the key lifetime limit');

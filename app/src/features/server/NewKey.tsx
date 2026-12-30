@@ -70,7 +70,18 @@ export const showToken = (made: Made): Promise<unknown> =>
 
 const LIVES = [30, 60, 90, 180, 365];
 
-function NewKeyForm({ server, close }: { server: string; close: (made?: Made) => void }) {
+/** The account the key is for, when it isn't one's own. */
+type Owner = { id: string; name: string };
+
+function NewKeyForm({
+  server,
+  service,
+  close,
+}: {
+  server: string;
+  service?: Owner;
+  close: (made?: Made) => void;
+}) {
   const workspaces = useRemote(server, () => call('remote.workspaces', { server }));
   const policy = useRemote(`${server}/policy`, () => call('remote.keyPolicy', { server }));
   const nodes = useTree((state) => state.nodes);
@@ -109,7 +120,13 @@ function NewKeyForm({ server, close }: { server: string; close: (made?: Made) =>
     };
     try {
       const made = await guarded(server, () =>
-        call('remote.newKey', { server, name, limits, days: life === 'never' ? null : days }),
+        call('remote.newKey', {
+          server,
+          name,
+          limits,
+          days: life === 'never' ? null : days,
+          service: service?.id,
+        }),
       );
       if (made) close(made.value);
       else setBusy(false);
@@ -120,8 +137,12 @@ function NewKeyForm({ server, close }: { server: string; close: (made?: Made) =>
   };
   return (
     <Dialog
-      title={t('New API key')}
-      description={t('For a pipeline or a script. It can never do more than you can.')}
+      title={service ? t('New key for {name}', { name: service.name }) : t('New API key')}
+      description={
+        service
+          ? t('It can never do more than the service account can.')
+          : t('For a pipeline or a script. It can never do more than you can.')
+      }
       size="md"
       submitLabel={t('Create key')}
       submitDisabled={!ready}
@@ -211,8 +232,10 @@ function NewKeyForm({ server, close }: { server: string; close: (made?: Made) =>
   );
 }
 
-export async function newKey(server: string): Promise<boolean> {
-  const made = await openDialog<Made>((close) => <NewKeyForm server={server} close={close} />);
+export async function newKey(server: string, service?: Owner): Promise<boolean> {
+  const made = await openDialog<Made>((close) => (
+    <NewKeyForm server={server} service={service} close={close} />
+  ));
   if (!made) return false;
   void showToken(made);
   return true;

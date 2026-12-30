@@ -120,6 +120,78 @@ test('the owner adds a teammate, watches them join, and turns them off', async (
   await expect(second.call('remote.account', { server })).rejects.toThrow();
 });
 
+test('a pipeline gets an account of its own, which a developer cannot manage', async ({
+  bridge,
+  page,
+  workspace: _,
+  openApp,
+  team,
+  second,
+  playwright,
+}) => {
+  test.setTimeout(90_000);
+  const server = await signIn(bridge, team, team.login, team.password);
+  await keepCopies(page);
+  await openApp();
+  await run(page, 'Manage server');
+
+  const services = await section(page, 'Service accounts');
+  await services.getByRole('button', { name: 'New service account…' }).click();
+  const form = page.getByRole('dialog', { name: 'New service account' });
+  await form.getByRole('textbox', { name: 'Account name' }).fill('CI đơn hàng 🚀');
+  await form.getByRole('button', { name: 'Create account' }).click();
+  await confirmPassword(page, team.password);
+  const account = services.getByRole('row', { name: 'CI đơn hàng 🚀' });
+  await expect(account).toContainText('Developer');
+
+  await account.getByRole('button', { name: 'Actions for CI đơn hàng 🚀' }).click();
+  await page.getByRole('menuitem', { name: 'New key…' }).click();
+  const key = page.getByRole('dialog', { name: 'New key for CI đơn hàng 🚀' });
+  await key.getByRole('textbox', { name: 'Key name' }).fill('pipeline');
+  await key.getByRole('button', { name: 'Create key' }).click();
+  const shown = page.getByRole('dialog', { name: /^Copy the key/ });
+  const token = (await shown.getByText(/^s1k_/).textContent()) ?? '';
+  await shown.getByRole('button', { name: 'Copy key' }).click();
+  await shown.getByRole('button', { name: 'Done' }).click();
+  await expect(services.getByRole('row', { name: 'pipeline' })).toBeVisible();
+
+  const address = /at=([^&]+)/.exec(team.invite)?.[1] ?? '';
+  const outside = await playwright.request.newContext({
+    baseURL: decodeURIComponent(address),
+    ignoreHTTPSErrors: true,
+    extraHTTPHeaders: { authorization: `Bearer ${token}` },
+  });
+  expect((await outside.get('/api/v1/me')).status()).toBe(200);
+  await account.getByRole('button', { name: 'Actions for CI đơn hàng 🚀' }).click();
+  await page.getByRole('menuitem', { name: 'Turn off' }).click();
+  await expect(account).toContainText('Turned off');
+  expect((await outside.get('/api/v1/me')).status()).toBe(401);
+  await outside.dispose();
+
+  // Someone who only develops is offered none of this, and the server refuses them as well.
+  const added = await bridge.call('remote.addMember', {
+    server,
+    login: 'linh',
+    name: 'Linh',
+    role: 'developer',
+  });
+  const found = await second.call('remote.peek', { text: team.invite });
+  const chosen = 'linh keeps a long passphrase';
+  await second.call('remote.choosePassword', {
+    server: found.server,
+    address: found.address,
+    pin: found.pin,
+    login: 'linh',
+    code: added.code,
+    password: chosen,
+  });
+  await signIn(second, team, 'linh', chosen);
+  await expect(second.call('remote.services', { server })).rejects.toThrow();
+  await expect(second.call('remote.audit', { server })).rejects.toThrow();
+  await expect(second.call('remote.keys', { server, team: true })).rejects.toThrow();
+  await expect(second.call('remote.members', { server })).rejects.toThrow();
+});
+
 test('a lost device is signed out from the list of devices', async ({
   bridge,
   page,

@@ -1,66 +1,15 @@
 import { useState } from 'react';
 import type { KeyInfo, NewKey } from '@/engine/api';
-import { call, errorMessage } from '@/engine/client';
+import { call } from '@/engine/client';
 import { t } from '@/i18n';
-import { Dialog } from '@/ui/Dialog';
-import { openDialog } from '@/ui/dialogs';
-import { Banner } from '@/ui/Notice';
+import { confirm, openDialog } from '@/ui/dialogs';
 import { TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
 import { toast } from '@/ui/toast';
-import { guarded } from './confirm';
+import { act } from './confirm';
+import { Doing } from './Doing';
 import { showToken } from './NewKey';
 import styles from './server.module.css';
-
-/** A dialog that runs `work` on submit and stays open, saying why, when it fails. */
-function Doing<T>({
-  server,
-  work,
-  close,
-  ready = true,
-  children,
-  ...words
-}: {
-  server: string;
-  title: string;
-  description: string;
-  submitLabel: string;
-  danger?: boolean;
-  ready?: boolean;
-  work: () => Promise<T>;
-  close: (result?: T) => void;
-  children: React.ReactNode;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const submit = async () => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      const done = await guarded(server, work);
-      if (done) close(done.value);
-      else setBusy(false);
-    } catch (error) {
-      setFailure(errorMessage(error));
-      setBusy(false);
-    }
-  };
-  return (
-    <Dialog
-      {...words}
-      size="md"
-      busy={busy}
-      submitDisabled={!ready}
-      onClose={() => close()}
-      onSubmit={() => void submit()}
-    >
-      <div className={styles.form}>
-        {children}
-        {failure && <Banner kind="error">{failure}</Banner>}
-      </div>
-    </Dialog>
-  );
-}
 
 function Rotate({
   server,
@@ -161,4 +110,27 @@ export async function revokeEverything(server: string, count: number): Promise<b
   if (revoked === undefined) return false;
   toast(t('Revoked {count} {count:key|keys}', { count: revoked }), { kind: 'ok' });
   return true;
+}
+
+/** Revokes the keys once the person agrees. */
+export async function revokeChosen(server: string, list: KeyInfo[]): Promise<void> {
+  const [only] = list;
+  const agreed = await confirm({
+    title:
+      list.length === 1 && only
+        ? t('Revoke the key “{name}”?', { name: only.name })
+        : t('Revoke {count} keys?', { count: list.length }),
+    message: t("Whatever uses it is refused from the next call on. This can't be undone."),
+    confirmLabel: list.length === 1 ? t('Revoke key') : t('Revoke keys'),
+    danger: true,
+  });
+  if (!agreed) return;
+  const ids = list.map((key) => key.id);
+  const revoked = await act(server, t("Couldn't revoke"), () =>
+    call('remote.revokeKeys', { server, ids, all: false, confirm: '' }),
+  );
+  if (revoked) {
+    const count = revoked.value.revoked;
+    toast(t('Revoked {count} {count:key|keys}', { count }), { kind: 'ok' });
+  }
 }

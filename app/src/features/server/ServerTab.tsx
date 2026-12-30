@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bot,
   FolderKey,
   KeyRound,
   KeySquare,
@@ -25,12 +26,21 @@ import { Members } from './Members';
 import { Overview } from './Overview';
 import { Answer } from './Parts';
 import { useRemote, useServers } from './remote';
+import { Services } from './Services';
 import styles from './server.module.css';
 import { Workspaces } from './Workspaces';
 import { roleName } from './words';
 
 export type SectionId =
-  'overview' | 'members' | 'workspaces' | 'account' | 'devices' | 'keys' | 'teamKeys' | 'audit';
+  | 'overview'
+  | 'members'
+  | 'workspaces'
+  | 'account'
+  | 'devices'
+  | 'keys'
+  | 'teamKeys'
+  | 'services'
+  | 'audit';
 
 interface Section {
   id: SectionId;
@@ -48,6 +58,7 @@ const SECTIONS: Section[] = [
   { id: 'devices', title: () => t('Devices'), icon: MonitorSmartphone },
   { id: 'keys', title: () => t('API keys'), icon: KeyRound },
   { id: 'teamKeys', title: () => t('Team keys'), icon: KeySquare, managing: true },
+  { id: 'services', title: () => t('Service accounts'), icon: Bot, managing: true },
   { id: 'audit', title: () => t('Audit log'), icon: ScrollText, managing: true },
 ];
 
@@ -130,6 +141,7 @@ function Signed({ id, name, address }: { id: string; name: string; address: stri
                 {shown === 'devices' && <Devices server={id} />}
                 {shown === 'keys' && <Keys key="mine" server={id} team={false} />}
                 {shown === 'teamKeys' && <Keys key="team" server={id} team />}
+                {shown === 'services' && <Services server={id} />}
                 {shown === 'audit' && <Audit server={id} />}
               </section>
             </div>

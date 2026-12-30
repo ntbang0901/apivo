@@ -97,9 +97,7 @@ export async function startSyncServer({ trusted = false } = {}): Promise<SyncSer
   const password = randomBytes(12).toString('base64url');
   const port = await freePort();
   const tls = trusted ? makeCertificate(folder) : null;
-  const files = tls
-    ? ['--tls', 'files', '--certificate', tls.certificate, '--key', tls.key]
-    : [];
+  const files = tls ? ['--tls', 'files', '--certificate', tls.certificate, '--key', tls.key] : [];
   const invite = setUp(data, port, password, files);
   let child: ChildProcess | null = null;
   let ended: Promise<unknown> = Promise.resolve();

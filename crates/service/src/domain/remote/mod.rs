@@ -7,6 +7,7 @@ mod connect;
 mod keys;
 mod password;
 mod security;
+mod services;
 mod team;
 
 use apivo_core::APP_NAME;
@@ -42,6 +43,7 @@ pub(crate) fn routes() -> Vec<Route> {
     .chain(keys::routes())
     .chain(security::routes())
     .chain(browser::routes())
+    .chain(services::routes())
     .collect()
 }
 
