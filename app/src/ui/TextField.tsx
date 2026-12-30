@@ -162,6 +162,8 @@ interface NumberProps extends FieldProps {
   max?: number;
   /** Leaving the field or pressing Enter, for places where a half-typed number must not take effect yet. */
   onDone?: () => void;
+  /** Escape while typing, to go back to the saved number. */
+  onCancel?: () => void;
   /** The unit shown after the field, for example `ms`. */
   unit?: string;
   placeholder?: string;
@@ -174,6 +176,7 @@ export function NumberField({
   min = 0,
   max = MOST,
   onDone,
+  onCancel,
   unit,
   placeholder,
   ...field
@@ -196,12 +199,20 @@ export function NumberField({
           inputMode="numeric"
           value={typed ?? value ?? ''}
           placeholder={placeholder}
+          aria-invalid={field.error ? true : undefined}
+          aria-describedby={field.error || field.hint ? `${id}-note` : undefined}
           onChange={(event) => change(event.target.value)}
           onBlur={() => {
             setTyped(null);
             onDone?.();
           }}
-          onKeyDown={(event) => event.key === 'Enter' && onDone?.()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') onDone?.();
+            if (event.key !== 'Escape' || !onCancel || typed === null) return;
+            event.preventDefault();
+            setTyped(null);
+            onCancel();
+          }}
           autoComplete="off"
           className={styles.input}
         />
