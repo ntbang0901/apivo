@@ -138,6 +138,15 @@ it('keeps the keyboard on Stop when agents finish, and says the same in both pla
   expect(stop()).toHaveFocus();
 });
 
+it('stops saying an agent waits for an answer as soon as it was given', async () => {
+  let now = [working({ waiting: true })];
+  start(() => ({ turns: [turn(1)], working: now }));
+  expect(await screen.findAllByText('Claude Code is waiting for your answer')).toHaveLength(2);
+  now = [];
+  await announce();
+  expect(screen.queryByText('Claude Code is waiting for your answer')).toBeNull();
+});
+
 it('keeps the bar and its Stop button in place while nobody works', async () => {
   start(() => ({ turns: [turn(1)], working: [] }));
   expect(await screen.findByText('No agent is working')).toBeVisible();

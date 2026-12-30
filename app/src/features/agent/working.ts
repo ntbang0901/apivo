@@ -31,8 +31,11 @@ function show(): void {
 function follow(): void {
   const { working, isRead } = useAgents.getState();
   const isBusy = working.length > 0;
-  const isShown = useWorking.getState().length > 0;
-  if (isBusy !== isShown && isRead) {
+  const shown = useWorking.getState();
+  const isShown = shown.length > 0;
+  // Once answered, nobody waits for the user any more, so that line does not linger.
+  const isOver = !isBusy && shown.some((one) => one.waiting);
+  if (isBusy !== isShown && isRead && !isOver) {
     timer ??= setTimeout(show, isBusy ? BEFORE : LINGER);
     return;
   }
