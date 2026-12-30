@@ -54,6 +54,7 @@ fn tidied(typed: &str) -> Option<String> {
 
 /// Only the person themselves: whoever can set an address can take the account through it.
 async fn change(call: Call, _: Caller, asked: Address) -> Result<Done, Trouble> {
+    call.session_only()?;
     call.confirmed()?;
     let email = match asked.email.trim() {
         "" => None,

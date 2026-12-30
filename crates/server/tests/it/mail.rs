@@ -8,7 +8,10 @@ use apivo_server::{
 };
 use serde_json::{Value, json};
 
-use crate::{inbox::Inbox, support::confirmed};
+use crate::{
+    inbox::Inbox,
+    support::{confirmed, key},
+};
 
 async fn mailing() -> (TestServer, Inbox) {
     mailing_with(|_| {}).await
@@ -167,6 +170,16 @@ async fn a_forgotten_password_is_chosen_again_from_the_mailed_link() {
     let body = json!({ "login": owner.login, "password": chosen, "client": "app", "name": "x" });
     let (status, body) = anonymous.call("POST", "/login", body).await;
     assert_eq!(status, 200, "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_api_key_cannot_point_the_link_at_someone_else() {
+    let (server, _mails) = mailing().await;
+    let (leaked, _) = key(&server.owner, json!({})).await;
+    let (status, body) = set_email(&leaked, "thief@example.test").await;
+    assert_eq!(status, 403, "{body}");
+    let (_, me) = server.owner.get("/me").await;
+    assert_eq!(me["account"]["email"], Value::Null, "{me}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
