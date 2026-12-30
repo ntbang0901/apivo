@@ -28,7 +28,10 @@ function open(list: ServiceAccount[]) {
   const engine = fakeEngine({
     'remote.services': () => list,
     'remote.workspaces': () => workspaces,
-    'remote.collections': () => [{ id: 'c', name: 'Checkout API' }],
+    'remote.collections': () => [
+      { id: 'c', name: 'Checkout API' },
+      { id: 'n', name: '' },
+    ],
     'remote.addService': () => orders,
     'remote.changeService': () => ({ ...orders, active: false }),
     'remote.removeService': () => null,
@@ -75,6 +78,7 @@ describe('service accounts', () => {
     await userEvent.click(role);
     await userEvent.click(await screen.findByRole('option', { name: 'Viewer' }));
     await userEvent.click(await within(form).findByRole('combobox', { name: 'Collection' }));
+    expect(await screen.findByRole('option', { name: 'Untitled' })).toBeVisible();
     await userEvent.click(await screen.findByRole('option', { name: 'Checkout API' }));
     await userEvent.click(role);
     await userEvent.click(await screen.findByRole('option', { name: 'Admin' }));

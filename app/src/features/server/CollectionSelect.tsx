@@ -1,5 +1,6 @@
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { namedOr } from '@/ui/ItemName';
 import { Select } from '@/ui/Select';
 import { useRemote } from './remote';
 import styles from './server.module.css';
@@ -27,7 +28,7 @@ export function CollectionSelect({
       value={value}
       options={[
         { value: '', label: t('Every collection') },
-        ...found.data.map((one) => ({ value: one.id, label: one.name })),
+        ...found.data.map((one) => ({ value: one.id, label: namedOr(one.name) })),
       ]}
       onChange={onChange}
     />
