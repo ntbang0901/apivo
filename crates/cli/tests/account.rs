@@ -438,6 +438,15 @@ exit [lindex [wait] 3]
         assert_eq!(told["credential"]["kind"], "session");
         assert_eq!(told["credential"]["source"], "login");
 
+        // Signing in once more takes the place of the first sign-in, here and on the server.
+        server.clock.advance(Duration::from_secs(90));
+        let later = two_factor_code(&secret, server.clock.now());
+        typing(&place, &server, password, Some(&later)).exits(0);
+        run(&place, &["whoami"], &[]).exits(0);
+        let mine = sessions(&server).await;
+        let mine = mine.iter().filter(|name| name.contains("CLI"));
+        assert_eq!(mine.count(), 1);
+
         run(&place, &["logout"], &[]).exits(0);
         assert!(
             sessions(&server)

@@ -104,6 +104,11 @@ fn completed(known: &Known, text: &str) -> Result<Server> {
     Ok(server)
 }
 
+/// An API key keeps working until it is revoked; only a sign-in ends by signing out.
+fn is_session(token: &Token) -> bool {
+    token.reveal().starts_with("s1s_")
+}
+
 fn remote(server: Server, token: Option<Token>) -> Result<Remote> {
     let client = apivo_http::Client::new(usual_network()).context("cannot set up the network")?;
     Ok(Remote::new(client, server, token))

@@ -4,7 +4,7 @@ use apivo_wire::Me;
 use serde_json::{Value, json};
 use time::{OffsetDateTime, macros::format_description};
 
-use super::{CLIENT, Known, completed, parse, remote, said, server_of, variable};
+use super::{CLIENT, Known, completed, is_session, parse, remote, said, server_of, variable};
 use crate::{
     args::{LogoutArgs, WhoamiArgs},
     complain,
@@ -236,12 +236,9 @@ pub async fn logout(args: LogoutArgs) -> Result<u8> {
         return Ok(0);
     };
     let server = server_of(row)?;
-    // Only a session ends on the server. An API key keeps working until it is revoked there.
-    let is_session = known
-        .token(&session)?
-        .filter(|token| token.reveal().starts_with("s1s_"));
+    let ended = known.token(&session)?.filter(is_session);
     let mut unreached = None;
-    if let Some(token) = is_session.clone() {
+    if let Some(token) = ended.clone() {
         match remote(server.clone(), Some(token))?.logout().await {
             Ok(()) | Err(RemoteError::NoKey(_)) => {}
             Err(error) => unreached = Some(said(&error, &server)),
@@ -268,7 +265,7 @@ pub async fn logout(args: LogoutArgs) -> Result<u8> {
         ));
         return Ok(1);
     }
-    let kept = if is_session.is_some() {
+    let kept = if ended.is_some() {
         ""
     } else {
         ". The API key still works on the server; revoke it there if it is no longer needed"

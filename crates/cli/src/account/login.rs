@@ -7,7 +7,8 @@ use apivo_remote::{Remote, RemoteError, Server, Token};
 use apivo_wire::{ClientKind, ErrorCode, Login, Me, SignedIn};
 
 use super::{
-    CLIENT, Known, browser, completed, remote, said, server_of, variable, whoami::role_of,
+    CLIENT, Known, browser, completed, is_session, remote, said, server_of, variable,
+    whoami::role_of,
 };
 use crate::{
     args::LoginArgs,
@@ -47,7 +48,18 @@ pub async fn login(args: LoginArgs) -> Result<u8> {
     let Some(entered) = entered else {
         return Ok(REFUSED);
     };
+    let earlier = known.session(&hello.server)?;
+    let replaced = match &earlier {
+        Some(session) => known.token(session)?,
+        None => None,
+    };
+    let was_here = known.at(&server)?.is_some_and(|row| row.id == hello.server);
     keep(&known, &hello.server, &server, &entered)?;
+    // Left alone it would stay in the list of devices with nobody able to use it. Never sent to
+    // another address than the one it was made at.
+    if let Some(token) = replaced.filter(|token| was_here && is_session(token)) {
+        let _ = remote(server.clone(), Some(token))?.logout().await;
+    }
     let me = &entered.me;
     let role = role_of(me);
     let who = match &me.account.login {
