@@ -319,10 +319,13 @@ pub fn settings_in(told: &Value) -> Option<Vec<Setting>> {
 fn session(id: String, told: Value) -> Session {
     let part = |name: &str| told.get(name).cloned().unwrap_or(Value::Null);
     let modes = serde_json::from_value::<acp::SessionModeState>(part("modes")).ok();
+    let settings = settings_in(&told).unwrap_or_default();
+    // Agents send their modes a second time as a setting, which then is the one to use.
+    let is_offered = settings.iter().any(|one| one.category.as_deref() == Some("mode"));
     Session {
         id,
-        modes: modes.map(update::modes),
-        settings: settings_in(&told).unwrap_or_default(),
+        modes: modes.filter(|_| !is_offered).map(update::modes),
+        settings,
     }
 }
 
@@ -442,6 +445,22 @@ mod tests {
     }
 
     const SOON: Duration = Duration::from_secs(5);
+
+    #[test]
+    fn a_mode_offered_as_a_setting_is_not_offered_twice() {
+        let modes = json!({
+            "currentModeId": "agent",
+            "availableModes": [{ "id": "agent", "name": "Auto review" }],
+        });
+        let setting = |category: &str| {
+            json!({ "id": category, "name": category, "category": category, "type": "select",
+                "currentValue": "agent", "options": [{ "value": "agent", "name": "Auto review" }] })
+        };
+        let told = json!({ "modes": modes, "configOptions": [setting("mode")] });
+        assert!(session("s".into(), told).modes.is_none());
+        let told = json!({ "modes": modes, "configOptions": [setting("model")] });
+        assert!(session("s".into(), told).modes.is_some());
+    }
 
     #[tokio::test]
     async fn another_protocol_version_is_refused() {
