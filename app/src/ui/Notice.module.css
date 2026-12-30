@@ -58,6 +58,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Beside a button, which is taller than a line of text, the first line stands level with its words. */
+.banner:has(> .actions) > .icon {
+  margin-top: 4px;
+}
+
+.banner:has(> .actions) > .words {
+  margin-top: 2px;
+}
+
 .actions {
   display: flex;
   flex: 0 1 auto;
