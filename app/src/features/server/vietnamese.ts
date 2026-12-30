@@ -143,6 +143,8 @@ export const vietnamese: Dictionary = {
   Admin: 'Admin',
   Developer: 'Developer',
   Viewer: 'Viewer',
+  'Editor§role': 'Editor',
+  'Service§account': 'Service',
   'No role': 'Không có role',
   '{days} {days:day|days} {hours} {hours:hour|hours}': '{days} ngày {hours} giờ',
   '{hours} {hours:hour|hours} {minutes} {minutes:minute|minutes}': '{hours} giờ {minutes} phút',

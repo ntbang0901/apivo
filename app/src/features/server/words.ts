@@ -6,7 +6,7 @@ export function roleName(role: string): string {
   if (role === 'teamManager') return t('Team manager');
   if (role === 'admin') return t('Admin');
   if (role === 'developer') return t('Developer');
-  if (role === 'editor') return t('Editor');
+  if (role === 'editor') return t('Editor§role');
   if (role === 'viewer') return t('Viewer');
   return t('No role');
 }

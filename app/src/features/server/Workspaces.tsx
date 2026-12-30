@@ -92,7 +92,7 @@ function People({ server, workspace }: { server: string; workspace: string }) {
                   <td>
                     <div className={styles.who}>
                       <span>
-                        {one.name} {one.service && <Badge kind="dim">{t('Service')}</Badge>}
+                        {one.name} {one.service && <Badge kind="dim">{t('Service§account')}</Badge>}
                       </span>
                       <span className={styles.dim}>{one.login}</span>
                       {one.collections > 0 && (
