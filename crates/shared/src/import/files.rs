@@ -136,6 +136,11 @@ impl FileSet {
         }
     }
 
+    /// Whether [`Self::source_of`] left an account or token out of a web address.
+    pub fn drops_a_secret(&self) -> bool {
+        matches!(&self.place, Place::Web(page) if page.drops_a_secret())
+    }
+
     /// Where the file can be read from again: its web address or its path. `None` for dropped or
     /// pasted content and for temporary copies.
     pub fn source_of(&self, path: &str) -> Option<String> {

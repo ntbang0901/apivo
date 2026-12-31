@@ -130,7 +130,13 @@ pub(crate) struct Order {
     pub kind: ChangeKind,
 }
 
-fn write(files: &mut Workspace, space: String, order: Order) -> Result<Written, ApiError> {
+fn write(
+    files: &mut Workspace,
+    ctx: &Ctx,
+    trash: &std::path::Path,
+    space: String,
+    order: Order,
+) -> Result<Written, ApiError> {
     let Order {
         collection,
         comparison,
@@ -185,12 +191,11 @@ fn write(files: &mut Workspace, space: String, order: Order) -> Result<Written, 
     for (id, _, after) in &mut done.changed {
         *after = files.get(id)?.doc.clone();
     }
+    // All or nothing: half an update would have no undo.
     if let Err(error) = add(files, &collection, &comparison.adds, &mut done) {
+        revert(files, ctx, trash, done)?;
         return Err(ApiError {
-            message: format!(
-                "{}. The changes to existing requests are saved",
-                error.message
-            ),
+            message: format!("{}; nothing was changed", error.message),
             ..error
         });
     }
@@ -205,8 +210,10 @@ fn write(files: &mut Workspace, space: String, order: Order) -> Result<Written, 
 
 pub(crate) async fn apply(ctx: &Ctx, order: Order) -> Result<Written, ApiError> {
     let space = ctx.space()?.id.clone();
+    let trash = trash::folder(ctx)?;
+    let caller = ctx.clone();
     ctx.files_as(Some(order.kind), move |files| {
-        Ok(write(files, space, order))
+        Ok(write(files, &caller, &trash, space, order))
     })
     .await?
 }

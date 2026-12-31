@@ -275,6 +275,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     '{path} has fewer rows ({count}) than iterations and JMeter stops when they run out, so the suggested run has iterations: {count}',
     '{path} có ít dòng hơn ({count}) số iteration và JMeter dừng khi hết dòng, nên lần chạy gợi ý có số iteration: {count}',
   ],
+  ['{why}; nothing was changed', '{why}; chưa có gì bị thay đổi'],
   [
     '{path} has no requests because its content is not a mapping',
     '{path} không có request nào vì nội dung không phải object',
@@ -2274,6 +2275,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   [
     'the code verifier must be 43 to 128 characters, only unaccented letters, digits and - . _ ~',
     'code verifier phải dài 43 tới 128 ký tự, chỉ gồm chữ không dấu, chữ số và - . _ ~',
+  ],
+  [
+    'the account or token in the address is not saved',
+    'tài khoản hoặc token trong địa chỉ không được lưu',
   ],
   [
     'the collection above already has this variable, so its current value was kept',

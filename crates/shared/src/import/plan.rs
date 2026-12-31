@@ -439,14 +439,14 @@ fn read_file(
     }
     if let Ok(bundle) = &mut outcome {
         name_unnamed(bundle, file);
-        record_source(bundle, set.source_of(path));
+        record_source(bundle, set.source_of(path), set.drops_a_secret());
     }
     let used = near.used();
     Some((row(Some(format), options, outcome, Some(origin)), used))
 }
 
 /// A collection built from an API specification remembers where the document can be read again.
-fn record_source(bundle: &mut Bundle, source: Option<String>) {
+fn record_source(bundle: &mut Bundle, source: Option<String>, is_stripped: bool) {
     let (Some(source), Some(tree)) = (source, bundle.collections.first_mut()) else {
         return;
     };
@@ -456,6 +456,9 @@ fn record_source(bundle: &mut Bundle, source: Option<String>) {
     if let Some(mut record) = CollectionSpec::of(&doc.extra) {
         record.source = source;
         record.put(&mut doc.extra);
+        if is_stripped {
+            bundle.note("", "the account or token in the address is not saved");
+        }
     }
 }
 

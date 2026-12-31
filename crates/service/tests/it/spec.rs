@@ -176,6 +176,90 @@ async fn a_newer_specification_is_taken_without_losing_what_the_user_wrote() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn undo_keeps_what_was_written_after_the_update() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    fs::write(&path, newer()).unwrap();
+    let found = compare(&bench, &shop).await;
+    let done = apply(&bench, &found, all(&found), vec![]).await;
+    change(&bench, "List pets", |doc| {
+        doc["description"] = "written since".into()
+    })
+    .await;
+
+    bench.call("spec.undo", json!({ "id": done["undo"] })).await;
+    let list = read(&bench, "List pets").await;
+    assert_eq!(list["description"], "written since");
+    assert!(!list["params"].to_string().contains("sort"), "{list:#}");
+}
+
+/// A request lands in a folder that cannot be written, after the others could be.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn an_update_that_cannot_be_written_whole_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let owner = "  /owners/{id}:
+    get: { summary: One owner, tags: [owners], responses: { '200': { description: ok } } }
+";
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, &format!("{OLD}{owner}"));
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    let folder = find_folder(&bench.root(), "owners");
+    let added = owner.replace("/owners/{id}", "/owners").replace("One owner", "All owners");
+    fs::write(&path, format!("{}{owner}{added}", newer())).unwrap();
+    let found = compare(&bench, &shop).await;
+    let before = bench.files();
+
+    let open = fs::metadata(&folder).unwrap().permissions();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+    let params = json!({ "comparison": found["id"], "changes": all(&found) });
+    let error = bench.fails("spec.apply", params).await;
+    fs::set_permissions(&folder, open).unwrap();
+
+    assert!(error.message.contains("nothing was changed"), "{}", error.message);
+    assert_eq!(bench.files(), before);
+}
+
+#[cfg(unix)]
+fn find_folder(root: &std::path::Path, name: &str) -> PathBuf {
+    let mut waiting = vec![root.to_owned()];
+    while let Some(dir) = waiting.pop() {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if path.file_name().is_some_and(|one| one == name) {
+                    return path;
+                }
+                waiting.push(path);
+            }
+        }
+    }
+    panic!("no folder {name}")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_renamed_request_is_still_its_operation_after_reopening() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    let id = find(&bench, "List pets").await;
+    let params = json!({ "id": id, "name": "My pets" });
+    bench.call("item.rename", params).await;
+    let bench = bench.restart().await;
+    fs::write(&path, newer()).unwrap();
+
+    let found = compare(&bench, &shop).await;
+    let changes = found["changes"].as_array().unwrap();
+    let mine = changes.iter().find(|one| one["id"] == id.as_str()).unwrap();
+    assert_eq!(mine["kind"], "update", "{found:#}");
+    apply(&bench, &found, all(&found), vec![]).await;
+    let list = read(&bench, "My pets").await;
+    assert!(list["params"].to_string().contains("sort"), "{list:#}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_place_both_sides_changed_is_asked_once() {
     let bench = Bench::new().await;
     let path = spec_file(&bench, OLD);
@@ -229,6 +313,12 @@ async fn an_address_set_by_someone_else_is_asked_about_before_anything_is_sent()
     server.reply("/api.yaml", Reply::text(OLD));
     let bench = Bench::new().await;
     let secret = server.url("/api.yaml?token=abc123");
+    let params = json!({ "id": "said", "sources": [{ "type": "text", "text": secret }] });
+    let plan = bench.call("import.read", params).await;
+    assert!(
+        plan.to_string().contains("token in the address is not saved"),
+        "{plan:#}"
+    );
     let shop = import(&bench, json!({ "type": "text", "text": secret })).await;
     assert!(!bench.files().contains("abc123"));
     let collection = read(&bench, "Shop").await;

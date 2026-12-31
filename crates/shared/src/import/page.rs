@@ -80,6 +80,11 @@ impl Page {
         &self.bytes
     }
 
+    /// Whether remembering the address leaves an account or token behind.
+    pub fn drops_a_secret(&self) -> bool {
+        saved_address(self.url.clone()).1
+    }
+
     /// The address to remember for downloading again, without anything secret.
     pub fn saved_address(&self) -> String {
         saved_address(self.url.clone()).0
