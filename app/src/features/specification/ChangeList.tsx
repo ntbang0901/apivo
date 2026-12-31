@@ -38,6 +38,14 @@ export function ChangeList({ changes, choices, selected, onSelect, onTake }: Pro
       else next.delete(group);
       return next;
     });
+  const drawn = list.getVirtualItems();
+  const inView = drawn.flatMap(({ index }) => {
+    const row = rows[index];
+    return row && 'change' in row ? [row.change.n] : [];
+  });
+  // One stop for Tab: passing over every row would show each in turn, and never reach the buttons of
+  // the one picked.
+  const stop = selected !== null && inView.includes(selected) ? selected : inView[0];
   const move = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
@@ -57,7 +65,7 @@ export function ChangeList({ changes, choices, selected, onSelect, onTake }: Pro
   return (
     <div ref={scroller} className={styles.list}>
       <ul style={{ height: list.getTotalSize() }} className={styles.rows} onKeyDown={move}>
-        {list.getVirtualItems().map(({ index, start }) => {
+        {drawn.map(({ index, start }) => {
           const row = rows[index];
           if (!row) return null;
           const style = { transform: `translateY(${start}px)` };
@@ -91,6 +99,7 @@ export function ChangeList({ changes, choices, selected, onSelect, onTake }: Pro
                   <Checkbox
                     label={t('Take {name}', { name: change.name })}
                     hideLabel
+                    skipTab={change.n !== stop}
                     checked={isTaken(change, choices)}
                     onChange={(isChecked) => onTake(change, isChecked)}
                   />
@@ -100,6 +109,7 @@ export function ChangeList({ changes, choices, selected, onSelect, onTake }: Pro
                 type="button"
                 className={styles.pick}
                 data-change={change.n}
+                tabIndex={change.n === stop ? 0 : -1}
                 aria-current={change.n === selected ? 'true' : undefined}
                 onClick={() => onSelect(change.n)}
                 onFocus={() => onSelect(change.n)}
