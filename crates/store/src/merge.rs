@@ -4,7 +4,10 @@ use std::{borrow::Cow, collections::HashSet};
 
 use serde_json::{Map, Value};
 
-use crate::{Content, DatasetDoc, Doc, LinkPart, doc::same_check};
+use crate::{
+    Content, DatasetDoc, Doc, LinkPart, SPEC_KEY,
+    doc::{join_marks, same_check},
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merged {
@@ -36,7 +39,8 @@ pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json:
         Value::Object(map) => Ok(map),
         _ => Ok::<_, serde_json::Error>(Map::new()),
     };
-    let sides = (read(base)?, read(mine)?, read(theirs)?);
+    let mut sides = (read(base)?, read(mine)?, read(theirs)?);
+    settle_marks(&sides.0, &mut sides.1, &mut sides.2);
     let mut conflicts = vec![];
     let doc = objects(&sides.0, &sides.1, &sides.2, &mut |key| {
         conflicts.push(key.to_owned());
@@ -108,9 +112,10 @@ pub fn merge_content(
     if base.get("kind") == mine.get("kind") {
         join_lines(&Value::Object(base.clone()), &mut left, &mut right);
     }
-    let (Value::Object(left), Value::Object(right)) = (left, right) else {
+    let (Value::Object(mut left), Value::Object(mut right)) = (left, right) else {
         return (mine.clone(), vec![]);
     };
+    settle_marks(base, &mut left, &mut right);
     let mut conflicts = vec![];
     let merged = objects(base, &left, &right, &mut |key| {
         conflicts.push(key.to_owned())
@@ -121,6 +126,24 @@ pub fn merge_content(
         return (mine.clone(), vec!["views".to_owned()]);
     }
     (merged, conflicts)
+}
+
+/// The record of where an item came from is the app's own, so it is never put to the user.
+fn settle_marks(
+    base: &Map<String, Value>,
+    mine: &mut Map<String, Value>,
+    theirs: &mut Map<String, Value>,
+) {
+    let (Some(one), Some(other)) = (mine.get(SPEC_KEY), theirs.get(SPEC_KEY)) else {
+        return;
+    };
+    let known = base.get(SPEC_KEY);
+    if one == other || Some(one) == known || Some(other) == known {
+        return;
+    }
+    let joined = join_marks(one, other);
+    mine.insert(SPEC_KEY.into(), joined.clone());
+    theirs.insert(SPEC_KEY.into(), joined);
 }
 
 fn names_clash(content: &Content) -> bool {

@@ -1,6 +1,10 @@
+use std::sync::Arc;
+
 use apivo_exchange::{
     Beside, Bundle, Chosen, Format, OptionKind, OptionSpec, Source, Unreadable, decode, top_keys,
 };
+use apivo_store::{CollectionSpec, Doc};
+use serde_json::{Map, Value};
 
 use crate::{
     collection::{self, Folders, Names, Settings},
@@ -83,7 +87,7 @@ impl Format for OpenApi {
         if !version.starts_with('3') {
             return Err(unknown_version("OpenAPI", version, "3.0, 3.1 and 3.2"));
         }
-        import(&files, options, vec![])
+        import(&files, options, vec![], true)
     }
 }
 
@@ -119,7 +123,7 @@ impl Format for Swagger {
         if !version.starts_with('2') {
             return Err(unknown_version("Swagger", version, "2.0"));
         }
-        import(&files, options, vec![])
+        import(&files, options, vec![], true)
     }
 }
 
@@ -160,8 +164,16 @@ impl Format for Raml {
         }
         let mut files = Files::alone(source.bytes, beside)?;
         let issues = raml::convert(&mut files, beside)?;
-        import(&files, options, issues)
+        import(&files, options, issues, false)
     }
+}
+
+/// What tells one version of a document, referenced files included, from another. `None` when it
+/// cannot be read.
+pub fn fingerprint(bytes: &[u8], beside: &dyn Beside) -> Option<String> {
+    Files::load(bytes, beside)
+        .ok()
+        .map(|files| files.fingerprint())
 }
 
 fn unknown_version(name: &str, version: &str, known: &str) -> Unreadable {
@@ -171,8 +183,35 @@ fn unknown_version(name: &str, version: &str, known: &str) -> Unreadable {
     })
 }
 
-/// `issues` are the problems met earlier.
-fn import(files: &Files, options: &Chosen, mut issues: Vec<Issue>) -> Result<Bundle, Unreadable> {
+/// The import options that are not the default, to read the same document the same way again.
+fn changed_options(options: &Chosen) -> Map<String, Value> {
+    OPTIONS
+        .iter()
+        .filter_map(|one| {
+            let value = match one.kind {
+                OptionKind::Toggle { default } => {
+                    let chosen = options.toggle(one.id);
+                    (chosen != default).then(|| Value::from(chosen))
+                }
+                OptionKind::Choice { default, .. } => {
+                    let chosen = options.choice(one.id);
+                    (chosen != default).then(|| Value::from(chosen))
+                }
+                _ => None,
+            };
+            Some((one.id.to_owned(), value?))
+        })
+        .collect()
+}
+
+/// `issues` are the problems met earlier. `marks` records where each item came from, so the
+/// collection can later be compared with a newer document.
+fn import(
+    files: &Files,
+    options: &Chosen,
+    mut issues: Vec<Issue>,
+    marks: bool,
+) -> Result<Bundle, Unreadable> {
     let refs = Refs::new(files);
     let mut api = openapi::read(&refs);
     issues.append(&mut api.issues);
@@ -200,8 +239,24 @@ fn import(files: &Files, options: &Chosen, mut issues: Vec<Issue>) -> Result<Bun
         types: options.choice("samples") == "types",
         deprecated: options.toggle("deprecated"),
         examples: options.toggle("examples"),
+        marks,
     };
-    Ok(collection::build(&Schemas::new(refs), &api, settings))
+    let mut bundle = collection::build(&Schemas::new(refs), &api, settings);
+    if marks
+        && let Some(tree) = bundle.collections.first_mut()
+        && let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc)
+    {
+        let server = doc.variables.iter().find(|one| one.name == "baseUrl");
+        let server = server.and_then(|one| one.value.as_ref()?.as_str());
+        CollectionSpec {
+            options: changed_options(options),
+            hash: files.fingerprint(),
+            servers: server.unwrap_or_default().to_owned(),
+            ..CollectionSpec::default()
+        }
+        .put(&mut doc.extra);
+    }
+    Ok(bundle)
 }
 
 /// The key may sit at the end of a large file, since spec generators often sort keys alphabetically.

@@ -20,7 +20,7 @@ mod xml;
 use std::sync::Arc;
 
 use apivo_exchange::Bundle;
-use apivo_store::{CollectionDoc, Doc, Tree, id_from};
+use apivo_store::{CollectionDoc, Doc, RequestDoc, Tree, id_from};
 
 use self::{auth::Shared, notes::Notes, variables::Variables};
 use crate::{
@@ -39,6 +39,8 @@ pub struct Settings {
     pub types: bool,
     pub deprecated: bool,
     pub examples: bool,
+    /// Record on each request the operation it was made from.
+    pub marks: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,6 +104,7 @@ impl<'s, 'a> Builder<'s, 'a> {
         for operation in self.wanted(&api.operations) {
             let id = self.id_of(operation, "");
             let request = self.request(operation, &id, Target::Api);
+            let request = self.stamped(request, operation, "");
             placed.push((operation, leaf(id, request)));
         }
         let mut children = self.in_folders(placed);
@@ -143,6 +146,18 @@ impl<'s, 'a> Builder<'s, 'a> {
         id_from(&format!("{} {group} {method} {path}", self.id))
     }
 
+    /// `group` tells apart the calls that are not requests to the API, which may share an address.
+    fn stamped(&self, mut request: RequestDoc, operation: &Operation, group: &str) -> RequestDoc {
+        if self.settings.marks {
+            let Operation {
+                method, path, id, ..
+            } = operation;
+            let at = format!("{group} {method} {path}");
+            crate::drift::stamp(&mut request, at.trim_start().to_owned(), id);
+        }
+        request
+    }
+
     fn sampler(&self, side: Side) -> Sampler<'_, 'a> {
         Sampler::new(self.schemas, side, self.settings.types)
     }
@@ -152,6 +167,7 @@ impl<'s, 'a> Builder<'s, 'a> {
         for operation in self.wanted(&self.api.webhooks) {
             let id = self.id_of(operation, "webhook");
             let request = self.request(operation, &id, Target::Webhook);
+            let request = self.stamped(request, operation, "webhook");
             children.push(leaf(id, request));
         }
         if children.is_empty() {
@@ -200,9 +216,10 @@ impl<'a> Builder<'_, 'a> {
         for group in groups.into_iter().chain(numbered) {
             let id = self.id_of(callback, &group);
             let request = self.request(callback, &id, Target::Callback);
+            let request = self.stamped(request, callback, &group);
             let new = leaf(id, request);
             match children.iter().find(|known| known.id == new.id) {
-                Some(known) if *known == new => return,
+                Some(known) if same_request(known, &new) => return,
                 Some(_) => {}
                 None => return children.push(new),
             }
@@ -210,7 +227,20 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-fn leaf(id: String, doc: apivo_store::RequestDoc) -> Tree {
+/// Two operations may give the same callback; their records differ only in where each was declared.
+fn same_request(one: &Tree, other: &Tree) -> bool {
+    let content = |tree: &Tree| match tree.doc.as_ref() {
+        Doc::Request(doc) => {
+            let mut doc = doc.clone();
+            doc.extra.shift_remove(apivo_store::SPEC_KEY);
+            Some(doc)
+        }
+        _ => None,
+    };
+    content(one) == content(other)
+}
+
+fn leaf(id: String, doc: RequestDoc) -> Tree {
     Tree {
         id,
         doc: Arc::new(Doc::Request(Box::new(doc))),

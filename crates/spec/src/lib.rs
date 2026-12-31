@@ -3,6 +3,7 @@
 mod collection;
 #[cfg(test)]
 mod corpus;
+pub mod drift;
 mod files;
 mod format;
 #[cfg(test)]
@@ -22,6 +23,7 @@ mod xsd;
 
 use apivo_exchange::Format;
 
+pub use format::fingerprint;
 pub use operations::{ApiOperation, ApiReply, Described, operations};
 
 use format::{OpenApi, Raml, Swagger};

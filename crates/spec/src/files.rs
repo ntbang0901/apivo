@@ -4,6 +4,7 @@ use std::{cell::OnceCell, collections::HashMap};
 
 use apivo_exchange::{Beside, Unreadable, decode};
 use percent_encoding::percent_decode_str;
+use sha2::{Digest, Sha256};
 
 use crate::read::{self, At, Node, Value, line_and_column};
 
@@ -60,6 +61,22 @@ impl File {
 }
 
 impl Files {
+    /// Changes when the text of any of the files does.
+    pub fn fingerprint(&self) -> String {
+        let mut all = Sha256::new();
+        for file in &self.files {
+            all.update(file.path.as_bytes());
+            all.update([0]);
+            all.update(file.text.as_bytes());
+            all.update([0]);
+        }
+        let digest = all.finalize();
+        digest[..8]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+
     /// Read the root file and every file it references, directly or through other files.
     pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Self, Unreadable> {
         let mut files = Self::alone(bytes, beside)?;

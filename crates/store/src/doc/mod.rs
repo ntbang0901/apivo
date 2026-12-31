@@ -14,6 +14,7 @@ mod request;
 mod run;
 mod settings;
 mod socket;
+mod spec;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
@@ -45,6 +46,8 @@ pub use run::{
 };
 pub use settings::{HttpChoice, ProxyChoice, SendSettings, UrlRules};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
+pub(crate) use spec::join_marks;
+pub use spec::{CollectionSpec, RequestSpec, SPEC_KEY, UNKNOWN_MARK};
 
 /// One item of a workspace.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
