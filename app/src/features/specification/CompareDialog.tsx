@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SpecChange, SpecComparison } from '@/engine/api';
-import { askDecision } from '@/features/assist/actions';
+import { askDecision } from '@/features/parts/agentAsk/actions';
 import { sentence, t } from '@/i18n';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';

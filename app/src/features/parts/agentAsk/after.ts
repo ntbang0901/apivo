@@ -1,7 +1,7 @@
 import type { ChatMessage } from '@/engine/api';
 import { call, whileHere } from '@/engine/client';
-import { offerKey, type TurnOffer, useTurnOffers } from '@/features/parts/askAgent';
 import { onEngine } from '@/state/events';
+import { offerKey, type TurnOffer, useTurnOffers } from '../askAgent';
 
 /** The number of the message ending the turn that `prompt`, sent after `after`, started. */
 export function endOf(messages: ChatMessage[], prompt: string, after: number): number | null {

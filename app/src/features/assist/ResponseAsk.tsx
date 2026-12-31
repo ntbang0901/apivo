@@ -1,8 +1,8 @@
 import { AskAi } from '@/features/parts/AskAi';
+import { debugRequest } from '@/features/parts/agentAsk/actions';
 import { t } from '@/i18n';
 import { useDoc } from '@/state/docs';
 import { useSends } from '@/state/send';
-import { debugRequest } from './actions';
 
 /** Beside the status of a response that is an error. */
 export function ResponseAsk({ id }: { id: string }) {

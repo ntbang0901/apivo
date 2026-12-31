@@ -2,8 +2,14 @@ import { Bug, ChartColumn, CircleCheck, Compass, FlaskConical } from 'lucide-rea
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import type { MenuEntry } from '@/ui/Menu';
+import {
+  debugRequest,
+  exploreApi,
+  getSuccess,
+  visualizeResponse,
+  writeTests,
+} from '../parts/agentAsk/actions';
 import { aiShown } from '../parts/agentState';
-import { debugRequest, exploreApi, getSuccess, visualizeResponse, writeTests } from './actions';
 import { ResponseAsk } from './ResponseAsk';
 import { vietnamese } from './vietnamese';
 

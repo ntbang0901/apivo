@@ -1,12 +1,12 @@
 import type { ChatItem } from '@/engine/api';
 import { whileHere } from '@/engine/client';
-import { askAgent } from '@/features/parts/askAgent';
-import { saveFirst } from '@/features/parts/saveFirst';
 import { t } from '@/i18n';
 import { save } from '@/shell/saving';
 import { docOf } from '@/state/docs';
 import { isDraft, shownName } from '@/state/drafts';
 import { useSends } from '@/state/send';
+import { askAgent } from '../askAgent';
+import { saveFirst } from '../saveFirst';
 import { offerAfter, onTurnEnd } from './after';
 import * as ask from './prompts';
 import { type Shown, showingResult } from './result';

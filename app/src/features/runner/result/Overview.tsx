@@ -1,6 +1,6 @@
 import type { RunCertificate, RunRow, RunSummary } from '@/engine/api';
-import { askRun } from '@/features/assist/actions';
 import { AskAi } from '@/features/parts/AskAi';
+import { askRun } from '@/features/parts/agentAsk/actions';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { nameOf, nodeOf, useTree } from '@/state/tree';
