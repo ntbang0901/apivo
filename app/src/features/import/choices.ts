@@ -14,7 +14,16 @@ export interface Choice extends Omit<FileChoice, 'place'> {
   on: boolean;
   /** The collection or folder that receives the import, `null` for the top level. */
   place: string | null;
+  /**
+   * A specification whose collection is updated instead of imported again: that collection. Empty
+   * once the user chose otherwise.
+   */
+  update?: string;
 }
+
+/** The collection this file updates rather than adds to. */
+export const updating = (choice: Choice | undefined): string =>
+  choice?.on && !choice.place ? (choice.update ?? '') : '';
 
 /** The choices preset right after reading: import everything, touch nothing that exists. */
 export function choiceFor(file: ImportFile, place: string | null): Choice {
@@ -96,7 +105,7 @@ export function totalsOf(files: ImportFile[], choices: Record<string, Choice>): 
   for (const file of files) {
     const choice = choices[file.id];
     if (!choice?.on) continue;
-    totals.collections += taken(choice.collections);
+    totals.collections += taken(choice.collections.slice(updating(choice) ? 1 : 0));
     totals.environments += choice.dotenv ? 1 : taken(choice.environments);
     totals.requests += choice.requests ? file.requests.length : 0;
     if (choice.globals !== 'skip') {
@@ -158,7 +167,8 @@ export function toApply(files: ImportFile[], choices: Record<string, Choice>): F
   return files.flatMap(({ id }) => {
     const choice = choices[id];
     if (!choice?.on) return [];
-    const { on: _, place, dotenv, ...rest } = choice;
+    const { on: _, place, dotenv, update: __, ...rest } = choice;
+    if (updating(choice)) rest.collections = rest.collections.with(0, 'skip');
     const variables = dotenv?.variables
       .map((one) => ({ ...one, name: one.name.trim() }))
       .filter(({ name }) => name);

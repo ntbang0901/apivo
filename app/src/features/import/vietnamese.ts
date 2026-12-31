@@ -1,6 +1,10 @@
 import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
+  'Update and keep my edits': 'Cập nhật và giữ chỗ tôi đã sửa',
+  'You see what differs before anything changes.':
+    'Bạn xem chỗ khác nhau trước khi có gì thay đổi.',
+  'Review the differences': 'Xem chỗ khác nhau',
   'To get notified when the file changes, import it with Choose files. Dropped or pasted content has no file path.':
     'Muốn app báo khi file đổi thì nhập bằng nút Chọn file, vì kéo thả hay dán không cho biết file nằm ở đâu.',
   'Drop to import': 'Thả vào đây để nhập',

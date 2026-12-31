@@ -82,7 +82,10 @@ async function change(
 }
 
 const collectionMenu = async (page: Page, item: string) => {
-  await page.getByRole('treeitem', { name: /Shop|Hand made/ }).first().click({ button: 'right' });
+  await page
+    .getByRole('treeitem', { name: /Shop|Hand made/ })
+    .first()
+    .click({ button: 'right' });
   await page.getByRole('menuitem', { name: item }).click();
 };
 
@@ -212,7 +215,6 @@ test('link a collection made by hand and match a request by hand', async ({
 
 test('an address is read only when asked, and says why when it cannot be', async ({
   openApp,
-  workspace,
   server,
 }) => {
   server.files.set('/api.yaml', OLD);
@@ -234,4 +236,31 @@ test('an address is read only when asked, and says why when it cannot be', async
   server.files.delete('/api.yaml');
   await page.getByRole('button', { name: 'Compare…' }).click();
   await expect(dialog(page).getByText(/404/)).toBeVisible();
+});
+
+test('importing the same specification again offers to update instead', async ({
+  openApp,
+  workspace,
+}) => {
+  const file = join(workspace.path, 'api.yaml');
+  await writeFile(file, OLD);
+  const page = await openApp();
+  await importSpec(page, file);
+  await change(workspace, 'List pets', { headers: [{ name: 'X-Mine', value: '1' }] });
+  await writeFile(file, NEW);
+
+  await page.keyboard.press('Meta+o');
+  await page.getByRole('button', { name: 'Choose files', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Full path' }).fill(file);
+  await page.keyboard.press('Enter');
+  const preview = page.getByRole('dialog', { name: 'Preview import' });
+  await expect(preview.getByRole('radio', { name: 'Update and keep my edits' })).toBeChecked();
+  await preview.getByRole('button', { name: 'Review the differences' }).click();
+  await dialog(page).getByRole('button', { name: 'Apply 4 changes' }).click();
+  await expect(page.getByText('Updated 4 requests')).toBeVisible();
+
+  const { nodes } = await workspace.call('workspace.tree', {});
+  const shops = Object.values(nodes).filter((node) => node?.name === 'Shop');
+  expect(shops).toHaveLength(1);
+  expect(JSON.stringify((await docOf(workspace, 'List pets')).doc.headers)).toContain('X-Mine');
 });

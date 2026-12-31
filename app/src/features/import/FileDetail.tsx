@@ -1,7 +1,9 @@
 import { TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import type { Clash, ImportFile, Take, TakeGlobals } from '@/engine/api';
+import { call } from '@/engine/client';
 import { OptionFields } from '@/features/parts/OptionFields';
+import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { namedOr } from '@/ui/ItemName';
 import { Badge } from '@/ui/Labels';
@@ -29,6 +31,9 @@ export function FileDetail({ file, choice }: Props) {
   const isMany = collections.length + environments.length > 1;
   const take = (list: 'collections' | 'environments', index: number) => (next: Take) =>
     change({ [list]: choice[list].with(index, next) });
+  const linked = useLinked(file, choice);
+  const chooseUpdate = (isChosen: boolean) =>
+    change({ update: isChosen ? (collections[0]?.clash?.id ?? '') : '' });
   return (
     <div data-scroll className={styles.detail}>
       <header className={styles.head}>
@@ -83,6 +88,8 @@ export function FileDetail({ file, choice }: Props) {
           take={choice.collections[index] ?? 'skip'}
           canSkip={isMany}
           onTake={take('collections', index)}
+          {...(index === 0 &&
+            linked && { update: { isChosen: Boolean(choice.update), choose: chooseUpdate } })}
         >
           <Outline nodes={outline} more={more} isOpen={collections.length <= 3} />
         </Found>
@@ -127,6 +134,25 @@ export function FileDetail({ file, choice }: Props) {
   );
 }
 
+/**
+ * Whether the collection this specification file would clash with is linked to a specification, so
+ * it can be updated instead. Offered first, once.
+ */
+function useLinked(file: ImportFile, choice: Choice): boolean {
+  const isSpec = file.format === 'openapi' || file.format === 'swagger';
+  const existing = isSpec && file.path ? file.collections[0]?.clash?.id : undefined;
+  const { value } = useLoaded(existing ?? null, () =>
+    call('spec.state', { collection: existing ?? '' }),
+  );
+  const isLinked = Boolean(existing && value?.source);
+  useEffect(() => {
+    if (isLinked && existing && choice.update === undefined) {
+      choose(file.id, { update: existing });
+    }
+  }, [isLinked, existing, choice.update, file.id]);
+  return isLinked;
+}
+
 /** A large spec takes a few seconds; with no sign it looks like the changed option had no effect. */
 function Rereading() {
   return (
@@ -166,11 +192,13 @@ interface FoundProps {
   take: Take;
   canSkip: boolean;
   onTake: (take: Take) => void;
+  /** Present when the existing one can be updated from this file. */
+  update?: { isChosen: boolean; choose: (isChosen: boolean) => void };
   children: ReactNode;
 }
 
 /** A collection or environment found in the file, and what to do when the workspace already has it. */
-function Found({ kind, clash, take, canSkip, onTake, children, ...found }: FoundProps) {
+function Found({ kind, clash, take, canSkip, onTake, update, children, ...found }: FoundProps) {
   const name = namedOr(found.name);
   return (
     <section aria-label={name} className={styles.section}>
@@ -189,21 +217,32 @@ function Found({ kind, clash, take, canSkip, onTake, children, ...found }: Found
       {clash && take !== 'skip' && (
         <div className={styles.clash}>
           <span>{t('“{name}” is already in the workspace.', { name: namedOr(clash.name) })}</span>
-          <Segmented<Take>
+          <Segmented<Take | 'update'>
             label={t('When {name} already exists', { name: namedOr(clash.name) })}
-            value={take}
+            value={update?.isChosen ? 'update' : take}
             options={[
+              ...(update
+                ? [{ value: 'update' as const, label: t('Update and keep my edits') }]
+                : []),
               { value: 'add', label: t('Make a copy') },
               { value: 'replace', label: t('Replace the existing one') },
             ]}
-            onChange={onTake}
+            onChange={(next) => {
+              update?.choose(next === 'update');
+              if (next !== 'update') onTake(next);
+            }}
           />
-          {take === 'replace' && (
+          {update?.isChosen && (
+            <span className={styles.hint}>
+              {t('You see what differs before anything changes.')}
+            </span>
+          )}
+          {take === 'replace' && !update?.isChosen && (
             <span className={styles.hint}>{t('The existing one goes to the trash.')}</span>
           )}
         </div>
       )}
-      {take !== 'skip' && children}
+      {take !== 'skip' && !update?.isChosen && children}
     </section>
   );
 }

@@ -1,9 +1,10 @@
 import { ArrowLeft, ArrowRightLeft, Plus, Undo2 } from 'lucide-react';
 import { useEffect } from 'react';
+import { openCompare } from '@/features/specification/actions';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
-import { blockedBy, describe, describeDone, totalsOf } from './choices';
+import { blockedBy, describe, describeDone, totalsOf, updating } from './choices';
 import { DoneStep } from './DoneStep';
 import styles from './ImportDialog.module.css';
 import { InputStep, pickFiles } from './InputStep';
@@ -69,10 +70,13 @@ function Preview({ leave, close }: { leave: () => void; close: () => void }) {
   const files = plan?.files ?? [];
   const what = describe(totalsOf(files, choices));
   const blocked = blockedBy(files, choices);
+  const updated = files.find((one) => updating(choices[one.id]) && one.path);
   const apply = async () => {
-    if (!(await applyImport())) return;
+    // With nothing but an update there is nothing to write yet.
+    if (what && !(await applyImport())) return;
     end();
     close();
+    if (updated?.path) await openCompare(updating(choices[updated.id]), updated.path);
   };
   return (
     <Dialog
@@ -81,8 +85,14 @@ function Preview({ leave, close }: { leave: () => void; close: () => void }) {
       flush
       onClose={leave}
       onSubmit={() => void apply()}
-      submitLabel={what ? t('Import {what}', { what }) : t('Nothing selected')}
-      submitDisabled={!what || blocked !== null || reading}
+      submitLabel={
+        what
+          ? t('Import {what}', { what })
+          : updated
+            ? t('Review the differences')
+            : t('Nothing selected')
+      }
+      submitDisabled={(!what && !updated) || blocked !== null || reading}
       busy={applying}
       extra={
         <>
