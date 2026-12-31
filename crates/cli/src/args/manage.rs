@@ -124,7 +124,39 @@ pub enum ManageCommand {
     /// Find requests, collections, folders, environments, datasets, mocks, specs and workspaces
     #[command(help_template = HELP, override_usage = "apivo search [TEXT] [OPTIONS]", after_help = SEARCH_EXAMPLES)]
     Search(Box<SearchArgs>),
+    /// Check a collection against the API specification it came from
+    #[command(help_template = HELP, override_usage = "apivo spec <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
+    Spec {
+        #[command(flatten)]
+        common: Common,
+        #[command(subcommand)]
+        command: SpecCommand,
+    },
 }
+
+#[derive(Subcommand, Debug)]
+pub enum SpecCommand {
+    /// List what differs between a collection and its specification. Writes nothing
+    #[command(help_template = HELP, override_usage = "apivo spec check <COLLECTION> [OPTIONS]", after_help = SPEC_EXAMPLES)]
+    Check {
+        /// Name, ID or folder of the collection
+        #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
+        collection: String,
+        /// Specification file or http(s) address. Defaults to the one the collection is linked to
+        #[arg(long, value_name = "FILE|URL", help_heading = "Options")]
+        spec: Option<String>,
+    },
+}
+
+const SPEC_EXAMPLES: &str = "\
+Exit codes:
+  0  The collection matches the specification
+  1  They differ
+  2  Invalid command, or the collection or the specification could not be read
+
+Examples:
+  apivo spec check 'Shop'
+  apivo spec check 'Shop' --spec openapi.yaml --json";
 
 #[derive(Args, Debug)]
 pub struct DescribeArgs {
@@ -284,7 +316,8 @@ impl ManageCommand {
             | Self::Folder { common, .. }
             | Self::Request { common, .. }
             | Self::Example { common, .. }
-            | Self::Workspace { common, .. } => common,
+            | Self::Workspace { common, .. }
+            | Self::Spec { common, .. } => common,
             Self::Status(args) => &args.common,
             Self::Init(args) => &args.common,
             Self::Describe(args) => &args.common,

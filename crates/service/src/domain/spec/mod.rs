@@ -10,13 +10,13 @@ use std::{
 };
 
 use apivo_local::now;
+use apivo_shared::spec::{Source, fingerprint, locate, read_collection, written};
 use apivo_spec::drift::{self, Choices, Comparison};
-use apivo_store::{CollectionSpec, Doc, Save, Tree, Workspace};
+use apivo_store::{CollectionSpec, Doc, Save, Tree};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-use self::source::{Source, locate};
 pub(crate) use self::view::SpecChange;
 use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 
@@ -107,39 +107,6 @@ impl Specs {
     }
 }
 
-/// The requests of a collection as they can be compared: links follow their original, and a file
-/// that cannot be read is left alone.
-fn comparable(files: &Workspace, tree: &mut Tree) {
-    tree.children.retain(|child| {
-        let problem = files
-            .get(&child.id)
-            .is_ok_and(|entry| entry.problem.is_some());
-        let linked = matches!(child.doc.as_ref(), Doc::Request(doc) if doc.link.is_some());
-        !problem && !linked
-    });
-    tree.children
-        .iter_mut()
-        .for_each(|child| comparable(files, child));
-}
-
-fn read_collection(
-    files: &Workspace,
-    id: &str,
-) -> Result<(Tree, HashMap<String, String>), ApiError> {
-    let mut tree = files.tree(id)?;
-    if !matches!(tree.doc.as_ref(), Doc::Collection(_)) {
-        return Err(ApiError::refused("this is not a collection"));
-    }
-    comparable(files, &mut tree);
-    let mut revisions = HashMap::new();
-    tree.visit(&mut |one| {
-        if let Ok(entry) = files.get(&one.id) {
-            revisions.insert(one.id.clone(), entry.revision.clone());
-        }
-    });
-    Ok((tree, revisions))
-}
-
 fn record_of(tree: &Tree) -> CollectionSpec {
     match tree.doc.as_ref() {
         Doc::Collection(doc) => CollectionSpec::of(&doc.extra).unwrap_or_default(),
@@ -219,7 +186,7 @@ pub(crate) async fn compare_with(
     if allowed {
         source::trust(ctx, &found)?;
     }
-    let (source, stripped) = source::written(&root, &found);
+    let (source, stripped) = written(&root, &found);
     let matches: Vec<(String, String)> = params
         .matches
         .unwrap_or_default()
@@ -386,7 +353,7 @@ async fn link(ctx: Ctx, params: SpecLinkParams) -> Result<SpecLinked, ApiError> 
     let options = params.options.unwrap_or(old.options.clone());
     let fresh = source::fresh(&ctx, &found, options.clone()).await?;
     source::trust(&ctx, &found)?;
-    let (source, stripped) = source::written(&root, &found);
+    let (source, stripped) = written(&root, &found);
     let (marked, servers, hash) = tokio::task::spawn_blocking(move || {
         let done = drift::compare(&current, &fresh, &Choices::default());
         (done.updates, done.record.servers, done.record.hash)
@@ -471,14 +438,14 @@ async fn state(ctx: Ctx, params: SpecCollection) -> Result<SpecState, ApiError> 
             let Source::File(path, _) = found else {
                 return Ok(state);
             };
-            let now = tokio::task::spawn_blocking(move || source::fingerprint(&path)).await?;
+            let now = tokio::task::spawn_blocking(move || fingerprint(&path)).await?;
             match now {
                 Some(now) => state.changed = !record.hash.is_empty() && now != record.hash,
                 None => state.problem = Some("the specification file cannot be read".into()),
             }
         }
         Ok(_) => {}
-        Err(error) => state.problem = Some(error.message),
+        Err(error) => state.problem = Some(ApiError::from(error).message),
     }
     Ok(state)
 }

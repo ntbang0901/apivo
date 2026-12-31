@@ -19,6 +19,7 @@ mod score;
 mod scripts;
 mod search;
 pub(crate) mod space;
+mod spec;
 mod trash;
 mod turn;
 mod variables;
@@ -63,6 +64,7 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         ManageCommand::Status(args) => init::status(&args, chosen, &out),
         ManageCommand::Init(args) => init::init(&args, &out).await,
         ManageCommand::Search(args) => search::run(&args, &out),
+        ManageCommand::Spec { command, .. } => spec::run(command, chosen, &out).await,
         ManageCommand::Import(args) => {
             let mut space = space::open_to_edit(chosen, None)?;
             let before = space.snapshot();

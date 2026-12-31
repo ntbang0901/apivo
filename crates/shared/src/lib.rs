@@ -9,6 +9,7 @@ pub mod presets;
 pub mod scan;
 pub mod search;
 pub mod secrets;
+pub mod spec;
 pub mod trash;
 pub mod values;
 pub mod workspace;
