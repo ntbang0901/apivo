@@ -248,11 +248,11 @@ impl Merging<'_> {
     ) -> Option<Field> {
         let was = self.old(section, Some(name));
         let (flag, content) = match was {
-            Old::Is(text) if text.len() > 1 => {
-                let (flag, content) = text.split_at(1);
-                (Old::Is(flag.to_owned()), Old::Is(content.to_owned()))
-            }
-            Old::Is(text) => (Old::Is(text.clone()), Old::Is(text)),
+            // A mark not written by the app may start with any letter, however wide.
+            Old::Is(text) => match text.split_at_checked(1) {
+                Some((flag, content)) => (Old::Is(flag.to_owned()), Old::Is(content.to_owned())),
+                None => (Old::Unknown, Old::Unknown),
+            },
             Old::Absent => (Old::Absent, Old::Absent),
             Old::Unknown => (Old::Unknown, Old::Unknown),
         };
@@ -349,21 +349,28 @@ impl Merging<'_> {
                 .flatten()
         };
         let knows_keys = self.old.as_ref().is_none_or(|old| old.contains_key("keys"));
+        let roots = (json(mine), json(theirs));
         if !coarse
             && knows_keys
-            && let (Some(ours), Some(given)) = (json(mine), json(theirs))
+            && let (Some(ours), Some(given)) = &roots
+            && matches!(
+                (&ours.kind, &given.kind),
+                (json::Kind::Object(_), json::Kind::Object(_))
+                    | (json::Kind::Array(_), json::Kind::Array(_))
+            )
+            && let Some(text) = self.keys(mine, theirs, ours, given)
         {
-            out.body.text = self.keys(mine, theirs, &ours, &given);
+            out.body.text = text;
             return out;
         }
         // JSON that cannot be read cannot be woven either, so it is asked about.
-        let broken = !coarse && mine.body.kind == BodyKind::Json && json(mine).is_none();
-        let matters = match self.old("body", None) {
-            Old::Is(print) => {
-                broken || print.split(':').next() != Some(&*mark::shape(&theirs.body))
-            }
+        let broken = !coarse && mine.body.kind == BodyKind::Json && roots.0.is_none();
+        let retyped = roots.0.as_ref().map(Node::letter) != roots.1.as_ref().map(Node::letter);
+        let reshaped = match self.old("body", None) {
+            Old::Is(print) => print.split(':').next() != Some(&*mark::shape(&theirs.body)),
             _ => mine.body.kind != theirs.body.kind,
         };
+        let matters = broken || reshaped || (!coarse && retyped);
         let shown = |doc: &RequestDoc| match doc.body.text.is_empty() {
             true => serde_json::to_string(&doc.body).unwrap_or_default(),
             false => doc.body.text.clone(),
@@ -376,17 +383,24 @@ impl Merging<'_> {
         ];
         if self.scalar("body", Area::Body, matters, sides) {
             out.body = theirs.body.clone();
+        } else if self.answered.get("body") == Some(&Decide::Leave) {
+            match self.old.as_ref().and_then(|old| old.get("keys")) {
+                Some(keys) => drop(self.mark.insert("keys".into(), keys.clone())),
+                None => drop(self.mark.shift_remove("keys")),
+            }
         }
         out
     }
 
+    /// The body with each key settled on its own. `None` when only what keys do not tell differs, such
+    /// as the later items of a sample list, so that the body is one part.
     fn keys(
         &mut self,
         mine: &RequestDoc,
         theirs: &RequestDoc,
         ours: &Node,
         given: &Node,
-    ) -> String {
+    ) -> Option<String> {
         let was = match self.old("body", None) {
             Old::Is(print) => Some(print),
             _ => None,
@@ -394,20 +408,29 @@ impl Merging<'_> {
         let untouched = was.as_deref() == Some(&*mark::body_print(&mine.body));
         // The specification gave the same body as before, so there is nothing to bring in.
         if was.as_deref() == Some(&*mark::body_print(&theirs.body)) {
-            return mine.body.text.clone();
+            return Some(mine.body.text.clone());
         }
         let mut walk = Walk {
             mine: &mine.body.text,
             theirs: &theirs.body.text,
             edits: vec![],
             left: false,
+            untouched,
+            open: false,
+            settled: false,
         };
         self.walk(&mut walk, "", vec![], Some(ours), Some(given));
+        // One mark covers the whole body, so it cannot say that only a part of it was settled.
+        match (walk.open, walk.settled) {
+            (true, true) => drop(self.mark.insert("body".into(), UNKNOWN_MARK.into())),
+            (true, false) => self.leave("body", None),
+            (false, _) => {}
+        }
         // Nobody edited it: the new one as it is reads better than a patched old one.
         if untouched && !walk.left {
-            return theirs.body.text.clone();
+            return walk.settled.then(|| theirs.body.text.clone());
         }
-        json::apply(&mine.body.text, &walk.edits)
+        Some(json::apply(&mine.body.text, &walk.edits))
     }
 
     fn walk(
@@ -438,7 +461,10 @@ impl Merging<'_> {
                 return;
             }
             (Some(Array(ours)), Some(Array(given))) if !given.is_empty() => {
-                for (index, item) in ours.iter().enumerate() {
+                // Later items are told from a user's own only by what the first was given, which says
+                // nothing about a list nobody touched.
+                let known = if walk.untouched { 1 } else { ours.len() };
+                for (index, item) in ours.iter().enumerate().take(known) {
                     let mut next = path.clone();
                     next.push(Step::Item(index));
                     let at = format!("{at}/*");
@@ -480,7 +506,12 @@ impl Merging<'_> {
             walk.left |= ours != given;
             return;
         }
-        if !self.settle(verdict, part, "keys", Some(at)) {
+        let key = part.key.clone();
+        let takes = self.settle(verdict, part, "keys", Some(at));
+        let is_open = self.answered.get(&key) == Some(&Decide::Leave);
+        walk.open |= is_open;
+        walk.settled |= !is_open;
+        if !takes {
             walk.left = true;
             return;
         }
@@ -553,8 +584,13 @@ struct Walk<'t> {
     mine: &'t str,
     theirs: &'t str,
     edits: Vec<Edit>,
+    /// The body is still as the specification gave it.
+    untouched: bool,
     /// Something of the user's was left standing.
     left: bool,
+    /// Something is still to be offered again.
+    open: bool,
+    settled: bool,
 }
 
 fn cut(text: &str) -> String {

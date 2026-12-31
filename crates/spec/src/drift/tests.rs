@@ -383,6 +383,63 @@ fn a_mark_that_cannot_be_read_asks_instead_of_overwriting() {
 }
 
 #[test]
+fn a_mark_written_by_something_else_is_unknown_and_not_a_crash() {
+    let current = changed(&built(&shop()), "GET", |doc| {
+        let mut spec = RequestSpec::of(&doc.extra).unwrap();
+        spec.seen = json!({"params": {"page": "é1"}, "keys": 5, "headers": "x"}).to_string();
+        spec.put(&mut doc.extra);
+        doc.params[0].value = Some("9".into());
+    });
+    let done = compare(&current, &built(&shop()), &Choices::default());
+    assert!(done.updates.is_empty());
+}
+
+#[test]
+fn settling_one_field_of_a_body_leaves_the_others_open() {
+    let mine = |text: &str| {
+        changed(&built(&shop()), "POST", |doc| {
+            doc.body.text = text.to_owned()
+        })
+    };
+    let current = mine("{\"item\": \"dog\", \"count\": 7}");
+    let mut next = shop();
+    property(&mut next, "item", json!({"type": "integer", "example": 1}));
+    property(
+        &mut next,
+        "count",
+        json!({"type": "string", "example": "one"}),
+    );
+    let fresh = built(&next);
+    let listed = compare(&current, &fresh, &Choices::default());
+    assert_eq!(listed.changes.len(), 2, "{:?}", listed.changes);
+    let first = Choices {
+        keep: BTreeSet::from([1]),
+        ..Choices::default()
+    };
+    let current = written(&current, &compare(&current, &fresh, &first));
+    let left = compare(&current, &fresh, &Choices::default());
+    let names: Vec<&str> = left.changes.iter().map(|one| &*one.parts[0].name).collect();
+    assert_eq!(names, ["count"]);
+}
+
+#[test]
+fn a_body_that_becomes_another_type_is_asked_about_only_when_edited() {
+    let mut next = shop();
+    let path = "/paths/~1orders/post/requestBody/content/application~1json/schema";
+    *next.pointer_mut(path).unwrap() =
+        json!({"type": "array", "items": {"type": "string", "example": "cat"}});
+    let fresh = built(&next);
+    let done = everything(&built(&shop()), &fresh);
+    assert_eq!(kinds(&done), [(ChangeKind::Update, "POST".to_owned())]);
+    assert_eq!(done.updates[0].1.body, request(&fresh, "POST").body);
+    let edited = changed(&built(&shop()), "POST", |doc| {
+        doc.body.text = "{\"item\": \"dog\"}".into();
+    });
+    let asked = compare(&edited, &fresh, &Choices::default());
+    assert_eq!(kinds(&asked), [(ChangeKind::Decision, "POST".to_owned())]);
+}
+
+#[test]
 fn a_collection_from_elsewhere_compares_only_what_a_caller_would_notice() {
     let bare = |tree: &Tree, method: &str| {
         changed(tree, method, |doc| {

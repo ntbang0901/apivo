@@ -165,7 +165,6 @@ pub(super) fn pair(
         let spec = side.spec.as_ref()?;
         (!spec.operation.is_empty()).then(|| spec.operation.clone())
     });
-    // Only requests that never came from a specification are guessed at by address.
     by_unique(&mut out, &mut taken, mine, theirs, |side| {
         Some(format!("{} {:?}", side.doc.method, path_of(&side.doc.url)))
     });

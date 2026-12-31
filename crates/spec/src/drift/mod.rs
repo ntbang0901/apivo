@@ -1,6 +1,8 @@
 //! What an API specification changed since a collection last took from it, and how to take it.
 //! Everything here is worked out from the two trees: no files are read and nothing is sent.
 
+#[cfg(test)]
+mod any_change;
 mod json;
 mod mark;
 mod merge;
@@ -9,7 +11,7 @@ mod pair;
 mod tests;
 
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     sync::Arc,
 };
 
@@ -220,8 +222,32 @@ pub fn compare(current: &Tree, fresh: &Tree, choices: &Choices) -> Comparison {
             true if part.area != Area::Url => Decide::Leave,
             _ => Decide::Take,
         });
-        let (asked, auto): (Vec<Part>, Vec<Part>) =
-            listed.parts.iter().cloned().partition(|part| part.ask);
+        // The variables of a new path mean nothing without it, so they go the way its question goes.
+        let asks_url = listed
+            .parts
+            .iter()
+            .any(|part| part.ask && part.area == Area::Url);
+        let follows: HashSet<String> = match asks_url {
+            true => {
+                let (without, _) = merged(side, other, &mut |_| Decide::Leave);
+                let stands = |part: &&Part| without.parts.iter().any(|one| one.key == part.key);
+                let variables = listed
+                    .parts
+                    .iter()
+                    .filter(|one| one.area == Area::PathParam);
+                variables
+                    .filter(|part| !stands(part))
+                    .map(|part| part.key.clone())
+                    .collect()
+            }
+            false => HashSet::new(),
+        };
+        let (asked, auto): (Vec<Part>, Vec<Part>) = listed
+            .parts
+            .iter()
+            .filter(|part| !follows.contains(&part.key))
+            .cloned()
+            .partition(|part| part.ask);
         if asked.is_empty() && auto.is_empty() {
             out.unchanged += 1;
         }
@@ -248,16 +274,25 @@ pub fn compare(current: &Tree, fresh: &Tree, choices: &Choices) -> Comparison {
                 Decide::Leave
             };
             answers.insert(part.key.clone(), answer);
-            let (preview, _) = merged(side, other, &mut |one| match one.key == part.key {
-                true => Decide::Take,
-                false => Decide::Leave,
-            });
+            let with = |one: &Part| part.area == Area::Url && follows.contains(&one.key);
+            let (preview, _) = merged(
+                side,
+                other,
+                &mut |one| match one.key == part.key || with(one) {
+                    true => Decide::Take,
+                    false => Decide::Leave,
+                },
+            );
+            if part.area == Area::Url {
+                answers.extend(follows.iter().map(|key| (key.clone(), answer)));
+            }
             out.changes
                 .push(change(n, ChangeKind::Decision, vec![part], preview.doc));
         }
         let takes = update == Some(true);
         let (done, _) = merged(side, other, &mut |part| match part.ask {
-            true => answers.get(&part.key).copied().unwrap_or(Decide::Leave),
+            _ if answers.contains_key(&part.key) => answers[&part.key],
+            true => Decide::Leave,
             false if takes => Decide::Take,
             false => Decide::Leave,
         });
