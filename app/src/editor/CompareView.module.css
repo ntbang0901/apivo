@@ -50,7 +50,8 @@
 
 /* The two versions are equals. Red and green would make users think one side is wrong. */
 .sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLine) {
-  background: var(--accent-soft);
+  /* Lighter than the soft accent itself, or string colors on it fail to read in dark. */
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
 }
 
 .sides :global(:is(.cm-merge-a, .cm-merge-b) .cm-changedLineGutter) {
@@ -109,10 +110,9 @@
   display: none;
 }
 
-/* Syntax colors are picked for the page background; on the green mark some are too faint to read. */
-.compare[data-layout='lines']
-  .sides
-  :global(.cm-changedLine :is(.cm-changedText, .cm-changedText *)) {
+/* Syntax colors are picked for the page background; on the mark over a changed word some are too
+ * faint to read, in one column or two. */
+.sides :global(.cm-changedLine :is(.cm-changedText, .cm-changedText *)) {
   color: var(--text);
 }
 
