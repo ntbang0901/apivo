@@ -25,17 +25,31 @@ pub struct SessionRow {
     pub at: i64,
 }
 
+/// Shown to the user, where the daily copies are set up.
+const MOVED: &str = "the server changed its address or certificate, so the daily copies stopped";
+
 fn place(remote: &str, account: &str) -> String {
     format!("remote/{remote}/{account}")
 }
 
 impl Db {
+    /// Daily copies stop when a known server gets another address or certificate: whoever answers
+    /// there now must not be handed their key without the user turning them on again.
     pub fn save_remote(&self, remote: &RemoteRow) -> Result<(), DbError> {
-        self.lock().execute(
+        let mut connection = self.lock();
+        let tx = connection.transaction()?;
+        tx.execute(
+            "UPDATE backup_pull SET stopped = 1, error = ?4
+             WHERE remote = ?1 AND stopped = 0 AND EXISTS (
+                 SELECT 1 FROM remote WHERE id = ?1 AND (address IS NOT ?2 OR pin IS NOT ?3))",
+            params![remote.id, remote.address, remote.pin, MOVED],
+        )?;
+        tx.execute(
             "INSERT INTO remote (id, address, pin, name, added_at) VALUES (?1, ?2, ?3, ?4, ?5)
              ON CONFLICT (id) DO UPDATE SET address = ?2, pin = ?3, name = ?4",
             params![remote.id, remote.address, remote.pin, remote.name, now()],
         )?;
+        tx.commit()?;
         Ok(())
     }
 

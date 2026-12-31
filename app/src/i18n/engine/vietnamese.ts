@@ -4383,6 +4383,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'bạn đã đăng xuất khỏi server này nên việc chép hằng ngày đã dừng',
   ],
   [
+    'the server changed its address or certificate, so the daily copies stopped',
+    'server đã đổi địa chỉ hoặc certificate nên việc chép hằng ngày đã dừng',
+  ],
+  [
     "the server's disk is almost full, so it takes no more files; tell the server's owner",
     'đĩa của server sắp đầy nên server không nhận thêm file; hãy báo cho chủ server',
   ],

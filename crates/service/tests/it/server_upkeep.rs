@@ -183,6 +183,32 @@ async fn signing_out_ends_the_copies_and_says_so() {
     assert!(keys[0]["revokedAt"].is_number(), "{keys}");
 }
 
+/// Anyone can answer with a server's ID, and the key fetches everything the team has.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_key_of_the_copies_does_not_follow_a_server_that_changed() {
+    let (mut server, owner, id) = signed().await;
+    let folder = tempfile::tempdir().unwrap();
+    confirm(&owner, &id, &server.owner.password).await;
+    let kept = keep(&owner, &id, folder.path(), 7).await;
+    assert_eq!(kept["stopped"], false, "{kept}");
+    let file = folder.path().join(kept["file"].as_str().unwrap());
+    // Without the recovery code it comes back with another certificate, but still takes the key.
+    let pin = server.pin.clone();
+    server.lose_and_restore(&file, None, false).await.unwrap();
+    assert_ne!(server.pin, pin);
+
+    assert_eq!(sign_in(&owner, &server, &server.owner).await, id);
+    let copies = copy_now(&owner, &id).await;
+    assert_eq!(copies["stopped"], true, "{copies}");
+    let why = copies["error"].as_str().unwrap();
+    assert!(why.contains("changed its address"), "{why}");
+
+    confirm(&owner, &id, &server.owner.password).await;
+    let kept = keep(&owner, &id, folder.path(), 7).await;
+    assert_eq!(kept["stopped"], false, "{kept}");
+    assert!(kept["error"].is_null(), "{kept}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn one_backup_is_downloaded_where_asked_and_the_retention_is_changed() {
     let (server, owner, id) = signed().await;
