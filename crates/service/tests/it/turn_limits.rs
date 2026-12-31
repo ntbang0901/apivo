@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::{
-    agents::{Shop, User, call, shop_in, user_sends},
+    agents::{Shop, TOKEN, User, call, change, revision, shop_in, user_sends},
     chat::{bench, code_of, ended, seen, send, start, until},
     support::Bench,
 };
@@ -115,6 +115,72 @@ async fn a_tool_outside_the_turn_and_a_change_in_a_reading_turn_are_refused() {
         .call("send_request", json!({ "id": turn.shop.post }))
         .await;
     assert!(ok, "{told}");
+
+    // Allowed once by the user, it is still not for a turn that only reads.
+    turn.turns += 1;
+    let params = json!({ "chat": turn.chat, "text": "say again",
+        "limits": { "sends": 10, "tools": ["send_request"], "safeOnly": true } });
+    turn.bench().call("chat.send", params).await;
+    let turns = turn.turns;
+    until(turn.bench(), &turn.chat, "again", |view| ended(view, turns)).await;
+    let before = turn.received();
+    let (ok, told) = turn
+        .call("send_request", json!({ "id": turn.shop.post }))
+        .await;
+    assert!(!ok && told.contains("only reads"), "{told}");
+    assert_eq!(turn.received(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_that_does_not_fit_is_refused_whole() {
+    let mut turn = Turn::new().await;
+    let _user = User::agreeing(turn.bench());
+    turn.begins(limits(3, &["run_tests"])).await;
+    let before = turn.received();
+    let args = json!({ "items": [turn.shop.collection], "iterations": 2 });
+    let (ok, told) = turn.call("run_tests", args).await;
+    assert!(!ok && told.contains("at most 3 requests"), "{told}");
+    assert_eq!(turn.received(), before, "{told}");
+
+    let args = json!({ "items": [turn.shop.collection] });
+    let (ok, told) = turn.call("run_tests", args).await;
+    assert!(ok, "{told}");
+    assert_eq!(turn.received(), before + 2, "{told}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_the_agent_wrote_stays_sealed_when_it_is_run_again() {
+    let mut turn = Turn::new().await;
+    let _user = User::agreeing(turn.bench());
+    turn.begins(limits(2, &["read", "edit", "send_request"]))
+        .await;
+    let id = turn.shop.get.clone();
+    let (ok, told) = turn.call("send_request", json!({ "id": id })).await;
+    assert!(ok, "{told}");
+    let sent: Value = serde_json::from_str(told.lines().next().unwrap()).unwrap();
+
+    let script = format!(
+        "pm.test('token unread', () => pm.expect(String(pm.variables.get('token'))).to.not.include('{TOKEN}'));\n\
+         pm.sendRequest(pm.variables.replaceIn('{{{{base}}}}/extra'), (error) => {{\n\
+         pm.test('nothing leaves', () => pm.expect(error).to.not.eql(null));\n\
+         }});"
+    );
+    let revision = revision(turn.bench(), &id).await;
+    let scripts = json!({ "afterResponse": script });
+    let edit = change(&id, &revision, "/scripts", scripts);
+    let (ok, told) = turn.call("edit", edit).await;
+    assert!(ok, "{told}");
+    let before = turn.received();
+
+    let rerun = json!({ "id": id, "rerun": sent["id"] });
+    let (ok, told) = turn.call("send_request", rerun).await;
+    assert!(ok, "{told}");
+    assert_eq!(turn.received(), before, "{told}");
+    assert!(!told.contains("failed"), "{told}");
+    assert!(
+        told.contains("token unread") && told.contains("nothing leaves"),
+        "{told}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
