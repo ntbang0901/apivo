@@ -173,8 +173,11 @@ async fn change(
     let (changed, in_force) = call
         .write(move |tx, access, who| {
             spot.pass::<need::ServerSettings>(access, who)?;
-            // Deleting what the team could still bring back takes more than a session left open.
-            if !confirmed && settings::forgets_sooner(tx.db, &config, &wanted)? {
+            // Deleting what the team could still bring back, or making a session left open last for
+            // years, takes more than that session.
+            let is_grave = settings::forgets_sooner(tx.db, &config, &wanted)?
+                || settings::lasts_longer(tx.db, &config, &wanted)?;
+            if is_grave && !confirmed {
                 return Err(Trouble::confirm("password"));
             }
             let changed = settings::change(tx, &config, &wanted, &who.account)?;

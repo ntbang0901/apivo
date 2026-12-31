@@ -300,6 +300,32 @@ async fn retention_changed_in_the_app_is_said_first_then_obeyed() {
     assert!(status == 403 || status == 404, "{status}");
 }
 
+/// Whoever holds a session left open must not make it last for years.
+#[tokio::test(flavor = "multi_thread")]
+async fn longer_sign_ins_take_the_password_and_shorter_ones_do_not() {
+    let server = TestServer::start().await;
+    let owner = &server.owner;
+    let (_, found) = owner.get("/server/settings").await;
+    let days = |of: &str| found[of]["days"].as_i64().unwrap();
+    let (idle, longest) = (days("sessionIdle"), days("sessionMax"));
+    let longer = [
+        json!({ "sessionIdle": idle + 1 }),
+        json!({ "sessionMax": 3650 }),
+    ];
+    for asked in &longer {
+        let (_, body) = owner.call("PATCH", "/server/settings", asked.clone()).await;
+        assert_eq!(body["error"]["detail"]["need"], "password", "{body}");
+    }
+    let shorter = json!({ "sessionIdle": idle - 1, "sessionMax": longest });
+    let (status, body) = owner.call("PATCH", "/server/settings", shorter).await;
+    assert_eq!(status, 200, "{body}");
+    confirmed(owner).await;
+    for asked in longer {
+        let (status, body) = owner.call("PATCH", "/server/settings", asked).await;
+        assert_eq!(status, 200, "{body}");
+    }
+}
+
 async fn low(who: &Person) -> Value {
     who.get("/me").await.1["lowDisk"].clone()
 }

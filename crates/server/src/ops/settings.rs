@@ -119,6 +119,16 @@ pub fn forgets_sooner(db: &Connection, config: &Config, wanted: &Change) -> Resu
     Ok(shorter(wanted.history, now.history) || shorter(wanted.audit, now.audit))
 }
 
+/// Whether sign-ins would live longer, the one asking included.
+pub fn lasts_longer(db: &Connection, config: &Config, wanted: &Change) -> Result<bool, Trouble> {
+    let now = read(db, config)?;
+    let longer = |days: Option<i64>, now: Days| days.is_some_and(|days| days > now.days);
+    Ok(
+        longer(wanted.session_idle, now.session_idle)
+            || longer(wanted.session_max, now.session_max),
+    )
+}
+
 /// Checks and stores what was asked, and returns how things stand then.
 pub fn change(
     tx: &Tx,
