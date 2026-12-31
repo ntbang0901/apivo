@@ -196,7 +196,8 @@ fn vault_note(doc: &Value) -> Option<OmissionNote> {
 fn unknown_keys(extra: &Map<String, Value>) -> Option<OmissionNote> {
     let keys: Vec<&str> = extra
         .keys()
-        .filter(|key| *key != "postman")
+        // The record of the specification is about this app alone, so nothing is lost without it.
+        .filter(|key| *key != "postman" && *key != apivo_store::SPEC_KEY)
         .map(String::as_str)
         .collect();
     (!keys.is_empty()).then(|| OmissionNote::UnknownKeys {

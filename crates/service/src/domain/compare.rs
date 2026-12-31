@@ -1,7 +1,7 @@
 //! The file changed elsewhere while the user was editing: merge, or show both.
 
 use apivo_runner::Redactor;
-use apivo_store::{Doc, StoreError, as_yaml, merge_lines};
+use apivo_store::{Doc, SPEC_KEY, StoreError, as_yaml, merge_lines};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -74,6 +74,14 @@ struct Compared {
 
 /// YAML of the item being compared, and whether any value is masked.
 pub(crate) fn shown(doc: &Doc, reveal: bool) -> Result<(String, bool), ApiError> {
+    // The record of the specification is the app's own, and noise to a person comparing.
+    let mut doc = doc.clone();
+    match &mut doc {
+        Doc::Request(found) => drop(found.extra.shift_remove(SPEC_KEY)),
+        Doc::Collection(found) => drop(found.extra.shift_remove(SPEC_KEY)),
+        _ => {}
+    }
+    let doc = &doc;
     let open = as_yaml(doc)?;
     let covered = as_yaml(&cover(doc)?)?;
     let hidden = open != covered;

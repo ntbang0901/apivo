@@ -6678,6 +6678,134 @@ loadedAt: number | null, };
 
 export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untrusted";
 
+export type SpecApplied = { 
+/**
+ * What `spec.undo` takes.
+ */
+undo: string, updated: number, added: number, 
+/**
+ * Requests edited since the comparison, which were not touched.
+ */
+stale: Array<string>, };
+
+export type SpecApplyParams = { comparison: string, 
+/**
+ * Changes to take; for a decision, the specification's version.
+ */
+changes: Array<number>, 
+/**
+ * Decisions settled by keeping what the collection has.
+ */
+keep?: Array<number>, 
+/**
+ * New operations not to be offered again.
+ */
+leaveOut?: Array<number>, };
+
+export type SpecArea = "name" | "description" | "url" | "auth" | "param" | "pathParam" | "header" | "body" | "bodyKey" | "savedBodies" | "example";
+
+export type SpecCandidate = { id: string, name: string, url: string, };
+
+export type SpecChange = { n: number, kind: SpecChangeKind, id: string, at: string, name: string, method: string, parts: Array<SpecPart>, 
+/**
+ * Folders a new request goes into.
+ */
+folders: Array<string>, 
+/**
+ * Only sample data or documentation differs.
+ */
+sample: boolean, candidates: Array<SpecCandidate>, };
+
+export type SpecChangeKind = "update" | "decision" | "new" | "gone" | "match";
+
+export type SpecCollection = { collection: string, };
+
+export type SpecCompareParams = { collection: string, 
+/**
+ * A file or address the user chose. Defaults to the linked one.
+ */
+source?: string, matches?: Array<SpecMatch>, 
+/**
+ * The user agreed to download from a host they had not chosen themselves.
+ */
+allow?: boolean, };
+
+export type SpecComparison = { 
+/**
+ * The host to ask about before anything is downloaded. Nothing else is filled in then.
+ */
+consent: string | null, id: string, changes: Array<SpecChange>, 
+/**
+ * Requests that are already as the specification says.
+ */
+unchanged: number, serversChanged: boolean, source: string, 
+/**
+ * An account or token was in the address and is not saved.
+ */
+stripped: boolean, };
+
+export type SpecLinkParams = { collection: string, source: string, 
+/**
+ * Import options, when they differ from how the collection was made.
+ */
+options: Record<string, JsonValue>, };
+
+export type SpecLinked = { source: string, 
+/**
+ * An account or token was in the address and is not saved.
+ */
+stripped: boolean, };
+
+export type SpecMatch = { 
+/**
+ * The operation, as a comparison named it.
+ */
+at: string, 
+/**
+ * The request ID.
+ */
+request: string, };
+
+export type SpecPart = { area: SpecArea, name: string, what: SpecWhat, 
+/**
+ * `None` when there is nothing there.
+ */
+mine: string | null, theirs: string | null, };
+
+export type SpecPreview = { 
+/**
+ * The request as it is, empty for a new one.
+ */
+before: string, 
+/**
+ * The request with this change taken, empty when there is nothing to take.
+ */
+after: string, };
+
+export type SpecPreviewParams = { comparison: string, change: number, };
+
+export type SpecState = { 
+/**
+ * Empty when the collection is not linked.
+ */
+source: string, 
+/**
+ * When something was last taken from the specification.
+ */
+applied: number | null, 
+/**
+ * The file differs from the one last taken from. An address is only read when asked.
+ */
+changed: boolean, 
+/**
+ * Why the file cannot be read now.
+ */
+problem: string | null, };
+
+export type SpecUndoParams = { id: string, };
+
+export type SpecWhat = "added" | "removed" | "changed" | "required";
+
 /**
  * Where to put the item. Without `index` at the end, without `parent` at the top level.
  */
@@ -8315,6 +8443,13 @@ export interface Api {
   'socket.retry': { params: SocketName; result: null };
   'socket.send': { params: SendSocket; result: SentMessage };
   'socket.sessions': { params: NoParams; result: Array<SocketView> };
+  'spec.apply': { params: SpecApplyParams; result: SpecApplied };
+  'spec.compare': { params: SpecCompareParams; result: SpecComparison };
+  'spec.link': { params: SpecLinkParams; result: SpecLinked };
+  'spec.preview': { params: SpecPreviewParams; result: SpecPreview };
+  'spec.state': { params: SpecCollection; result: SpecState };
+  'spec.undo': { params: SpecUndoParams; result: null };
+  'spec.unlink': { params: SpecCollection; result: null };
   'state.all': { params: Nothing; result: States };
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };

@@ -7,7 +7,7 @@ use std::{
 };
 
 use apivo_exchange::{Bundle, Chosen, DOTENV, Format, Source, Unreadable};
-use apivo_store::{Doc, EnvironmentDoc, VariableDoc};
+use apivo_store::{CollectionSpec, Doc, EnvironmentDoc, VariableDoc};
 use serde_json::{Map, Value};
 
 use super::{
@@ -276,6 +276,23 @@ impl Plan {
         (!old.options.is_empty()).then(|| (format, old.options.clone()))
     }
 
+    /// Where the collections of these files came from, for those that remember it.
+    pub fn spec_sources<'a>(&self, files: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+        let rows = files
+            .into_iter()
+            .filter_map(|file| self.rows.iter().find(|row| row.id == file));
+        rows.filter_map(|row| {
+            let tree = row.outcome.as_ref().ok()?.collections.first()?;
+            match tree.doc.as_ref() {
+                Doc::Collection(doc) => CollectionSpec::of(&doc.extra),
+                _ => None,
+            }
+        })
+        .map(|record| record.source)
+        .filter(|source| !source.is_empty())
+        .collect()
+    }
+
     /// Reads a file again with a new option.
     pub fn reread(&self, file: &str, options: Map<String, Value>) -> Result<Row, Error> {
         let old = self.rows.iter().find(|row| row.id == file);
@@ -422,9 +439,24 @@ fn read_file(
     }
     if let Ok(bundle) = &mut outcome {
         name_unnamed(bundle, file);
+        record_source(bundle, set.source_of(path));
     }
     let used = near.used();
     Some((row(Some(format), options, outcome, Some(origin)), used))
+}
+
+/// A collection built from an API specification remembers where the document can be read again.
+fn record_source(bundle: &mut Bundle, source: Option<String>) {
+    let (Some(source), Some(tree)) = (source, bundle.collections.first_mut()) else {
+        return;
+    };
+    let Doc::Collection(doc) = doc_mut(tree) else {
+        return;
+    };
+    if let Some(mut record) = CollectionSpec::of(&doc.extra) {
+        record.source = source;
+        record.put(&mut doc.extra);
+    }
 }
 
 /// Every project has a file called `.env`, so use the folder name to tell them apart.

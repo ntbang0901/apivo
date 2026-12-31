@@ -1,8 +1,8 @@
 //! The collections, folders and requests of an import.
 
-use std::{collections::HashSet, slice, sync::Arc};
+use std::{collections::HashSet, path::Path, slice, sync::Arc};
 
-use apivo_store::{AuthDoc, CollectionDoc, Doc, FolderDoc, Place, Tree};
+use apivo_store::{AuthDoc, CollectionDoc, CollectionSpec, Doc, FolderDoc, Place, Tree};
 use serde_json::Value;
 
 use super::{Desk, DoneNote, Take, Writer, take_secrets};
@@ -10,6 +10,23 @@ use crate::{
     Error,
     import::{doc_mut, same_collection},
 };
+
+/// `source` as written from the workspace root, when it is a file inside it.
+fn from_root(source: &str, root: &Path) -> String {
+    let inside = Path::new(source)
+        .canonicalize()
+        .ok()
+        .zip(root.canonicalize().ok())
+        .and_then(|(file, root)| file.strip_prefix(root).ok().map(Path::to_owned));
+    match inside {
+        Some(inside) => inside
+            .components()
+            .map(|part| part.as_os_str().to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/"),
+        None => source.to_owned(),
+    }
+}
 
 impl<D: Desk> Writer<'_, D> {
     pub(super) fn collection(
@@ -38,6 +55,11 @@ impl<D: Desk> Writer<'_, D> {
             .iter()
             .filter_map(|id| self.environment_id(id))
             .collect();
+        // A document inside the workspace is named from its root, so it travels with the folder.
+        if let Some(mut record) = CollectionSpec::of(&doc.extra) {
+            record.source = from_root(&record.source, self.desk.files().root());
+            record.put(&mut doc.extra);
+        }
         if let Some(place) = place {
             return self.folder(&tree, secrets, place, file);
         }
@@ -126,7 +148,12 @@ impl<D: Desk> Writer<'_, D> {
             checks: doc.checks,
             settings: doc.settings,
             grpc: doc.grpc,
-            extra: doc.extra,
+            extra: {
+                // Only a collection is compared with a document; its requests keep their own record.
+                let mut extra = doc.extra;
+                extra.shift_remove(apivo_store::SPEC_KEY);
+                extra
+            },
         };
         tree.doc = Arc::new(Doc::Folder(folder));
         let id = self.desk.insert(&tree, &inside(place))?;

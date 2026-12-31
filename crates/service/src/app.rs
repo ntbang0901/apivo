@@ -26,6 +26,7 @@ use crate::{
         response::Responses,
         run::Runs,
         scan::ScanState,
+        spec::Specs,
         terminal::{Shell, Terminals},
         vault::Vaults,
         workspace::{Clones, real},
@@ -89,6 +90,7 @@ struct Inner {
     terminals: Terminals,
     mocks: Mocks,
     imports: Imports,
+    specs: Specs,
     clones: Clones,
     /// Held while creating or moving the scratch space, so two windows do not make two or move it
     /// twice.
@@ -193,6 +195,7 @@ impl App {
             terminals: Terminals::default(),
             mocks: Mocks::default(),
             imports: Imports::default(),
+            specs: Specs::default(),
             clones: Clones::default(),
             scratch: tokio::sync::Mutex::default(),
             vault: Vaults::default(),
@@ -386,6 +389,10 @@ impl App {
 
     pub(crate) fn imports(&self) -> &Imports {
         &self.0.imports
+    }
+
+    pub(crate) fn specs(&self) -> &Specs {
+        &self.0.specs
     }
 
     pub(crate) fn clones(&self) -> &Clones {

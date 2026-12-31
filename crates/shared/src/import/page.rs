@@ -11,6 +11,41 @@ const MOST_PAGES: usize = 500;
 
 type Fetch = Box<dyn Fn(&Url) -> Result<Vec<u8>, String> + Send + Sync>;
 
+/// An address with its account and any token taken out, and whether there was one. Other
+/// parameters stay, since they may choose the document.
+pub fn saved_address(mut url: Url) -> (String, bool) {
+    const SECRET: [&str; 8] = [
+        "token",
+        "key",
+        "secret",
+        "password",
+        "auth",
+        "signature",
+        "sig",
+        "credential",
+    ];
+    let is_secret = |name: &str| {
+        let name = name.to_ascii_lowercase();
+        SECRET.iter().any(|part| name.ends_with(part)) || name.starts_with("x-amz-")
+    };
+    let had_account = !url.username().is_empty() || url.password().is_some();
+    // Only fails when the address has no host, which a web address always has.
+    let _ = url.set_username("");
+    let _ = url.set_password(None);
+    url.set_fragment(None);
+    let pairs: Vec<(String, String)> = url.query_pairs().into_owned().collect();
+    let kept: Vec<&(String, String)> = pairs.iter().filter(|(name, _)| !is_secret(name)).collect();
+    let had_token = kept.len() < pairs.len();
+    if had_token {
+        url.set_query(None);
+        if !kept.is_empty() {
+            url.query_pairs_mut()
+                .extend_pairs(kept.iter().map(|(name, value)| (name, value)));
+        }
+    }
+    (url.into(), had_account || had_token)
+}
+
 pub struct Page {
     name: String,
     bytes: Vec<u8>,
@@ -43,6 +78,11 @@ impl Page {
 
     pub fn bytes(&self) -> &[u8] {
         &self.bytes
+    }
+
+    /// The address to remember for downloading again, without anything secret.
+    pub fn saved_address(&self) -> String {
+        saved_address(self.url.clone()).0
     }
 
     /// The address without anything secret, for joining with relative addresses.

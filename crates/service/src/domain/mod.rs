@@ -39,6 +39,7 @@ pub(crate) mod scan;
 pub(crate) mod search;
 pub(crate) mod snippet;
 pub(crate) mod socket;
+pub(crate) mod spec;
 pub(crate) mod suggest;
 pub(crate) mod sync;
 pub(crate) mod template;
@@ -93,6 +94,7 @@ pub(crate) fn routes() -> Vec<Route> {
         search::routes(),
         snippet::routes(),
         socket::routes(),
+        spec::routes(),
         suggest::routes(),
         sync::routes(),
         template::routes(),

@@ -10,7 +10,7 @@ use serde::Deserialize;
 use ts_rs::TS;
 
 use super::{ImportId, journal};
-use crate::{ApiError, ctx::Ctx};
+use crate::{ApiError, ctx::Ctx, domain::spec};
 
 #[derive(Deserialize, TS)]
 pub(super) struct ApplyImport {
@@ -22,9 +22,11 @@ pub(super) async fn apply(ctx: Ctx, params: ApplyImport) -> Result<ImportDone, A
     let space = ctx.space()?.id.clone();
     let imports = ctx.app.imports();
     let plan = imports.take(&params.id, &space)?;
+    let files: Vec<String> = params.choices.iter().map(|one| one.file.clone()).collect();
     match write(&ctx, plan.clone(), params.choices).await {
         Ok((done, steps)) => {
             imports.remember(params.id, steps);
+            spec::trust_imported(&ctx, plan.spec_sources(files.iter().map(String::as_str)))?;
             Ok(done)
         }
         Err(error) => {

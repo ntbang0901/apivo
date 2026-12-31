@@ -1,0 +1,302 @@
+//! Keeping a collection in step with its specification.
+
+use std::{fs, path::PathBuf};
+
+use apivo_testkit::{Reply, Server};
+use serde_json::{Value, json};
+
+use crate::support::Bench;
+
+const OLD: &str = "openapi: 3.0.3
+info: { title: Shop }
+servers: [{ url: 'https://shop.test' }]
+paths:
+  /pets:
+    get:
+      summary: List pets
+      operationId: listPets
+      parameters: [{ name: limit, in: query, schema: { type: integer, example: 10 } }]
+      responses: { '200': { description: ok } }
+    post:
+      summary: Add a pet
+      operationId: addPet
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string, example: Tom } } }
+      responses: { '201': { description: ok } }
+  /pets/{petId}:
+    get:
+      summary: Read a pet
+      operationId: getPet
+      parameters: [{ name: petId, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: ok } }
+  /old:
+    get: { summary: Old thing, operationId: old, responses: { '200': { description: ok } } }
+";
+
+fn newer() -> String {
+    OLD.replace(
+        "example: 10 } }]",
+        "example: 10 } }, { name: sort, in: query, schema: { type: string, example: name } }]",
+    )
+    .replace(
+        "example: Tom } } }",
+        "example: Tom }, age: { type: integer, example: 3 } } }",
+    )
+    .replace("{petId}", "{id}")
+    .replace("name: petId", "name: id")
+    .replace(
+        "  /old:\n    get: { summary: Old thing, operationId: old, responses: { '200': { description: ok } } }\n",
+        "  /owners:\n    get: { summary: List owners, operationId: listOwners, responses: { '200': { description: ok } } }\n",
+    )
+}
+
+/// A specification kept outside the workspace.
+fn spec_file(bench: &Bench, text: &str) -> PathBuf {
+    let path = bench.dir().join("api.yaml");
+    fs::write(&path, text).unwrap();
+    path
+}
+
+/// Imports a specification and returns the collection's ID.
+async fn import(bench: &Bench, source: Value) -> String {
+    let params = json!({ "id": "run", "sources": [source] });
+    let plan = bench.call("import.read", params).await;
+    let choice = json!({ "file": plan["files"][0]["id"], "collections": ["add"] });
+    let params = json!({ "id": "run", "choices": [choice] });
+    bench.call("import.apply", params).await;
+    find(bench, "Shop").await
+}
+
+async fn find(bench: &Bench, name: &str) -> String {
+    let tree = bench.call("workspace.tree", json!({})).await;
+    let nodes = tree["nodes"].as_object().unwrap();
+    let found = nodes.iter().find(|(_, node)| node["name"] == name);
+    found.unwrap_or_else(|| panic!("no item {name}")).0.clone()
+}
+
+async fn read(bench: &Bench, name: &str) -> Value {
+    let id = find(bench, name).await;
+    bench.call("item.read", json!({ "id": id })).await["doc"].clone()
+}
+
+async fn change(bench: &Bench, name: &str, edit: impl FnOnce(&mut Value)) {
+    let id = find(bench, name).await;
+    let mut doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
+    edit(&mut doc);
+    bench
+        .call("item.save", json!({ "id": id, "doc": doc }))
+        .await;
+}
+
+async fn compare(bench: &Bench, collection: &str) -> Value {
+    let params = json!({ "collection": collection });
+    bench.call("spec.compare", params).await
+}
+
+/// The numbers of the changes of a kind.
+fn numbers(comparison: &Value, kind: &str) -> Vec<u64> {
+    let changes = comparison["changes"].as_array().unwrap();
+    let found = changes.iter().filter(|one| one["kind"] == kind);
+    found.map(|one| one["n"].as_u64().unwrap()).collect()
+}
+
+fn all(comparison: &Value) -> Vec<u64> {
+    [numbers(comparison, "update"), numbers(comparison, "new")].concat()
+}
+
+async fn apply(bench: &Bench, comparison: &Value, changes: Vec<u64>, keep: Vec<u64>) -> Value {
+    let params = json!({ "comparison": comparison["id"], "changes": changes, "keep": keep });
+    bench.call("spec.apply", params).await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_newer_specification_is_taken_without_losing_what_the_user_wrote() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    change(&bench, "List pets", |doc| {
+        doc["scripts"] = json!({ "afterResponse": "pm.test('ok', () => {})" });
+        doc["headers"] = json!([{ "name": "X-Mine", "value": "1" }]);
+    })
+    .await;
+    change(&bench, "Add a pet", |doc| {
+        let text = doc["body"]["text"]
+            .as_str()
+            .unwrap()
+            .replace("Tom", "Jerry");
+        doc["body"]["text"] = text.into();
+    })
+    .await;
+    let read_id = find(&bench, "Read a pet").await;
+    let collection = bench.call("item.read", json!({ "id": shop })).await["doc"].clone();
+    assert_eq!(collection["spec"]["source"], path.to_str().unwrap());
+
+    fs::write(&path, newer()).unwrap();
+    let state = bench
+        .call("spec.state", json!({ "collection": shop }))
+        .await;
+    assert_eq!(state["changed"], true, "{state:#}");
+    let found = compare(&bench, &shop).await;
+    assert_eq!(numbers(&found, "decision"), Vec::<u64>::new(), "{found:#}");
+    assert_eq!(numbers(&found, "new").len(), 1, "{found:#}");
+    assert_eq!(numbers(&found, "gone").len(), 1, "{found:#}");
+
+    let before = bench.files();
+    let done = apply(&bench, &found, all(&found), vec![]).await;
+    assert_eq!(done["updated"], 3, "{done:#}");
+    assert_eq!(done["added"], 1, "{done:#}");
+
+    let list = read(&bench, "List pets").await;
+    assert_eq!(list["scripts"]["afterResponse"], "pm.test('ok', () => {})");
+    assert!(list["headers"].to_string().contains("X-Mine"), "{list:#}");
+    assert!(list["params"].to_string().contains("sort"), "{list:#}");
+    let add = read(&bench, "Add a pet").await["body"]["text"].to_string();
+    assert!(add.contains("Jerry") && add.contains("age"), "{add}");
+    let renamed = read(&bench, "Read a pet").await;
+    assert!(
+        renamed["url"].as_str().unwrap().contains(":id"),
+        "{renamed:#}"
+    );
+    assert_eq!(find(&bench, "Read a pet").await, read_id);
+    find(&bench, "Old thing").await;
+    find(&bench, "List owners").await;
+    let state = bench
+        .call("spec.state", json!({ "collection": shop }))
+        .await;
+    assert_eq!(state["changed"], false, "{state:#}");
+
+    let again = compare(&bench, &shop).await;
+    assert!(all(&again).is_empty(), "{again:#}");
+    assert!(numbers(&again, "decision").is_empty(), "{again:#}");
+
+    bench.call("spec.undo", json!({ "id": done["undo"] })).await;
+    assert_eq!(bench.files(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_place_both_sides_changed_is_asked_once() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    change(&bench, "Old thing", |doc| {
+        doc["url"] = "{{baseUrl}}/mine".into()
+    })
+    .await;
+
+    let moved = OLD.replace("  /old:", "  /older:");
+    fs::write(&path, &moved).unwrap();
+    let found = compare(&bench, &shop).await;
+    let asked = numbers(&found, "decision");
+    assert_eq!(asked.len(), 1, "{found:#}");
+    apply(&bench, &found, vec![], asked).await;
+    assert_eq!(read(&bench, "Old thing").await["url"], "{{baseUrl}}/mine");
+    let found = compare(&bench, &shop).await;
+    assert!(numbers(&found, "decision").is_empty(), "{found:#}");
+
+    fs::write(&path, moved.replace("  /older:", "  /oldest:")).unwrap();
+    let found = compare(&bench, &shop).await;
+    let asked = numbers(&found, "decision");
+    assert_eq!(asked.len(), 1, "{found:#}");
+    apply(&bench, &found, asked, vec![]).await;
+    let url = read(&bench, "Old thing").await["url"].to_string();
+    assert!(url.contains("/oldest"), "{url}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_edited_after_the_comparison_is_left_alone() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    fs::write(&path, newer()).unwrap();
+    let found = compare(&bench, &shop).await;
+    change(&bench, "List pets", |doc| {
+        doc["description"] = "mine".into()
+    })
+    .await;
+
+    let done = apply(&bench, &found, all(&found), vec![]).await;
+    assert_eq!(done["stale"], json!(["List pets"]), "{done:#}");
+    assert_eq!(done["updated"], 2, "{done:#}");
+    let list = read(&bench, "List pets").await;
+    assert!(!list["params"].to_string().contains("sort"), "{list:#}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_address_set_by_someone_else_is_asked_about_before_anything_is_sent() {
+    let server = Server::start();
+    server.reply("/api.yaml", Reply::text(OLD));
+    let bench = Bench::new().await;
+    let secret = server.url("/api.yaml?token=abc123");
+    let shop = import(&bench, json!({ "type": "text", "text": secret })).await;
+    assert!(!bench.files().contains("abc123"));
+    let collection = read(&bench, "Shop").await;
+    assert_eq!(collection["spec"]["source"], server.url("/api.yaml"));
+
+    // As if the address had come with the workspace from another person.
+    let other = Server::start();
+    other.reply("/api.yaml", Reply::text(newer()));
+    change(&bench, "Shop", |doc| {
+        doc["spec"]["source"] = other.url("/api.yaml").into();
+    })
+    .await;
+    bench
+        .call("spec.state", json!({ "collection": shop }))
+        .await;
+    let found = compare(&bench, &shop).await;
+    assert!(found["consent"].is_string(), "{found:#}");
+    assert!(other.requests().is_empty());
+
+    let params = json!({ "collection": shop, "allow": true });
+    let found = bench.call("spec.compare", params).await;
+    assert_eq!(numbers(&found, "new").len(), 1, "{found:#}");
+    let found = compare(&bench, &shop).await;
+    assert!(found["consent"].is_null(), "{found:#}");
+
+    other.reply("/api.yaml", Reply::new(404));
+    let params = json!({ "collection": shop });
+    let error = bench.fails("spec.compare", params).await;
+    assert!(error.message.contains("404"), "{}", error.message);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_collection_from_elsewhere_can_be_linked() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Hand made" }))
+        .await;
+    let mine = json!({ "kind": "request", "name": "Mine", "method": "GET",
+        "url": "https://shop.test/pets", "scripts": { "afterResponse": "// keep" } });
+    let id = bench.add(Some(&shop), mine).await;
+    let path = spec_file(&bench, OLD);
+
+    let params = json!({ "collection": shop, "source": path });
+    bench.call("spec.link", params).await;
+    let found = compare(&bench, &shop).await;
+    assert!(numbers(&found, "new").len() == 3, "{found:#}");
+    let doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
+    assert_eq!(doc["scripts"]["afterResponse"], "// keep");
+    assert_eq!(doc["url"], "https://shop.test/pets");
+
+    bench
+        .call("spec.unlink", json!({ "collection": shop }))
+        .await;
+    let state = bench
+        .call("spec.state", json!({ "collection": shop }))
+        .await;
+    assert_eq!(state["source"], "");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_record_stays_out_of_exports_and_comparisons_of_files() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    assert!(bench.files().contains("seen:"));
+    let out = bench.dir().join("out.json");
+    let params = json!({ "format": "postman", "collections": [shop], "path": out });
+    let done = bench.call("export.write", params).await;
+    assert!(!done.to_string().contains("spec"), "{done:#}");
+    assert!(!fs::read_to_string(&out).unwrap().contains("seen"));
+}

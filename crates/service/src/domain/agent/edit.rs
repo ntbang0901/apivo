@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use apivo_agent::patch::{self, Operation};
 use apivo_local::ChangeKind;
-use apivo_store::{Doc, Kind, Place, StoreError, Tree, Workspace, new_id};
+use apivo_store::{Doc, Kind, Place, SPEC_KEY, StoreError, Tree, Workspace, new_id};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -71,6 +71,17 @@ fn off_limits(kind: Kind, before: &Value, after: &Value) -> Option<String> {
     })
 }
 
+/// The record of the specification is hidden from the agent, so a patch may neither drop nor forge
+/// it.
+fn keep_record(before: &Value, after: &mut Value) {
+    if let Some(fields) = after.as_object_mut() {
+        match before.get(SPEC_KEY) {
+            Some(record) => drop(fields.insert(SPEC_KEY.into(), record.clone())),
+            None => drop(fields.remove(SPEC_KEY)),
+        }
+    }
+}
+
 fn planned(files: &Workspace, one: &EditOne) -> Result<Result<Planned, String>, StoreError> {
     let entry = files.get(&one.id)?;
     if let Some(problem) = &entry.problem {
@@ -91,10 +102,11 @@ fn planned(files: &Workspace, one: &EditOne) -> Result<Result<Planned, String>, 
     }
     let before = serde_json::to_value(entry.doc.as_ref())
         .map_err(|error| StoreError::Refused(error.to_string()))?;
-    let changed = match patch::apply(&before, &one.patch) {
+    let mut changed = match patch::apply(&before, &one.patch) {
         Ok(changed) => changed,
         Err(reason) => return Ok(Err(format!("\"{name}\": {reason}"))),
     };
+    keep_record(&before, &mut changed);
     let after: Doc = match serde_json::from_value(changed.clone()) {
         Ok(after) => after,
         Err(error) => return Ok(Err(format!("\"{name}\" would not be valid: {error}"))),
@@ -159,6 +171,7 @@ fn tree(mut given: Value) -> Result<Tree, String> {
     fields.remove("id");
     // IDs of examples and links belong to the app.
     fields.remove("link");
+    fields.remove(SPEC_KEY);
     let name = fields.get("name").cloned().unwrap_or_default();
     let mut doc: Doc = serde_json::from_value(given)
         .map_err(|error| format!("the item {name} is not valid: {error}"))?;

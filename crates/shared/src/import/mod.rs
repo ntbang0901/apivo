@@ -13,6 +13,8 @@ pub mod plan;
 pub mod web;
 pub mod writer;
 
+pub use page::saved_address;
+
 use std::{
     collections::BTreeSet,
     sync::{

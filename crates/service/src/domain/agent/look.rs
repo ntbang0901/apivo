@@ -1,7 +1,7 @@
 //! Tools that only read.
 
 use apivo_agent::tools::PAGE;
-use apivo_store::{Doc, Entry, Kind, StoreError, Workspace};
+use apivo_store::{Doc, Entry, Kind, SPEC_KEY, StoreError, Workspace};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
@@ -299,6 +299,9 @@ pub(super) async fn read(ctx: &Ctx, read: Read) -> Result<Reply, String> {
             "revision": entry.revision,
             "content": outward.doc(&entry.doc).map_err(said)?,
         });
+        if let Some(content) = item["content"].as_object_mut() {
+            content.remove(SPEC_KEY);
+        }
         if !levels.is_empty() {
             item["inheritsFrom"] = json!(levels);
         }

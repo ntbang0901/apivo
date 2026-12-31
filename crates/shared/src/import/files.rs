@@ -136,6 +136,17 @@ impl FileSet {
         }
     }
 
+    /// Where the file can be read from again: its web address or its path. `None` for dropped or
+    /// pasted content and for temporary copies.
+    pub fn source_of(&self, path: &str) -> Option<String> {
+        match &self.place {
+            Place::Web(page) => Some(page.saved_address()),
+            _ => self
+                .disk_path(path)
+                .map(|path| path.to_string_lossy().into_owned()),
+        }
+    }
+
     /// Name of the folder holding the file, empty when unknown.
     pub fn folder_of(&self, path: &str) -> String {
         match (path.rsplit_once('/'), &self.place) {
