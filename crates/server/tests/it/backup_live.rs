@@ -69,7 +69,8 @@ async fn the_cleanup_removes_no_file_while_a_backup_is_copying() {
         history: 1,
         audit: 1,
     };
-    let turn = backup::Turn::take(server.data(), Duration::ZERO).unwrap();
+    // The cleanup the server does when it starts may still hold it.
+    let turn = backup::Turn::take(server.data(), Duration::from_secs(10)).unwrap();
     clean(&server.app().store, keep).await.unwrap();
     assert!(fs::exists(&file).unwrap(), "removed during a backup");
     assert!(backup::Turn::take(server.data(), Duration::ZERO).is_err());
