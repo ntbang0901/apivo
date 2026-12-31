@@ -659,7 +659,8 @@ button.itemLink:hover {
 }
 
 .changed > span:first-child {
-  flex: 1;
+  /* A width of its own, so that a long button wraps under the words in a narrow panel. */
+  flex: 1 1 8em;
 }
 
 .asking {
