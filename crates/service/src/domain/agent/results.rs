@@ -15,7 +15,10 @@ use super::{
 };
 use crate::{
     ctx::Ctx,
-    domain::request::report::{SendReport, TestState},
+    domain::{
+        request::report::{SendReport, TestState},
+        sync,
+    },
     space::lock,
 };
 
@@ -365,7 +368,7 @@ async fn send_part(
 
 /// Two versions of one item from two machines, secrets covered. The user picks between them.
 async fn conflict(ctx: &Ctx, id: &str) -> Result<Reply, String> {
-    let open = route(ctx, "sync.questions", json!({ "reveal": false })).await?;
+    let open = sync::covered_questions(ctx.clone()).await.map_err(said)?;
     let found = open
         .as_array()
         .into_iter()

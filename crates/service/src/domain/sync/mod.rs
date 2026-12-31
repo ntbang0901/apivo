@@ -22,6 +22,7 @@ use std::{
 
 use tokio::{runtime::Handle, sync::watch};
 
+pub(crate) use asking::covered_questions;
 pub(crate) use state::LinkState;
 
 use session::{Session, lock};

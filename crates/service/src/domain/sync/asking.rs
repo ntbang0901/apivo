@@ -73,6 +73,13 @@ pub(super) fn name_of(content: &Content) -> String {
     name.unwrap_or_default().to_owned()
 }
 
+/// The open conflicts as an agent reads them. Not a route an agent is let into, so that no
+/// argument of its own can ask for the secrets.
+pub(crate) async fn covered_questions(ctx: Ctx) -> Result<Value, ApiError> {
+    let found = questions(ctx, Shown { reveal: false }).await?;
+    serde_json::to_value(found).map_err(|error| ApiError::refused(error.to_string()))
+}
+
 async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiError> {
     let (space, session) = linked(&ctx)?;
     let reveal = params.reveal;

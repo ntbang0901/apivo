@@ -92,7 +92,7 @@ pub(super) enum Reply {
 }
 
 /// Methods of the app the tools may call. Anything not listed here cannot be reached by an agent.
-const ALLOWED: [&str; 21] = [
+const ALLOWED: [&str; 20] = [
     "item.move",
     "item.read",
     "item.lineage",
@@ -108,7 +108,6 @@ const ALLOWED: [&str; 21] = [
     "run.stop",
     "settings.change",
     "settings.get",
-    "sync.questions",
     "trash.restore",
     "variables.keep",
     "variables.local",
