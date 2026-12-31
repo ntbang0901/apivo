@@ -98,7 +98,15 @@ test('nothing moves while a backup leaves the server, and the keyboard stays whe
   await openOperations(bridge, page, openApp, team);
   const operations = page.getByRole('region', { name: 'Operations', exact: true });
   const newest = operations.getByRole('button', { name: 'Download newest…' });
-  const placeOf = (what: Locator) => what.evaluate((one) => one.getBoundingClientRect().y);
+  // Once painted: the page is scrolled back in the same frame as the line goes, so nobody sees the
+  // moment in between.
+  const placeOf = (what: Locator) =>
+    what.evaluate(
+      (one) =>
+        new Promise<number>((done) => {
+          requestAnimationFrame(() => setTimeout(() => done(one.getBoundingClientRect().y)));
+        }),
+    );
   await expect(operations.getByRole('button', { name: 'Save' })).toBeVisible();
   const before = await placeOf(newest);
   await newest.focus();
