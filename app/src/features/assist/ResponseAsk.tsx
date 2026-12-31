@@ -12,6 +12,7 @@ export function ResponseAsk({ id }: { id: string }) {
   if (!isRequest || status < 400) return null;
   return (
     <AskAi
+      sheds
       tooltip={t('Ask an agent why this request failed')}
       onAsk={() => void debugRequest(id)}
     />

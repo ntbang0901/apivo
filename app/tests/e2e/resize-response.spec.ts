@@ -232,4 +232,7 @@ test('toggling panels, focus mode and swapping sides overflows no row', async ({
     await expect(page.getByRole('menuitem', { name }), name).toHaveCount(isShown ? 0 : 1);
   }
   await expect(page.getByRole('menuitem', { name: 'Copy body' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await half.getByRole('button', { name: 'More actions for the response' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Ask AI' })).toBeVisible();
 });
