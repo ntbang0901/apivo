@@ -3,6 +3,7 @@
 
 use std::{fs, path::PathBuf};
 
+use apivo_shared::workspace::folder_in;
 use apivo_sync::file_id;
 use serde::Deserialize;
 use ts_rs::TS;
@@ -21,10 +22,7 @@ pub(super) fn routes() -> Vec<Route> {
 }
 
 pub(super) fn place(app: &App, workspace: &str, item: &str) -> PathBuf {
-    app.data_dir()
-        .join("sync-removed")
-        .join(workspace)
-        .join(item)
+    folder_in(&app.data_dir().join("sync-removed"), workspace).join(item)
 }
 
 /// IDs of monitors and shared files removed by sync or the user and still recoverable.

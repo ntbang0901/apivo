@@ -11,7 +11,7 @@ use apivo_store::{Doc, Kind, Removed, StoreError, Workspace, new_id};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::Error;
+use crate::{Error, workspace::folder_in};
 
 #[cfg(target_os = "macos")]
 const SYSTEM: (&str, &[&str]) = ("/usr/bin/trash", &["-s"]);
@@ -53,7 +53,7 @@ pub fn throw_away(paths: &[PathBuf], folder: Option<&Path>) -> Result<(), Error>
 
 /// The trash is outside the workspace, so deleted things are not committed to Git.
 pub fn folder(data_dir: &Path, workspace: &str) -> PathBuf {
-    data_dir.join("trash").join(workspace)
+    folder_in(&data_dir.join("trash"), workspace)
 }
 
 /// Records the items just deleted. Returns their IDs in the trash.

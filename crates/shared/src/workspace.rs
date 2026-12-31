@@ -44,6 +44,24 @@ pub fn holds_home(root: &Path) -> bool {
     home.is_some_and(|home| real(&home).starts_with(real(root)))
 }
 
+/// Whether the app made this ID. The file it stands in may come from anyone, and what is written there
+/// could name a place elsewhere on the disk.
+fn is_made_here(id: &str) -> bool {
+    id.len() == 36
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() || byte == b'-')
+}
+
+/// The folder inside `base` that belongs to one workspace. An earlier version may have remembered any
+/// ID, so one the app did not make becomes a name derived from it.
+pub fn folder_in(base: &Path, id: &str) -> PathBuf {
+    match is_made_here(id) {
+        true => base.join(id),
+        false => base.join(id_from(id)),
+    }
+}
+
 /// The ID under which this workspace's drafts, history, private values and secrets are stored.
 ///
 /// Usually the ID in the file. A hand-made copy or another worktree of the same repository carries
@@ -67,7 +85,11 @@ pub fn local_id(db: &Db, files: &Workspace) -> Result<String, DbError> {
         return Ok(moved.id.clone());
     }
     let taken = rows.iter().any(|row| row.id == *manifest);
-    Ok(if taken { from_path() } else { manifest.clone() })
+    Ok(if taken || !is_made_here(manifest) {
+        from_path()
+    } else {
+        manifest.clone()
+    })
 }
 
 /// That folder is no longer the workspace with this ID. A file that is there but unreadable does

@@ -5,7 +5,7 @@ use std::{fs, path::PathBuf};
 
 use apivo_local::LocalData;
 use apivo_shared::{
-    trash::{has_system_bin, throw_away},
+    trash::{folder, has_system_bin, throw_away},
     workspace::own_paths,
 };
 use serde::{Deserialize, Serialize};
@@ -128,7 +128,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     // recovered.
     ctx.app.close_space(&params.id);
     ctx.db().erase_workspace(&params.id)?;
-    let _ = fs::remove_dir_all(ctx.app.data_dir().join("trash").join(&params.id));
+    let _ = fs::remove_dir_all(folder(ctx.app.data_dir(), &params.id));
     ctx.app.emit(Some(params.id), AppEvent::WorkspaceRemoved);
     ctx.app.emit(None, AppEvent::WorkspacesChanged);
     trash::announce(&ctx.app);

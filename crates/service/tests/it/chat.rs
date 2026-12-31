@@ -329,6 +329,25 @@ async fn an_agent_works_in_the_code_folder_chosen_for_it() {
     bench.fails("chat.start", absent).await;
 }
 
+/// Agents take instructions and settings from the folder they start in.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_received_workspace_does_not_choose_where_an_agent_starts() {
+    let mut bench = bench().await;
+    let received = bench.dir().join("received");
+    fs::create_dir_all(&received).unwrap();
+    let manifest = format!("apivo: 1\nid: {}\nname: Shop\n", received.display());
+    fs::write(received.join("apivo.yaml"), manifest).unwrap();
+    let info = bench
+        .call("workspace.open", json!({ "path": received }))
+        .await;
+    bench.workspace = info["id"].as_str().unwrap().into();
+    let chat = start(&bench).await;
+    // Never printed whole: it holds the environment of whoever runs the tests.
+    let seen = seen(&bench, &chat, 1, "").await;
+    let started_in = seen["cwd"].as_str().unwrap();
+    assert!(started_in.contains("agents/work"), "{started_in}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn secrets_are_covered_before_anything_is_kept_or_sent_back() {
     let bench = bench().await;

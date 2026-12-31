@@ -360,3 +360,27 @@ async fn a_folder_holding_another_workspace_is_never_removed_whole() {
     let reason = plan["onlyEntries"].as_str().unwrap();
     assert!(reason.contains("Bên trong"), "{reason}");
 }
+
+/// Someone else may have written the file a workspace's ID stands in.
+#[tokio::test(flavor = "multi_thread")]
+async fn removing_a_workspace_deletes_nothing_its_id_points_at() {
+    let bench = Bench::new().await;
+    let mine = bench.dir().join("photos");
+    fs::create_dir_all(&mine).unwrap();
+    fs::write(mine.join("one.jpg"), "mine").unwrap();
+    let received = bench.dir().join("received");
+    let open = json!({ "path": received });
+    for id in [mine.display().to_string(), "../../photos".to_owned()] {
+        fs::create_dir_all(&received).unwrap();
+        fs::write(
+            received.join("apivo.yaml"),
+            format!("apivo: 1\nid: {id}\nname: Shop\n"),
+        )
+        .unwrap();
+        let info = bench.call("workspace.open", open.clone()).await;
+        let whole = json!({ "id": info["id"], "whole": true });
+        bench.call("workspace.remove", whole).await;
+        assert!(!received.exists());
+        assert!(mine.join("one.jpg").exists(), "{id}");
+    }
+}

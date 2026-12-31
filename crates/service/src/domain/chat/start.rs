@@ -8,6 +8,7 @@ use std::{
 };
 
 use apivo_acp::{CallError, Client, Incoming, Launch, McpServer, Session};
+use apivo_shared::workspace::folder_in;
 use tokio::sync::mpsc;
 
 use super::{
@@ -87,7 +88,7 @@ fn environment(path: &[PathBuf]) -> BTreeMap<OsString, OsString> {
 /// Where an agent works when the user added no code folder: empty, and not the workspace, whose
 /// files must only change through the app.
 fn own_folder(app: &App, workspace: &str) -> PathBuf {
-    app.data_dir().join("agents").join("work").join(workspace)
+    folder_in(&app.data_dir().join("agents").join("work"), workspace)
 }
 
 pub(super) async fn launch(app: &App, wanted: Wanted<'_>) -> Result<Started, Problem> {
