@@ -100,6 +100,13 @@ pub(super) async fn run_tests(ctx: &Ctx, given: RunTests) -> Result<Reply, Strin
     let iterations = given.iterations.unwrap_or(1).clamp(1, 1000);
     let total = ids.len() as u32 * iterations;
     let changing = changing * iterations;
+    // Refused whole: half a run would read as a test result.
+    if let Some(allowance) = ctx.agent.as_ref().and_then(|seat| seat.allowance.clone()) {
+        for (method, _) in &calls {
+            allowance.lets_method(method)?;
+        }
+        allowance.fits(total)?;
+    }
     let deed = match pairs.is_empty() {
         false => Deed::NewPair,
         true => Deed::Send {

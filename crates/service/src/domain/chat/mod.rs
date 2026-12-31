@@ -21,7 +21,11 @@ use self::{
     live::{ChatQueued, Live},
     starting::Starting,
 };
-use crate::{App, AppEvent, domain::command_line::search_path, space::lock};
+use crate::{
+    App, AppEvent,
+    domain::{agent::Allowance, command_line::search_path},
+    space::lock,
+};
 
 pub(crate) use routes::routes;
 
@@ -54,6 +58,7 @@ pub(crate) struct ChatCaller {
     pub journal: String,
     pub name: &'static str,
     pub stopped: bool,
+    pub allowance: Option<Arc<Allowance>>,
 }
 
 /// Whether a session is named like those of the chat panel, which only a running one may be.
@@ -64,12 +69,13 @@ pub(crate) fn is_reserved(session: &str) -> bool {
 impl Hub {
     pub fn caller(&self, code: &str) -> Option<ChatCaller> {
         let live = self.all().into_iter().find(|live| live.code == code)?;
-        let (journal, stopped) = live.turn();
+        let (journal, stopped, allowance) = live.turn();
         Some(ChatCaller {
             label: live::label(&live.chat),
             journal,
             name: live.agent.name,
             stopped,
+            allowance,
         })
     }
 

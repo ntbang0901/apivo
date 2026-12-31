@@ -6,7 +6,10 @@ use apivo_local::ChatLine;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{App, domain::agent::Covering};
+use crate::{
+    App,
+    domain::agent::{Covering, TurnLimits},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -86,6 +89,10 @@ pub(crate) enum ChatEntry {
         items: Vec<ChatItem>,
         /// The agent's task list for this turn, as last told.
         plan: Vec<PlanEntry>,
+        /// How far the turn may go, when a button of the app started it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        limits: Option<TurnLimits>,
     },
     Text {
         text: String,
@@ -193,7 +200,13 @@ impl ChatEntry {
 
     pub fn covered(&self, door: &Covering) -> Self {
         match self {
-            Self::User { text, items, plan } => Self::User {
+            Self::User {
+                text,
+                items,
+                plan,
+                limits,
+            } => Self::User {
+                limits: limits.clone(),
                 text: door.text(text),
                 items: items
                     .iter()

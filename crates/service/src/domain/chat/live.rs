@@ -30,7 +30,7 @@ use crate::{
     App, AppEvent,
     app::WeakApp,
     ctx::Ctx,
-    domain::agent::{Covering, covering},
+    domain::agent::{Allowance, Covering, TurnLimits, covering},
 };
 
 /// Changes are written and announced at most this often, not once per word.
@@ -52,12 +52,21 @@ pub(crate) struct ChatQueued {
     pub id: u32,
     pub text: String,
     pub items: Vec<ChatItem>,
+    /// Set by the buttons that start a turn: how far it may go.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub limits: Option<TurnLimits>,
 }
 
 impl ChatQueued {
-    pub fn new(text: String, items: Vec<ChatItem>) -> Self {
+    pub fn new(text: String, items: Vec<ChatItem>, limits: Option<TurnLimits>) -> Self {
         let id = next_number();
-        Self { id, text, items }
+        Self {
+            id,
+            text,
+            items,
+            limits,
+        }
     }
 }
 
@@ -87,6 +96,8 @@ pub(super) struct State {
     pub stopping_since: Option<i64>,
     /// Set from Stop until the next message: the agent's calls into the app are refused.
     stopped: bool,
+    /// Of the last turn started. It holds until the next one, so a late call is still held.
+    allowance: Option<Arc<Allowance>>,
     queue: VecDeque<ChatQueued>,
     open: Vec<Open>,
     /// Where each tool call is in the transcript.
@@ -117,6 +128,12 @@ pub(super) struct Live {
     state: Mutex<State>,
     wake: Notify,
     app: WeakApp,
+}
+
+/// Puts the limits of the message being answered in force.
+fn hold(state: &mut State, message: &ChatQueued) {
+    let limits = message.limits.clone();
+    state.allowance = limits.map(|limits| Arc::new(Allowance::new(limits)));
 }
 
 /// What the names the panel gives its conversations elsewhere in the app start with.
@@ -181,6 +198,7 @@ impl Live {
                 running: None,
                 stopping_since: None,
                 stopped: false,
+                allowance: None,
                 queue: VecDeque::new(),
                 open: vec![],
                 tools: HashMap::new(),
@@ -213,10 +231,11 @@ impl Live {
         self.state().closing
     }
 
-    /// What the turn under way is journalled under, and whether the user stopped it.
-    pub fn turn(&self) -> (String, bool) {
+    /// What the turn under way is journalled under, whether the user stopped it, and its limits.
+    pub fn turn(&self) -> (String, bool, Option<Arc<Allowance>>) {
         let state = self.state();
-        (journal(&self.chat, state.turns), state.stopped)
+        let journal = journal(&self.chat, state.turns);
+        (journal, state.stopped, state.allowance.clone())
     }
 
     /// How long nothing has been asked of it, when it is idle.
@@ -303,8 +322,10 @@ impl Live {
             text: message.text.clone(),
             items: message.items.clone(),
             plan: vec![],
+            limits: message.limits.clone(),
         });
         self.mark_running(state, from);
+        hold(state, message);
     }
 
     /// The next message waiting, already opened as a turn.
@@ -340,7 +361,11 @@ impl Live {
 
     /// Sends the message whose turn is open, then those typed since.
     pub async fn begin(&self, message: ChatQueued, later: Vec<ChatQueued>) {
-        self.state().queue.extend(later);
+        {
+            let mut state = self.state();
+            hold(&mut state, &message);
+            state.queue.extend(later);
+        }
         self.publish();
         self.prompt(message).await;
     }

@@ -23,7 +23,7 @@ use tokio::{
 };
 
 use super::{
-    AgentClient, Seat, connect, edit, look,
+    AgentClient, Allowance, Seat, connect, edit, look,
     outward::Outward,
     pages::{HAS_OFFSET, page, part},
     panel::AgentWorking,
@@ -151,9 +151,14 @@ impl App {
         }
         // What its turn is journalled under, when the call comes from the chat panel.
         let mut journal = None;
+        let mut allowance = None;
         if let Some(chat) = self.chats().caller(&call.session) {
             if chat.stopped {
                 return Err(STOPPED.into());
+            }
+            allowance = chat.allowance;
+            if let Some(allowance) = &allowance {
+                allowance.lets_tool(&call.tool)?;
             }
             call.session = chat.label;
             call.by.name = chat.name.into();
@@ -191,7 +196,7 @@ impl App {
             call.session = journal;
         }
         let task = tokio::spawn(async move {
-            let outcome = perform(ctx, call, client, progress, asked).await;
+            let outcome = perform(ctx, call, client, progress, asked, allowance).await;
             if let Some(sender) = &running.sender {
                 let _ = sender.send(Some(outcome));
             }
@@ -385,6 +390,7 @@ async fn perform(
     client: Option<Arc<dyn AgentClient>>,
     progress: Option<UnboundedSender<String>>,
     waiting: Arc<AtomicBool>,
+    allowance: Option<Arc<Allowance>>,
 ) -> Outcome {
     let tool = call.tool.clone();
     let outward = Outward::new(&ctx).await;
@@ -394,7 +400,7 @@ async fn perform(
         Err(error) => return Outcome::failed(error.message),
     };
     let offset = call.args.get("offset").and_then(Value::as_u64);
-    let done = seated(&mut ctx, &call, client, progress, waiting).await;
+    let done = seated(&mut ctx, &call, client, progress, waiting, allowance).await;
     let done = match done {
         Ok(()) => dispatch(&ctx, &tool, call.args).await,
         Err(reason) => Err(reason),
@@ -426,6 +432,7 @@ async fn seated(
     client: Option<Arc<dyn AgentClient>>,
     progress: Option<UnboundedSender<String>>,
     waiting: Arc<AtomicBool>,
+    allowance: Option<Arc<Allowance>>,
 ) -> Result<(), String> {
     let ceiling = ctx
         .files(|files| Ok(Ceiling::read(files.manifest().extra.get("agents"))))
@@ -450,6 +457,7 @@ async fn seated(
         ceiling,
         client,
         waiting,
+        allowance,
         progress,
         approved: Arc::default(),
     };

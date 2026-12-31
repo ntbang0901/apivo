@@ -171,21 +171,8 @@ pub(super) async fn read_result(ctx: &Ctx, asked: ReadResult) -> Result<Reply, S
     let gone = || format!("there is no result {}", asked.id);
     let (kind, number) = asked.id.split_once(':').ok_or_else(gone)?;
     match kind {
-        "res" => {
-            let workspace = ctx.space().map_err(said)?.id.clone();
-            let stored = lock(&ctx.app.agents().results).get(&asked.id, &workspace);
-            send_part(ctx, &stored.ok_or_else(gone)?, &part, &asked).await
-        }
-        "send" => {
-            let number: i64 = number.parse().map_err(|_| gone())?;
-            let opened = route(ctx, "history.open", json!({ "id": number })).await?;
-            let report: SendReport = serde_json::from_value(opened["report"].clone())
-                .map_err(|error| error.to_string())?;
-            let stored = Stored {
-                workspace: ctx.space().map_err(said)?.id.clone(),
-                report,
-                console: vec![],
-            };
+        "res" | "send" => {
+            let stored = stored_send(ctx, &asked.id).await?;
             send_part(ctx, &stored, &part, &asked).await
         }
         "run" => {
@@ -194,6 +181,28 @@ pub(super) async fn read_result(ctx: &Ctx, asked: ReadResult) -> Result<Reply, S
         }
         _ => Err(gone()),
     }
+}
+
+/// One send: the agent's own, kept in memory, or one from history.
+pub(super) async fn stored_send(ctx: &Ctx, id: &str) -> Result<Stored, String> {
+    let gone = || format!("there is no result {id}");
+    let workspace = ctx.space().map_err(said)?.id.clone();
+    if id.starts_with("res:") {
+        let stored = lock(&ctx.app.agents().results).get(id, &workspace);
+        return stored.ok_or_else(gone);
+    }
+    let number: i64 = id
+        .strip_prefix("send:")
+        .and_then(|number| number.parse().ok())
+        .ok_or_else(gone)?;
+    let opened = route(ctx, "history.open", json!({ "id": number })).await?;
+    let report: SendReport =
+        serde_json::from_value(opened["report"].clone()).map_err(|error| error.to_string())?;
+    Ok(Stored {
+        workspace,
+        report,
+        console: vec![],
+    })
 }
 
 /// The text of a response body, or why there is none.
@@ -257,6 +266,11 @@ pub(super) fn summary(outward: &Outward, report: &SendReport) -> Value {
         "error": report.error.as_ref().map(|error| outward.server(&error.message)),
         "tests": tests,
         "scriptErrors": problems,
+        "visualizer": match (&report.visualizer, problems.is_empty()) {
+            (Some(_), _) => "set",
+            (None, true) => "none",
+            (None, false) => "error",
+        },
         "warnings": report.warnings,
     })
 }

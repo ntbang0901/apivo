@@ -10,7 +10,7 @@ use apivo_model::Collection;
 use apivo_runner::{Barred, Guard, Seal, Source};
 
 use super::{
-    Seat,
+    Allowance, Seat,
     reach::{Secrets, chosen, known_origins, known_pairs, typed_origin},
     scripts::{sources_in, unreviewed},
 };
@@ -86,6 +86,8 @@ struct Sealing {
     guard: Doorkeeping,
     /// Who sends, when it is an agent.
     seat: Asking,
+    /// A run counts its own requests here; a single send was counted before it started.
+    is_run: bool,
 }
 
 struct Doorkeeping(Arc<Doorkeeper>);
@@ -125,6 +127,32 @@ impl Guard for AsAsked {
     }
 }
 
+/// Holds a turn to its limits for the requests that were not counted before they started.
+struct Counted {
+    keeper: Arc<dyn Guard>,
+    allowance: Arc<Allowance>,
+}
+
+impl Guard for Counted {
+    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
+        let notice = self.keeper.check(request, redirected)?;
+        let fits = redirected
+            || (self.allowance.lets_method(&request.method).is_ok()
+                && self.allowance.take(1).is_ok());
+        match fits {
+            true => Ok(notice),
+            false => Err(Barred {
+                secret: String::new(),
+                host: format!(
+                    "{}, beyond what this turn may send,",
+                    request.url.host_header()
+                ),
+                redirected,
+            }),
+        }
+    }
+}
+
 impl Seal for Sealing {
     fn covers(&self, source: &str) -> bool {
         self.listed.contains(&script_hash(source)) != self.for_agent
@@ -144,12 +172,28 @@ impl Seal for Sealing {
 
     fn guard(&self, source: Source) -> Option<Arc<dyn Guard>> {
         let keeper = self.guard.0.clone();
-        Some(match (&self.seat.0, source) {
-            (Some(seat), Source::Request) => Arc::new(AsAsked {
+        let Some(seat) = &self.seat.0 else {
+            return Some(keeper);
+        };
+        let guard: Arc<dyn Guard> = match source {
+            Source::Request => Arc::new(AsAsked {
                 keeper,
                 seat: seat.clone(),
             }),
             _ => keeper,
+        };
+        let counted = match source {
+            Source::Script | Source::Nested => true,
+            Source::Request => self.is_run,
+            // Steps of signing in for a request that is counted.
+            Source::Login | Source::Token => false,
+        };
+        Some(match &seat.allowance {
+            Some(allowance) if counted => Arc::new(Counted {
+                keeper: guard,
+                allowance: allowance.clone(),
+            }),
+            _ => guard,
         })
     }
 }
@@ -177,6 +221,7 @@ pub(crate) fn seal_for(
                 strict: Some(Ceiling::default()),
             })),
             seat: Asking(ctx.agent.clone()),
+            is_run: false,
         })),
     }
 }
@@ -240,5 +285,6 @@ fn sealing(
         ceiling,
         guard: Doorkeeping(Arc::new(guard)),
         seat: Asking(ctx.agent.clone()),
+        is_run: target.is_none(),
     }))
 }

@@ -19,7 +19,7 @@ use super::{
 use crate::{ApiError, ctx::Ctx, route::Route};
 
 pub(super) fn routes() -> Vec<Route> {
-    vec![Route::new("request.retest", retest)]
+    vec![Route::new("request.retest", route)]
 }
 
 #[derive(Deserialize, TS)]
@@ -31,11 +31,15 @@ struct RetestParams {
 }
 
 /// Returns the old result with only the post-response script parts replaced.
-async fn retest(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> {
-    let RetestParams {
-        request,
-        mut report,
-    } = params;
+async fn route(ctx: Ctx, params: RetestParams) -> Result<SendReport, ApiError> {
+    retest(ctx, params.request, params.report).await
+}
+
+pub(crate) async fn retest(
+    ctx: Ctx,
+    request: Compose,
+    mut report: SendReport,
+) -> Result<SendReport, ApiError> {
     let plan = Plan::new(&ctx, &request).await?;
     let replay = replay(&ctx, &report)?;
     let recorder = Arc::new(Recorder::new(ctx.clone(), Some(report.id.clone()), &plan));

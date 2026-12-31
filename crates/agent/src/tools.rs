@@ -392,6 +392,12 @@ fn acting() -> Vec<Tool> {
                         json!({ "type": "array", "items": { "type": "object" }, "description": "JSON Patch for this send only; nothing is saved" }),
                     ),
                     ("preview", flag("")),
+                    (
+                        "rerun",
+                        text(
+                            "A result ID: run the scripts on that response again, sending nothing",
+                        ),
+                    ),
                 ],
                 &["id"],
             ),

@@ -133,7 +133,11 @@ async fn download_allowed(ctx: &Ctx, collection: &str, url: &url::Url) -> Result
         }
     })
     .await?;
-    record_consent(ctx, &origin, &[])
+    record_consent(ctx, &origin, &[])?;
+    match &ctx.agent.as_ref().ok_or("no agent")?.allowance {
+        Some(allowance) => allowance.take(1),
+        None => Ok(()),
+    }
 }
 
 async fn name_of(ctx: &Ctx, id: &str) -> Result<String, String> {

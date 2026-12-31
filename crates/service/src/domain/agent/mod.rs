@@ -7,6 +7,7 @@ mod addresses;
 mod connect;
 mod edit;
 pub(crate) mod gate;
+mod limits;
 mod look;
 mod moves;
 mod outward;
@@ -43,6 +44,7 @@ use apivo_agent::{
 
 pub use apivo_agent::wire::{Call, Caller, Outcome};
 pub use gate::socket_path;
+pub(crate) use limits::{Allowance, TurnLimits};
 pub(crate) use permit::{AgentAction, describe_unanswered};
 pub use permit::{AgentClient, Consent};
 pub(crate) use reach::{record_reached, record_user_send};
@@ -87,6 +89,8 @@ pub(crate) struct Seat {
     pub client: Option<Arc<dyn AgentClient>>,
     /// Set while a question is open, so the caller hears the difference from slow work.
     pub waiting: Arc<AtomicBool>,
+    /// Set for a turn started from one of the app's buttons.
+    pub allowance: Option<Arc<Allowance>>,
     /// Lines telling a patient client how far the work is.
     pub progress: Option<tokio::sync::mpsc::UnboundedSender<String>>,
     /// Methods that change data and the addresses they may go to in this call, as the user agreed.
@@ -107,6 +111,7 @@ impl Seat {
             ceiling: Ceiling::default(),
             client: None,
             waiting: Arc::default(),
+            allowance: None,
             progress: None,
             approved: Arc::default(),
         }
@@ -135,6 +140,7 @@ impl Seat {
             ceiling: self.ceiling.clone(),
             client: self.client.clone(),
             waiting: self.waiting.clone(),
+            allowance: self.allowance.clone(),
             progress: None,
             approved: self.approved.clone(),
         }

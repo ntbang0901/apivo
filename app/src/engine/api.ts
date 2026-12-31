@@ -1076,7 +1076,11 @@ export type ChatEntry = { "type": "user", text: string, items: Array<ChatItem>,
 /**
  * The agent's task list for this turn, as last told.
  */
-plan: Array<PlanEntry>, } | { "type": "text", text: string, } | { "type": "thought", text: string, } | { "type": "tool", call: ToolLine, } | { "type": "asked", tool: ToolLine, 
+plan: Array<PlanEntry>, 
+/**
+ * How far the turn may go, when a button of the app started it.
+ */
+limits?: TurnLimits, } | { "type": "text", text: string, } | { "type": "thought", text: string, } | { "type": "tool", call: ToolLine, } | { "type": "asked", tool: ToolLine, 
 /**
  * The choice taken, by its name. `None` while open or when cancelled.
  */
@@ -1119,7 +1123,11 @@ export type ChatQuestion = { id: number, tool: ToolLine, choices: Array<Choice>,
 /**
  * A message that has not been sent yet, such as one typed while the agent was still working.
  */
-export type ChatQueued = { id: number, text: string, items: Array<ChatItem>, };
+export type ChatQueued = { id: number, text: string, items: Array<ChatItem>, 
+/**
+ * Set by the buttons that start a turn: how far it may go.
+ */
+limits?: TurnLimits, };
 
 export type ChatReadParams = { chat: string, 
 /**
@@ -1133,7 +1141,11 @@ export type ChatSendParams = { chat: string, text: string, items?: Array<ChatIte
 /**
  * Write secret values found in the text as their variable names.
  */
-replaceSecrets?: boolean, };
+replaceSecrets?: boolean, 
+/**
+ * How far the turn this message starts may go.
+ */
+limits?: TurnLimits, };
 
 export type ChatSettingValue = { id: string, value: string, };
 
@@ -7462,6 +7474,20 @@ roots?: Array<string>, };
 export type TryPlace = { store: string, place: string, };
 
 export type TurnId = { turn: number, };
+
+export type TurnLimits = { 
+/**
+ * Requests the turn may send, counting those scripts send.
+ */
+sends: number, 
+/**
+ * The tools of the app it may call.
+ */
+tools: Array<string>, 
+/**
+ * Only methods that change nothing, even where another was allowed before.
+ */
+safeOnly?: boolean, };
 
 export type TwoFactorCode = { server: string, code: string, };
 

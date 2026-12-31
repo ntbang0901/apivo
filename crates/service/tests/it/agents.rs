@@ -137,8 +137,11 @@ pub(super) struct Shop {
 }
 
 pub(super) async fn shop() -> Shop {
+    shop_in(Bench::new().await).await
+}
+
+pub(super) async fn shop_in(bench: Bench) -> Shop {
     let server = Server::start();
-    let bench = Bench::new().await;
     let doc = json!({
         "kind": "collection", "name": "Cửa hàng 🚚",
         "variables": [{ "name": "base", "value": server.url("") }],

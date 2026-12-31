@@ -20,7 +20,7 @@ use super::{
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::agent::covering,
+    domain::agent::{TurnLimits, covering},
     route::{Nothing, Route},
     space::Space,
 };
@@ -142,6 +142,8 @@ struct ChatSendParams {
     items: Option<Vec<ChatItem>>,
     /// Write secret values found in the text as their variable names.
     replace_secrets: Option<bool>,
+    /// How far the turn this message starts may go.
+    limits: Option<TurnLimits>,
 }
 
 #[derive(Deserialize, TS)]
@@ -323,9 +325,13 @@ async fn send(ctx: Ctx, params: ChatSendParams) -> Result<(), ApiError> {
     if text.trim().is_empty() {
         return Err(ApiError::invalid("there is nothing to send"));
     }
+    if let Some(limits) = &params.limits {
+        limits.check().map_err(ApiError::invalid)?;
+    }
     let door = covering(&ctx).await?;
     let title = prompt::title(&door.text(&text));
-    let mut message = ChatQueued::new(text, params.items.unwrap_or_default());
+    let items = params.items.unwrap_or_default();
+    let mut message = ChatQueued::new(text, items, params.limits);
     let hub = ctx.app.chats();
     let place = loop {
         if let Some(live) = hub.live(&chat.id) {

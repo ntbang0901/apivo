@@ -53,6 +53,7 @@ pub(crate) use latest::Everywhere;
 use plan::Plan;
 use recorder::Recorder;
 use report::{Pair, PreviewHeader, PreviewView, SendReport, SendState};
+pub(crate) use retest::retest;
 use stream::Live;
 
 pub(crate) fn routes() -> Vec<Route> {

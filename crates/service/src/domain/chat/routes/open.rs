@@ -151,6 +151,7 @@ pub(super) async fn start_with(
         text: message.text.clone(),
         items: message.items.clone(),
         plan: vec![],
+        limits: message.limits.clone(),
     });
     ctx.db().touch_chat(&chat.id, title)?;
     let door = covering(ctx).await?;

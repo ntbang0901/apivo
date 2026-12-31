@@ -1,7 +1,7 @@
 //! Sending one request: build it without sending, ask what the permissions say, then send it the
 //! way the app does.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 use apivo_agent::{
     patch::{self, Operation},
@@ -14,12 +14,13 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
+    Allowance,
     addresses::variables_in,
     look::active_environment,
     outward::Outward,
     permit::{AgentAction, AgentPair, permit},
     reach::{Secrets, known_origins, known_pairs, record_pair},
-    results::{HEAD, Stored, body_of, summary},
+    results::{HEAD, Stored, body_of, stored_send, summary},
     run::{Reply, route},
     turn::Step,
     write::reroutes,
@@ -29,7 +30,8 @@ use crate::{
     ctx::Ctx,
     domain::{
         request::{
-            Compose, Place, keep_scripts, plan::Plan, rehearse, report::SendReport, send_composed,
+            Compose, Place, keep_scripts, plan::Plan, rehearse, report::SendReport, retest,
+            send_composed,
         },
         vault::QuietVault,
     },
@@ -51,6 +53,8 @@ pub(super) struct SendOne {
     patch: Vec<Operation>,
     #[serde(default)]
     preview: bool,
+    /// A result to run the scripts on again instead of sending.
+    rerun: Option<String>,
 }
 
 /// The saved request with this send's changes.
@@ -119,7 +123,7 @@ pub(super) async fn built(
     let mut plan = Plan::new(ctx, compose).await.map_err(said)?;
     override_variables(&mut plan, values);
     keep_scripts(&mut plan.collection, |_| false);
-    let vault = std::sync::Arc::new(QuietVault(ctx.clone()));
+    let vault = Arc::new(QuietVault(ctx.clone()));
     let recorder = rehearse(ctx, &plan, Some(vault)).await.map_err(said)?;
     let item = recorder.rehearsed().map_err(said)?;
     let ItemOutcome::Preview { request, .. } = &item.outcome else {
@@ -189,6 +193,9 @@ fn body_text(request: &Request) -> String {
 }
 
 pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, String> {
+    if let Some(result) = &given.rerun {
+        return rerun(ctx, &given, result).await;
+    }
     let compose = composed(ctx, &given.id, given.environment, &given.patch).await?;
     let routed = variables_in(ctx, &["/settings/proxy"]).await;
     let routed = routed.map_err(said)?;
@@ -217,6 +224,11 @@ pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, Str
         })));
     }
     within_ceiling(ctx, &request)?;
+    let allowance = ctx.agent.as_ref().and_then(|seat| seat.allowance.clone());
+    if let Some(allowance) = &allowance {
+        allowance.lets_method(&request.method)?;
+        allowance.fits(1)?;
+    }
     let origin = request.url.origin();
     let known = known_origins(ctx).map_err(said)?.contains(&origin);
     let pairs = new_pairs(ctx, &origin, &carried)?;
@@ -249,6 +261,10 @@ pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, Str
         seat.approve(&request.method, &origin);
     }
 
+    // Counted here as well as looked at above, for calls arriving together.
+    if let Some(allowance) = &allowance {
+        allowance.take(1)?;
+    }
     let detail = json!({ "method": request.method, "url": url });
     let step = Step::begin(ctx, "send", &given.id, &name, &detail).map_err(said)?;
     let send = format!("agent-{}", apivo_store::new_id());
@@ -263,7 +279,29 @@ pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, Str
     let mut detail = detail;
     detail["status"] = json!(report.response.as_ref().map(|response| response.status));
     step.done(ctx, &given.id, &detail).map_err(said)?;
-    answer(ctx, &send, report).await
+    answer(ctx, &send, format!("res:{send}"), report).await
+}
+
+/// Runs the post-response scripts of the saved request on a response already received. Nothing is
+/// sent, also not by the scripts.
+async fn rerun(ctx: &Ctx, given: &SendOne, result: &str) -> Result<Reply, String> {
+    let stored = stored_send(ctx, result).await?;
+    let environment = given.environment.clone();
+    let compose = composed(ctx, &given.id, environment, &given.patch).await?;
+    let seat = ctx.agent.as_ref().ok_or("no agent")?;
+    let mut quiet = seat.renamed(&seat.by.name, seat.turn);
+    quiet.allowance = Some(Arc::new(Allowance::nothing()));
+    let mut sealed = ctx.clone();
+    sealed.agent = Some(Arc::new(quiet));
+    let report = retest(sealed, compose, stored.report).await.map_err(said)?;
+    let send = report.id.clone();
+    answer(
+        ctx,
+        &send,
+        format!("res:agent-{}", apivo_store::new_id()),
+        report,
+    )
+    .await
 }
 
 /// Console lines of one send, as text.
@@ -275,9 +313,8 @@ async fn console(ctx: &Ctx, send: &str) -> Vec<String> {
         .collect()
 }
 
-async fn answer(ctx: &Ctx, send: &str, report: SendReport) -> Result<Reply, String> {
+async fn answer(ctx: &Ctx, send: &str, id: String, report: SendReport) -> Result<Reply, String> {
     let workspace = ctx.space().map_err(said)?.id.clone();
-    let id = format!("res:{send}");
     let stored = Stored {
         workspace,
         console: console(ctx, send).await,
