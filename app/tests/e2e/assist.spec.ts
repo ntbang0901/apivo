@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { a11yProblems } from './a11yRules';
 import { expect, type TestWorkspace } from './app';
 import type { Bridge } from './bridge';
 import { answerInChat, conversation, field, test } from './chatSteps';
@@ -327,4 +328,84 @@ test('an agent that is not connected keeps the question, and its limits', async 
   await field(panel).press('Enter');
   await expect(conversation(panel)).toContainText('Now.');
   await expect(conversation(panel)).toContainText('Up to 2 sends');
+});
+
+test('failed rows of a run are handed over with the run', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  const { parent } = await shop(workspace, server.url, '/error');
+  const script = "pm.test('is fine', () => pm.response.to.have.status(200));";
+  await workspace.add(
+    {
+      kind: 'request',
+      ...blankRequest({
+        name: 'Checked',
+        url: `${server.url}/error?x`,
+        scripts: { beforeRequest: '', afterResponse: script },
+      }),
+    },
+    { parent },
+  );
+  await agentSays(
+    bridge,
+    workspace,
+    { to: 'Some requests failed', steps: ['say Grouped.'] },
+    { to: 'the request "Checked"', steps: ['say Found.'] },
+  );
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: /Shop/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Run…' }).click();
+  await page.getByRole('button', { name: 'Run 2 requests' }).click();
+  await page.getByRole('button', { name: /^Ask AI about 1 failure/ }).click();
+  const panel = chat(page);
+  await expect(conversation(panel)).toContainText('Grouped.');
+  await expect(conversation(panel)).toContainText('Up to 3 sends');
+  await expect(conversation(panel).getByRole('list', { name: 'Attached' })).toContainText('Shop');
+
+  await page
+    .getByRole('listbox', { name: 'Results by request' })
+    .getByRole('option', { name: /Checked/ })
+    .click();
+  await page
+    .getByRole('region', { name: 'Details of the selected row' })
+    .getByRole('button', { name: 'Ask AI' })
+    .click();
+  await expect(conversation(panel)).toContainText('the request "Checked" (item "1") failed');
+  await expect(conversation(panel)).toContainText('Found.');
+});
+
+test('the menu and what it starts work by keyboard and stay readable', async ({
+  openApp,
+  workspace,
+  server,
+  bridge,
+}) => {
+  await shop(workspace, server.url, '/error');
+  await agentSays(bridge, workspace, { to: 'Debug the request', steps: ['say Looked.'] });
+  const page = await openApp();
+  await sent(page, /500/);
+  const more = page.getByRole('button', { name: 'Other ways to send' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  const item = page.getByRole('menuitem', { name: 'Debug request' });
+  while (!(await item.evaluate((node) => node === document.activeElement))) {
+    await page.keyboard.press('ArrowDown');
+  }
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect.poll(() => a11yProblems(page), colorScheme).toEqual([]);
+  }
+  await page.keyboard.press('Enter');
+  await expect(conversation(chat(page))).toContainText('Looked.');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [1440, 900]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => a11yProblems(page), `${colorScheme} ${width}`).toEqual([]);
+      await expect(page.getByRole('button', { name: 'Ask AI' })).toBeInViewport({ ratio: 1 });
+    }
+  }
 });

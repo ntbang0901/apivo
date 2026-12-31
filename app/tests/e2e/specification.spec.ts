@@ -1,8 +1,9 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankRequest } from '../../src/state/blank';
 import { expect, type TestWorkspace, test } from './app';
+import { answerInChat, conversation, fakeAgentBridge, openChat, say } from './chatSteps';
 
 const OLD = `openapi: 3.0.3
 info: { title: Shop }
@@ -264,3 +265,79 @@ test('importing the same specification again offers to update instead', async ({
   expect(shops).toHaveLength(1);
   expect(JSON.stringify((await docOf(workspace, 'List pets')).doc.headers)).toContain('X-Mine');
 });
+
+const asking = test.extend({ bridge: fakeAgentBridge });
+
+/** How agents of this workspace answer what they are told. */
+async function agentAnswers(folder: string, workspace: string, to: string, steps: string[]) {
+  const home = join(folder, 'data/agents/work', workspace);
+  await mkdir(home, { recursive: true });
+  await writeFile(join(home, 'fake-agent.json'), JSON.stringify({ replies: [{ to, steps }] }));
+}
+
+asking(
+  'an agent updates the collection, asks first, and the turn can be undone',
+  async ({ openApp, workspace, bridge }) => {
+    const file = join(workspace.path, 'api.yaml');
+    await writeFile(file, OLD);
+    const page = await openApp();
+    await importSpec(page, file);
+    await writeFile(file, NEW);
+    const before = (await docOf(workspace, 'List pets')).doc;
+    const collection = await idOf(workspace, 'Shop');
+    await agentAnswers(bridge.folder, workspace.id, 'update the shop', [
+      `call compare_spec {"collection":"${collection}"}`,
+      'call apply_spec {"comparison":"$comparison"}',
+      'say Updated.',
+    ]);
+
+    const panel = await openChat(page);
+    await say(panel, 'update the shop');
+    await answerInChat(panel, 'Ask before changes');
+    const question = panel.getByRole('region', { name: /wants to/ });
+    await expect(question).toContainText('List owners');
+    await answerInChat(panel, 'Allow');
+    await expect(conversation(panel)).toContainText('Updated.');
+    await idOf(workspace, 'List owners');
+    await panel.getByRole('button', { name: 'Undo turn' }).click();
+    await expect(panel.getByText('Undone', { exact: true })).toBeVisible();
+    expect((await docOf(workspace, 'List pets')).doc).toEqual(before);
+    await expect(idOf(workspace, 'List owners')).rejects.toThrow();
+  },
+);
+
+asking(
+  'a decision can be put to an agent, and the dialog reopens where it was',
+  async ({ openApp, workspace, bridge }) => {
+    const file = join(workspace.path, 'api.yaml');
+    await writeFile(file, OLD);
+    const page = await openApp();
+    await importSpec(page, file);
+    await change(workspace, 'Old thing', { url: '{{baseUrl}}/mine' });
+    await writeFile(
+      file,
+      NEW.replace('operationId: listOwners', 'operationId: owners').concat(
+        "  /older:\n    get: { summary: Old thing, operationId: old, responses: { '200': { description: ok } } }\n",
+      ),
+    );
+    const collection = await idOf(workspace, 'Shop');
+    await agentAnswers(bridge.folder, workspace.id, 'both changed', [
+      `call compare_spec {"collection":"${collection}","comparison":"$comparison","item":1}`,
+      'say Keep yours.',
+    ]);
+
+    await collectionMenu(page, 'Compare with specification…');
+    const shown = dialog(page);
+    await shown.getByRole('button', { name: /Old thing/ }).click();
+    await shown.getByRole('button', { name: 'Ask AI' }).click();
+    await expect(shown).toBeHidden();
+    const panel = page.getByRole('complementary', { name: 'AI chat' });
+    await answerInChat(panel, 'Ask before changes');
+    await expect(conversation(panel)).toContainText('Keep yours.');
+    await expect(conversation(panel).getByRole('img', { name: 'Done' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Back to the differences' }).click();
+    await expect(shown.getByRole('region', { name: 'Old thing' })).toContainText(
+      'You and the specification both changed this.',
+    );
+  },
+);

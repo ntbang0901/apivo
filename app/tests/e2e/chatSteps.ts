@@ -1,17 +1,21 @@
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
+import type { Language } from '../../src/engine/api';
 import { test as base, expect } from './app';
-import { startBridge } from './bridge';
+import { type Bridge, startBridge } from './bridge';
 
-export const test = base.extend({
-  // Every agent is the fake one, so the test needs none installed and finds none of the user's.
-  bridge: async ({ language }, use) => {
-    const agent = join(import.meta.dirname, 'fakeAgent.mjs');
-    const bridge = await startBridge(undefined, { language, flags: ['--agent', agent] });
-    await use(bridge);
-    await bridge.stop();
-  },
-});
+// Every agent is the fake one, so the test needs none installed and finds none of the user's.
+export const fakeAgentBridge = async (
+  { language }: { language: Language | '' },
+  use: (bridge: Bridge) => Promise<void>,
+) => {
+  const agent = join(import.meta.dirname, 'fakeAgent.mjs');
+  const bridge = await startBridge(undefined, { language, flags: ['--agent', agent] });
+  await use(bridge);
+  await bridge.stop();
+};
+
+export const test = base.extend({ bridge: fakeAgentBridge });
 
 export async function openChat(page: Page): Promise<Locator> {
   await page.keyboard.press('ControlOrMeta+Alt+KeyI');

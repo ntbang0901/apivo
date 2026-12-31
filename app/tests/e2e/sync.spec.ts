@@ -1,10 +1,11 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Api, Doc, Spot } from '../../src/engine/api';
 import { test as base, expect, openSection } from './app';
 import { type Bridge, startBridge } from './bridge';
+import { answerInChat, conversation, fakeAgentBridge } from './chatSteps';
 import { type SyncServer, startSyncServer } from './syncServer';
 
 /** One machine: its own engine, workspace and window. */
@@ -595,5 +596,39 @@ second(
       .poll(async () => (await an.call('monitor.list')).filter((one) => !one.removedAt).length)
       .toBe(1);
     await expect.poll(() => readdir(join(an.path, 'proto'))).toContain('shop.proto');
+  },
+);
+
+const asking = second.extend({ bridge: fakeAgentBridge });
+
+asking(
+  'the question can be put to an agent, and the choice stays with the user',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, first } = await pair({ bridge, page, workspace }, sync, second);
+    await byHand(an, binh);
+    await clash(an, binh, first, 1);
+    const home = join(bridge.folder, 'data/agents/work', an.id);
+    await mkdir(home, { recursive: true });
+    const replies = [
+      {
+        to: 'sync conflict',
+        steps: ['call read_result {"id":"$conflict"}', 'say They differ in the URL.'],
+      },
+    ];
+    await writeFile(join(home, 'fake-agent.json'), JSON.stringify({ replies }));
+    await expect(status(page)).toContainText('1 conflict');
+    await status(page)
+      .getByRole('button', { name: /conflict/i })
+      .click();
+    await questionDialog(page).getByRole('button', { name: 'Ask AI' }).click();
+    await expect(questionDialog(page)).toBeHidden();
+    const chat = page.getByRole('complementary', { name: 'AI chat' });
+    await answerInChat(chat, 'Ask before changes');
+    await expect(conversation(chat)).toContainText('They differ in the URL.');
+    await expect(conversation(chat)).toContainText('Sends nothing');
+    await expect(conversation(chat).getByRole('img', { name: 'Done' })).toBeVisible();
+    await chat.getByRole('button', { name: 'Back to the conflict' }).click();
+    await expect(questionDialog(page)).toContainText('an.test/1');
+    expect((await binh.call('sync.state')).questions).toBe(1);
   },
 );

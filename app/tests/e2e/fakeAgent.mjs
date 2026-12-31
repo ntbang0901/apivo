@@ -11,6 +11,9 @@
 // process adds its ID to; `slow`, milliseconds before each `session/` request is answered;
 // `loadError`, the code opening an earlier session fails with; `replies`, a list of `to` and
 // `steps`: a message holding `to`, as one an app button wrote, is answered with those steps.
+//
+// In the arguments of a `call`, `$comparison` is the comparison the message names, or else the one
+// an earlier call answered with, and `$conflict` the conflict the message names.
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -221,6 +224,8 @@ async function run(sessionId, message) {
     const done = await unlessStopped(going);
     if (!done) server.tell('notifications/cancelled', { requestId: going.id });
     const ok = done && !done.isError;
+    const answered = done?.content[0]?.text.match(/"comparison":"([^"]+)"/)?.[1];
+    session.comparison = answered ?? session.comparison;
     tell({
       sessionUpdate: 'tool_call_update',
       toolCallId,
@@ -249,7 +254,12 @@ async function run(sessionId, message) {
       tell({ sessionUpdate: 'plan', entries });
     } else if (step === 'call' || step === 'permit') {
       const [, name, json] = rest.match(/^(\S+) ?(.*)$/);
-      const args = JSON.parse(json || '{}');
+      const known = {
+        comparison: message.match(/comparison "([^"]+)"/)?.[1] ?? session.comparison,
+        conflict: message.match(/"(conflict:[^"]+)"/)?.[1],
+      };
+      const filled = json.replace(/\$(comparison|conflict)/g, (kept, one) => known[one] ?? kept);
+      const args = JSON.parse(filled || '{}');
       const fields = { title: `apivo ${name}`, name: `mcp__apivo__${name}`, rawInput: args };
       const toolCallId = start(fields);
       if (step === 'permit') {
