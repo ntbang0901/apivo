@@ -34,6 +34,8 @@ const MOST: usize = 50;
 #[derive(Clone)]
 pub(super) struct Stored {
     pub workspace: String,
+    /// The request sent, when the agent sent it just now.
+    pub item: Option<String>,
     pub report: SendReport,
     pub console: Vec<String>,
 }
@@ -47,6 +49,18 @@ impl Kept {
         while self.0.len() > MOST {
             self.0.pop_front();
         }
+    }
+
+    /// The newest send of a request by any agent.
+    pub fn latest(&self, item: &str, workspace: &str) -> Option<SendReport> {
+        let mine = |one: &&(String, Stored)| {
+            one.1.workspace == workspace && one.1.item.as_deref() == Some(item)
+        };
+        self.0
+            .iter()
+            .rev()
+            .find(mine)
+            .map(|one| one.1.report.clone())
     }
 
     pub fn get(&self, id: &str, workspace: &str) -> Option<Stored> {
@@ -201,6 +215,7 @@ pub(super) async fn stored_send(ctx: &Ctx, id: &str) -> Result<Stored, String> {
         serde_json::from_value(opened["report"].clone()).map_err(|error| error.to_string())?;
     Ok(Stored {
         workspace,
+        item: None,
         report,
         console: vec![],
     })
@@ -429,6 +444,7 @@ async fn run_part(ctx: &Ctx, run: i64, part: &str, asked: &ReadResult) -> Result
         .collect();
     let stored = Stored {
         workspace: ctx.space().map_err(said)?.id.clone(),
+        item: None,
         report,
         console,
     };

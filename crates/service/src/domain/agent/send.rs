@@ -279,7 +279,7 @@ pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, Str
     let mut detail = detail;
     detail["status"] = json!(report.response.as_ref().map(|response| response.status));
     step.done(ctx, &given.id, &detail).map_err(said)?;
-    answer(ctx, &send, format!("res:{send}"), report).await
+    answer(ctx, &given.id, &send, format!("res:{send}"), report).await
 }
 
 /// Runs the post-response scripts of the saved request on a response already received. Nothing is
@@ -297,6 +297,7 @@ async fn rerun(ctx: &Ctx, given: &SendOne, result: &str) -> Result<Reply, String
     let send = report.id.clone();
     answer(
         ctx,
+        &given.id,
         &send,
         format!("res:agent-{}", apivo_store::new_id()),
         report,
@@ -313,10 +314,17 @@ async fn console(ctx: &Ctx, send: &str) -> Vec<String> {
         .collect()
 }
 
-async fn answer(ctx: &Ctx, send: &str, id: String, report: SendReport) -> Result<Reply, String> {
+async fn answer(
+    ctx: &Ctx,
+    item: &str,
+    send: &str,
+    id: String,
+    report: SendReport,
+) -> Result<Reply, String> {
     let workspace = ctx.space().map_err(said)?.id.clone();
     let stored = Stored {
         workspace,
+        item: Some(item.to_owned()),
         console: console(ctx, send).await,
         report: report.clone(),
     };

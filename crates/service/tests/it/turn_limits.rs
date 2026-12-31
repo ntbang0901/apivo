@@ -167,3 +167,26 @@ async fn a_limit_naming_no_tool_of_the_app_is_refused() {
         why.message
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_screen_reads_what_an_agent_got_back_even_with_history_off() {
+    let turn = Turn::new().await;
+    let _user = User::agreeing(turn.bench());
+    let mut settings = turn.bench().call("settings.get", json!({})).await;
+    settings["history"]["enabled"] = json!(false);
+    let params = json!({ "settings": settings });
+    turn.bench().call("settings.set", params).await;
+    let args = json!({ "item": turn.shop.post });
+    assert_eq!(
+        turn.bench().call("agent.lastSend", args.clone()).await,
+        Value::Null
+    );
+
+    let (ok, told) = turn
+        .call("send_request", json!({ "id": turn.shop.post }))
+        .await;
+    assert!(ok, "{told}");
+    let report = turn.bench().call("agent.lastSend", args).await;
+    assert_eq!(report["history"], Value::Null);
+    assert_eq!(report["response"]["status"], 200);
+}

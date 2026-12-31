@@ -3255,6 +3255,8 @@ export type LargeBody = { size: number,
  */
 head: number, binary: boolean, };
 
+export type LastSendParams = { item: string, };
+
 /**
  * Variables that do not travel, or travel without values.
  */
@@ -8098,6 +8100,7 @@ export interface Api {
   'agent.activity': { params: Nothing; result: AgentActivity };
   'agent.change': { params: StepId; result: AgentDiff };
   'agent.connections': { params: Nothing; result: Array<AgentConnectionView> };
+  'agent.lastSend': { params: LastSendParams; result: SendReport | null };
   'agent.reaches': { params: Nothing; result: Array<AgentReachView> };
   'agent.removeReach': { params: ReachId; result: null };
   'agent.resolve': { params: Resolve; result: null };

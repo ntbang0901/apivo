@@ -15,6 +15,7 @@ use super::{
 use crate::{
     ApiError, AppEvent,
     ctx::Ctx,
+    domain::request::report::SendReport,
     route::{Nothing, Route},
     space::lock,
 };
@@ -31,6 +32,7 @@ pub(super) fn routes() -> Vec<Route> {
         Route::new("agent.stop", stop),
         Route::new("agent.touched", touched),
         Route::new("agent.seen", seen),
+        Route::new("agent.lastSend", last_send),
     ]
 }
 
@@ -272,6 +274,17 @@ async fn touched(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
     let all = lock(&ctx.app.agents().touched);
     let mine = all.get(workspace).into_iter().flatten();
     Ok(mine.cloned().collect())
+}
+
+#[derive(Deserialize, TS)]
+struct LastSendParams {
+    item: String,
+}
+
+/// The answer an agent's latest send of a request got, also when history is off.
+async fn last_send(ctx: Ctx, params: LastSendParams) -> Result<Option<SendReport>, ApiError> {
+    let workspace = &ctx.space()?.id;
+    Ok(lock(&ctx.app.agents().results).latest(&params.item, workspace))
 }
 
 #[derive(Deserialize, TS)]
