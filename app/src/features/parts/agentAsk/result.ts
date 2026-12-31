@@ -20,14 +20,27 @@ export type Shown = keyof typeof SECTION;
 export function showingResult(kind: Shown, id: string, prompt: string) {
   const since = Date.now();
   const before = useSends.getState().reports[id]?.id;
-  return onTurnEnd(prompt, (chat, end) => void finish(kind, id, since, before, chat, end));
+  // The sends of an agent do not go through the window, so anything sending here is the user's.
+  let hasSent = false;
+  const stop = useSends.subscribe(({ sending }) => {
+    hasSent ||= id in sending;
+  });
+  return onTurnEnd(prompt, (chat, end) => {
+    stop();
+    // An empty pane fills itself from history with what the agent sent, which the user did not do.
+    const isAsLeft = () => {
+      const shown = useSends.getState().reports[id];
+      return shown?.id === before || (before === undefined && (shown?.at ?? 0) >= since);
+    };
+    void finish(kind, id, since, () => !hasSent && isAsLeft(), chat, end);
+  });
 }
 
 async function finish(
   kind: Shown,
   id: string,
   since: number,
-  before: string | undefined,
+  isAsLeft: () => boolean,
   chat: string,
   end: number,
 ): Promise<void> {
@@ -38,9 +51,7 @@ async function finish(
   const section = SECTION[kind];
   if (!sent && !(section && useSends.getState().reports[id]?.response)) return;
   const show = () => apply(id, sent, section).catch(cannot);
-  const sends = useSends.getState();
-  const isStill = activeItem() === id && !(id in sends.sending) && sends.reports[id]?.id === before;
-  if (isStill) return void show();
+  if (activeItem() === id && isAsLeft()) return void show();
   offerAfter(chat, end, {
     label: () => t('Show result'),
     run: () => {

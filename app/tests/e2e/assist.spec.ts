@@ -1,62 +1,19 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import type { Locator, Page } from '@playwright/test';
-import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { blankField, blankRequest } from '../../src/state/blank';
 import { a11yProblems } from './a11yRules';
-import { expect, type TestWorkspace } from './app';
-import type { Bridge } from './bridge';
+import { expect } from './app';
+import {
+  address,
+  agentOptions,
+  agentSays,
+  call,
+  chat,
+  count,
+  fromMenu,
+  send,
+  sent,
+  shop,
+} from './assistSteps';
 import { answerInChat, conversation, field, test } from './chatSteps';
-
-const chat = (page: Page) => page.getByRole('complementary', { name: 'AI chat' });
-const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
-
-/** How agents of this workspace start from now on. */
-async function agentOptions(bridge: Bridge, workspace: TestWorkspace, options: object) {
-  const home = join(bridge.folder, 'data/agents/work', workspace.id);
-  await mkdir(home, { recursive: true });
-  await writeFile(join(home, 'fake-agent.json'), JSON.stringify(options));
-}
-
-interface Reply {
-  to: string;
-  steps: string[];
-}
-
-/** Answers the fake agent gives to what an app button wrote. */
-const agentSays = (bridge: Bridge, workspace: TestWorkspace, ...replies: Reply[]) =>
-  agentOptions(bridge, workspace, { replies });
-
-const call = (tool: string, args: unknown) => `call ${tool} ${JSON.stringify(args)}`;
-
-async function shop(workspace: TestWorkspace, url: string, path = '/needs-header') {
-  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Shop') });
-  const get = await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Get total', url: `${url}${path}` }) },
-    { parent },
-  );
-  return { parent, get };
-}
-
-/** Opens the request and sends it, so there is a response and the address is one the user sends to. */
-async function sent(page: Page, status: RegExp): Promise<void> {
-  await page.getByRole('treeitem', { name: /Shop/ }).click();
-  await page.getByRole('treeitem', { name: /Get total/ }).click();
-  await send(page);
-  await expect(page.getByText(status).first()).toBeVisible();
-}
-
-async function fromMenu(page: Page, name: string): Promise<Locator> {
-  await page.getByRole('button', { name: 'Other ways to send' }).click();
-  await page.getByRole('menuitem', { name }).click();
-  return chat(page);
-}
-
-const send = (page: Page) =>
-  page.getByTestId('editor').getByRole('button', { name: 'Send', exact: true }).click();
-
-const count = (received: { path: string }[], path: string) =>
-  received.filter((one) => one.path === path).length;
 
 test('the Send menu gets a successful response, within six sends', async ({
   openApp,
