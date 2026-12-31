@@ -86,7 +86,14 @@ fn folder_for(
                     parent: Some(parent),
                     index: None,
                 };
-                let id = files.add(doc.as_ref().clone(), &place)?;
+                // With the ID from the specification, two machines taking the same update and then
+                // syncing end up with one folder.
+                let folder = Tree {
+                    id: id.clone(),
+                    doc: doc.clone(),
+                    children: vec![],
+                };
+                let id = files.insert(&folder, &place)?;
                 made.push(id.clone());
                 id
             }

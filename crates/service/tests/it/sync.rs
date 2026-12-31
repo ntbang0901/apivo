@@ -1488,3 +1488,76 @@ async fn restored_and_sent_again(with_code: bool) {
         "https://a.test/sau-ban-sao"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_machines_taking_the_same_specification_end_up_alike() {
+    let api = apivo_testkit::Server::start();
+    api.reply("/api.yaml", apivo_testkit::Reply::text(crate::spec::OLD));
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    let source = json!({ "type": "text", "text": api.url("/api.yaml") });
+    let shop = crate::spec::import(&an, source).await;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    sync(&binh).await;
+
+    // A new operation in a folder the collection does not have yet.
+    let owners = "  /keepers:
+    get: { summary: List keepers, tags: [keepers], responses: { '200': { description: ok } } }
+";
+    api.reply(
+        "/api.yaml",
+        apivo_testkit::Reply::text(format!("{}{owners}", crate::spec::newer())),
+    );
+    for bench in [&an, &binh] {
+        let params = json!({ "collection": shop, "allow": true });
+        let found = bench.call("spec.compare", params).await;
+        let changes: Vec<Value> = found["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|one| one["kind"] == "update" || one["kind"] == "new")
+            .map(|one| one["n"].clone())
+            .collect();
+        let params = json!({ "comparison": found["id"], "changes": changes });
+        bench.call("spec.apply", params).await;
+    }
+    sync(&an).await;
+    sync(&binh).await;
+    let state = sync(&an).await;
+    let other = sync(&binh).await;
+    assert_eq!(
+        (&state["questions"], &other["questions"]),
+        (&json!(0), &json!(0)),
+        "{state:#} {other:#}"
+    );
+
+    let shape = async |bench: &Bench| {
+        let tree = bench.call("workspace.tree", json!({})).await;
+        let mut names: Vec<String> = tree["nodes"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|node| format!("{} {}", node["kind"], node["name"]))
+            .collect();
+        names.sort();
+        names
+    };
+    assert_eq!(shape(&an).await, shape(&binh).await);
+    let folders = shape(&an).await;
+    let keepers = folders.iter().filter(|one| one.contains("keepers")).count();
+    assert_eq!(keepers, 2, "one folder and one request: {folders:#?}");
+    for bench in [&an, &binh] {
+        let params = json!({ "collection": shop, "allow": true });
+        let again = bench.call("spec.compare", params).await;
+        let left: Vec<&Value> = again["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|one| one["kind"] != "gone")
+            .collect();
+        assert!(left.is_empty(), "{again:#}");
+    }
+}
