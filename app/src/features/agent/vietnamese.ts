@@ -87,6 +87,7 @@ export const vietnamese: Dictionary = {
   '{agent} asks you to type a secret': '{agent} nhờ bạn nhập secret',
   '{agent} is editing {item}': '{agent} đang sửa {item}',
   '{agent} is reading {item}': '{agent} đang đọc {item}',
+  '{agent} is comparing {item} with its specification': '{agent} đang so {item} với đặc tả',
   '{agent} is running {item}': '{agent} đang Run {item}',
   '{agent} is sending {item}': '{agent} đang gửi {item}',
   '{agent} is waiting for your answer': '{agent} đang chờ bạn trả lời',

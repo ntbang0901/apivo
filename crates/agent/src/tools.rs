@@ -144,6 +144,31 @@ fn looking() -> Vec<Tool> {
                 &["ids"],
             ),
         ),
+        Tool {
+            open_world: true,
+            ..reading(
+                "compare_spec",
+                "Compare a collection with its API specification and list the numbered changes. Writes nothing. See guide \"specification\".",
+                object(
+                    &[
+                        ("collection", id()),
+                        (
+                            "source",
+                            text(
+                                "A specification file of the workspace. Defaults to the linked one",
+                            ),
+                        ),
+                        ("comparison", text("Continue or look into an earlier one")),
+                        (
+                            "item",
+                            json!({ "type": "integer", "description": "Change number to show before and after" }),
+                        ),
+                        ("cursor", text("")),
+                    ],
+                    &["collection"],
+                ),
+            )
+        },
         reading(
             "variables",
             "List the variables visible to an item: name, where each comes from, whether it is secret, and whether it has a value here. Secret values are never shown.",
@@ -279,6 +304,23 @@ fn changing() -> Vec<Tool> {
         ),
         delete,
         editing(
+            "apply_spec",
+            "Write changes from a compare_spec comparison into the collection, keeping scripts, tests and hand edits. Asks the user. Without changes, all but decisions.",
+            object(
+                &[
+                    ("comparison", text("From compare_spec")),
+                    ("changes", list(json!({ "type": "integer" }))),
+                    (
+                        "keep",
+                        list(
+                            json!({ "type": "integer", "description": "Decisions to settle by keeping what the collection has" }),
+                        ),
+                    ),
+                ],
+                &["comparison"],
+            ),
+        ),
+        editing(
             "replace_text",
             "Replace text in many items at once. Without apply, only report what would change.",
             object(
@@ -411,7 +453,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn there_are_seventeen_tools_and_they_stay_small() {
+    fn there_are_nineteen_tools_and_they_stay_small() {
         let names: Vec<&str> = all().iter().map(|tool| tool.name).collect();
         assert_eq!(
             names,
@@ -420,6 +462,7 @@ mod tests {
                 "guide",
                 "find",
                 "read",
+                "compare_spec",
                 "variables",
                 "list_results",
                 "read_result",
@@ -427,6 +470,7 @@ mod tests {
                 "edit",
                 "move",
                 "delete",
+                "apply_spec",
                 "replace_text",
                 "set_variables",
                 "send_request",

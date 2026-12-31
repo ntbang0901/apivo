@@ -83,6 +83,7 @@ mod snippet_leaks;
 mod snippet_runs;
 mod socket;
 mod spec;
+mod spec_agents;
 mod stream;
 mod suggest;
 mod support;

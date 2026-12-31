@@ -14,7 +14,10 @@ export function doing({ by, tool, about, waiting }: AgentWorking): string {
     case 'delete':
     case 'create':
     case 'set_variables':
+    case 'apply_spec':
       return t('{agent} is editing {item}', values);
+    case 'compare_spec':
+      return t('{agent} is comparing {item} with its specification', values);
     case 'send_request':
       return t('{agent} is sending {item}', values);
     case 'run_tests':

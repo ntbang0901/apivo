@@ -118,8 +118,12 @@ pub(super) struct Planned {
     pub revision: String,
 }
 
-/// Asks, then writes all changes or none. Gives the new revisions.
-pub(super) async fn write(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, String> {
+/// Where requests would go instead, when the changes touch an address, the authorization or the way
+/// requests travel, which is asked about every time.
+pub(super) async fn sensitive_moves(
+    ctx: &Ctx,
+    plans: &[Planned],
+) -> Result<Option<Vec<AgentMove>>, String> {
     let addresses = address_variables(ctx).await.map_err(said)?;
     let mut sensitive = false;
     for one in plans {
@@ -130,6 +134,15 @@ pub(super) async fn write(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, S
                 .iter()
                 .any(|name| addresses.contains(name));
     }
+    Ok(match sensitive {
+        true => Some(moves_of(ctx, plans).await?),
+        false => None,
+    })
+}
+
+/// Asks, then writes all changes or none. Gives the new revisions.
+pub(super) async fn write(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, String> {
+    let moves = sensitive_moves(ctx, plans).await?;
     let outward = Outward::new(ctx).await.map_err(said)?;
     let changes = plans
         .iter()
@@ -138,11 +151,7 @@ pub(super) async fn write(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, S
             change_of(&outward, AgentWhat::Changed, before, after)
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let moves = match sensitive {
-        true => moves_of(ctx, plans).await?,
-        false => vec![],
-    };
-    permit_change(ctx, sensitive.then_some(moves), changes).await?;
+    permit_change(ctx, moves, changes).await?;
     save(ctx, plans).await
 }
 

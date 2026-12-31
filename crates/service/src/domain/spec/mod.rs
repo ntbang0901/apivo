@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use apivo_local::now;
+use apivo_local::{ChangeKind, now};
 use apivo_shared::spec::{Source, fingerprint, locate, read_collection, written};
 use apivo_spec::drift::{self, Choices, Comparison};
 use apivo_store::{CollectionSpec, Doc, Save, Tree};
@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
 
-pub(crate) use self::view::SpecChange;
+pub(crate) use self::view::{SpecChange, SpecChangeKind};
+pub(crate) use self::write::{Done, apply as write_prepared};
 use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -54,6 +55,8 @@ struct Kept {
     fresh: Tree,
     matches: Vec<(String, String)>,
     revisions: HashMap<String, String>,
+    /// With nothing chosen yet. A big specification takes too long to compare at every click.
+    listed: Comparison,
 }
 
 /// Comparisons still open and applies that can still be undone.
@@ -148,12 +151,13 @@ pub(crate) struct SpecComparison {
     pub stripped: bool,
 }
 
-/// Compares, without writing anything. `chosen` says the source came from this machine's user, who
-/// therefore allows reading it.
+/// Compares, without writing anything. `allowed` says reading the source was agreed to, and
+/// `remember` that the user of this machine did, who need not be asked again.
 pub(crate) async fn compare_with(
     ctx: &Ctx,
     params: SpecCompareParams,
-    chosen: bool,
+    allowed: bool,
+    remember: bool,
 ) -> Result<SpecComparison, ApiError> {
     let collection = params.collection.clone();
     let root = ctx.space()?.root.clone();
@@ -169,7 +173,6 @@ pub(crate) async fn compare_with(
         ));
     }
     let found = locate(&root, &text)?;
-    let allowed = (chosen && given.is_some()) || params.allow == Some(true);
     if !allowed && !source::may_read(ctx, &found)? {
         return match &found {
             Source::Address(url) => Ok(SpecComparison {
@@ -183,7 +186,7 @@ pub(crate) async fn compare_with(
         };
     }
     let tree = source::fresh(ctx, &found, record.options.clone()).await?;
-    if allowed {
+    if remember {
         source::trust(ctx, &found)?;
     }
     let (source, stripped) = written(&root, &found);
@@ -202,6 +205,9 @@ pub(crate) async fn compare_with(
         (current, tree, comparison)
     })
     .await?;
+    let unchanged = comparison.unchanged;
+    let servers_changed = comparison.servers_changed;
+    let changes = view::changes(&comparison);
     let kept = Kept {
         space: ctx.space()?.id.clone(),
         collection: params.collection,
@@ -210,20 +216,27 @@ pub(crate) async fn compare_with(
         fresh,
         matches,
         revisions,
+        listed: comparison,
     };
     Ok(SpecComparison {
         consent: None,
-        unchanged: comparison.unchanged,
-        servers_changed: comparison.servers_changed,
-        changes: view::changes(&comparison),
+        unchanged,
+        servers_changed,
+        changes,
         id: ctx.app.specs().keep(kept),
         source,
         stripped,
     })
 }
 
+/// A file or address typed or picked here is the user's own choice.
 async fn compare(ctx: Ctx, params: SpecCompareParams) -> Result<SpecComparison, ApiError> {
-    compare_with(&ctx, params, true).await
+    let chosen = params
+        .source
+        .as_ref()
+        .is_some_and(|one| !one.trim().is_empty());
+    let allowed = chosen || params.allow == Some(true);
+    compare_with(&ctx, params, allowed, allowed).await
 }
 
 #[derive(Deserialize, TS)]
@@ -249,16 +262,81 @@ fn again(kept: &Kept, choices: Choices) -> Comparison {
     drift::compare(&kept.current, &kept.fresh, &choices)
 }
 
+/// A comparison still open, as it was listed.
+pub(crate) fn listed(ctx: &Ctx, comparison: &str) -> Result<SpecListed, ApiError> {
+    let kept = ctx.app.specs().kept(comparison, &ctx.space()?.id)?;
+    Ok(SpecListed {
+        collection: kept.collection.clone(),
+        source: kept.source.clone(),
+        changes: view::changes(&kept.listed),
+        unchanged: kept.listed.unchanged,
+        servers_changed: kept.listed.servers_changed,
+    })
+}
+
+pub(crate) struct SpecListed {
+    pub collection: String,
+    pub source: String,
+    pub changes: Vec<SpecChange>,
+    pub unchanged: usize,
+    pub servers_changed: bool,
+}
+
+/// What an agent may have the app read without the user choosing it: the linked specification, or a
+/// file of the workspace. Gives its text and the address to ask about before a download.
+pub(crate) async fn source_for_agent(
+    ctx: &Ctx,
+    collection: &str,
+    given: Option<&str>,
+) -> Result<(String, Option<url::Url>), ApiError> {
+    let id = collection.to_owned();
+    let root = ctx.space()?.root.clone();
+    let doc = ctx
+        .files(move |files| Ok(files.get(&id)?.doc.clone()))
+        .await?;
+    let Doc::Collection(found) = doc.as_ref() else {
+        return Err(ApiError::refused("this is not a collection"));
+    };
+    let linked = CollectionSpec::of(&found.extra).unwrap_or_default().source;
+    let given = given.map(str::trim).filter(|source| !source.is_empty());
+    let Some(text) = given.or((!linked.is_empty()).then_some(linked.as_str())) else {
+        return Err(ApiError::invalid(
+            "no specification is linked to this collection; give source with a file of the workspace, or ask the user to link one",
+        ));
+    };
+    let source = locate(&root, text)?;
+    let is_linked =
+        !linked.is_empty() && locate(&root, &linked).is_ok_and(|one| one.key() == source.key());
+    match &source {
+        Source::File(_, true) => {}
+        _ if !is_linked => {
+            return Err(ApiError::refused(
+                "source can only be the linked specification or a file of the workspace; ask the user to link or compare it in the app",
+            ));
+        }
+        Source::File(..) if !source::may_read(ctx, &source)? => {
+            return Err(ApiError::refused(
+                "the linked file is outside the workspace and was not chosen on this machine; ask the user to compare it in the app",
+            ));
+        }
+        _ => {}
+    }
+    let address = match source {
+        Source::Address(url) => Some(url),
+        Source::File(..) => None,
+    };
+    Ok((text.to_owned(), address))
+}
+
 pub(crate) fn preview_of(
     ctx: &Ctx,
     comparison: &str,
     change: u32,
 ) -> Result<SpecPreview, ApiError> {
     let kept = ctx.app.specs().kept(comparison, &ctx.space()?.id)?;
-    let found = again(&kept, Choices::default());
-    let change = found.changes.into_iter().find(|one| one.n == change);
+    let change = kept.listed.changes.iter().find(|one| one.n == change);
     let change = change.ok_or_else(|| ApiError::not_found("there is no such change"))?;
-    view::preview(change)
+    view::preview(change.clone())
 }
 
 async fn preview(ctx: Ctx, params: SpecPreviewParams) -> Result<SpecPreview, ApiError> {
@@ -288,23 +366,47 @@ pub(crate) struct SpecApplied {
     pub stale: Vec<String>,
 }
 
-async fn apply(ctx: Ctx, params: SpecApplyParams) -> Result<SpecApplied, ApiError> {
-    let kept = ctx.app.specs().kept(&params.comparison, &ctx.space()?.id)?;
-    let choices = Choices {
-        take: params.changes.into_iter().collect(),
-        keep: params.keep.unwrap_or_default().into_iter().collect(),
-        leave_out: params.leave_out.unwrap_or_default().into_iter().collect(),
-        matches: vec![],
-    };
-    let comparison = again(&kept, choices);
+/// An apply worked out and not yet written.
+pub(crate) struct Prepared {
+    pub order: write::Order,
+    /// The requests it would change, as they were compared.
+    pub before: HashMap<String, Doc>,
+}
+
+/// Works out what writing a kept comparison would do. `choose` picks from what was listed.
+pub(crate) fn prepare(
+    ctx: &Ctx,
+    comparison: &str,
+    choose: impl FnOnce(&[SpecChange]) -> Choices,
+) -> Result<Prepared, ApiError> {
+    let kept = ctx.app.specs().kept(comparison, &ctx.space()?.id)?;
+    let comparison = again(&kept, choose(&view::changes(&kept.listed)));
+    let mut before = HashMap::new();
+    let wanted: Vec<&String> = comparison.updates.iter().map(|one| &one.0).collect();
+    kept.current.visit(&mut |one| {
+        if wanted.contains(&&one.id) {
+            before.insert(one.id.clone(), one.doc.as_ref().clone());
+        }
+    });
     let order = write::Order {
         collection: kept.collection.clone(),
         comparison,
         revisions: kept.revisions.clone(),
         source: kept.source.clone(),
         applied: now(),
+        kind: ChangeKind::Imported,
     };
-    let written = write::apply(&ctx, order).await?;
+    Ok(Prepared { order, before })
+}
+
+async fn apply(ctx: Ctx, params: SpecApplyParams) -> Result<SpecApplied, ApiError> {
+    let prepared = prepare(&ctx, &params.comparison, |_| Choices {
+        take: params.changes.into_iter().collect(),
+        keep: params.keep.unwrap_or_default().into_iter().collect(),
+        leave_out: params.leave_out.unwrap_or_default().into_iter().collect(),
+        matches: vec![],
+    })?;
+    let written = write::apply(&ctx, prepared.order).await?;
     Ok(SpecApplied {
         undo: ctx.app.specs().remember(written.done),
         updated: written.updated,

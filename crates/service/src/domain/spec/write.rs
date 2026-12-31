@@ -11,12 +11,12 @@ use crate::{ApiError, ctx::Ctx, domain::trash};
 /// What one apply wrote, enough to take it back.
 pub(crate) struct Done {
     pub space: String,
-    collection: String,
+    pub collection: String,
     record: Option<CollectionSpec>,
     /// ID, before, after.
-    changed: Vec<(String, Arc<Doc>, Arc<Doc>)>,
-    added: Vec<(String, Arc<Doc>)>,
-    folders: Vec<String>,
+    pub changed: Vec<(String, Arc<Doc>, Arc<Doc>)>,
+    pub added: Vec<(String, Arc<Doc>)>,
+    pub folders: Vec<String>,
 }
 
 pub(crate) struct Written {
@@ -126,6 +126,8 @@ pub(crate) struct Order {
     /// The document that was compared with, as the collection will remember it.
     pub source: String,
     pub applied: i64,
+    /// Who the local history says made the change.
+    pub kind: ChangeKind,
 }
 
 fn write(files: &mut Workspace, space: String, order: Order) -> Result<Written, ApiError> {
@@ -135,6 +137,7 @@ fn write(files: &mut Workspace, space: String, order: Order) -> Result<Written, 
         revisions,
         source,
         applied,
+        kind: _,
     } = order;
     let (mut doc, record) = record_of(files, &collection)?;
     let mut done = Done {
@@ -202,7 +205,7 @@ fn write(files: &mut Workspace, space: String, order: Order) -> Result<Written, 
 
 pub(crate) async fn apply(ctx: &Ctx, order: Order) -> Result<Written, ApiError> {
     let space = ctx.space()?.id.clone();
-    ctx.files_as(Some(ChangeKind::Imported), move |files| {
+    ctx.files_as(Some(order.kind), move |files| {
         Ok(write(files, space, order))
     })
     .await?

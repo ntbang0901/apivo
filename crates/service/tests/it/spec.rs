@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::support::Bench;
 
-const OLD: &str = "openapi: 3.0.3
+pub(super) const OLD: &str = "openapi: 3.0.3
 info: { title: Shop }
 servers: [{ url: 'https://shop.test' }]
 paths:
@@ -35,7 +35,7 @@ paths:
     get: { summary: Old thing, operationId: old, responses: { '200': { description: ok } } }
 ";
 
-fn newer() -> String {
+pub(super) fn newer() -> String {
     OLD.replace(
         "example: 10 } }]",
         "example: 10 } }, { name: sort, in: query, schema: { type: string, example: name } }]",
@@ -53,14 +53,14 @@ fn newer() -> String {
 }
 
 /// A specification kept outside the workspace.
-fn spec_file(bench: &Bench, text: &str) -> PathBuf {
+pub(super) fn spec_file(bench: &Bench, text: &str) -> PathBuf {
     let path = bench.dir().join("api.yaml");
     fs::write(&path, text).unwrap();
     path
 }
 
 /// Imports a specification and returns the collection's ID.
-async fn import(bench: &Bench, source: Value) -> String {
+pub(super) async fn import(bench: &Bench, source: Value) -> String {
     let params = json!({ "id": "run", "sources": [source] });
     let plan = bench.call("import.read", params).await;
     let choice = json!({ "file": plan["files"][0]["id"], "collections": ["add"] });
@@ -69,19 +69,19 @@ async fn import(bench: &Bench, source: Value) -> String {
     find(bench, "Shop").await
 }
 
-async fn find(bench: &Bench, name: &str) -> String {
+pub(super) async fn find(bench: &Bench, name: &str) -> String {
     let tree = bench.call("workspace.tree", json!({})).await;
     let nodes = tree["nodes"].as_object().unwrap();
     let found = nodes.iter().find(|(_, node)| node["name"] == name);
     found.unwrap_or_else(|| panic!("no item {name}")).0.clone()
 }
 
-async fn read(bench: &Bench, name: &str) -> Value {
+pub(super) async fn read(bench: &Bench, name: &str) -> Value {
     let id = find(bench, name).await;
     bench.call("item.read", json!({ "id": id })).await["doc"].clone()
 }
 
-async fn change(bench: &Bench, name: &str, edit: impl FnOnce(&mut Value)) {
+pub(super) async fn change(bench: &Bench, name: &str, edit: impl FnOnce(&mut Value)) {
     let id = find(bench, name).await;
     let mut doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
     edit(&mut doc);

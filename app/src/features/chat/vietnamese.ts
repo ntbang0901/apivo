@@ -25,6 +25,8 @@ export const vietnamese: Dictionary = {
   'Move§tool': 'Chuyển',
   'Delete§tool': 'Xóa',
   'Replace text': 'Thay chữ',
+  'Compare with the specification': 'So với đặc tả',
+  'Apply the specification': 'Áp dụng đặc tả',
   'Set variables': 'Đặt variable',
   'Send§tool': 'Gửi',
   'Run tests': 'Chạy test',

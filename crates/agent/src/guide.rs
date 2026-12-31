@@ -1,6 +1,6 @@
 //! Short references an agent reads before writing content.
 
-pub const TOPICS: [&str; 8] = [
+pub const TOPICS: [&str; 10] = [
     "request",
     "auth",
     "scripts",
@@ -8,6 +8,8 @@ pub const TOPICS: [&str; 8] = [
     "variables",
     "runs",
     "settings",
+    "specification",
+    "visualizer",
     "limits",
 ];
 
@@ -20,6 +22,8 @@ pub fn read(topic: &str) -> Option<&'static str> {
         "variables" => include_str!("guide/variables.md"),
         "runs" => include_str!("guide/runs.md"),
         "settings" => include_str!("guide/settings.md"),
+        "specification" => include_str!("guide/specification.md"),
+        "visualizer" => include_str!("guide/visualizer.md"),
         "limits" => include_str!("guide/limits.md"),
         _ => return None,
     })

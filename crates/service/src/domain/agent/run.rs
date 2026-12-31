@@ -27,7 +27,7 @@ use super::{
     outward::Outward,
     pages::{HAS_OFFSET, page, part},
     panel::AgentWorking,
-    replace, results, send, settings_tool, tests_tool,
+    replace, results, send, settings_tool, spec_tool, tests_tool,
     undo::{self, UNDO},
     variables,
 };
@@ -361,6 +361,7 @@ async fn named_item(ctx: &Ctx, args: &Map<String, Value>) -> Option<(String, Str
     let first = |key: &str| args.get(key)?.as_array()?.first().cloned();
     let id = args
         .get("id")
+        .or_else(|| args.get("collection"))
         .cloned()
         .or_else(|| first("ids"))
         .or_else(|| first("items"))
@@ -498,6 +499,8 @@ async fn dispatch(ctx: &Ctx, tool: &str, given: Map<String, Value>) -> Result<Re
         "move" => edit::relocate(ctx, args(given)?).await,
         "delete" => edit::delete(ctx, args(given)?).await,
         "replace_text" => replace::replace_text(ctx, args(given)?).await,
+        "compare_spec" => spec_tool::compare_spec(ctx, args(given)?).await,
+        "apply_spec" => spec_tool::apply_spec(ctx, args(given)?).await,
         "set_variables" => variables::set_variables(ctx, args(given)?).await,
         "send_request" => send::send_request(ctx, args(given)?).await,
         "run_tests" => tests_tool::run_tests(ctx, args(given)?).await,

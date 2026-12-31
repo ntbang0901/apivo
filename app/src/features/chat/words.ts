@@ -19,8 +19,10 @@ export function groupOf(call: ToolLine): Group {
     case 'variables':
     case 'list_results':
     case 'read_result':
+    case 'compare_spec':
       return 'read';
     case 'create':
+    case 'apply_spec':
     case 'edit':
     case 'move':
     case 'delete':
@@ -56,6 +58,10 @@ export function toolWords(call: ToolLine): string {
       return t('List results');
     case 'read_result':
       return t('Read a result');
+    case 'compare_spec':
+      return t('Compare with the specification');
+    case 'apply_spec':
+      return t('Apply the specification');
     case 'create':
       return t('Create');
     case 'edit':
@@ -86,9 +92,20 @@ export function toolWords(call: ToolLine): string {
 export function itemOf(call: ToolLine): string | null {
   if (!ownName(call)) return null;
   const input = call.input as
-    | { id?: unknown; ids?: unknown[]; items?: unknown[]; changes?: { id?: unknown }[] }
+    | {
+        id?: unknown;
+        ids?: unknown[];
+        items?: unknown[];
+        changes?: { id?: unknown }[];
+        collection?: unknown;
+      }
     | undefined;
-  const id = input?.id ?? input?.ids?.[0] ?? input?.items?.[0] ?? input?.changes?.[0]?.id;
+  const id =
+    input?.id ??
+    input?.ids?.[0] ??
+    input?.items?.[0] ??
+    input?.changes?.[0]?.id ??
+    input?.collection;
   return typeof id === 'string' ? id : null;
 }
 

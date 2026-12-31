@@ -21,6 +21,7 @@ mod scripts;
 mod seal;
 mod send;
 mod settings_tool;
+mod spec_tool;
 mod tests_tool;
 mod turn;
 mod undo;
