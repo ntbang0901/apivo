@@ -207,7 +207,9 @@ async fn an_update_that_cannot_be_written_whole_changes_nothing() {
     let path = spec_file(&bench, &format!("{OLD}{owner}"));
     let shop = import(&bench, json!({ "type": "path", "path": path })).await;
     let folder = find_folder(&bench.root(), "owners");
-    let added = owner.replace("/owners/{id}", "/owners").replace("One owner", "All owners");
+    let added = owner
+        .replace("/owners/{id}", "/owners")
+        .replace("One owner", "All owners");
     fs::write(&path, format!("{}{owner}{added}", newer())).unwrap();
     let found = compare(&bench, &shop).await;
     let before = bench.files();
@@ -218,7 +220,11 @@ async fn an_update_that_cannot_be_written_whole_changes_nothing() {
     let error = bench.fails("spec.apply", params).await;
     fs::set_permissions(&folder, open).unwrap();
 
-    assert!(error.message.contains("nothing was changed"), "{}", error.message);
+    assert!(
+        error.message.contains("nothing was changed"),
+        "{}",
+        error.message
+    );
     assert_eq!(bench.files(), before);
 }
 
@@ -316,7 +322,8 @@ async fn an_address_set_by_someone_else_is_asked_about_before_anything_is_sent()
     let params = json!({ "id": "said", "sources": [{ "type": "text", "text": secret }] });
     let plan = bench.call("import.read", params).await;
     assert!(
-        plan.to_string().contains("token in the address is not saved"),
+        plan.to_string()
+            .contains("token in the address is not saved"),
         "{plan:#}"
     );
     let shop = import(&bench, json!({ "type": "text", "text": secret })).await;
