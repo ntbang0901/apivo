@@ -26,6 +26,7 @@ export const kindWords = (kind: ChatItemKind): string =>
     environment: t('Environment'),
     send: t('Send§result'),
     run: t('Run§result'),
+    conflict: t('Conflict§sync'),
   })[kind];
 
 export function itemOfNode(id: string): ChatItem | null {

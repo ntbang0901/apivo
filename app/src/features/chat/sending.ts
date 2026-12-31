@@ -16,6 +16,9 @@ import {
   useChat,
 } from './store';
 
+/** What an app button asked, kept with the message put back in the field when nothing could take it. */
+const unsent = new Map<string, AgentRequest>();
+
 /** Sends what is written in the composer, with the items it shows. */
 export async function say(items: ChatItem[]): Promise<void> {
   const state = useChat.getState();
@@ -24,14 +27,16 @@ export async function say(items: ChatItem[]): Promise<void> {
   if (!prompt) return;
   // Taken out at once: starting an agent is slow, and Enter pressed again would send it twice.
   clearTyped(key);
-  await deliver({ prompt, items });
+  // Sent by hand unchanged, it is still the button's message and stays within its limits.
+  await deliver({ ...unsent.get(prompt), prompt, items });
 }
 
 /**
  * Sends a message to the conversation on screen, starting one first when there is none. It goes back in the
  * field when nothing can take it, to be sent by hand.
  */
-export async function deliver({ prompt, items }: AgentRequest): Promise<void> {
+export async function deliver(request: AgentRequest): Promise<void> {
+  const { prompt, items } = request;
   if (useChat.getState().view?.state.readOnly) startOver();
   const workspace = currentWorkspace();
   const { open } = useChat.getState();
@@ -39,7 +44,11 @@ export async function deliver({ prompt, items }: AgentRequest): Promise<void> {
   const begun = open ? Promise.resolve(open) : start(true);
   const how = await howToSend(prompt);
   const chat = await begun;
-  if (how && chat && (await post(workspace, chat, prompt, items, how === 'name'))) return;
+  if (how && chat && (await post(workspace, chat, request, how === 'name'))) {
+    unsent.delete(prompt);
+    return;
+  }
+  if (request.limits) unsent.set(prompt, request);
   const isShown = currentWorkspace() === workspace && useChat.getState().open === chat;
   giveBack(workspace, open ?? (chat && isShown ? chat : NEW), prompt, items);
 }
@@ -48,12 +57,14 @@ export async function deliver({ prompt, items }: AgentRequest): Promise<void> {
 async function post(
   workspace: string | null,
   chat: string,
-  text: string,
-  items: ChatItem[],
+  { prompt: text, items, limits, onSent }: AgentRequest,
   replaceSecrets: boolean,
 ): Promise<boolean> {
   try {
-    await callIn(workspace, 'chat.send', { chat, text, items, replaceSecrets });
+    const before = onSent ? await callIn(workspace, 'chat.read', { chat }).catch(() => null) : null;
+    const params = { chat, text, items, replaceSecrets, ...(limits && { limits }) };
+    await callIn(workspace, 'chat.send', params);
+    onSent?.(chat, before?.messages.at(-1)?.seq ?? 0);
     void read();
     void readList();
     return true;

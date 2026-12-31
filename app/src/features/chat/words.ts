@@ -1,4 +1,4 @@
-import type { ChatNotice, ChatStop, ToolLine } from '@/engine/api';
+import type { ChatNotice, ChatStop, ToolLine, TurnLimits } from '@/engine/api';
 import { t } from '@/i18n';
 import { visible } from '@/ui/visible';
 
@@ -125,6 +125,13 @@ export function summary(calls: ToolLine[]): string {
     .map((group) => words[group](counts[group]))
     .join(', ');
   return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** What a button of the app allowed the turn it started. */
+export function limitWords({ sends, safeOnly }: TurnLimits): string {
+  if (!sends) return t('Sends nothing');
+  if (safeOnly) return t('Read-only requests, up to {count}', { count: sends });
+  return t('Up to {count} {count:send|sends}', { count: sends });
 }
 
 export function stopWords(stop: ChatStop): string | null {

@@ -3,6 +3,8 @@ import { CodeEditor } from '@/editor/CodeEditor';
 import { CompareView } from '@/editor/CompareView';
 import type { AnswerWith } from '@/engine/api';
 import { call, currentWorkspace, errorMessage } from '@/engine/client';
+import { askConflict } from '@/features/assist/actions';
+import { AskAi } from '@/features/parts/AskAi';
 import { t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import { isItem, nodeOf } from '@/state/tree';
@@ -208,14 +210,24 @@ function Questions({ start, close }: { start: string | null; close: () => void }
       waiting={!question || busy}
       extra={
         question && !merging ? (
-          <AnswerButtons
-            canPick={canPick}
-            canCopy={canCopy}
-            busy={busy}
-            onAnswer={(take) => void answer(take)}
-            onApply={apply}
-            onMerge={() => void merge()}
-          />
+          <>
+            <AskAi
+              size="md"
+              tooltip={t('Ask an agent to explain the difference')}
+              onAsk={() => {
+                close();
+                askConflict(question.id, question.name, () => void openQuestions(question.item));
+              }}
+            />
+            <AnswerButtons
+              canPick={canPick}
+              canCopy={canCopy}
+              busy={busy}
+              onAnswer={(take) => void answer(take)}
+              onApply={apply}
+              onMerge={() => void merge()}
+            />
+          </>
         ) : question ? (
           <>
             <Button variant="primary" busy={busy} onClick={() => void answer('merged')}>

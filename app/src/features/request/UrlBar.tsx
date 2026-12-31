@@ -1,10 +1,11 @@
-import { ChevronDown, Download, SendHorizontal } from 'lucide-react';
+import { ChevronDown, Download } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { type Spot, VariableField } from '@/editor/VariableField';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { platform } from '@/platform';
 import { openPlace } from '@/shell/openPlace';
+import { contributions } from '@/shell/registry';
 import { pressedKeys, useShortcut } from '@/shell/shortcuts';
 import { editDoc, useDoc } from '@/state/docs';
 import { useEnvironment } from '@/state/environments';
@@ -180,15 +181,19 @@ function Send({ id }: { id: string }) {
       </Button>
       <Menu
         align="end"
-        items={[
-          { label: t('Send'), icon: SendHorizontal, shortcut: keys, onSelect: () => void send(id) },
-          {
-            label: t('Send and save the response to a file…'),
-            icon: Download,
-            shortcut: saveKeys,
-            onSelect: () => void sendAndSave(id),
-          },
-        ]}
+        items={() => {
+          const offered = contributions('sendButtonMenus').flatMap(({ entries }) => entries(id));
+          return [
+            ...offered,
+            offered.length > 0 && '-',
+            {
+              label: t('Send and save the response to a file…'),
+              icon: Download,
+              shortcut: saveKeys,
+              onSelect: () => void sendAndSave(id),
+            },
+          ];
+        }}
       >
         <Button variant="primary" aria-label={t('Other ways to send')} className={styles.more}>
           <ChevronDown size={14} aria-hidden />

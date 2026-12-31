@@ -163,3 +163,7 @@
 .facts {
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 }
+
+.ask {
+  justify-self: start;
+}

@@ -148,6 +148,10 @@ async function answer(
       return json(200, { slow: true });
     case '/error':
       return json(500, { message: 'Hết hàng' });
+    case '/needs-header':
+      return request.headers['x-shop']
+        ? json(200, { total: 24 })
+        : json(401, { message: 'Missing header x-shop' });
     default: {
       const body = bodyAt(pathname, searchParams, `http://${request.headers.host}`);
       if (body) return send(200, body.type, body.content, body.headers);

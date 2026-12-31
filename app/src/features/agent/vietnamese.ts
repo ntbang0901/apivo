@@ -44,6 +44,9 @@ export const vietnamese: Dictionary = {
   'Keep it sealed': 'Vẫn chạy kín',
   'Left as it is': 'Giữ nguyên',
   'Let AI agents use the app': 'Cho AI agent dùng app',
+  'Show AI actions': 'Hiện các nút AI',
+  "In the Send menu, and next to errors and failed tests. Their send limits cover the app's tools only.":
+    'Trong menu Send, cạnh chỗ báo lỗi và test trượt. Giới hạn số lần gửi của chúng chỉ áp cho bộ công cụ của app.',
   'Let {agent} work on this workspace?': 'Cho {agent} làm việc trên Workspace này?',
   'Moved {name} to the trash': 'Đã chuyển {name} vào thùng rác',
   'No agent has changed anything here': 'Chưa agent nào sửa gì ở đây',

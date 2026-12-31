@@ -253,6 +253,14 @@ export interface SendMenu {
   entries: (sends: HistoryEntry[]) => MenuAction[];
 }
 
+/** Entries at the top of the menu beside the Send button. Takes the request ID. */
+export interface SendButtonMenu {
+  id: string;
+  order: number;
+  /** Return an empty list when it does not apply. */
+  entries: (id: string) => MenuEntry[];
+}
+
 /** An entry added to the response pane menu. */
 export interface ResponseMenu {
   id: string;
@@ -532,6 +540,7 @@ export interface Feature {
   /** An entry added to a workspace's menu in every list. */
   workspaceMenus?: WorkspaceMenu[];
   sendMenus?: SendMenu[];
+  sendButtonMenus?: SendButtonMenu[];
   partEditors?: PartEditor[];
   /** A banner right above the content being edited. */
   editorNotices?: Extra[];

@@ -1,9 +1,13 @@
-import { History, type LucideIcon, Play } from 'lucide-react';
+import { GitMerge, History, type LucideIcon, Play } from 'lucide-react';
 import type { ChatItem } from '@/engine/api';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { useTree } from '@/state/tree';
 
-const PAST: Partial<Record<ChatItem['kind'], LucideIcon>> = { send: History, run: Play };
+const PAST: Partial<Record<ChatItem['kind'], LucideIcon>> = {
+  send: History,
+  run: Play,
+  conflict: GitMerge,
+};
 
 /** Tells what an attached thing is, with the same mark it has in the sidebar. */
 export function ItemMark({ item }: { item: ChatItem }) {

@@ -1,4 +1,6 @@
 import type { RunCertificate, RunRow, RunSummary } from '@/engine/api';
+import { askRun } from '@/features/assist/actions';
+import { AskAi } from '@/features/parts/AskAi';
 import { formatDate, formatNumber, t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
 import { nameOf, nodeOf, useTree } from '@/state/tree';
@@ -6,7 +8,7 @@ import { namedOr } from '@/ui/ItemName';
 import { MethodLabel } from '@/ui/Labels';
 import { Banner } from '@/ui/Notice';
 import type { Loaded } from '../runs';
-import { problemText, sourceName } from '../words';
+import { badOf, problemText, sourceName } from '../words';
 import { Block } from './Block';
 import { Compared } from './Compared';
 import { select, useLook } from './look';
@@ -20,6 +22,7 @@ export function Overview({ loaded }: { loaded: Loaded }) {
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable pane has to be reachable by keyboard
     <section className={styles.page} aria-label={t('Summary§run')} tabIndex={0}>
+      <AskFailures loaded={loaded} />
       {comparison && <Compared loaded={loaded} comparison={comparison} />}
       {summary?.certificates.length ? <Certificates list={summary.certificates} /> : null}
       {summary?.problems.length ? <Problems loaded={loaded} summary={summary} /> : null}
@@ -27,6 +30,20 @@ export function Overview({ loaded }: { loaded: Loaded }) {
       {summary?.slowest.length ? <Slowest loaded={loaded} seqs={summary.slowest} /> : null}
       <Facts loaded={loaded} />
     </section>
+  );
+}
+
+function AskFailures({ loaded: { entry } }: { loaded: Loaded }) {
+  const count = badOf(entry.counts);
+  if (!count || entry.state === 'running') return null;
+  return (
+    <div className={styles.ask}>
+      <AskAi
+        label={t('Ask AI about {count} {count:failure|failures}', { count })}
+        tooltip={t('Ask an agent why they failed')}
+        onAsk={() => askRun(entry.id, entry.name)}
+      />
+    </div>
   );
 }
 

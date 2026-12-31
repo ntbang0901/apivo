@@ -3,10 +3,13 @@ import type { SendReport, SendState } from '@/engine/api';
 import { sentence, t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { contributions } from '@/shell/registry';
+import { useDoc } from '@/state/docs';
 import { showSection } from '@/state/sections';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Labels';
 import { EmptyState } from '@/ui/Notice';
+import { debugRequest } from '../assist/actions';
+import { AskAi } from '../parts/AskAi';
 import { send } from '../request/UrlBar';
 import styles from './Failed.module.css';
 import { fixesFor } from './fixes';
@@ -30,6 +33,8 @@ const titles = (): Record<SendState, string> => ({
 /** Why there is no response, and how to fix it right here. */
 export function Failed({ id, report }: { id: string; report: SendReport }) {
   const { error, state, hops } = report;
+  const isRequest = useDoc(id)?.kind === 'request';
+  const isFailure = state === 'failed' || state === 'notSent';
   const fromFeatures = contributions('sendFixes').flatMap(({ steps }) => steps(id, report));
   return (
     <EmptyState
@@ -56,6 +61,13 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
               {label}
             </Button>
           ))}
+          {isRequest && isFailure && (
+            <AskAi
+              size="md"
+              tooltip={t('Ask an agent why this request failed')}
+              onAsk={() => void debugRequest(id)}
+            />
+          )}
           {state === 'failed' && contributions('drawers').some((one) => one.id === 'console') && (
             <Button variant="ghost" icon={Logs} onClick={() => showArea('drawer', 'console')}>
               {t('Open Console')}

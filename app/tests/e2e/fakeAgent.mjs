@@ -9,7 +9,8 @@
 //
 // A `fake-agent.json` in the working folder changes how it starts. Among others: `pids`, a file each
 // process adds its ID to; `slow`, milliseconds before each `session/` request is answered;
-// `loadError`, the code opening an earlier session fails with.
+// `loadError`, the code opening an earlier session fails with; `replies`, a list of `to` and
+// `steps`: a message holding `to`, as one an app button wrote, is answered with those steps.
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -228,7 +229,8 @@ async function run(sessionId, message) {
     });
   };
 
-  for (const line of message.split('\n')) {
+  const reply = options.replies?.find(({ to }) => message.includes(to));
+  for (const line of reply?.steps ?? message.split('\n')) {
     if (session.stopped) break;
     const [, step, rest = ''] = line.match(/^([a-z-]+)(?: (.*))?$/) ?? [];
     if (step === 'say') chunk('agent_message_chunk', rest.replaceAll('\\n', '\n'));

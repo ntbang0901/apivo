@@ -34,6 +34,17 @@ export const useAgentsOn = (): boolean =>
 
 export const agentsOn = (): boolean => useSettings.getState().agents?.enabled ?? false;
 
+/** Whether the buttons that start an agent on something are shown. */
+export const useAiShown = (): boolean =>
+  useSettings(
+    (settings) => (settings.agents?.enabled ?? false) && (settings.agents?.quickActions ?? true),
+  );
+
+export const aiShown = (): boolean => {
+  const { agents } = useSettings.getState();
+  return (agents?.enabled ?? false) && (agents?.quickActions ?? true);
+};
+
 let latest = 0;
 
 /**

@@ -5,11 +5,14 @@ import { openDialog } from '@/ui/dialogs';
 import { CompareDialog } from './CompareDialog';
 import { LinkDialog } from './LinkDialog';
 
-/** `source` is a file or address the user just chose; without it the linked one is read. */
-export async function openCompare(collection: string, source?: string): Promise<void> {
+/**
+ * `source` is a file or address the user just chose; without it the linked one is read. `at` is the
+ * change to show first.
+ */
+export async function openCompare(collection: string, source?: string, at?: number): Promise<void> {
   if (!(await saveFirst([collection], t('The comparison reads the saved requests.')))) return;
   await openDialog((close) =>
-    createElement(CompareDialog, { collection, source, close: () => close() }),
+    createElement(CompareDialog, { collection, source, at, close: () => close() }),
   );
 }
 

@@ -131,7 +131,9 @@ test('what an agent writes loads nothing and opens nothing by itself', async ({
 test('turning agents off takes the chat away', async ({ openApp, bridge }) => {
   const page = await openApp();
   const panel = await openChat(page);
-  await bridge.call('settings.change', { change: { agents: { enabled: false, keepDays: 90 } } });
+  await bridge.call('settings.change', {
+    change: { agents: { enabled: false, keepDays: 90, quickActions: true } },
+  });
   await expect(panel).toBeHidden();
   await page.keyboard.press('ControlOrMeta+Alt+KeyI');
   await expect(panel).toBeHidden();

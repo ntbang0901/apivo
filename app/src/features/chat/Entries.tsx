@@ -5,6 +5,7 @@ import type { ChatEntry, ChatItem, ToolLine } from '@/engine/api';
 import { call } from '@/engine/client';
 import { review } from '@/features/parts/AgentReview';
 import { useAgents } from '@/features/parts/agentState';
+import type { TurnOffer } from '@/features/parts/askAgent';
 import { typeInTerminal } from '@/features/parts/typeInTerminal';
 import { undoTurn } from '@/features/parts/undoTurn';
 import { t } from '@/i18n';
@@ -17,7 +18,7 @@ import styles from './chat.module.css';
 import { ItemMark } from './ItemMark';
 import { read, setUnfolded, startOver, useChat, wantField } from './store';
 import { ToolCall } from './ToolCall';
-import { asksWords, commandOf, noticeWords, stopWords, summary } from './words';
+import { asksWords, commandOf, limitWords, noticeWords, stopWords, summary } from './words';
 
 type Entry<T extends ChatEntry['type']> = Extract<ChatEntry, { type: T }>;
 
@@ -108,6 +109,7 @@ export function UserCard({ entry, id }: { entry: Entry<'user'>; id: string }) {
     <div className={styles.user}>
       <Written text={entry.text} id={`${id}:text`} />
       <Items items={entry.items} />
+      {entry.limits && <p className={styles.note}>{limitWords(entry.limits)}</p>}
       <Plan plan={entry.plan} id={`${id}:plan`} />
     </div>
   );
@@ -275,9 +277,10 @@ interface TurnEndProps {
   entry: Entry<'end'>;
   /** Why it ended stands right above. */
   isTold: boolean;
+  offer?: TurnOffer | undefined;
 }
 
-export function TurnEnd({ entry, isTold }: TurnEndProps) {
+export function TurnEnd({ entry, isTold, offer }: TurnEndProps) {
   const [isBusy, setBusy] = useState(false);
   const turn = useAgents(({ turns }) => turns.find((one) => one.id === entry.turn));
   const sealed = useAgents(({ scripts }) =>
@@ -288,7 +291,7 @@ export function TurnEnd({ entry, isTold }: TurnEndProps) {
   // Agent activity keeps turns for less time than a conversation is kept.
   const isForgotten = useAgents(({ isRead }) => isRead) && !turn;
   const stopped = isTold ? null : stopWords(entry.stop);
-  if (!stopped && !entry.changed) return null;
+  if (!stopped && !entry.changed && !offer) return null;
   const undo = async () => {
     setBusy(true);
     const left = entry.turn !== null && (await undoTurn(entry.turn));
@@ -308,6 +311,11 @@ export function TurnEnd({ entry, isTold }: TurnEndProps) {
   return (
     <div className={styles.end}>
       {stopped && <span className={styles.note}>{stopped}</span>}
+      {offer && (
+        <Button size="sm" className={styles.offer} onClick={offer.run}>
+          {offer.label()}
+        </Button>
+      )}
       {entry.changed > 0 && entry.turn !== null && (
         <div className={styles.changed}>
           <span>{t('Changed {count} {count:item|items}', { count: entry.changed })}</span>

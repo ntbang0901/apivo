@@ -642,6 +642,10 @@ button.itemLink:hover {
   gap: 6px;
 }
 
+.offer {
+  align-self: flex-start;
+}
+
 .changed {
   display: flex;
   flex-wrap: wrap;

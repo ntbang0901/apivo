@@ -90,6 +90,14 @@ export function AgentsPage() {
             "When off, agents can't connect. Scripts they wrote stay sealed until you approve them.",
           )}
         />
+        {isOn && (
+          <FlagLine
+            of="agents.quickActions"
+            hint={t(
+              "In the Send menu, and next to errors and failed tests. Their send limits cover the app's tools only.",
+            )}
+          />
+        )}
         <KeepChats />
       </Group>
       {isOn && problem && !lists && (

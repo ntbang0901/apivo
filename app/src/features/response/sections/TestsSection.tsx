@@ -2,12 +2,14 @@ import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual';
 import { FlaskConical, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TestState, TestView } from '@/engine/api';
+import { askFailedTests } from '@/features/assist/actions';
+import { AskAi } from '@/features/parts/AskAi';
 import { addChecks, blankCheck, checksFromResponse, showChecks } from '@/features/parts/checks';
 import { showScript } from '@/features/parts/scriptPlace';
 import { snippetsFor } from '@/features/parts/snippets';
 import { t } from '@/i18n';
 import { fold } from '@/search/match';
-import { docOf, editDoc } from '@/state/docs';
+import { docOf, editDoc, useDoc } from '@/state/docs';
 import { useHeld, useHeldScroll } from '@/state/held';
 import { requestOf, useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
@@ -103,6 +105,7 @@ export function TestsSection({ id }: { id: string }) {
             className={styles.search}
           />
           <Retest id={id} />
+          <AskFailed id={id} tests={tests} />
         </div>
       )}
       {!tests.length && (
@@ -113,6 +116,19 @@ export function TestsSection({ id }: { id: string }) {
       {page && <Rows id={id} tests={shown} names={names} scroll={page} />}
       {tests.length > 0 && !shown.length && <EmptyState title={t('No matching tests')} />}
     </div>
+  );
+}
+
+/** Hands the failed tests to an agent, for a request's own result. */
+function AskFailed({ id, tests }: { id: string; tests: TestView[] }) {
+  const isRequest = useDoc(id)?.kind === 'request';
+  const failed = tests.filter((test) => test.state === 'failed').map((test) => test.name);
+  if (!isRequest || !failed.length) return null;
+  return (
+    <AskAi
+      tooltip={t('Ask an agent whether the API or the test is wrong')}
+      onAsk={() => void askFailedTests(id, failed)}
+    />
   );
 }
 

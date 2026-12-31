@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SpecChange, SpecComparison } from '@/engine/api';
+import { askDecision } from '@/features/assist/actions';
 import { sentence, t } from '@/i18n';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
@@ -19,13 +20,14 @@ import { useComparison } from './useComparison';
 interface Props {
   collection: string;
   source: string | undefined;
+  at: number | undefined;
   close: () => void;
 }
 
-export function CompareDialog({ collection, source, close }: Props) {
+export function CompareDialog({ collection, source, at, close }: Props) {
   const { comparison, problem, isWaiting, retry, allow, match } = useComparison(collection, source);
   const [choices, setChoices] = useState<Choices>(NO_CHOICES);
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<number | null>(at ?? null);
   const [isBusy, setBusy] = useState(false);
   const isSlow = useBusy(isWaiting);
   const isGone = useTree(({ nodes }) => !nodes[collection]);
@@ -102,6 +104,19 @@ export function CompareDialog({ collection, source, close }: Props) {
           setChosen={setChosen}
           onMatch={match}
           onClose={close}
+          onAsk={(change) => {
+            close();
+            const name = useTree.getState().nodes[collection]?.name ?? '';
+            askDecision(
+              {
+                collection: { kind: 'collection', id: collection, name },
+                comparison: ready.id,
+                change: change.n,
+                name: change.name,
+              },
+              () => void openCompare(collection, source, change.n),
+            );
+          }}
         />
       ) : (
         isSlow && (
@@ -123,6 +138,7 @@ interface FoundProps {
   setChosen: (n: number) => void;
   onMatch: (at: string, request: string) => void;
   onClose: () => void;
+  onAsk: (change: SpecChange) => void;
 }
 
 function Found(props: FoundProps) {
@@ -171,6 +187,7 @@ function Found(props: FoundProps) {
               onLeaveOut={leaveOut}
               onMatch={props.onMatch}
               onClose={props.onClose}
+              onAsk={props.onAsk}
             />
           ) : (
             <p className={styles.detail}>{t('Select a change to see it.')}</p>

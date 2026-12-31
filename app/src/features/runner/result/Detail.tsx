@@ -2,6 +2,8 @@ import { FolderOpen, MoreHorizontal, PlugZap, RotateCw, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RunItemView, RunRow, SendReport } from '@/engine/api';
 import { call } from '@/engine/client';
+import { askRunRow } from '@/features/assist/actions';
+import { AskAi } from '@/features/parts/AskAi';
 import { barredWords } from '@/features/parts/allowHost';
 import { SectionBar } from '@/features/parts/sections';
 import { useLoaded } from '@/features/parts/useLoaded';
@@ -77,6 +79,12 @@ export function Detail({ tab, loaded, row }: Props) {
             </>
           )}
         </div>
+        {item && (row.outcome === 'failed' || row.outcome === 'error') && (
+          <AskAi
+            tooltip={t('Ask an agent why this request failed')}
+            onAsk={() => askRunRow(run, entry.name, row.seq, item.name)}
+          />
+        )}
         {nodeOf(item?.id) && (
           <IconButton
             label={t('Open request')}

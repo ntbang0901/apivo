@@ -1,6 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown } from 'lucide-react';
 import { type MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { offerKey, useTurnOffers } from '@/features/parts/askAgent';
 import { t } from '@/i18n';
 import { useAsks } from '@/state/asks';
 import { Button } from '@/ui/Button';
@@ -33,6 +34,7 @@ interface RowProps extends Props {
 
 function Row({ block, before, view, agent, isLast }: RowProps) {
   const id = `${view.id}:${block.key}`;
+  const offer = useTurnOffers(({ offers }) => offers[offerKey(view.id, block.key)]);
   if (block.kind === 'tools') return <Tools calls={block.calls} id={id} />;
   const { entry } = block;
   switch (entry.type) {
@@ -63,6 +65,7 @@ function Row({ block, before, view, agent, isLast }: RowProps) {
         <TurnEnd
           entry={entry}
           isTold={before?.kind === 'entry' && before.entry.type === 'notice'}
+          offer={offer}
         />
       );
     case 'tool':

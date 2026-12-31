@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CompareView } from '@/editor/CompareView';
 import type { SpecChange } from '@/engine/api';
 import { call } from '@/engine/client';
+import { AskAi } from '@/features/parts/AskAi';
 import { useLoaded } from '@/features/parts/useLoaded';
 import { sentence, t } from '@/i18n';
 import { openItem } from '@/state/tabs';
@@ -20,6 +21,7 @@ interface Props {
   onLeaveOut: (change: SpecChange, isLeftOut: boolean) => void;
   onMatch: (at: string, request: string) => void;
   onClose: () => void;
+  onAsk: (change: SpecChange) => void;
 }
 
 export function ChangeDetail(props: Props) {
@@ -50,6 +52,12 @@ export function ChangeDetail(props: Props) {
       )}
       {change.kind === 'match' && <Candidates key={change.at} {...props} />}
       <div className={styles.buttons}>
+        {change.kind === 'decision' && (
+          <AskAi
+            tooltip={t('Ask an agent to explain both values')}
+            onAsk={() => props.onAsk(change)}
+          />
+        )}
         {change.id && (
           <Button
             size="sm"
