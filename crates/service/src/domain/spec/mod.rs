@@ -329,7 +329,6 @@ struct SpecLinkParams {
     collection: String,
     source: String,
     /// Import options, when they differ from how the collection was made.
-    #[ts(type = "Record<string, JsonValue>")]
     options: Option<Map<String, Value>>,
 }
 

@@ -6748,7 +6748,7 @@ export type SpecLinkParams = { collection: string, source: string,
 /**
  * Import options, when they differ from how the collection was made.
  */
-options: Record<string, JsonValue>, };
+options?: { [key in string]: JsonValue }, };
 
 export type SpecLinked = { source: string, 
 /**

@@ -31,6 +31,7 @@ import { server } from './server';
 import { settings } from './settings';
 import { snippets } from './snippets';
 import { sockets } from './sockets';
+import { specification } from './specification';
 import { sync } from './sync';
 import { templates } from './templates';
 import { terminal } from './terminal';
@@ -66,6 +67,7 @@ export const FEATURES: Feature[] = [
   oauth,
   importing,
   exporting,
+  specification,
   console,
   agent,
   chat,
