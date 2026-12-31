@@ -61,6 +61,13 @@ fn drift_is_told_by_the_exit_code_and_nothing_is_written() {
 }
 
 #[test]
+fn a_linked_collection_has_nothing_to_report_to_lint() {
+    let place = imported();
+    let checked = run(&place, &["lint", "--fail-severity", "warning"]).exits(0);
+    assert!(!checked.out.contains("spec"), "{checked:?}");
+}
+
+#[test]
 fn what_cannot_be_read_is_not_drift() {
     let place = imported();
     run(&place, &["spec", "check", "Nothing"]).exits(2);

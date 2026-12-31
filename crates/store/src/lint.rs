@@ -15,8 +15,8 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::{
-    Doc, EARLIER_MANIFEST, Kind, MANIFEST, Manifest, Parsed, Problem, StoreError, Workspace,
-    id_from, is_manifest_path, kind_of, manifest_in, new_id, parse_file,
+    Doc, EARLIER_MANIFEST, Kind, MANIFEST, Manifest, Parsed, Problem, SPEC_KEY, StoreError,
+    Workspace, id_from, is_manifest_path, kind_of, manifest_in, new_id, parse_file,
     workspace::{is_portable, parse, slug, write_atomically},
 };
 
@@ -175,7 +175,12 @@ fn read_item(path: &str, kind: Kind, bytes: &[u8]) -> Result<Item, Finding> {
 /// What can be known from reading a single file.
 fn inside_item(item: &Item, findings: &mut Vec<Finding>) {
     let extra = item.parsed.doc.extra();
-    unknown_keys(&item.path, &item.text, extra, &[], findings);
+    // The app's own record of a specification: dropping it as a typo would unlink the collection.
+    let known: &[&str] = match &item.parsed.doc {
+        Doc::Request(_) | Doc::Collection(_) => &[SPEC_KEY],
+        _ => &[],
+    };
+    unknown_keys(&item.path, &item.text, extra, known, findings);
     variables(item, findings);
     if let Doc::Dataset(doc) = &item.parsed.doc
         && let Some(clash) = doc.name_clash()
