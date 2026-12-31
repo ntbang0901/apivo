@@ -118,12 +118,15 @@ pub struct AgentSettings {
     pub enabled: bool,
     /// Days to keep a conversation in the chat panel, 0 forever.
     pub keep_days: u32,
+    /// The buttons that ask an agent, in the Send menu and next to what failed.
+    pub quick_actions: bool,
 }
 
 impl Default for AgentSettings {
     fn default() -> Self {
         Self {
             enabled: true,
+            quick_actions: true,
             keep_days: 90,
         }
     }

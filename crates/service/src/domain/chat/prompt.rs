@@ -86,6 +86,7 @@ pub(super) async fn written(ctx: &Ctx, text: &str, items: &[ChatItem]) -> Result
                 ChatItemKind::Environment => "environment",
                 ChatItemKind::Send => "past send (read_result)",
                 ChatItemKind::Run => "test run (read_result)",
+                ChatItemKind::Conflict => "sync conflict (read_result)",
             };
             // Quoted so a name cannot pose as a line of its own.
             let name = serde_json::Value::String(door.text(&item.name));

@@ -13,10 +13,13 @@ use apivo_server::{
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-use crate::support::{
-    Bench,
-    cutting_proxy::{CuttingProxy, Way},
-    heard, request, secure,
+use crate::{
+    agents::{User, call},
+    support::{
+        Bench,
+        cutting_proxy::{CuttingProxy, Way},
+        heard, request, secure,
+    },
 };
 
 pub(crate) fn link(server: &TestServer) -> String {
@@ -409,6 +412,34 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
             .contains("binh-khoa-thu")
     );
     assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_reads_a_conflict_with_secrets_covered() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    let one = find(&an, "Một").await;
+    for (bench, who) in [(&an, "an"), (&binh, "binh")] {
+        let header =
+            json!([{ "name": "Authorization", "value": format!("Bearer {who}-khoa-thu") }]);
+        set(bench, &one, json!({ "headers": header })).await;
+    }
+    sync(&an).await;
+    sync(&binh).await;
+    let question = asked(&binh).await;
+    let _user = User::agreeing(&binh);
+
+    let id = format!("conflict:{}", question["id"].as_str().unwrap());
+    let mut asking = call(&binh, "s1", "read_result", json!({ "id": id }));
+    asking.workspace = Some(binh.dir().join("tai-ve").display().to_string());
+    let told = binh.app.call_tool(asking, None, None).await.text;
+    assert!(told.contains("the other version"), "{told}");
+    assert!(told.contains("<server-data"), "{told}");
+    assert!(!told.contains("khoa-thu"), "{told}");
 }
 
 /// A `CONNECT` proxy like a company's, remembering what it was asked to reach.

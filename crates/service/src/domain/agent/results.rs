@@ -175,6 +175,7 @@ pub(super) async fn read_result(ctx: &Ctx, asked: ReadResult) -> Result<Reply, S
             let stored = stored_send(ctx, &asked.id).await?;
             send_part(ctx, &stored, &part, &asked).await
         }
+        "conflict" => conflict(ctx, number).await,
         "run" => {
             let run: i64 = number.parse().map_err(|_| gone())?;
             run_part(ctx, run, &part, &asked).await
@@ -345,6 +346,30 @@ async fn send_part(
         }
         other => return Err(format!("there is no part {other}")),
     })
+}
+
+/// Two versions of one item from two machines, secrets covered. The user picks between them.
+async fn conflict(ctx: &Ctx, id: &str) -> Result<Reply, String> {
+    let open = route(ctx, "sync.questions", json!({ "reveal": false })).await?;
+    let found = open
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|one| one["id"] == id)
+        .ok_or("that conflict is already settled")?;
+    let meta = json!({
+        "name": found["name"],
+        "kind": found["kind"],
+        "differs": found["fields"],
+        "otherBy": found["by"],
+        "next": "Explain the difference. The user chooses in the app; you cannot settle it.",
+    });
+    let versions = format!(
+        "in use here:\n{}\nthe other version:\n{}",
+        found["current"].as_str().unwrap_or_default(),
+        found["other"].as_str().unwrap_or_default()
+    );
+    Ok(Reply::Fenced(meta, versions))
 }
 
 async fn run_part(ctx: &Ctx, run: i64, part: &str, asked: &ReadResult) -> Result<Reply, String> {

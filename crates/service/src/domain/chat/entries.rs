@@ -21,6 +21,8 @@ pub(crate) enum ChatItemKind {
     /// A past send, by the ID `read_result` takes.
     Send,
     Run,
+    /// Two machines' versions of an item, by the ID of the question.
+    Conflict,
 }
 
 /// Something attached to a message. The agent gets the ID and the name and reads it itself, so it

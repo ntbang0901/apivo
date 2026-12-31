@@ -184,7 +184,11 @@ enabled: boolean,
 /**
  * Days to keep a conversation in the chat panel, 0 forever.
  */
-keepDays: number, };
+keepDays: number, 
+/**
+ * The buttons that ask an agent, in the Send menu and next to what failed.
+ */
+quickActions: boolean, };
 
 /**
  * What stands between the user and talking to an agent. Each has one next step.
@@ -1104,7 +1108,7 @@ export type ChatInstallParams = { agent: string, };
  */
 export type ChatItem = { kind: ChatItemKind, id: string, name: string, };
 
-export type ChatItemKind = "request" | "folder" | "collection" | "environment" | "send" | "run";
+export type ChatItemKind = "request" | "folder" | "collection" | "environment" | "send" | "run" | "conflict";
 
 export type ChatMessage = { seq: number, rev: number, entry: ChatEntry, };
 
