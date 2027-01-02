@@ -114,6 +114,19 @@
   padding: 10px 16px 14px;
 }
 
+.label {
+  display: inline-grid;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.label[data-room]::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  content: attr(data-room);
+}
+
 /* In a narrow window the button row wraps instead of overflowing. */
 .extra {
   display: flex;

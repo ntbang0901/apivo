@@ -94,6 +94,28 @@ describe('focus when a dialog has just opened', () => {
     expect(screen.getByRole('button', { name: 'Khác' })).toHaveFocus();
   });
 
+  it('comes back to the content once work that failed is over, unless the user went elsewhere', async () => {
+    const box = (busy: boolean) => (
+      <Dialog title="Nối" onClose={nothing} onSubmit={nothing} busy={busy}>
+        <TextField label="Địa chỉ" value="a" onChange={nothing} />
+      </Dialog>
+    );
+    const { rerender } = render(box(false));
+    const address = screen.getByRole('textbox', { name: 'Địa chỉ' });
+    await focused(address);
+    // What WebKit does when a button is pressed with the mouse.
+    screen.getByRole('dialog').focus();
+    rerender(box(true));
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    rerender(box(false));
+    expect(address).toHaveFocus();
+
+    screen.getByRole('button', { name: 'Cancel' }).focus();
+    rerender(box(true));
+    rerender(box(false));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
   it('moves to the primary button even when it became pressable right before the dialog took focus', async () => {
     const box = (submitDisabled: boolean) => (
       <Dialog title="Xuất" onClose={nothing} onSubmit={nothing} submitDisabled={submitDisabled} />

@@ -28,6 +28,8 @@ interface Props {
   /** With `onSubmit` the whole dialog is a form, and Enter presses the primary button. */
   onSubmit?: (() => void) | undefined;
   submitLabel?: string;
+  /** The longest text the primary button may come to have, so the buttons beside it stay put. */
+  submitRoom?: string | undefined;
   /** The close button's text when closing is not cancelling. */
   cancelLabel?: string;
   submitDisabled?: boolean;
@@ -88,6 +90,7 @@ export function Dialog({
   onDismiss = onClose,
   onSubmit,
   submitLabel,
+  submitRoom,
   cancelLabel,
   submitDisabled,
   waiting,
@@ -125,10 +128,10 @@ export function Dialog({
     });
     return false;
   };
-  const notYet = submitDisabled || waiting;
+  const notYet = submitDisabled || waiting || busy;
   // When the dialog opens with the primary button faded or absent nothing takes keys yet; move there once it
-  // exists. A focused button that locks makes the browser drop focus outside the dialog; give it back the
-  // same way.
+  // exists. A focused button that locks makes the browser drop focus outside the dialog, and WebKit takes it
+  // from a button pressed with the mouse; give it back the same way, also once the work is done.
   useEffect(() => {
     const at = document.activeElement;
     if (!notYet && (at === popup.current || at === document.body)) {
@@ -158,7 +161,7 @@ export function Dialog({
       {description && (
         <Base.Description className={styles.description}>{description}</Base.Description>
       )}
-      {children && (
+      {(children || tall) && (
         <div data-body={flush ? 'flush' : ''} className={clsx(styles.body, flush && styles.flush)}>
           {children}
         </div>
@@ -177,7 +180,9 @@ export function Dialog({
                 disabled={submitDisabled}
                 busy={busy ?? false}
               >
-                {submitLabel ?? t('Done')}
+                <span className={styles.label} data-room={submitRoom}>
+                  {submitLabel ?? t('Done')}
+                </span>
               </Button>
             </>
           )}
