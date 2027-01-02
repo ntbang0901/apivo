@@ -58,6 +58,8 @@ async fn a_backup_taken_while_four_machines_push_is_sound() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_cleanup_removes_no_file_while_a_backup_is_copying() {
     let server = TestServer::start().await;
+    // The cleanup the server does when it starts would remove the file itself once the clock moves.
+    let turn = backup::Turn::take(server.data(), Duration::from_secs(10)).unwrap();
     // A stored file nothing refers to any more, old enough to be removed.
     let blobs = server.app().store.blobs.clone();
     let hash = server
@@ -69,8 +71,6 @@ async fn the_cleanup_removes_no_file_while_a_backup_is_copying() {
         history: 1,
         audit: 1,
     };
-    // The cleanup the server does when it starts may still hold it.
-    let turn = backup::Turn::take(server.data(), Duration::from_secs(10)).unwrap();
     clean(&server.app().store, keep).await.unwrap();
     assert!(fs::exists(&file).unwrap(), "removed during a backup");
     assert!(backup::Turn::take(server.data(), Duration::ZERO).is_err());
