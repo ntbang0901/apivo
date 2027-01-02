@@ -16,7 +16,7 @@ use url::Url;
 use crate::{
     Error,
     import::{
-        Stop,
+        Stop, diagnose,
         gather::{self, Connect, ImportSource},
         plan::Plan,
         saved_address,
@@ -141,11 +141,13 @@ fn collection_of(plan: &Plan, options: Map<String, Value>) -> Result<Tree, Error
     let found = plan.rows.iter().find(|row| row.is_spec());
     let row = found.or(plan.rows.first());
     let row = row.ok_or_else(|| Error::refused("there is nothing to read at this place"))?;
-    if let Err(error) = &row.outcome {
-        return Err(Error::refused(error.message.clone()));
-    }
-    if !row.is_spec() {
-        return Err(Error::refused("this is not an OpenAPI or Swagger document"));
+    let other = || Error::refused("this is not an OpenAPI or Swagger document");
+    match &row.outcome {
+        // The list of what an import can read would only mislead here.
+        Err(error) if diagnose::is_unrecognized(error) => return Err(other()),
+        Err(error) => return Err(Error::refused(error.message.clone())),
+        Ok(_) if !row.is_spec() => return Err(other()),
+        Ok(_) => {}
     }
     let again = match options.is_empty() {
         true => None,

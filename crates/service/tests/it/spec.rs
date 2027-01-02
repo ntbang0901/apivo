@@ -385,6 +385,24 @@ async fn a_specification_cannot_reach_beyond_its_own_folder() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_is_no_specification_is_said_to_be_none() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Shop" }))
+        .await;
+    let refusal = async |text: &str| {
+        let params = json!({ "collection": shop, "source": spec_file(&bench, text) });
+        bench.fails("spec.compare", params).await.message
+    };
+    let other = "this is not an OpenAPI or Swagger document";
+    assert_eq!(refusal(r#"{ "hello": 1 }"#).await, other);
+    assert_eq!(refusal("hello").await, other);
+    let broken = refusal(r#"{ "openapi": "3.0.3", "#).await;
+    assert!(broken.contains("ends too early"), "{broken}");
+    assert!(refusal("").await.contains("nothing in it"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_change_is_told_until_something_is_decided_about_it() {
     let bench = Bench::new().await;
     let path = spec_file(&bench, OLD);

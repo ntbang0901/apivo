@@ -3,6 +3,11 @@ use apivo_exchange::{Unreadable, xml};
 
 use super::formats;
 
+/// Whether the content is sound but of no format known here.
+pub fn is_unrecognized(error: &Unreadable) -> bool {
+    error.message.starts_with("unrecognized format.")
+}
+
 /// Why no format accepts this content, and what the user should do.
 pub fn unknown(bytes: &[u8]) -> Unreadable {
     let text = String::from_utf8_lossy(bytes);

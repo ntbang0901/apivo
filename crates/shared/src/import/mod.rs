@@ -3,7 +3,7 @@
 
 mod archive;
 pub mod data;
-mod diagnose;
+pub(crate) mod diagnose;
 pub mod files;
 pub mod gather;
 pub mod git;
