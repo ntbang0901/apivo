@@ -88,6 +88,11 @@ test('a user who moved on gets a button instead of a jump', async ({
   await expect(address(page)).toContainText('/echo');
   await panel.getByRole('button', { name: 'Show result' }).click();
   await expect(address(page)).toContainText('/books');
+
+  await workspace.call('item.remove', { ids: [get] });
+  await expect(page.getByRole('treeitem', { name: /Get total/ })).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Show result' }).click();
+  await expect(page.getByText('The request was deleted.')).toBeVisible();
 });
 
 test('the response is drawn and tested where it is, without sending it again', async ({

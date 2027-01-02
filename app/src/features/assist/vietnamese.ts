@@ -15,6 +15,7 @@ export const vietnamese: Dictionary = {
   'Ask an agent to explain the difference': 'Hỏi agent giải thích chỗ khác nhau',
   'Ask an agent to explain both values': 'Hỏi agent giải thích hai giá trị',
   'Show result': 'Xem kết quả',
+  'The request was deleted.': 'Request đã bị xóa.',
   "Couldn't show the result": 'Không hiện được kết quả',
   'Back to the conflict': 'Quay lại conflict',
   'Back to the differences': 'Quay lại phần khác biệt',

@@ -5,7 +5,8 @@ import { followFile } from '@/state/docs';
 import { showSection } from '@/state/sections';
 import { retestRequest, showReport, useSends } from '@/state/send';
 import { activeItem, openItem } from '@/state/tabs';
-import { toastError } from '@/ui/toast';
+import { useTree } from '@/state/tree';
+import { toast, toastError } from '@/ui/toast';
 import { offerAfter, onTurnEnd } from './after';
 
 /** The response section each action leaves something to see in. `null` is the response itself. */
@@ -55,6 +56,10 @@ async function finish(
   offerAfter(chat, end, {
     label: () => t('Show result'),
     run: () => {
+      if (!useTree.getState().nodes[id]) {
+        toast(t('The request was deleted.'), { kind: 'warn' });
+        return;
+      }
       openItem(id);
       void show();
     },
