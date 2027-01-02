@@ -32,7 +32,7 @@ function attached(id: string, name: string): ChatItem[] {
 
 async function aboutRequest(
   id: string,
-  words: (name: string, id: string) => ask.Ask,
+  words: (name: string) => ask.Ask,
   shows: Shown | null,
 ): Promise<void> {
   const isHere = whileHere();
@@ -41,7 +41,7 @@ async function aboutRequest(
   const open = docOf(saved);
   if (!open) return;
   const name = shownName(open);
-  const { prompt, limits } = words(name, saved);
+  const { prompt, limits } = words(name);
   askAgent({
     prompt,
     limits,
@@ -57,21 +57,21 @@ export const debugRequest = (id: string) => aboutRequest(id, ask.debug, 'debug')
 export const exploreApi = (id: string) => aboutRequest(id, ask.explore, null);
 
 export const askFailedTests = (id: string, failed: string[]) =>
-  aboutRequest(id, (name, saved) => ask.failedTests(name, saved, failed), 'tests');
+  aboutRequest(id, (name) => ask.failedTests(name, failed), 'tests');
 
 export function askRunRow(run: number, runName: string, row: number, name: string): void {
   const items: ChatItem[] = [{ kind: 'run', id: `run:${run}`, name: runName }];
-  askAgent({ ...ask.runFailure(run, row, name), items });
+  askAgent({ ...ask.runFailure(row, name), items });
 }
 
 export function askRun(run: number, runName: string): void {
   const items: ChatItem[] = [{ kind: 'run', id: `run:${run}`, name: runName }];
-  askAgent({ ...ask.runFailures(run), items });
+  askAgent({ ...ask.runFailures(), items });
 }
 
 /** `back` returns to the choice, which stays the user's to make. */
 export function askConflict(question: string, name: string, back: () => void): void {
-  const asked = ask.conflict(question, name);
+  const asked = ask.conflict(name);
   const items: ChatItem[] = [{ kind: 'conflict', id: `conflict:${question}`, name }];
   const offer = { label: () => t('Back to the conflict'), run: back };
   askAgent({
@@ -89,7 +89,7 @@ export interface Decision {
 }
 
 export function askDecision({ collection, comparison, change, name }: Decision, back: () => void) {
-  const asked = ask.decision(collection.id, comparison, change, name);
+  const asked = ask.decision(comparison, change, name);
   const offer = { label: () => t('Back to the differences'), run: back };
   askAgent({
     ...asked,

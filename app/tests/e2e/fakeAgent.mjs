@@ -256,7 +256,7 @@ async function run(sessionId, message) {
       const [, name, json] = rest.match(/^(\S+) ?(.*)$/);
       const known = {
         comparison: message.match(/comparison "([^"]+)"/)?.[1] ?? session.comparison,
-        conflict: message.match(/"(conflict:[^"]+)"/)?.[1],
+        conflict: message.match(/\bid (conflict:\S+)/)?.[1],
       };
       const filled = json.replace(/\$(comparison|conflict)/g, (kept, one) => known[one] ?? kept);
       const args = JSON.parse(filled || '{}');

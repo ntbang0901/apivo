@@ -19,66 +19,62 @@ const may = (sends: number, ...tools: string[]): TurnLimits => ({
 });
 const fixing = (sends: number) => may(sends, 'edit', 'send_request', 'undo');
 
-const request = (name: string, id: string) => `the request ${quoted(name)} (ID ${quoted(id)})`;
+/** Its ID goes along with what is attached, so the message the user reads stays plain. */
+const request = (name: string) => `the request ${quoted(name)}`;
 
-export const success = (name: string, id: string): Ask => ({
-  prompt: `Get a successful response from ${request(name, id)}. Send it, read the error, fix one cause at a time and send again until the status is 2xx. If a secret is missing, ask me to fill the variable; do not invent one. Do not change the address or the method to get around the error. You may send at most 6 times; when they run out, tell me what you tried.`,
+export const success = (name: string): Ask => ({
+  prompt: `Get a successful response from ${request(name)}. Send it, read the error, fix one cause at a time and send again until the status is 2xx. If a secret is missing, ask me to fill the variable; do not invent one. Do not change the address or the method to get around the error. You may send at most 6 times; when they run out, tell me what you tried.`,
   limits: may(6, 'edit', 'set_variables', 'send_request', 'undo'),
 });
 
-export const visualize = (name: string, id: string): Ask => ({
-  prompt: `Visualize the response of ${request(name, id)}. Read the real response first (the attached send, or send once if there is none). Write pm.visualizer.set in its post-response script, keeping what the script already does, then run the script on that response again with the rerun of send_request to check it. Read guide "visualizer".`,
+export const visualize = (name: string): Ask => ({
+  prompt: `Visualize the response of ${request(name)}. Read the real response first (the attached send, or send once if there is none). Write pm.visualizer.set in its post-response script, keeping what the script already does, then run the script on that response again with the rerun of send_request to check it. Read guide "visualizer".`,
   limits: fixing(1),
 });
 
-export const tests = (name: string, id: string): Ask => ({
-  prompt: `Write tests for ${request(name, id)}. Read its response and examples, then check the status, types, required fields and data rules in its post-response script, keeping what is there. Run them on the response again until they pass. If a test fails because the API is wrong, leave it failing and tell me.`,
+export const tests = (name: string): Ask => ({
+  prompt: `Write tests for ${request(name)}. Read its response and examples, then check the status, types, required fields and data rules in its post-response script, keeping what is there. Run them on the response again until they pass. If a test fails because the API is wrong, leave it failing and tell me.`,
   limits: fixing(3),
 });
 
-export const debug = (name: string, id: string): Ask => ({
-  prompt: `Debug ${request(name, id)}. Read the request as it was sent, the response, the console and the send before it. State the cause with the evidence, then propose the fix before applying it.`,
+export const debug = (name: string): Ask => ({
+  prompt: `Debug ${request(name)}. Read the request as it was sent, the response, the console and the send before it. State the cause with the evidence, then propose the fix before applying it.`,
   limits: fixing(2),
 });
 
-export const explore = (name: string, id: string): Ask => ({
-  prompt: `Explore what the API around ${request(name, id)} can do. Read its collection, and the linked specification if there is one (compare_spec). Summarize what the API offers and suggest the next three requests to try. Change nothing.`,
+export const explore = (name: string): Ask => ({
+  prompt: `Explore what the API around ${request(name)} can do. Read its collection, and the linked specification if there is one (compare_spec). Summarize what the API offers and suggest the next three requests to try. Change nothing.`,
   limits: { ...may(10, 'compare_spec', 'send_request'), safeOnly: true },
 });
 
 /** More names than this make a message nobody reads. */
 const NAMED = 10;
 
-export function failedTests(name: string, id: string, failed: string[]): Ask {
+export function failedTests(name: string, failed: string[]): Ask {
   const listed = failed.slice(0, NAMED).map(quoted).join(', ');
   const more = failed.length > NAMED ? ` and ${failed.length - NAMED} more` : '';
   return {
-    prompt: `These tests of ${request(name, id)} failed: ${listed}${more}. Read the response and the script, and say whether the API or the test is wrong. Change a test only if the test is wrong.`,
+    prompt: `These tests of ${request(name)} failed: ${listed}${more}. Read the response and the script, and say whether the API or the test is wrong. Change a test only if the test is wrong.`,
     limits: fixing(2),
   };
 }
 
-export const runFailure = (run: number, row: number, name: string): Ask => ({
-  prompt: `In the collection run "run:${run}", the request ${quoted(name)} (item "${row}") failed. Read it with read_result, find the cause and say what to fix.`,
+export const runFailure = (row: number, name: string): Ask => ({
+  prompt: `In the attached collection run, the request ${quoted(name)} (item "${row}") failed. Read it with read_result, find the cause and say what to fix.`,
   limits: fixing(3),
 });
 
-export const runFailures = (run: number): Ask => ({
-  prompt: `Some requests failed in the collection run "run:${run}". Read the failures with read_result, group them by cause and say what to fix.`,
+export const runFailures = (): Ask => ({
+  prompt: `Some requests failed in the attached collection run. Read the failures with read_result, group them by cause and say what to fix.`,
   limits: fixing(3),
 });
 
-export const conflict = (question: string, name: string): Ask => ({
-  prompt: `Two people changed ${quoted(name)} in different ways. Read the sync conflict with read_result, id ${quoted(`conflict:${question}`)}. Explain the difference and say which version you would keep. I will make the choice myself.`,
+export const conflict = (name: string): Ask => ({
+  prompt: `Two people changed ${quoted(name)} in different ways. Read the attached sync conflict with read_result. Explain the difference and say which version you would keep. I will make the choice myself.`,
   limits: may(0),
 });
 
-export const decision = (
-  collection: string,
-  comparison: string,
-  change: number,
-  name: string,
-): Ask => ({
-  prompt: `The specification and I both changed ${quoted(name)}. Use compare_spec with collection ${quoted(collection)}, comparison ${quoted(comparison)} and item ${change}. Explain both values and say which one you would keep. Do not apply anything.`,
+export const decision = (comparison: string, change: number, name: string): Ask => ({
+  prompt: `The specification and I both changed ${quoted(name)}. Use compare_spec with the attached collection, comparison ${quoted(comparison)} and item ${change}. Explain both values and say which one you would keep. Do not apply anything.`,
   limits: may(1, 'compare_spec'),
 });
