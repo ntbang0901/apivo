@@ -60,6 +60,11 @@ impl Allowance {
         })
     }
 
+    /// Whether not even the steps of signing in may go out, since no request will follow them.
+    pub fn is_silent(&self) -> bool {
+        self.limits.sends == 0
+    }
+
     pub fn lets_tool(&self, tool: &str) -> Result<(), String> {
         if self.limits.tools.iter().any(|one| one == tool) {
             return Ok(());

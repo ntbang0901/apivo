@@ -149,6 +149,26 @@ pub(crate) fn download_guard(ctx: &Ctx) -> Option<Arc<dyn Guard>> {
     Some(Arc::new(Fence(seat.ceiling.clone())))
 }
 
+/// For scripts run again on an old response, where nothing may go out.
+struct Silent;
+
+impl Guard for Silent {
+    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
+        Err(beyond(request, redirected))
+    }
+}
+
+fn beyond(request: &Request, redirected: bool) -> Barred {
+    Barred {
+        secret: String::new(),
+        host: format!(
+            "{}, beyond what this turn may send,",
+            request.url.host_header()
+        ),
+        redirected,
+    }
+}
+
 /// Holds a turn to its limits for the requests that were not counted before they started.
 struct Counted {
     keeper: Arc<dyn Guard>,
@@ -163,14 +183,7 @@ impl Guard for Counted {
                 && self.allowance.take(1).is_ok());
         match fits {
             true => Ok(notice),
-            false => Err(Barred {
-                secret: String::new(),
-                host: format!(
-                    "{}, beyond what this turn may send,",
-                    request.url.host_header()
-                ),
-                redirected,
-            }),
+            false => Err(beyond(request, redirected)),
         }
     }
 }
@@ -211,6 +224,7 @@ impl Seal for Sealing {
             Source::Login | Source::Token => false,
         };
         Some(match &seat.allowance {
+            Some(allowance) if allowance.is_silent() => Arc::new(Silent),
             Some(allowance) if counted => Arc::new(Counted {
                 keeper: guard,
                 allowance: allowance.clone(),

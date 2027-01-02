@@ -1,5 +1,6 @@
 //! A turn started from one of the app's buttons, held to what that button allows.
 
+use apivo_testkit::Reply;
 use serde_json::{Value, json};
 
 use crate::{
@@ -220,6 +221,42 @@ async fn requests_that_scripts_send_count_and_running_them_again_sends_nothing()
     let (ok, told) = turn.call("send_request", json!({ "id": id })).await;
     assert!(!ok && told.contains("at most 1 requests"), "{told}");
     assert_eq!(turn.received(), before + 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn running_scripts_again_does_not_sign_in_for_a_request_it_will_not_send() {
+    let mut turn = Turn::new().await;
+    let _user = User::agreeing(turn.bench());
+    let server = &turn.shop.server;
+    // Too short a life to be used twice, so each send would fetch its own.
+    let token = json!({ "access_token": "t1", "token_type": "Bearer", "expires_in": 1 });
+    server.reply("/token", Reply::json(&token));
+    let signed = json!({ "kind": "request", "name": "Signed in", "method": "GET",
+        "url": "{{base}}/signed", "auth": { "type": "oauth2", "grant_type": "client_credentials",
+            "accessTokenUrl": server.url("/token"), "clientId": "app", "clientSecret": "s" } });
+    let collection = turn.shop.collection.clone();
+    turn.bench().add(Some(&collection), signed).await;
+    let id = turn.shop.get.clone();
+    let mut doc = turn.bench().call("item.read", json!({ "id": id })).await["doc"].clone();
+    let script = "await pm.execution.runRequest('Signed in');";
+    doc["scripts"] = json!({ "afterResponse": script });
+    turn.bench()
+        .call("item.save", json!({ "id": id, "doc": doc }))
+        .await;
+    user_sends(&turn.shop, &id).await;
+    let trail = turn.shop.server.trail();
+    assert!(trail.ends_with("/orders /token /signed"), "{trail}");
+    turn.begins(limits(1, &["send_request"])).await;
+    let (ok, told) = turn.call("send_request", json!({ "id": id })).await;
+    assert!(ok, "{told}");
+    let result: Value = serde_json::from_str(told.lines().next().unwrap()).unwrap();
+    let before = turn.received();
+
+    let rerun = json!({ "id": id, "rerun": result["id"] });
+    let (ok, told) = turn.call("send_request", rerun).await;
+    assert!(ok, "{told}");
+    let trail = turn.shop.server.trail();
+    assert_eq!(turn.received(), before, "{trail}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
