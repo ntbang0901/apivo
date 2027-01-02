@@ -352,8 +352,18 @@ test('the menu and what it starts work by keyboard and stay readable', async ({
   await sent(page, /500/);
   const more = page.getByRole('button', { name: 'Other ways to send' });
   await more.focus();
+  const blue = await more.evaluate((node) => getComputedStyle(node).backgroundColor);
   await page.keyboard.press('Enter');
   const item = page.getByRole('menuitem', { name: 'Debug request' });
+  await expect(item).toBeVisible();
+  // Open without the pointer on it, the arrow darkens with Send and does not turn into a plain button.
+  const isBlue = (color: string) => {
+    const [red = 0, , third = 0] = color.match(/\d+/g)?.map(Number) ?? [];
+    return third > red + 60;
+  };
+  expect(isBlue(blue)).toBe(true);
+  await page.waitForTimeout(200);
+  expect(isBlue(await more.evaluate((node) => getComputedStyle(node).backgroundColor))).toBe(true);
   while (!(await item.evaluate((node) => node === document.activeElement))) {
     await page.keyboard.press('ArrowDown');
   }

@@ -71,8 +71,7 @@
   color: var(--on-accent-fill);
 }
 
-.primary:hover:not(:disabled, [aria-disabled='true']),
-.primary[aria-expanded='true'] {
+.primary:is(:hover, [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
   background: var(--accent-fill-hover);
 }
 
@@ -95,8 +94,7 @@
  * Mixed with black rather than the text color: in dark themes mixing with white text makes button text hard
  * to read.
  */
-.danger:hover:not(:disabled, [aria-disabled='true']),
-.danger[aria-expanded='true'] {
+.danger:is(:hover, [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
   background: color-mix(in srgb, var(--danger-fill) 88%, black);
 }
 
