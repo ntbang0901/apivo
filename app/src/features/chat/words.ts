@@ -109,10 +109,13 @@ export function itemOf(call: ToolLine): string | null {
   return typeof id === 'string' ? id : null;
 }
 
-/** "Read 6 items, edited 2", for a run of calls folded into one line. */
+/** "Read 6 items, edited 2, 1 failed", for a run of calls folded into one line. */
 export function summary(calls: ToolLine[]): string {
   const counts: Record<Group, number> = { read: 0, edit: 0, send: 0, run: 0, other: 0 };
-  for (const call of calls) counts[groupOf(call)] += 1;
+  // A call the app turned down sent or changed nothing, and would read as more than the turn may do.
+  const done = calls.filter((call) => call.status !== 'failed');
+  for (const call of done) counts[groupOf(call)] += 1;
+  const failed = calls.length - done.length;
   const words = {
     read: (count: number) => t('read {count} {count:item|items}', { count }),
     edit: (count: number) => t('edited {count}', { count }),
@@ -123,6 +126,7 @@ export function summary(calls: ToolLine[]): string {
   const said = (Object.keys(words) as Group[])
     .filter((group) => counts[group])
     .map((group) => words[group](counts[group]))
+    .concat(failed ? t('{count} failed', { count: failed }) : [])
     .join(', ');
   return said.charAt(0).toUpperCase() + said.slice(1);
 }

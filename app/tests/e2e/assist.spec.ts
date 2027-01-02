@@ -58,6 +58,7 @@ test('the Send menu gets a successful response, within six sends', async ({
   await answerInChat(panel, 'Allow');
   await expect(conversation(panel)).toContainText('Done.');
   expect(count(server.received, '/needs-header') - before).toBe(6);
+  await expect(conversation(panel)).toContainText('Edited 1, sent 6 requests, 2 failed');
   await expect(page.getByRole('tabpanel').getByText('"total"')).toBeVisible();
   await expect(page.getByText(/200 OK/).first()).toBeVisible();
 });

@@ -38,6 +38,20 @@ it('shows a call as neither done nor under way when the agent never said', () =>
   expect(screen.getByRole('img', { name: 'Done' })).toBeVisible();
 });
 
+it('counts what was done apart from what was turned down', () => {
+  const call = (id: string, status: string): ToolLine => ({
+    id,
+    name: 'mcp__apivo__send_request',
+    status,
+  });
+  const sent = [call('a', 'completed'), call('b', 'completed')];
+  const refused = [call('c', 'failed'), call('d', 'failed')];
+  const { rerender } = render(<Tools calls={[...sent, ...refused]} id="a" />);
+  expect(screen.getByRole('button')).toHaveTextContent('Sent 2 requests, 2 failed');
+  rerender(<Tools calls={refused} id="a" />);
+  expect(screen.getByRole('button')).toHaveTextContent('2 failed');
+});
+
 it('offers a new chat too when the agent only says it failed to open the old one', () => {
   const given = {
     entry: { notice: 'refused' as const, detail: ['Internal error'] },

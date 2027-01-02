@@ -33,6 +33,7 @@ export const vietnamese: Dictionary = {
   Tool: 'Công cụ',
   'read {count} {count:item|items}': 'đọc {count} mục',
   'edited {count}': 'sửa {count}',
+  '{count} failed': '{count} hỏng',
   'sent {count} {count:request|requests}': 'gửi {count} request',
   'ran {count} {count:time|times}': 'chạy {count} lần',
   'used {count} {count:tool|tools}': 'dùng {count} công cụ',
