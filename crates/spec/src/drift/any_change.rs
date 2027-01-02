@@ -88,7 +88,7 @@ impl Dice {
         }
         for _ in 0..self.roll(3) {
             let name = ["a", "b", "a", "tên"][self.roll(4) as usize];
-            out.push(Field::new(name, "mới"));
+            out.push(Field::new(name, "new"));
         }
         out
     }
