@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { SpecChange, SpecPart } from '@/engine/api';
-import { applyLabel, keyOf, NO_CHOICES, rowsOf, toApply, toggled } from './choices';
+import {
+  answerOf,
+  applyLabel,
+  applyRoom,
+  foundAgain,
+  isTaken,
+  keyOf,
+  NO_CHOICES,
+  rowsOf,
+  taking,
+  toApply,
+  toggled,
+} from './choices';
 import { summary } from './words';
 
 const part = (
@@ -68,6 +80,40 @@ describe('what gets applied', () => {
     expect(applyLabel(order)).toBe('Keep my versions');
     expect(applyLabel(toApply('c', [decision], NO_CHOICES))).toBe('Done');
     expect(applyLabel(toApply('c', [change(4, 'gone')], NO_CHOICES))).toBe('Done');
+  });
+});
+
+describe('answering', () => {
+  const [update, decision, added] = changes as [SpecChange, SpecChange, SpecChange];
+
+  it('leaves a whole group at once, and takes back what was left out for good', () => {
+    const none = taking(NO_CHOICES, [update, added], false);
+    expect(toApply('c', changes, none).changes).toEqual([5]);
+    const leftOut = { ...none, leftOut: new Set([keyOf(added)]) };
+    const all = taking(leftOut, [update, added], true);
+    expect(toApply('c', changes, all)).toMatchObject({ changes: [1, 3, 5], leaveOut: [] });
+  });
+
+  it('moves a decision from one side to the other', () => {
+    const mine = taking(NO_CHOICES, [decision], false);
+    expect(answerOf(decision, mine)).toBe('mine');
+    const theirs = taking(mine, [decision], true);
+    expect(answerOf(decision, theirs)).toBe('theirs');
+    expect(isTaken(decision, theirs)).toBe(true);
+  });
+
+  it('keeps room for the longest text of the main button', () => {
+    expect(applyRoom([decision, added])).toBe('Keep my versions');
+    expect(applyRoom(Array.from({ length: 120 }, () => update))).toBe('Apply 120 changes');
+  });
+
+  it('finds the change shown before in a comparison made again', () => {
+    const match = { ...change(1, 'match'), id: '', parts: [] };
+    const became = { ...change(7, 'decision'), at: match.at };
+    expect(foundAgain([change(2, 'new'), became], match)).toBe(became);
+    expect(foundAgain([change(2, 'new')], match)).toBeNull();
+    const moved = { ...update, n: 9 };
+    expect(foundAgain([change(2, 'new'), moved], update)).toBe(moved);
   });
 });
 

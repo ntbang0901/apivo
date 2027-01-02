@@ -33,6 +33,33 @@ export function toggled(set: ReadonlySet<string>, key: string, isIn: boolean): S
   return next;
 }
 
+/** Brings these in or leaves them. For a decision, `isTaken` is the specification's side. */
+export function taking(now: Choices, changes: SpecChange[], isTaken: boolean): Choices {
+  const next = {
+    off: new Set(now.off),
+    theirs: new Set(now.theirs),
+    mine: new Set(now.mine),
+    leftOut: new Set(now.leftOut),
+  };
+  for (const change of changes) {
+    const key = keyOf(change);
+    const isDecision = change.kind === 'decision';
+    const [picked, other] = isDecision ? [next.theirs, next.mine] : [null, next.off];
+    if (isTaken) {
+      picked?.add(key);
+      other.delete(key);
+      next.leftOut.delete(key);
+    } else {
+      picked?.delete(key);
+      other.add(key);
+    }
+  }
+  return next;
+}
+
+/** Only these are brought in or not; the others are answered or just told. */
+export const hasBox = ({ kind }: SpecChange): boolean => kind === 'update' || kind === 'new';
+
 /** Whether a row with a checkbox is ticked. */
 export function isTaken(change: SpecChange, choices: Choices): boolean {
   const key = keyOf(change);
@@ -72,6 +99,27 @@ export function applyLabel({ changes, keep, leaveOut }: Required<SpecApplyParams
   }
   if (keep.length) return t('Keep my versions');
   return leaveOut.length ? t('Leave these out') : t('Done');
+}
+
+/** The longest text the main button can come to have with these changes. */
+export function applyRoom(changes: SpecChange[]): string {
+  const mayTake = changes.filter((one) => one.kind === 'decision' || hasBox(one));
+  const labels = [
+    applyLabel({ comparison: '', changes: mayTake.map((one) => one.n), keep: [], leaveOut: [] }),
+    ...(changes.some((one) => one.kind === 'decision') ? [t('Keep my versions')] : []),
+    ...(changes.some((one) => one.kind === 'new') ? [t('Leave these out')] : []),
+  ];
+  return labels.reduce((longest, one) => (one.length > longest.length ? one : longest));
+}
+
+/** Numbers change when a comparison is made again, and a request matched by hand becomes another change. */
+export function foundAgain(changes: SpecChange[], picked: SpecChange | null): SpecChange | null {
+  if (!picked) return null;
+  return (
+    changes.find((one) => keyOf(one) === keyOf(picked)) ??
+    changes.find((one) => one.at !== '' && one.at === picked.at) ??
+    null
+  );
 }
 
 export type Group = 'decide' | 'changed' | 'new' | 'gone' | 'sample';

@@ -1,14 +1,18 @@
+import clsx from 'clsx';
 import { useState } from 'react';
 import { CompareView } from '@/editor/CompareView';
 import type { SpecChange } from '@/engine/api';
 import { call } from '@/engine/client';
 import { AskAi } from '@/features/parts/AskAi';
-import { useLoaded } from '@/features/parts/useLoaded';
+import { useRefreshed } from '@/features/parts/useLoaded';
 import { sentence, t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import { Button } from '@/ui/Button';
+import { namedOr } from '@/ui/ItemName';
+import { MethodLabel } from '@/ui/Labels';
+import { LongText } from '@/ui/LongText';
 import { Banner } from '@/ui/Notice';
-import { Segmented } from '@/ui/Toggle';
+import { Checkbox, Segmented } from '@/ui/Toggle';
 import { answerOf, type Choices, keyOf } from './choices';
 import styles from './specification.module.css';
 import { reasonOf, sentenceOf, summary } from './words';
@@ -29,9 +33,9 @@ export function ChangeDetail(props: Props) {
   const isLeftOut = choices.leftOut.has(keyOf(change));
   const answer = answerOf(change, choices);
   return (
-    <section className={styles.detail} aria-label={change.name}>
+    <section className={styles.detail} aria-label={namedOr(change.name)}>
       <h3 className={styles.heading}>
-        <span className={styles.method}>{change.method}</span> {change.name}
+        <MethodLabel method={change.method} /> <LongText text={namedOr(change.name)} />
       </h3>
       <p className={styles.reason}>
         {change.kind === 'update' && `${sentenceOf(change)}. `}
@@ -49,11 +53,7 @@ export function ChangeDetail(props: Props) {
             ]}
             onChange={(side) => onTake(change, side === 'theirs')}
           />
-          {!answer && (
-            <p className={styles.reason}>
-              {t('Your version stays, and this is asked again, until you choose.')}
-            </p>
-          )}
+          <Outcome answer={answer} />
         </>
       )}
       {change.kind === 'match' && <Candidates key={change.at} {...props} />}
@@ -76,19 +76,33 @@ export function ChangeDetail(props: Props) {
           </Button>
         )}
         {change.kind === 'new' && (
-          <Button
-            size="sm"
-            aria-pressed={isLeftOut}
-            onClick={() => props.onLeaveOut(change, !isLeftOut)}
-          >
-            {t("Don't offer it again")}
-          </Button>
+          <Checkbox
+            label={t("Don't offer it again")}
+            checked={isLeftOut}
+            onChange={(isChecked) => props.onLeaveOut(change, isChecked)}
+          />
         )}
       </div>
-      {change.kind !== 'gone' && (
-        <Preview key={`${comparison} ${change.n}`} comparison={comparison} n={change.n} />
-      )}
+      {change.kind !== 'gone' && <Preview comparison={comparison} n={change.n} />}
     </section>
+  );
+}
+
+/** All three are laid out and one is seen, so choosing does not move what is below. */
+function Outcome({ answer }: { answer: 'mine' | 'theirs' | '' }) {
+  const outcomes = {
+    '': t('Your version stays, and this is asked again, until you choose.'),
+    mine: t('Your version stays. This is asked again only if the specification changes it again.'),
+    theirs: t('The specification replaces your version when you apply.'),
+  };
+  return (
+    <div className={clsx(styles.outcomes, styles.reason)}>
+      {Object.entries(outcomes).map(([of, words]) => (
+        <p key={of} data-off={of !== answer || undefined}>
+          {words}
+        </p>
+      ))}
+    </div>
   );
 }
 
@@ -99,9 +113,9 @@ function Values({ change }: { change: SpecChange }) {
   return (
     <dl className={styles.values} aria-label={name}>
       <dt>{t('Yours')}</dt>
-      <dd>{part.mine ?? t('Not there')}</dd>
+      <dd>{part.mine === null ? t('Not there') : <LongText text={part.mine} />}</dd>
       <dt>{t('Specification')}</dt>
-      <dd>{part.theirs ?? t('Not there')}</dd>
+      <dd>{part.theirs === null ? t('Not there') : <LongText text={part.theirs} />}</dd>
     </dl>
   );
 }
@@ -119,7 +133,7 @@ function Candidates({ change, onMatch }: Props) {
             checked={picked === one.id}
             onChange={() => setPicked(one.id)}
           />
-          <span>{one.name}</span>
+          <span>{namedOr(one.name)}</span>
           <span className={styles.url}>{one.url}</span>
         </label>
       ))}
@@ -131,7 +145,7 @@ function Candidates({ change, onMatch }: Props) {
 }
 
 function Preview({ comparison, n }: { comparison: string; n: number }) {
-  const { value, problem } = useLoaded(`${comparison} ${n}`, () =>
+  const { value, problem } = useRefreshed(`${comparison} ${n}`, () =>
     call('spec.preview', { comparison, change: n }),
   );
   if (problem) return <Banner kind="error">{sentence(problem)}</Banner>;
@@ -139,6 +153,8 @@ function Preview({ comparison, n }: { comparison: string; n: number }) {
   return (
     <div className={styles.compare}>
       <CompareView
+        // A request that is all new has nothing to stand beside.
+        layout={value.before ? 'columns' : 'lines'}
         left={{ title: t('Yours'), text: value.before }}
         right={{ title: t('After this change'), text: value.after }}
       />

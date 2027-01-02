@@ -31,12 +31,13 @@ export function LinkDialog({ collection, current, close }: Props) {
     setProblem(null);
     try {
       const done = await call('spec.link', { collection, source });
-      toast(t('Linked to the specification'), {
-        kind: 'ok',
-        ...(done.stripped && {
+      // The comparison opens next, and says by itself that there is a link.
+      if (done.stripped) {
+        toast(t('Linked to the specification'), {
+          kind: 'ok',
           description: t('The account or token in the address is not saved.'),
-        }),
-      });
+        });
+      }
       close(true);
     } catch (error) {
       setProblem(sentence(errorMessage(error)));

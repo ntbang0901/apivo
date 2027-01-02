@@ -1,5 +1,5 @@
 import { call } from '@/engine/client';
-import { useLoaded } from '@/features/parts/useLoaded';
+import { useRefreshed } from '@/features/parts/useLoaded';
 import { formatDate, sentence, t } from '@/i18n';
 import { useDoc } from '@/state/docs';
 import { Button } from '@/ui/Button';
@@ -31,8 +31,10 @@ export function useSpecState(collection: string) {
   const key = record?.source
     ? JSON.stringify([collection, record.source, record.hash, record.applied, version])
     : null;
-  return { record, ...useLoaded(key, () => call('spec.state', { collection })) };
+  return { record, ...useRefreshed(key, () => call('spec.state', { collection })) };
 }
+
+const isAddress = (source: string) => /^https?:/i.test(source);
 
 export function SpecSection({ id }: { id: string }) {
   const { record, value, problem } = useSpecState(id);
@@ -45,13 +47,16 @@ export function SpecSection({ id }: { id: string }) {
       <dl className={styles.facts}>
         <dt>{t('Source')}</dt>
         <dd className="mono">{source}</dd>
-        <dt>{t('Last applied')}</dt>
-        <dd>
-          {applied
-            ? formatDate(applied, { dateStyle: 'medium', timeStyle: 'short' })
-            : t('Never applied')}
-        </dd>
+        {applied && (
+          <>
+            <dt>{t('Last applied')}</dt>
+            <dd>{formatDate(applied, { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+          </>
+        )}
       </dl>
+      {isAddress(source) && (
+        <p className={styles.reason}>{t('The address is read only when you compare.')}</p>
+      )}
       <div className={styles.buttons}>
         <Button variant="primary" onClick={() => void openCompare(id)}>
           {t('Compare…')}

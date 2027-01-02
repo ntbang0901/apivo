@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SpecChange, SpecComparison } from '@/engine/api';
+import { whileHere } from '@/engine/client';
 import { askDecision } from '@/features/parts/agentAsk/actions';
 import { sentence, t } from '@/i18n';
 import { useTree } from '@/state/tree';
@@ -9,17 +10,20 @@ import { useBusy } from '@/ui/delay';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { Spinner } from '@/ui/Spinner';
 import { toast, toastError } from '@/ui/toast';
-import { openCompare, openLink } from './actions';
+import { type Left, openCompare, openLink } from './actions';
 import { apply } from './apply';
 import { ChangeDetail } from './ChangeDetail';
 import { ChangeList } from './ChangeList';
 import {
   answerOf,
   applyLabel,
+  applyRoom,
   type Choices,
+  foundAgain,
   keyOf,
   NO_CHOICES,
   rowsOf,
+  taking,
   toApply,
   toggled,
 } from './choices';
@@ -29,33 +33,39 @@ import { useComparison } from './useComparison';
 interface Props {
   collection: string;
   source: string | undefined;
-  at: number | undefined;
+  /** What is being read, named before there is an answer. */
+  from: string;
+  /** Where to go on from. */
+  left: Left | undefined;
   close: () => void;
 }
 
-export function CompareDialog({ collection, source, at, close }: Props) {
+export function CompareDialog({ collection, source, from, left, close }: Props) {
   const { comparison, problem, isWaiting, retry, allow, match } = useComparison(collection, source);
-  const [choices, setChoices] = useState<Choices>(NO_CHOICES);
-  const [chosen, setChosen] = useState<number | null>(at ?? null);
+  const [choices, setChoices] = useState<Choices>(left?.choices ?? NO_CHOICES);
+  const [chosen, setChosen] = useState<SpecChange | null>(left?.picked ?? null);
   const [isBusy, setBusy] = useState(false);
   const isSlow = useBusy(isWaiting);
   const isGone = useTree(({ nodes }) => !nodes[collection]);
+  const [isHere] = useState(whileHere);
   useEffect(() => {
     if (!isGone) return;
-    toast(t('The collection was deleted.'), { kind: 'warn' });
+    // Another workspace was opened: this one still has the collection.
+    if (isHere()) toast(t('The collection was deleted.'), { kind: 'warn' });
     close();
-  }, [isGone, close]);
+  }, [isGone, isHere, close]);
 
   const ready = comparison && !comparison.consent ? comparison : null;
   const order = ready ? toApply(ready.id, ready.changes, choices) : null;
-  const undecided = ready?.changes.filter(
-    (one) => one.kind === 'decision' && !answerOf(one, choices),
-  );
+  const undecided =
+    ready?.changes.filter(
+      (one) => one.kind === 'match' || (one.kind === 'decision' && !answerOf(one, choices)),
+    ).length ?? 0;
   const submit = async () => {
     if (!order || isWaiting) return;
     setBusy(true);
     try {
-      await apply(order, undecided?.length ?? 0, () => void openCompare(collection, source));
+      await apply(order, undecided, () => void openCompare(collection, source));
       close();
     } catch (error) {
       toastError(t("Couldn't apply the changes"), error);
@@ -63,35 +73,47 @@ export function CompareDialog({ collection, source, at, close }: Props) {
     }
   };
 
+  const main = problem
+    ? { label: t('Try again'), run: retry }
+    : comparison?.consent
+      ? { label: t('Download'), run: allow }
+      : { label: order ? applyLabel(order) : t('Done'), run: () => void submit() };
+  const isStuck = problem !== null || Boolean(comparison?.consent);
+
   return (
     <Dialog
       title={t('Differences with the specification')}
-      description={ready?.source}
+      description={ready?.source || from || undefined}
       size="full"
       tall
       flush
       steady
       onClose={close}
-      onSubmit={() => void submit()}
-      submitLabel={order ? applyLabel(order) : t('Done')}
-      submitDisabled={!order || isWaiting}
-      busy={isBusy}
+      onSubmit={main.run}
+      submitLabel={main.label}
+      submitRoom={ready?.changes.length ? applyRoom(ready.changes) : undefined}
+      submitDisabled={!isStuck && !ready}
+      busy={isBusy || (isWaiting && (isStuck || ready !== null))}
+      extra={
+        undecided > 0 && (
+          <span className={styles.open}>
+            {t('{count} {count:decision is|decisions are} still open.', { count: undecided })}
+          </span>
+        )
+      }
     >
       {problem ? (
         <EmptyState
           title={t("Couldn't compare with the specification")}
           actions={
-            <>
-              <Button onClick={retry}>{t('Try again')}</Button>
-              <Button
-                onClick={() => {
-                  close();
-                  void openLink(collection, source);
-                }}
-              >
-                {t('Choose a specification…')}
-              </Button>
-            </>
+            <Button
+              onClick={() => {
+                close();
+                void openLink(collection, source);
+              }}
+            >
+              {t('Choose a specification…')}
+            </Button>
           }
         >
           {sentence(problem)}
@@ -99,11 +121,6 @@ export function CompareDialog({ collection, source, at, close }: Props) {
       ) : comparison?.consent ? (
         <EmptyState
           title={t('Download the specification from {host}?', { host: comparison.consent })}
-          actions={
-            <Button variant="primary" data-first-focus busy={isWaiting} onClick={allow}>
-              {t('Download')}
-            </Button>
-          }
         >
           {t('This address was set by someone else. Nothing is sent until you agree.')}
         </EmptyState>
@@ -126,7 +143,7 @@ export function CompareDialog({ collection, source, at, close }: Props) {
                 change: change.n,
                 name: change.name,
               },
-              () => void openCompare(collection, source, change.n),
+              () => void openCompare(collection, source, { picked: change, choices }),
             );
           }}
         />
@@ -146,8 +163,8 @@ interface FoundProps {
   comparison: SpecComparison;
   choices: Choices;
   setChoices: (change: (now: Choices) => Choices) => void;
-  chosen: number | null;
-  setChosen: (n: number) => void;
+  chosen: SpecChange | null;
+  setChosen: (change: SpecChange) => void;
   onMatch: (at: string, request: string) => void;
   onClose: () => void;
   onAsk: (change: SpecChange) => void;
@@ -157,26 +174,21 @@ function Found(props: FoundProps) {
   const { comparison, choices, setChoices, chosen, setChosen } = props;
   const { changes, unchanged } = comparison;
   const first = rowsOf(changes, new Set(['sample'])).find((row) => 'change' in row);
-  const shown =
-    changes.find((one) => one.n === chosen) ?? (first && 'change' in first ? first.change : null);
-  const take = (change: SpecChange, isTaken: boolean) =>
-    setChoices((now) =>
-      change.kind === 'decision'
-        ? {
-            ...now,
-            theirs: toggled(now.theirs, keyOf(change), isTaken),
-            mine: toggled(now.mine, keyOf(change), !isTaken),
-          }
-        : {
-            ...now,
-            off: toggled(now.off, keyOf(change), !isTaken),
-            leftOut: isTaken ? toggled(now.leftOut, keyOf(change), false) : now.leftOut,
-          },
-    );
+  const shown = foundAgain(changes, chosen) ?? (first && 'change' in first ? first.change : null);
+  const take = (taken: SpecChange[], isTaken: boolean) =>
+    setChoices((now) => taking(now, taken, isTaken));
+  // The button that matched a request goes away with the question, and the keyboard with it.
+  const box = useRef<HTMLDivElement>(null);
+  const last = useRef(comparison.id);
+  useEffect(() => {
+    if (last.current === comparison.id) return;
+    last.current = comparison.id;
+    box.current?.querySelector<HTMLElement>('[data-change][tabindex="0"]')?.focus();
+  }, [comparison.id]);
   const leaveOut = (change: SpecChange, isLeftOut: boolean) =>
     setChoices((now) => ({ ...now, leftOut: toggled(now.leftOut, keyOf(change), isLeftOut) }));
   return (
-    <div className={styles.found}>
+    <div ref={box} className={styles.found}>
       {comparison.serversChanged && (
         <Banner kind="warn">
           {t('The server addresses changed. Nothing in the collection is rewritten for this.')}
@@ -190,7 +202,7 @@ function Found(props: FoundProps) {
           <ChangeList
             changes={changes}
             choices={choices}
-            selected={shown?.n ?? null}
+            selected={shown}
             onSelect={setChosen}
             onTake={take}
           />
@@ -199,7 +211,7 @@ function Found(props: FoundProps) {
               comparison={comparison.id}
               change={shown}
               choices={choices}
-              onTake={take}
+              onTake={(change, isTaken) => take([change], isTaken)}
               onLeaveOut={leaveOut}
               onMatch={props.onMatch}
               onClose={props.onClose}

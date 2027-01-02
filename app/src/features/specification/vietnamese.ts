@@ -56,6 +56,12 @@ export const vietnamese: Dictionary = {
   'Your version stays, and this is asked again, until you choose.':
     'Bản của bạn được giữ và lần sau vẫn hỏi lại, cho tới khi bạn chọn.',
   '{count} {count:decision is|decisions are} still open.': 'Còn {count} chỗ chưa quyết định.',
+  'Your version stays. This is asked again only if the specification changes it again.':
+    'Bản của bạn được giữ. Chỉ hỏi lại nếu specification đổi chỗ này lần nữa.',
+  'The specification replaces your version when you apply.':
+    'Khi áp dụng, bản của specification thay bản của bạn.',
+  "Won't be offered again": 'Không đề nghị lại',
+  'Take all: {group}': 'Lấy tất cả: {group}',
   'These operations will not be offered again': 'Các operation này sẽ không được đề nghị lại',
   'Use the specification': 'Dùng theo specification',
   Yours: 'Của bạn',
@@ -82,7 +88,7 @@ export const vietnamese: Dictionary = {
   'Linked to the specification': 'Đã liên kết với specification',
   Source: 'Nguồn',
   'Last applied': 'Lần áp dụng gần nhất',
-  'Never applied': 'Chưa lần nào',
+  'The address is read only when you compare.': 'App chỉ đọc URL này khi bạn so sánh.',
   'Compare…': 'So sánh…',
   'Change source…': 'Đổi nguồn…',
   Unlink: 'Bỏ liên kết',

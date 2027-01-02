@@ -51,7 +51,7 @@
   gap: 8px;
   min-width: 0;
   height: 100%;
-  padding: 0 12px;
+  padding: 0 12px 0 8px;
   border: 0;
   background: none;
   color: inherit;
@@ -65,6 +65,12 @@
   font-weight: 600;
 }
 
+/* The list would cut a ring drawn outside the row. */
+.group:focus-visible,
+.pick:focus-visible {
+  outline-offset: -2px;
+}
+
 .count {
   font-weight: 400;
 }
@@ -72,28 +78,39 @@
 .box {
   display: flex;
   flex: 0 0 32px;
+  align-items: center;
   justify-content: flex-end;
+  height: 100%;
 }
 
-.pick {
-  padding-left: 8px;
+/* A near miss beside the small box must not pick the row instead. */
+.box [role='checkbox'] {
+  position: relative;
 }
 
-.method {
-  flex: none;
-  color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
+.box [role='checkbox']::after {
+  position: absolute;
+  inset: -7px -7px -7px -17px;
+  content: '';
 }
 
+.answered {
+  display: flex;
+  color: var(--ok);
+}
+
+/* The name comes first, and the words on what changed take what it leaves. */
 .name {
+  flex: none;
+  max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sentence {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   color: var(--text-2);
   text-align: right;
@@ -117,10 +134,28 @@
   margin: 0;
   font-size: inherit;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.reason {
+.reason,
+.outcomes > p {
   margin: 0;
+  color: var(--text-2);
+}
+
+.outcomes {
+  display: grid;
+}
+
+.outcomes > p {
+  grid-area: 1 / 1;
+}
+
+.outcomes > [data-off] {
+  visibility: hidden;
+}
+
+.open {
   color: var(--text-2);
 }
 
@@ -146,6 +181,7 @@
 
 .values dd {
   font-family: var(--font-mono);
+  white-space: pre-wrap;
 }
 
 .candidates {
@@ -156,6 +192,10 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.candidates legend {
+  padding: 0 0 8px;
 }
 
 .candidates label {
@@ -172,6 +212,7 @@
 .buttons {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
@@ -186,6 +227,19 @@
   align-self: stretch;
   min-height: 200px;
   overflow: auto;
+}
+
+/* Too narrow for two panes: the list on top, what it picks below. */
+@container (max-width: 680px) {
+  .panes {
+    flex-direction: column;
+  }
+
+  .list {
+    flex: 0 0 35%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
 }
 
 .waiting {
