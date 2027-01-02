@@ -66,13 +66,14 @@ pub fn holds_only_ours(data: &Path, besides: Option<&Path>) -> Result<(), Troubl
         let entry = entry.map_err(wrong)?;
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        // `server.db-wal` is ours too.
+        // `server.db-wal` is ours too, and so is the draft left by a server killed while writing.
         let known = name.starts_with('.')
             || OURS.contains(&name.as_ref())
             || name
                 .strip_suffix("-wal")
                 .or(name.strip_suffix("-shm"))
-                .is_some_and(|db| OURS.contains(&db))
+                .or(name.strip_suffix(".new"))
+                .is_some_and(|ours| OURS.contains(&ours))
             || (besides.is_some() && entry.path().canonicalize().ok() == besides);
         if !known {
             return Err(Trouble::invalid(format!(

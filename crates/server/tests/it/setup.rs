@@ -85,6 +85,13 @@ fn a_folder_with_other_things_in_it_is_not_taken_over() {
     fs::write(dir.path().join(".DS_Store"), "").unwrap();
     fs::write(dir.path().join("server.db"), "").unwrap();
     fs::write(dir.path().join("server.db-wal"), "").unwrap();
+    for draft in [
+        "status.json.new",
+        "key.sealed.new",
+        "backup-record.json.new",
+    ] {
+        fs::write(dir.path().join(draft), "").unwrap();
+    }
     let (done, said) = setup(dir.path(), &[]);
     assert!(done, "{said}");
 }
