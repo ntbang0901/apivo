@@ -17,6 +17,19 @@ it("long identical stretches are folded and announced in the app's language", ()
   expect(screen.getAllByText('27 unchanged lines')).toHaveLength(2);
 });
 
+it('the same words drawn again keep the view, and where it was scrolled to', () => {
+  fillWorld();
+  const view = (text: string) => (
+    <CompareView left={{ title: 'Trái', text: 'a: 1' }} right={{ title: 'Phải', text }} />
+  );
+  const { rerender } = render(view('a: 2'));
+  const before = screen.getByRole('textbox', { name: 'Phải' });
+  rerender(view('a: 2'));
+  expect(screen.getByRole('textbox', { name: 'Phải' })).toBe(before);
+  rerender(view('a: 3'));
+  expect(screen.getByRole('textbox', { name: 'Phải' })).toHaveTextContent('a: 3');
+});
+
 it('one column: the old and new lines sit in the same pane', () => {
   fillWorld();
   render(

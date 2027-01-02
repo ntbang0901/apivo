@@ -67,9 +67,19 @@ interface Shown {
 const EFFORT = { scanLimit: 1_000, timeout: 400 };
 const FOLD = { margin: 3, minSize: 6 };
 
+/** Callers build the sides as they draw. The same words again must not rebuild the view and scroll it back. */
+function useSame(side: Side): Side {
+  const kept = useRef(side);
+  const { title, text, skipped } = kept.current;
+  if (side.title !== title || side.text !== text || side.skipped !== skipped) kept.current = side;
+  return kept.current;
+}
+
 /** Two texts side by side with the differing lines colored. Read only. */
 export function CompareView(props: Props) {
-  const { left, right, layout = 'columns', language = 'yaml', bare = false, ref } = props;
+  const { layout = 'columns', language = 'yaml', bare = false, ref } = props;
+  const left = useSame(props.left);
+  const right = useSame(props.right);
   const box = useRef<HTMLDivElement>(null);
   const shown = useRef<Shown | null>(null);
   const at = useRef(-1);
