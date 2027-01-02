@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest';
 import type { ImportFile } from '@/engine/api';
-import { blockedBy, choiceFor, describeDone, settleClashes, toApply, totalsOf } from './choices';
+import {
+  blockedBy,
+  choiceAfter,
+  choiceFor,
+  describeDone,
+  settleClashes,
+  toApply,
+  totalsOf,
+  updatesOf,
+} from './choices';
 
 const file = (some: Partial<ImportFile>): ImportFile => ({
   id: '0',
@@ -21,6 +30,7 @@ const file = (some: Partial<ImportFile>): ImportFile => ({
     headerPresets: 0,
   },
   collections: [],
+  update: null,
   requests: [],
   environments: [],
   globals: [],
@@ -50,6 +60,37 @@ test('preselects importing everything without touching what exists', () => {
   const choice = choiceFor(both, null);
   expect(choice).toMatchObject({ on: true, collections: ['add', 'add'], globals: 'skip' });
   expect(choiceFor(file({ error: { message: 'hỏng', line: 1, column: 1 } }), null).on).toBe(false);
+});
+
+test('a linked specification read again is compared, each file with its own collection', () => {
+  const spec = (id: string, linked = true) =>
+    file({
+      id,
+      format: 'openapi',
+      collections: [found(id, id)],
+      update: { collection: `c-${id}`, source: `/${id}.yaml`, linked },
+    });
+  const files = [spec('a'), spec('b'), spec('made before', false)];
+  const choices = Object.fromEntries(files.map((one) => [one.id, choiceFor(one, null)]));
+  expect(updatesOf(files, choices)).toEqual([
+    { collection: 'c-a', source: '/a.yaml' },
+    { collection: 'c-b', source: '/b.yaml' },
+  ]);
+  expect(totalsOf(files, choices).collections).toBe(1);
+  expect(toApply(files, choices).map((one) => one.collections)).toEqual([
+    ['skip'],
+    ['skip'],
+    ['add'],
+  ]);
+
+  const [first] = files;
+  const choice = choices.a;
+  if (!first || !choice) throw new Error('no file');
+  const replaced = settleClashes(first, choice, 'replace');
+  expect(updatesOf(files, { a: replaced })).toEqual([]);
+  // Reading it again with another option keeps what was answered.
+  expect(updatesOf(files, { a: choiceAfter(first, first, replaced) })).toEqual([]);
+  expect(updatesOf(files, { a: { ...choice, collections: ['skip'] } })).toEqual([]);
 });
 
 test('a .env file already wholly inside a collection is not preselected', () => {

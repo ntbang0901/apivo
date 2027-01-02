@@ -36,6 +36,7 @@ const planOf = (name: string): ImportPlan => ({
         headerPresets: 0,
       },
       collections: [{ name, clash: null, outline: [], more: 0 }],
+      update: null,
       requests: [],
       environments: [],
       globals: [],

@@ -23,7 +23,20 @@ export interface Choice extends Omit<FileChoice, 'place'> {
 
 /** The collection this file updates rather than adds to. */
 export const updating = (choice: Choice | undefined): string =>
-  choice?.on && !choice.place ? (choice.update ?? '') : '';
+  choice?.on && !choice.place && choice.collections[0] !== 'skip' ? (choice.update ?? '') : '';
+
+export interface Update {
+  collection: string;
+  source: string;
+}
+
+/** The collections to compare with what was read, instead of writing it. */
+export const updatesOf = (files: ImportFile[], choices: Record<string, Choice>): Update[] =>
+  files.flatMap(({ id, update }) =>
+    update && updating(choices[id])
+      ? [{ collection: update.collection, source: update.source }]
+      : [],
+  );
 
 /** The choices preset right after reading: import everything, touch nothing that exists. */
 export function choiceFor(file: ImportFile, place: string | null): Choice {
@@ -38,6 +51,7 @@ export function choiceFor(file: ImportFile, place: string | null): Choice {
     group: t('Imported'),
     place,
     ...(environment ? { dotenv: dotenvChoice(environment) } : {}),
+    ...(file.update?.linked ? { update: file.update.collection } : {}),
   };
 }
 
@@ -47,8 +61,8 @@ export function choiceFor(file: ImportFile, place: string | null): Choice {
 export function choiceAfter(before: ImportFile, after: ImportFile, old: Choice): Choice {
   const next = { ...choiceFor(after, old.place), group: old.group ?? t('Imported'), on: old.on };
   if (partsOf(before) !== partsOf(after)) return next;
-  const { collections, environments, globals } = old;
-  return { ...next, collections, environments, globals };
+  const { collections, environments, globals, update } = old;
+  return { ...next, collections, environments, globals, ...(update !== undefined && { update }) };
 }
 
 const partsOf = ({ collections, environments, globals }: ImportFile) =>
@@ -88,6 +102,7 @@ export function settleClashes(file: ImportFile, choice: Choice, take: Take): Cho
     // Placed inside another collection there is nothing left to replace.
     collections: choice.place ? choice.collections : settle(file.collections, choice.collections),
     environments: settle(file.environments, choice.environments),
+    ...(choice.update ? { update: '' } : {}),
   };
 }
 

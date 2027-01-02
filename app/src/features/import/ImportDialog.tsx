@@ -4,7 +4,7 @@ import { openCompare } from '@/features/specification/actions';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
-import { blockedBy, describe, describeDone, totalsOf, updating } from './choices';
+import { blockedBy, describe, describeDone, totalsOf, type Update, updatesOf } from './choices';
 import { DoneStep } from './DoneStep';
 import styles from './ImportDialog.module.css';
 import { InputStep, pickFiles } from './InputStep';
@@ -27,8 +27,15 @@ export function ImportDialog({ close }: Props) {
     end();
     close();
   };
+  // What is left to compare waits until the notes of the import have been read.
+  const finish = () => {
+    const { plan, choices } = useImport.getState();
+    const updates = updatesOf(plan?.files ?? [], choices);
+    leave();
+    void compareAll(updates);
+  };
   if (page === 'preview') return <Preview leave={leave} close={close} />;
-  if (page === 'done') return <Done leave={leave} />;
+  if (page === 'done') return <Done leave={leave} finish={finish} />;
   if (page === 'migrate') {
     return (
       <Dialog
@@ -65,18 +72,23 @@ export function ImportDialog({ close }: Props) {
   );
 }
 
+/** One comparison after another, each once the last one is answered. */
+async function compareAll(updates: Update[]): Promise<void> {
+  for (const { collection, source } of updates) await openCompare(collection, source);
+}
+
 function Preview({ leave, close }: { leave: () => void; close: () => void }) {
   const { plan, choices, applying, reading } = useImport();
   const files = plan?.files ?? [];
   const what = describe(totalsOf(files, choices));
   const blocked = blockedBy(files, choices);
-  const updated = files.find((one) => updating(choices[one.id]) && one.path);
+  const updates = updatesOf(files, choices);
   const apply = async () => {
     // With nothing but an update there is nothing to write yet.
     if (what && !(await applyImport())) return;
     end();
     close();
-    if (updated?.path) await openCompare(updating(choices[updated.id]), updated.path);
+    await compareAll(updates);
   };
   return (
     <Dialog
@@ -88,11 +100,11 @@ function Preview({ leave, close }: { leave: () => void; close: () => void }) {
       submitLabel={
         what
           ? t('Import {what}', { what })
-          : updated
+          : updates.length
             ? t('Review the differences')
             : t('Nothing selected')
       }
-      submitDisabled={(!what && !updated) || blocked !== null || reading}
+      submitDisabled={(!what && !updates.length) || blocked !== null || reading}
       busy={applying}
       extra={
         <>
@@ -111,7 +123,7 @@ function Preview({ leave, close }: { leave: () => void; close: () => void }) {
   );
 }
 
-function Done({ leave }: { leave: () => void }) {
+function Done({ leave, finish }: { leave: () => void; finish: () => void }) {
   const finished = useImport((state) => state.finished);
   if (!finished) return null;
   const undo = async () => {
@@ -122,19 +134,19 @@ function Done({ leave }: { leave: () => void }) {
     <Dialog
       title={t('Imported {what}', { what: describeDone(finished.done) })}
       size="md"
-      onClose={leave}
+      onClose={finish}
       extra={
         <>
           <Button icon={Undo2} onClick={() => void undo()}>
             {t('Undo')}
           </Button>
-          <Button variant="primary" className={styles.last} data-first-focus onClick={leave}>
+          <Button variant="primary" className={styles.last} data-first-focus onClick={finish}>
             {t('Done')}
           </Button>
         </>
       }
     >
-      <DoneStep notes={finished.done.notes} unlisted={finished.done.unlisted} onLeave={leave} />
+      <DoneStep notes={finished.done.notes} unlisted={finished.done.unlisted} onLeave={finish} />
     </Dialog>
   );
 }

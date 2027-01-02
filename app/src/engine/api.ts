@@ -2981,7 +2981,11 @@ path: string | null, format: string | null, formatName: string | null, error: Im
 /**
  * Name of the collection already holding every variable of this `.env` file.
  */
-coveredBy: string | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, 
+coveredBy: string | null, options: Array<OptionSpec>, chosen: Record<string, JsonValue>, counts: ImportCounts, collections: Array<FoundCollection>, 
+/**
+ * Set when the workspace already has the collection of this specification.
+ */
+update: ImportUpdate | null, requests: Array<OutlineNode>, environments: Array<FoundEnvironment>, globals: Array<FoundGlobal>, notes: Array<ImportNote>, 
 /**
  * Notes not in `notes` because there were too many.
  */
@@ -3013,6 +3017,19 @@ export type ImportSource = { "type": "path", path: string, } | { "type": "text",
  * address says.
  */
 branch?: string, folder?: string, } | { "type": "file", name: string, content: string, };
+
+/**
+ * A collection that can take what is new in the specification instead of being imported again.
+ */
+export type ImportUpdate = { collection: string, 
+/**
+ * What to compare it with: a path, or the address as the user gave it.
+ */
+source: string, 
+/**
+ * Whether it remembers a specification, so that edits are told from what it was given.
+ */
+linked: boolean, };
 
 export type ImportVault = { path: string, password?: string, onTaken: OnTaken, };
 

@@ -1,7 +1,7 @@
 //! The plan in a form the UI can draw, compared with what the workspace has.
 
 use apivo_exchange::{Bundle, Note, OptionSpec};
-use apivo_store::{Doc, Kind, RequestDoc, Tree, VariableDoc, Workspace};
+use apivo_store::{CollectionSpec, Doc, Kind, RequestDoc, Tree, VariableDoc, Workspace};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -43,6 +43,8 @@ pub(super) struct ImportFile {
     chosen: Map<String, Value>,
     counts: ImportCounts,
     collections: Vec<FoundCollection>,
+    /// Set when the workspace already has the collection of this specification.
+    update: Option<ImportUpdate>,
     requests: Vec<OutlineNode>,
     environments: Vec<FoundEnvironment>,
     globals: Vec<FoundGlobal>,
@@ -75,6 +77,16 @@ struct ImportNote {
     /// Name of the item the note is about, empty for the whole file.
     place: String,
     text: String,
+}
+
+/// A collection that can take what is new in the specification instead of being imported again.
+#[derive(Serialize, TS)]
+struct ImportUpdate {
+    collection: String,
+    /// What to compare it with: a path, or the address as the user gave it.
+    source: String,
+    /// Whether it remembers a specification, so that edits are told from what it was given.
+    linked: bool,
 }
 
 /// An existing item in the workspace the import could replace.
@@ -175,6 +187,7 @@ fn file(row: &Row, environment_names: &[String], files: &Workspace) -> ImportFil
             .iter()
             .map(|tree| collection(tree, files))
             .collect(),
+        update: update(row, bundle, files),
         requests: bundle
             .requests
             .iter()
@@ -207,6 +220,23 @@ fn file(row: &Row, environment_names: &[String], files: &Workspace) -> ImportFil
         notes: bundle.notes.iter().map(note).collect(),
         unlisted: bundle.unlisted,
     }
+}
+
+fn update(row: &Row, bundle: &Bundle, files: &Workspace) -> Option<ImportUpdate> {
+    let source = row.spec_address()?;
+    let collection = same_collection(bundle.collections.first()?, files)?;
+    let entry = files.get(&collection).ok()?;
+    let linked = match entry.doc.as_ref() {
+        Doc::Collection(doc) => {
+            CollectionSpec::of(&doc.extra).is_some_and(|record| !record.source.is_empty())
+        }
+        _ => false,
+    };
+    Some(ImportUpdate {
+        collection,
+        source,
+        linked,
+    })
 }
 
 fn note(note: &Note) -> ImportNote {

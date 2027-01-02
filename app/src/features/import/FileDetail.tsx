@@ -1,9 +1,7 @@
 import { TriangleAlert } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import type { Clash, ImportFile, Take, TakeGlobals } from '@/engine/api';
-import { call } from '@/engine/client';
 import { OptionFields } from '@/features/parts/OptionFields';
-import { useLoaded } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { namedOr } from '@/ui/ItemName';
 import { Badge } from '@/ui/Labels';
@@ -31,9 +29,8 @@ export function FileDetail({ file, choice }: Props) {
   const isMany = collections.length + environments.length > 1;
   const take = (list: 'collections' | 'environments', index: number) => (next: Take) =>
     change({ [list]: choice[list].with(index, next) });
-  const linked = useLinked(file, choice);
   const chooseUpdate = (isChosen: boolean) =>
-    change({ update: isChosen ? (collections[0]?.clash?.id ?? '') : '' });
+    change({ update: isChosen ? (file.update?.collection ?? '') : '' });
   return (
     <div data-scroll className={styles.detail}>
       <header className={styles.head}>
@@ -89,7 +86,7 @@ export function FileDetail({ file, choice }: Props) {
           canSkip={isMany}
           onTake={take('collections', index)}
           {...(index === 0 &&
-            linked && { update: { isChosen: Boolean(choice.update), choose: chooseUpdate } })}
+            file.update && { update: { isChosen: Boolean(choice.update), choose: chooseUpdate } })}
         >
           <Outline nodes={outline} more={more} isOpen={collections.length <= 3} />
         </Found>
@@ -132,25 +129,6 @@ export function FileDetail({ file, choice }: Props) {
       )}
     </div>
   );
-}
-
-/**
- * Whether the collection this specification file would clash with is linked to a specification, so
- * it can be updated instead. Offered first, once.
- */
-function useLinked(file: ImportFile, choice: Choice): boolean {
-  const isSpec = file.format === 'openapi' || file.format === 'swagger';
-  const existing = isSpec && file.path ? file.collections[0]?.clash?.id : undefined;
-  const { value } = useLoaded(existing ?? null, () =>
-    call('spec.state', { collection: existing ?? '' }),
-  );
-  const isLinked = Boolean(existing && value?.source);
-  useEffect(() => {
-    if (isLinked && existing && choice.update === undefined) {
-      choose(file.id, { update: existing });
-    }
-  }, [isLinked, existing, choice.update, file.id]);
-  return isLinked;
 }
 
 /** A large spec takes a few seconds; with no sign it looks like the changed option had no effect. */
