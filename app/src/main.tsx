@@ -22,6 +22,7 @@ import './state/recent';
 import './state/title';
 import './state/windows';
 import { fontsReady } from './styles/fonts';
+import { keepTyped } from './ui/keepTyped';
 
 const TOKEN = 'token';
 const asked = new URLSearchParams(location.hash.slice(1));
@@ -50,6 +51,7 @@ register(shell, ...FEATURES);
 await Promise.all([joinEngine(), fontsReady()]);
 appearIfSlow(() => platform.appear?.());
 watchMishaps();
+keepTyped();
 saveBeforeLeaving();
 startAutosave();
 begin(asked.get('workspace'));
