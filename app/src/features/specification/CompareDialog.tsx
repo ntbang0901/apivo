@@ -13,7 +13,16 @@ import { openCompare, openLink } from './actions';
 import { apply } from './apply';
 import { ChangeDetail } from './ChangeDetail';
 import { ChangeList } from './ChangeList';
-import { applyLabel, type Choices, keyOf, NO_CHOICES, rowsOf, toApply, toggled } from './choices';
+import {
+  answerOf,
+  applyLabel,
+  type Choices,
+  keyOf,
+  NO_CHOICES,
+  rowsOf,
+  toApply,
+  toggled,
+} from './choices';
 import styles from './specification.module.css';
 import { useComparison } from './useComparison';
 
@@ -39,11 +48,14 @@ export function CompareDialog({ collection, source, at, close }: Props) {
 
   const ready = comparison && !comparison.consent ? comparison : null;
   const order = ready ? toApply(ready.id, ready.changes, choices) : null;
+  const undecided = ready?.changes.filter(
+    (one) => one.kind === 'decision' && !answerOf(one, choices),
+  );
   const submit = async () => {
     if (!order || isWaiting) return;
     setBusy(true);
     try {
-      await apply(order, () => void openCompare(collection, source));
+      await apply(order, undecided?.length ?? 0, () => void openCompare(collection, source));
       close();
     } catch (error) {
       toastError(t("Couldn't apply the changes"), error);
@@ -150,7 +162,11 @@ function Found(props: FoundProps) {
   const take = (change: SpecChange, isTaken: boolean) =>
     setChoices((now) =>
       change.kind === 'decision'
-        ? { ...now, theirs: toggled(now.theirs, keyOf(change), isTaken) }
+        ? {
+            ...now,
+            theirs: toggled(now.theirs, keyOf(change), isTaken),
+            mine: toggled(now.mine, keyOf(change), !isTaken),
+          }
         : {
             ...now,
             off: toggled(now.off, keyOf(change), !isTaken),

@@ -53,6 +53,10 @@ export const vietnamese: Dictionary = {
   'Select a change to see it.': 'Chọn một thay đổi để xem.',
   'Which side to keep': 'Giữ bản nào',
   'Keep mine': 'Giữ bản của tôi',
+  'Your version stays, and this is asked again, until you choose.':
+    'Bản của bạn được giữ và lần sau vẫn hỏi lại, cho tới khi bạn chọn.',
+  '{count} {count:decision is|decisions are} still open.': 'Còn {count} chỗ chưa quyết định.',
+  'These operations will not be offered again': 'Các operation này sẽ không được đề nghị lại',
   'Use the specification': 'Dùng theo specification',
   Yours: 'Của bạn',
   'After this change': 'Sau thay đổi này',

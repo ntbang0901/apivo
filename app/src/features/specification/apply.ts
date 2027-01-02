@@ -14,22 +14,42 @@ async function undo(id: string, workspace: string | null): Promise<void> {
   }
 }
 
-function tell(done: SpecApplied, order: Required<SpecApplyParams>, workspace: string | null): void {
+function tell(
+  done: SpecApplied,
+  order: Required<SpecApplyParams>,
+  undecided: number,
+  workspace: string | null,
+): void {
   const count = done.updated + done.added;
-  const action = { label: t('Undo'), run: () => void undo(done.undo, workspace) };
-  if (count) {
-    const title = t('Updated {count} {count:request|requests}', { count });
-    toast(title, { kind: 'ok', action });
-  } else if (order.keep.length) {
-    toast(t('Your versions are kept'), { kind: 'ok', action });
-  }
+  const title = count
+    ? t('Updated {count} {count:request|requests}', { count })
+    : order.keep.length
+      ? t('Your versions are kept')
+      : order.leaveOut.length
+        ? t('These operations will not be offered again')
+        : null;
+  if (!title) return;
+  toast(title, {
+    kind: 'ok',
+    action: { label: t('Undo'), run: () => void undo(done.undo, workspace) },
+    ...(undecided && {
+      description: t('{count} {count:decision is|decisions are} still open.', { count: undecided }),
+    }),
+  });
 }
 
-/** Applies and says what happened. `again` reopens the comparison for what was left alone. */
-export async function apply(order: Required<SpecApplyParams>, again: () => void): Promise<void> {
+/**
+ * Applies and says what happened, with the `undecided` places nobody chose in. `again` reopens the
+ * comparison for what was left alone.
+ */
+export async function apply(
+  order: Required<SpecApplyParams>,
+  undecided: number,
+  again: () => void,
+): Promise<void> {
   const workspace = currentWorkspace();
   const done = await call('spec.apply', order);
-  tell(done, order, workspace);
+  tell(done, order, undecided, workspace);
   if (done.stale.length) {
     toast(t('Changed since the comparison. Compare again.'), {
       description: done.stale.join(', '),

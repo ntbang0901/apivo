@@ -37,10 +37,10 @@ const changes = [
 ];
 
 describe('what gets applied', () => {
-  it('takes changes and new requests, and keeps the user’s side of decisions', () => {
+  it('takes changes and new requests, and settles no decision nobody made', () => {
     const order = toApply('c', changes, NO_CHOICES);
     expect(order.changes).toEqual([1, 3, 5]);
-    expect(order.keep).toEqual([2]);
+    expect(order.keep).toEqual([]);
     expect(applyLabel(order)).toBe('Apply 3 changes');
   });
 
@@ -48,6 +48,7 @@ describe('what gets applied', () => {
     const [update, decision, added] = changes;
     if (!update || !decision || !added) throw new Error('no changes');
     const choices = {
+      ...NO_CHOICES,
       off: toggled(new Set(), keyOf(update), true),
       theirs: toggled(new Set(), keyOf(decision), true),
       leftOut: toggled(new Set(), keyOf(added), true),
@@ -60,8 +61,12 @@ describe('what gets applied', () => {
   });
 
   it('does not promise changes when there are only versions to keep', () => {
-    const order = toApply('c', [change(2, 'decision'), change(4, 'gone')], NO_CHOICES);
+    const decision = change(2, 'decision');
+    const mine = { ...NO_CHOICES, mine: new Set([keyOf(decision)]) };
+    const order = toApply('c', [decision, change(4, 'gone')], mine);
+    expect(order.keep).toEqual([2]);
     expect(applyLabel(order)).toBe('Keep my versions');
+    expect(applyLabel(toApply('c', [decision], NO_CHOICES))).toBe('Done');
     expect(applyLabel(toApply('c', [change(4, 'gone')], NO_CHOICES))).toBe('Done');
   });
 });

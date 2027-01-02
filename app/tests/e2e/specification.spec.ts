@@ -132,7 +132,12 @@ test('a place both sides changed is kept once and asked again only when it moves
   await collectionMenu(page, 'Compare with specification…');
   const shown = dialog(page);
   await expect(shown.getByText('You and the specification both changed this.')).toBeVisible();
-  await expect(shown.getByRole('radio', { name: 'Keep mine' })).toBeChecked();
+  // Closing without an answer settles nothing.
+  await expect(shown.getByRole('radio', { name: 'Keep mine' })).not.toBeChecked();
+  await shown.getByRole('button', { name: 'Done' }).click();
+  await expect(shown).toBeHidden();
+  await collectionMenu(page, 'Compare with specification…');
+  await shown.getByRole('radio', { name: 'Keep mine' }).click();
   await shown.getByRole('button', { name: 'Keep my versions' }).click();
   await expect(page.getByText('Your versions are kept')).toBeVisible();
   expect((await docOf(workspace, 'Old thing')).doc.url).toBe('{{baseUrl}}/mine');

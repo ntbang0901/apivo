@@ -8,13 +8,20 @@ import { t } from '@/i18n';
 export interface Choices {
   /** Changes and new requests not to bring in. */
   off: ReadonlySet<string>;
-  /** Decisions where the specification wins. Every other one keeps what the user has. */
+  /** Decisions where the specification wins. */
   theirs: ReadonlySet<string>;
+  /** Decisions where the user's version stays for good. One in neither set is asked again. */
+  mine: ReadonlySet<string>;
   /** New operations not to be offered again. */
   leftOut: ReadonlySet<string>;
 }
 
-export const NO_CHOICES: Choices = { off: new Set(), theirs: new Set(), leftOut: new Set() };
+export const NO_CHOICES: Choices = {
+  off: new Set(),
+  theirs: new Set(),
+  mine: new Set(),
+  leftOut: new Set(),
+};
 
 export const keyOf = ({ kind, id, at, parts }: SpecChange): string =>
   [kind, id, at, ...parts.map((part) => `${part.area} ${part.name}`)].join('|');
@@ -33,6 +40,13 @@ export function isTaken(change: SpecChange, choices: Choices): boolean {
   return !choices.off.has(key) && !choices.leftOut.has(key);
 }
 
+/** Which side a decision went to, empty while the user has not said. */
+export function answerOf(change: SpecChange, choices: Choices): 'mine' | 'theirs' | '' {
+  const key = keyOf(change);
+  if (choices.theirs.has(key)) return 'theirs';
+  return choices.mine.has(key) ? 'mine' : '';
+}
+
 export function toApply(
   comparison: string,
   changes: SpecChange[],
@@ -41,7 +55,7 @@ export function toApply(
   const taken = changes.filter(
     (one) => one.kind !== 'gone' && one.kind !== 'match' && isTaken(one, choices),
   );
-  const kept = changes.filter((one) => one.kind === 'decision' && !isTaken(one, choices));
+  const kept = changes.filter((one) => answerOf(one, choices) === 'mine');
   const leftOut = changes.filter((one) => one.kind === 'new' && choices.leftOut.has(keyOf(one)));
   return {
     comparison,

@@ -9,7 +9,7 @@ import { openItem } from '@/state/tabs';
 import { Button } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
 import { Segmented } from '@/ui/Toggle';
-import { type Choices, isTaken, keyOf } from './choices';
+import { answerOf, type Choices, keyOf } from './choices';
 import styles from './specification.module.css';
 import { reasonOf, sentenceOf, summary } from './words';
 
@@ -27,6 +27,7 @@ interface Props {
 export function ChangeDetail(props: Props) {
   const { comparison, change, choices, onTake } = props;
   const isLeftOut = choices.leftOut.has(keyOf(change));
+  const answer = answerOf(change, choices);
   return (
     <section className={styles.detail} aria-label={change.name}>
       <h3 className={styles.heading}>
@@ -41,13 +42,18 @@ export function ChangeDetail(props: Props) {
           <Values change={change} />
           <Segmented
             label={t('Which side to keep')}
-            value={isTaken(change, choices) ? 'theirs' : 'mine'}
+            value={answer}
             options={[
               { value: 'mine', label: t('Keep mine') },
               { value: 'theirs', label: t('Use the specification') },
             ]}
             onChange={(side) => onTake(change, side === 'theirs')}
           />
+          {!answer && (
+            <p className={styles.reason}>
+              {t('Your version stays, and this is asked again, until you choose.')}
+            </p>
+          )}
         </>
       )}
       {change.kind === 'match' && <Candidates key={change.at} {...props} />}
