@@ -212,16 +212,16 @@ mod typed {
 set timeout 20
 spawn -noecho $env(PROGRAM) login $env(LINK)
 expect {
-    "Username: " { send "$env(LOGIN)\r" }
+    "Username: " { send -- "$env(LOGIN)\r" }
     timeout { exit 90 }
 }
 expect {
-    "Password: " { send "$env(PASSWORD)\r" }
+    "Password: " { send -- "$env(PASSWORD)\r" }
     timeout { exit 91 }
 }
 if {[info exists env(CODE)]} {
     expect {
-        "Two-factor code: " { send "$env(CODE)\r" }
+        "Two-factor code: " { send -- "$env(CODE)\r" }
         timeout { exit 92 }
     }
 }
@@ -358,11 +358,11 @@ exit [lindex [wait] 3]
 set timeout 20
 spawn -noecho $env(PROGRAM) login $env(ADDRESS) --no-browser
 expect {
-    "Username: " { send "$env(LOGIN)\r" }
+    "Username: " { send -- "$env(LOGIN)\r" }
     timeout { exit 90 }
 }
 expect {
-    "Password: " { send "$env(PASSWORD)\r" }
+    "Password: " { send -- "$env(PASSWORD)\r" }
     timeout { exit 91 }
 }
 expect {
@@ -416,7 +416,7 @@ exit [lindex [wait] 3]
         server.clock.advance(Duration::from_secs(90));
 
         let password = &server.owner.password;
-        let wrong = typing(&place, &server, "not the password at all", None).exits(1);
+        let wrong = typing(&place, &server, "-not the password at all", None).exits(1);
         assert!(
             wrong.out.contains("wrong username or password"),
             "{wrong:?}"
