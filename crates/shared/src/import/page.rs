@@ -5,6 +5,7 @@ use std::{collections::HashMap, io, sync::Mutex};
 use url::Url;
 
 use super::lock;
+use crate::secrets::is_secret_param;
 
 /// Each file is one network call. Even finely split real specifications stay well below this.
 const MOST_PAGES: usize = 500;
@@ -28,6 +29,7 @@ pub fn saved_address(mut url: Url) -> (String, bool) {
         let name = name.to_ascii_lowercase();
         SECRET.iter().any(|part| name.ends_with(part)) || name.starts_with("x-amz-")
     };
+    let is_secret = |name: &str| is_secret(name) || is_secret_param("", name);
     let had_account = !url.username().is_empty() || url.password().is_some();
     // Only fails when the address has no host, which a web address always has.
     let _ = url.set_username("");
@@ -158,6 +160,30 @@ mod tests {
             Ok(url.to_string().into_bytes())
         };
         Page::new("a.yaml".into(), vec![], Url::parse(link).unwrap(), fetch)
+    }
+
+    #[test]
+    fn a_remembered_address_keeps_no_secret_whatever_it_is_called() {
+        let saved = |link: &str| saved_address(Url::parse(link).unwrap());
+        for name in [
+            "token",
+            "api_key",
+            "X-Amz-Date",
+            "pwd",
+            "pass",
+            "passwd",
+            "jwt",
+            "sid",
+            "sessionId",
+            "passphrase",
+            "otp",
+        ] {
+            let link = format!("https://a.test/api.yaml?{name}=hidden-1&version=2");
+            let expected = ("https://a.test/api.yaml?version=2".to_owned(), true);
+            assert_eq!(saved(&link), expected, "{name}");
+        }
+        let plain = "https://a.test/api.yaml?version=2&tokenType=x";
+        assert_eq!(saved(plain), (plain.to_owned(), false));
     }
 
     #[test]
