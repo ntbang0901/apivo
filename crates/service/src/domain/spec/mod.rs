@@ -99,6 +99,10 @@ impl Specs {
         id
     }
 
+    fn put_back(&self, id: String, done: write::Done) {
+        lock(&self.done).push_back((id, done));
+    }
+
     fn take_done(&self, id: &str, space: &str) -> Result<write::Done, ApiError> {
         let mut all = lock(&self.done);
         let at = all
@@ -421,7 +425,12 @@ struct SpecUndoParams {
 
 async fn undo(ctx: Ctx, params: SpecUndoParams) -> Result<(), ApiError> {
     let done = ctx.app.specs().take_done(&params.id, &ctx.space()?.id)?;
-    write::undo(&ctx, done).await
+    let undone = write::undo(&ctx, done.clone()).await;
+    if undone.is_err() {
+        // Taking it back again does nothing to what was already taken back.
+        ctx.app.specs().put_back(params.id, done);
+    }
+    undone
 }
 
 #[derive(Deserialize, TS)]
@@ -454,17 +463,19 @@ async fn link(ctx: Ctx, params: SpecLinkParams) -> Result<SpecLinked, ApiError> 
     let fresh = source::fresh(&ctx, &found, options.clone()).await?;
     source::trust(&ctx, &found)?;
     let (source, stripped) = written(&root, &found);
-    let (marked, servers, hash) = tokio::task::spawn_blocking(move || {
+    let given = record_of(&fresh);
+    let (marked, settles) = tokio::task::spawn_blocking(move || {
         let done = drift::compare(&current, &fresh, &Choices::default());
-        (done.updates, done.record.servers, done.record.hash)
+        (done.updates, done.settles)
     })
     .await?;
     let record = CollectionSpec {
         source: source.clone(),
         options,
-        hash,
-        servers,
-        applied: Some(now()),
+        hash: given.hash,
+        servers: given.servers,
+        // Linking alone takes nothing.
+        applied: if settles { Some(now()) } else { old.applied },
         left_out: old.left_out,
     };
     let id = params.collection;

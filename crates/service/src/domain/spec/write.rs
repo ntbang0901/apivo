@@ -1,18 +1,20 @@
 //! Writing what was chosen from a comparison, and taking it back without losing later edits.
 
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use apivo_local::ChangeKind;
 use apivo_spec::drift::{Added, Comparison};
-use apivo_store::{CollectionSpec, Doc, Place, Save, Tree, Workspace, merge_lines};
+use apivo_store::{CollectionSpec, Doc, Place, RequestSpec, Save, Tree, Workspace, merge_lines};
 
 use crate::{ApiError, ctx::Ctx, domain::trash};
 
 /// What one apply wrote, enough to take it back.
+#[derive(Clone)]
 pub(crate) struct Done {
     pub space: String,
     pub collection: String,
-    record: Option<CollectionSpec>,
+    /// The record of the collection, before and after.
+    record: (CollectionSpec, CollectionSpec),
     /// ID, before, after.
     pub changed: Vec<(String, Arc<Doc>, Arc<Doc>)>,
     pub added: Vec<(String, Arc<Doc>)>,
@@ -107,8 +109,22 @@ fn add(
     collection: &str,
     all: &[Added],
     done: &mut Done,
+    stale: &mut Vec<String>,
 ) -> Result<(), ApiError> {
+    let mut known = HashSet::new();
+    files.tree(collection)?.visit(&mut |one| {
+        if let Doc::Request(doc) = one.doc.as_ref() {
+            known.extend(RequestSpec::of(&doc.extra).map(|spec| spec.at));
+        }
+    });
     for one in all {
+        // Added since the comparison, by applying it twice or by someone else.
+        if let Doc::Request(doc) = one.tree.doc.as_ref()
+            && RequestSpec::of(&doc.extra).is_some_and(|spec| known.contains(&spec.at))
+        {
+            stale.push(doc.name.clone());
+            continue;
+        }
         let parent = folder_for(files, collection, &one.folders, &mut done.folders)?;
         let place = Place {
             parent: Some(parent),
@@ -153,10 +169,18 @@ fn write(
         kind: _,
     } = order;
     let (mut doc, record) = record_of(files, &collection)?;
+    let next = match comparison.settles {
+        true => CollectionSpec {
+            source,
+            applied: Some(applied),
+            ..comparison.record
+        },
+        false => comparison.record,
+    };
     let mut done = Done {
         space,
         collection: collection.clone(),
-        record,
+        record: (record.unwrap_or_default(), next.clone()),
         changed: vec![],
         added: vec![],
         folders: vec![],
@@ -180,11 +204,6 @@ fn write(
         done.changed
             .push((id, entry.doc.clone(), entry.doc.clone()));
     }
-    let next = CollectionSpec {
-        source,
-        applied: Some(applied),
-        ..comparison.record
-    };
     if let Doc::Collection(found) = &mut doc {
         next.put(&mut found.extra);
     }
@@ -193,13 +212,16 @@ fn write(
         doc,
         expected: None,
     });
-    let updated = comparison.updated.saturating_sub(stale.len());
+    let updated = saves
+        .iter()
+        .filter(|save| comparison.updated.contains(&save.id))
+        .count();
     files.save_all(saves)?;
     for (id, _, after) in &mut done.changed {
         *after = files.get(id)?.doc.clone();
     }
     // All or nothing: half an update would have no undo.
-    if let Err(error) = add(files, &collection, &comparison.adds, &mut done) {
+    if let Err(error) = add(files, &collection, &comparison.adds, &mut done, &mut stale) {
         revert(files, ctx, trash, done)?;
         return Err(ApiError {
             message: format!("{}; nothing was changed", error.message),
@@ -285,7 +307,28 @@ fn revert(
         }
     }
     if files.get(&done.collection).is_ok() {
-        put_record(files, &done.collection, done.record.as_ref())?;
+        let now = record_of(files, &done.collection)?.1.unwrap_or_default();
+        put_record(files, &done.collection, Some(&taken_back(now, done.record)))?;
     }
     Ok(())
+}
+
+/// The record without what one apply wrote into it. What a later apply or the user changed since
+/// stays, so that undoing two in any order ends where it began.
+fn taken_back(
+    mut now: CollectionSpec,
+    (before, after): (CollectionSpec, CollectionSpec),
+) -> CollectionSpec {
+    if now.hash == after.hash {
+        now.hash = before.hash;
+        now.servers = before.servers;
+        now.applied = before.applied;
+    }
+    if now.source == after.source {
+        now.source = before.source;
+    }
+    if now.left_out == after.left_out {
+        now.left_out = before.left_out;
+    }
+    now
 }

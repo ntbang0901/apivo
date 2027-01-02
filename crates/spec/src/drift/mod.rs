@@ -93,10 +93,13 @@ pub struct Comparison {
     /// Requests to write, as the choices leave them.
     pub updates: Vec<(String, RequestDoc)>,
     pub adds: Vec<Added>,
-    /// Requests among `updates` that got something from the specification.
-    pub updated: usize,
+    /// Those among `updates` that got something from the specification.
+    pub updated: BTreeSet<String>,
     /// The record of the collection after the choices.
     pub record: CollectionSpec,
+    /// Whether the collection is done with this document: something was chosen, or nothing was left
+    /// to choose.
+    pub settles: bool,
 }
 
 struct Given<'a> {
@@ -300,7 +303,9 @@ pub fn compare(current: &Tree, fresh: &Tree, choices: &Choices) -> Comparison {
         // specification is told apart from what the user wrote.
         let adopts = unmarked && listed.parts.is_empty();
         if done.took || done.kept || adopts {
-            out.updated += usize::from(done.took);
+            if done.took {
+                out.updated.insert(side.id.to_owned());
+            }
             out.updates.push((side.id.to_owned(), done.doc));
         }
     }
@@ -386,13 +391,16 @@ pub fn compare(current: &Tree, fresh: &Tree, choices: &Choices) -> Comparison {
                 .collect(),
         });
     }
+    // Looking and taking nothing leaves the document as different as it was.
+    let is_offered = out.changes.iter().any(|one| one.kind != ChangeKind::Gone);
+    let is_chosen = [&choices.take, &choices.keep, &choices.leave_out]
+        .iter()
+        .any(|numbers| !numbers.is_empty());
+    out.settles = is_chosen || !is_offered;
+    if !out.settles {
+        out.record = record;
+    }
     out
-}
-
-/// The requests of a collection that would have nothing to take but have no mark yet, marked. For
-/// linking a collection that did not come from the specification.
-pub fn adopt(current: &Tree, fresh: &Tree) -> Vec<(String, RequestDoc)> {
-    compare(current, fresh, &Choices::default()).updates
 }
 
 /// Marks one imported request with the operation it was made from.

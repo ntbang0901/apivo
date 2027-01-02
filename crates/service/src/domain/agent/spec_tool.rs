@@ -253,12 +253,23 @@ fn chosen(listed: &[SpecChange], given: &ApplySpec) -> Result<(Vec<u32>, Vec<u32
     Ok((take, given.keep.clone()))
 }
 
+/// What waits for the user after this: the agent tells them, and settles none of it itself.
+fn left_open(listed: &[SpecChange], take: &[u32], keep: &[u32]) -> Vec<Value> {
+    listed
+        .iter()
+        .filter(|one| matches!(one.kind, SpecChangeKind::Decision | SpecChangeKind::Match))
+        .filter(|one| !take.contains(&one.n) && !keep.contains(&one.n))
+        .map(|one| json!({ "n": one.n, "kind": one.kind }))
+        .collect()
+}
+
 pub(super) async fn apply_spec(ctx: &Ctx, given: ApplySpec) -> Result<Reply, String> {
     let listed = spec::listed(ctx, &given.comparison).map_err(said)?;
     let (take, keep) = chosen(&listed.changes, &given)?;
     if take.is_empty() && keep.is_empty() {
         return Err("there is nothing to apply".into());
     }
+    let left = left_open(&listed.changes, &take, &keep);
     let prepared = spec::prepare(ctx, &given.comparison, |_| Choices {
         take: take.into_iter().collect(),
         keep: keep.into_iter().collect(),
@@ -311,6 +322,7 @@ pub(super) async fn apply_spec(ctx: &Ctx, given: ApplySpec) -> Result<Reply, Str
         "updated": written.updated,
         "added": written.added,
         "changedSinceCompared": written.stale,
+        "stillOpen": left,
         "next": "undo takes this back. compare_spec again shows what is left.",
     })))
 }

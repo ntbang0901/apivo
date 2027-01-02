@@ -229,6 +229,30 @@ async fn an_update_that_cannot_be_written_whole_changes_nothing() {
 }
 
 #[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn an_undo_that_failed_can_be_tried_again() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    let before = bench.files();
+    fs::write(&path, newer()).unwrap();
+    let found = compare(&bench, &shop).await;
+    let done = apply(&bench, &found, all(&found), vec![]).await;
+
+    let folder = find_folder(&bench.root(), "shop");
+    let open = fs::metadata(&folder).unwrap().permissions();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).unwrap();
+    bench
+        .fails("spec.undo", json!({ "id": done["undo"] }))
+        .await;
+    fs::set_permissions(&folder, open).unwrap();
+    bench.call("spec.undo", json!({ "id": done["undo"] })).await;
+    assert_eq!(bench.files(), before);
+}
+
+#[cfg(unix)]
 fn find_folder(root: &std::path::Path, name: &str) -> PathBuf {
     let mut waiting = vec![root.to_owned()];
     while let Some(dir) = waiting.pop() {
@@ -292,6 +316,129 @@ async fn a_place_both_sides_changed_is_asked_once() {
     apply(&bench, &found, asked, vec![]).await;
     let url = read(&bench, "Old thing").await["url"].to_string();
     assert!(url.contains("/oldest"), "{url}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn applying_the_same_comparison_twice_adds_nothing_twice() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    fs::write(&path, newer()).unwrap();
+    let found = compare(&bench, &shop).await;
+    let first = apply(&bench, &found, all(&found), vec![]).await;
+    assert_eq!((&first["updated"], &first["added"]), (&json!(3), &json!(1)));
+
+    let again = apply(&bench, &found, all(&found), vec![]).await;
+    assert_eq!((&again["updated"], &again["added"]), (&json!(0), &json!(0)));
+    let tree = bench.call("workspace.tree", json!({})).await;
+    let owners = tree["nodes"].as_object().unwrap().values();
+    let owners = owners.filter(|node| node["name"] == "List owners").count();
+    assert_eq!(owners, 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_applies_at_once_add_each_operation_once_and_undo_in_any_order() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    let before = bench.files();
+    fs::write(&path, newer()).unwrap();
+    let found = compare(&bench, &shop).await;
+    let (one, two) = tokio::join!(
+        apply(&bench, &found, all(&found), vec![]),
+        apply(&bench, &found, all(&found), vec![])
+    );
+    let sum = |key: &str| one[key].as_u64().unwrap() + two[key].as_u64().unwrap();
+    assert_eq!((sum("updated"), sum("added")), (3, 1), "{one} {two}");
+    for done in [one, two] {
+        bench.call("spec.undo", json!({ "id": done["undo"] })).await;
+    }
+    assert_eq!(bench.files(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_specification_cannot_reach_beyond_its_own_folder() {
+    let server = Server::start();
+    server.reply("/parts.yaml", Reply::text("name: fetched-name"));
+    let bench = Bench::new().await;
+    fs::write(bench.dir().join("private.yaml"), "name: private-name").unwrap();
+    fs::create_dir(bench.root().join("specs")).unwrap();
+    let text = OLD.replace(
+        "parameters: [{ name: limit, in: query, schema: { type: integer, example: 10 } }]",
+        &format!(
+            "parameters: [{{ $ref: '{}' }}, {{ $ref: '{}' }}, {{ $ref: '../../private.yaml' }}]",
+            server.url("/parts.yaml"),
+            bench.dir().join("private.yaml").display()
+        ),
+    );
+    fs::write(bench.root().join("specs/api.yaml"), text).unwrap();
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Shop" }))
+        .await;
+    let params = json!({ "collection": shop, "source": "specs/api.yaml" });
+    let found = bench.call("spec.compare", params).await;
+    apply(&bench, &found, all(&found), vec![]).await;
+    find(&bench, "List pets").await;
+    assert!(!bench.files().contains("private-name"));
+    assert!(!bench.files().contains("fetched-name"));
+    assert!(server.requests().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_change_is_told_until_something_is_decided_about_it() {
+    let bench = Bench::new().await;
+    let path = spec_file(&bench, OLD);
+    let shop = import(&bench, json!({ "type": "path", "path": path })).await;
+    let state = async || {
+        let params = json!({ "collection": shop });
+        bench.call("spec.state", params).await
+    };
+    fs::write(&path, newer()).unwrap();
+    let old = state().await;
+    let found = compare(&bench, &shop).await;
+    apply(&bench, &found, vec![], vec![]).await;
+    assert_eq!(state().await, old);
+    assert_eq!(old["changed"], true);
+
+    // Only the words of the document changed: nothing to choose, so nothing more to say.
+    fs::write(&path, format!("# a comment\n{OLD}")).unwrap();
+    assert_eq!(state().await["changed"], true);
+    let found = compare(&bench, &shop).await;
+    assert_eq!(found["changes"], json!([]));
+    apply(&bench, &found, vec![], vec![]).await;
+    assert_eq!(state().await["changed"], false);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn importing_a_specification_again_offers_the_collection_it_belongs_to() {
+    let server = Server::start();
+    server.reply("/api.yaml", Reply::text(OLD));
+    let bench = Bench::new().await;
+    let source = json!({ "type": "text", "text": server.url("/api.yaml?token=abc123") });
+    let shop = import(&bench, source.clone()).await;
+    let params = json!({ "id": "again", "sources": [source] });
+    let plan = bench.call("import.read", params).await;
+    let update = &plan["files"][0]["update"];
+    assert_eq!(update["collection"], shop, "{plan:#}");
+    assert_eq!(update["linked"], true);
+    // With the token, or the download it is for would be refused.
+    let params = json!({ "collection": shop, "source": update["source"] });
+    let found = bench.call("spec.compare", params).await;
+    assert_eq!(found["stripped"], true);
+    assert!(
+        server
+            .requests()
+            .last()
+            .unwrap()
+            .target()
+            .contains("abc123")
+    );
+    assert!(!bench.files().contains("abc123"));
+
+    let pasted = json!({ "type": "text", "text": OLD });
+    let params = json!({ "id": "pasted", "sources": [pasted] });
+    let plan = bench.call("import.read", params).await;
+    assert!(plan["files"][0]["update"].is_null(), "{plan:#}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -444,6 +591,9 @@ async fn a_collection_from_elsewhere_can_be_linked() {
 
     let params = json!({ "collection": shop, "source": path });
     bench.call("spec.link", params).await;
+    let params = json!({ "collection": shop });
+    let state = bench.call("spec.state", params).await;
+    assert!(state["applied"].is_null(), "nothing was taken: {state}");
     let found = compare(&bench, &shop).await;
     assert!(numbers(&found, "new").len() == 3, "{found:#}");
     let doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
