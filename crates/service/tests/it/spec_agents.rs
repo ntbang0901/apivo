@@ -151,6 +151,27 @@ async fn an_agent_reads_only_the_linked_specification_or_a_file_of_the_workspace
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_download_for_an_agent_is_not_led_to_a_host_the_workspace_keeps_from_agents() {
+    let server = Server::start();
+    server.reply("/api.yaml", Reply::text(OLD));
+    server.reply("/other.yaml", Reply::text(newer()));
+    let bench = Bench::new().await;
+    let url = server.url("/api.yaml");
+    let shop = import(&bench, json!({ "type": "text", "text": url })).await;
+    let _user = User::agreeing(&bench);
+    let manifest = bench.root().join("apivo.yaml");
+    let text = fs::read_to_string(&manifest).unwrap();
+    fs::write(&manifest, format!("{text}agents:\n  hosts: [127.0.0.1]\n")).unwrap();
+    said(&bench, "compare_spec", json!({ "collection": shop })).await;
+
+    let other = server.url("/other.yaml").replace("127.0.0.1", "localhost");
+    server.reply("/api.yaml", Reply::new(302).header("Location", &other));
+    let why = refused(&bench, "compare_spec", json!({ "collection": shop })).await;
+    assert!(!server.trail().contains("/other.yaml"), "{why}");
+    assert!(why.contains("localhost"), "{why}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn downloading_a_linked_specification_is_asked_about_like_any_send() {
     let server = Server::start();
     server.reply("/api.yaml", Reply::text(OLD));

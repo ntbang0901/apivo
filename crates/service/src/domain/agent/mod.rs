@@ -49,7 +49,7 @@ pub(crate) use permit::{AgentAction, describe_unanswered};
 pub use permit::{AgentClient, Consent};
 pub(crate) use reach::{record_reached, record_user_send};
 pub(crate) use scripts::{Changed, adds_any_of, follow_draft, follow_scripts, unreviewed};
-pub(crate) use seal::{seal_for, seal_for_run};
+pub(crate) use seal::{download_guard, seal_for, seal_for_run};
 
 use crate::{ApiError, ctx::Ctx, route::Route, space::lock};
 

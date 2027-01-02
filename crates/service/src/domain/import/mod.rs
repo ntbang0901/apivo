@@ -31,6 +31,7 @@ pub(crate) use env_file::watch;
 use crate::{
     ApiError,
     ctx::Ctx,
+    domain::agent::download_guard,
     network,
     route::{Nothing, Route},
     space::lock,
@@ -320,5 +321,6 @@ pub(crate) fn downloader(
     let client = network::client(&ctx.app, &settings)
         .map_err(|error| apivo_shared::Error::refused(error.message))?;
     let verify = settings.send.verify_tls.unwrap_or(true);
-    Ok(web::Downloader::new(client, verify))
+    let downloader = web::Downloader::new(client, verify);
+    Ok(downloader.map(|one| one.guarded(download_guard(ctx))))
 }

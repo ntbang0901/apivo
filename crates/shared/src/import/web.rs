@@ -1,9 +1,9 @@
 //! Downloading a file from a web address, and telling which addresses are really Git repositories.
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use apivo_core::{Body, Headers, Request};
-use apivo_http::{Client, ClientConfig, SendOptions};
+use apivo_http::{Client, ClientConfig, Guard, SendOptions};
 use apivo_model::{Encoding, UrlDef};
 use url::Url;
 
@@ -278,6 +278,13 @@ impl Downloader {
         };
         let client = Client::new(config).map_err(|error| error.to_string())?;
         Ok(Self { client, options })
+    }
+
+    /// Asks `guard` before every exchange, redirects included.
+    #[must_use]
+    pub fn guarded(mut self, guard: Option<Arc<dyn Guard>>) -> Self {
+        self.options.guard = guard;
+        self
     }
 
     /// The content, with the address it really lives at after following redirects.

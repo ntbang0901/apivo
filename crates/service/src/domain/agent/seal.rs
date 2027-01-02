@@ -127,6 +127,28 @@ impl Guard for AsAsked {
     }
 }
 
+/// Keeps a download made for an agent on the hosts the workspace file lets agents reach.
+struct Fence(Ceiling);
+
+impl Guard for Fence {
+    fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred> {
+        match self.0.lets_host(&request.url.host) && self.0.lets_method(&request.method) {
+            true => Ok(None),
+            false => Err(Barred {
+                secret: String::new(),
+                host: request.url.host_header(),
+                redirected,
+            }),
+        }
+    }
+}
+
+/// `None` when it is the user who downloads.
+pub(crate) fn download_guard(ctx: &Ctx) -> Option<Arc<dyn Guard>> {
+    let seat = ctx.agent.as_ref()?;
+    Some(Arc::new(Fence(seat.ceiling.clone())))
+}
+
 /// Holds a turn to its limits for the requests that were not counted before they started.
 struct Counted {
     keeper: Arc<dyn Guard>,
