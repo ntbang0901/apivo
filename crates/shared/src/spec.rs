@@ -32,13 +32,21 @@ pub enum Source {
 /// Whether a path is on another computer. On Windows merely looking at one signs the user in there,
 /// so a path the user did not choose must not get as far as [`locate`].
 pub fn is_share(source: &str) -> bool {
-    let text = source.trim();
-    text.starts_with("//") || text.starts_with(r"\\")
+    let text = bare(source);
+    // Either slash may come first, and what follows `~/` replaces the home folder when absolute.
+    let mut start = text.strip_prefix("~/").unwrap_or(text).chars();
+    let mut is_slash = || matches!(start.next(), Some('/' | '\\'));
+    is_slash() && is_slash()
+}
+
+/// A path copied from a terminal or file manager often comes in quotes.
+fn bare(source: &str) -> &str {
+    source.trim().trim_matches(['"', '\''])
 }
 
 /// Where `source`, as written in a collection or typed by the user, points.
 pub fn locate(root: &Path, source: &str) -> Result<Source, Error> {
-    let text = source.trim().trim_matches(['"', '\'']);
+    let text = bare(source);
     if text.starts_with("http://") || text.starts_with("https://") {
         let url = Url::parse(text).map_err(|_| Error::invalid("this is not a valid address"))?;
         return Ok(Source::Address(url));

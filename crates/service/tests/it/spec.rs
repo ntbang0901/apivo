@@ -577,6 +577,11 @@ async fn another_computer_named_by_a_collection_is_not_looked_at() {
     for source in [
         "//elsewhere.test/share/api.yaml",
         r"\\elsewhere.test\share\api.yaml",
+        // The same place, spelled in ways reading a path forgives.
+        r#""\\elsewhere.test\share\api.yaml""#,
+        "'//elsewhere.test/share/api.yaml'",
+        r"\/elsewhere.test\share\api.yaml",
+        "~///elsewhere.test/share/api.yaml",
     ] {
         change(&bench, "Shop", |doc| {
             doc["spec"] = json!({ "source": source })

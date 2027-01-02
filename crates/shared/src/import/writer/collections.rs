@@ -1,6 +1,11 @@
 //! The collections, folders and requests of an import.
 
-use std::{collections::HashSet, path::Path, slice, sync::Arc};
+use std::{
+    collections::HashSet,
+    path::{Component, Path},
+    slice,
+    sync::Arc,
+};
 
 use apivo_store::{AuthDoc, CollectionDoc, CollectionSpec, Doc, FolderDoc, Place, Tree};
 use serde_json::Value;
@@ -9,17 +14,27 @@ use super::{Desk, DoneNote, Take, Writer, take_secrets};
 use crate::{
     Error,
     import::{doc_mut, same_collection},
+    spec::is_share,
 };
 
 /// `source` as written from the workspace root, when it is a file inside it. One that is not absolute
 /// came with a copied collection and is such a path already.
 fn from_root(source: &str, root: &Path) -> String {
-    let inside = Path::new(source)
-        .is_absolute()
-        .then(|| Path::new(source).canonicalize().ok())
-        .flatten()
-        .zip(root.canonicalize().ok())
-        .and_then(|(file, root)| file.strip_prefix(root).ok().map(Path::to_owned));
+    let path = Path::new(source);
+    let inside = if is_share(source) {
+        // A copied collection may name any computer, so only the text is compared.
+        let is_below = is_share(&root.to_string_lossy())
+            && !path.components().any(|part| part == Component::ParentDir);
+        is_below
+            .then(|| path.strip_prefix(root).ok().map(Path::to_owned))
+            .flatten()
+    } else {
+        path.is_absolute()
+            .then(|| path.canonicalize().ok())
+            .flatten()
+            .zip(root.canonicalize().ok())
+            .and_then(|(file, root)| file.strip_prefix(root).ok().map(Path::to_owned))
+    };
     match inside {
         Some(inside) => inside
             .components()
@@ -199,5 +214,31 @@ fn inside(parent: &str) -> Place {
     Place {
         parent: Some(parent.to_owned()),
         index: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_source_on_another_computer_is_not_looked_at() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        std::fs::write(root.join("api.yaml"), "").unwrap();
+        let file = root.join("api.yaml").to_string_lossy().into_owned();
+        assert_eq!(from_root(&file, &root), "api.yaml");
+        // Recognizing the file through this spelling would take looking at it.
+        let share = format!("/{file}");
+        assert_eq!(from_root(&share, &root), share);
+        // A workspace on a share still names its own files from its root.
+        let root = Path::new("//files.test/team");
+        assert_eq!(
+            from_root("//files.test/team/a/api.yaml", root),
+            "a/api.yaml"
+        );
+        for other in ["//else.test/team/api.yaml", "//files.test/team/../api.yaml"] {
+            assert_eq!(from_root(other, root), other);
+        }
     }
 }
