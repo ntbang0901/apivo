@@ -59,6 +59,31 @@ impl Row {
         origin.set.disk_path(&origin.path)
     }
 
+    /// Whether this is an OpenAPI or Swagger document.
+    pub fn is_spec(&self) -> bool {
+        self.format.is_some_and(is_spec)
+    }
+
+    /// What the collection built from this document remembers about it. `None` for a file that
+    /// carries the record of another document, which whoever made the file wrote.
+    fn spec(&self) -> Option<CollectionSpec> {
+        if !self.is_spec() {
+            return None;
+        }
+        let tree = self.outcome.as_ref().ok()?.collections.first()?;
+        match tree.doc.as_ref() {
+            Doc::Collection(doc) => CollectionSpec::of(&doc.extra),
+            _ => None,
+        }
+    }
+
+    /// Where the specification this was read from can be read again. `None` for anything else.
+    pub fn spec_address(&self) -> Option<String> {
+        self.spec()?;
+        let origin = self.origin.as_ref()?;
+        origin.set.address_of(&origin.path)
+    }
+
     fn environments(&self) -> &[EnvironmentDoc] {
         let bundle = self.outcome.as_ref();
         bundle.map_or(&[], |bundle| &bundle.environments)
@@ -281,16 +306,10 @@ impl Plan {
         let rows = files
             .into_iter()
             .filter_map(|file| self.rows.iter().find(|row| row.id == file));
-        rows.filter_map(|row| {
-            let tree = row.outcome.as_ref().ok()?.collections.first()?;
-            match tree.doc.as_ref() {
-                Doc::Collection(doc) => CollectionSpec::of(&doc.extra),
-                _ => None,
-            }
-        })
-        .map(|record| record.source)
-        .filter(|source| !source.is_empty())
-        .collect()
+        rows.filter_map(|row| row.spec())
+            .map(|record| record.source)
+            .filter(|source| !source.is_empty())
+            .collect()
     }
 
     /// Reads a file again with a new option.
@@ -439,10 +458,16 @@ fn read_file(
     }
     if let Ok(bundle) = &mut outcome {
         name_unnamed(bundle, file);
-        record_source(bundle, set.source_of(path), set.drops_a_secret());
+        if is_spec(format) {
+            record_source(bundle, set.source_of(path), set.drops_a_secret());
+        }
     }
     let used = near.used();
     Some((row(Some(format), options, outcome, Some(origin)), used))
+}
+
+fn is_spec(format: &dyn Format) -> bool {
+    matches!(format.id(), "openapi" | "swagger")
 }
 
 /// A collection built from an API specification remembers where the document can be read again.

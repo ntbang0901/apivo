@@ -166,13 +166,15 @@ pub(crate) async fn compare_with(
         .await??;
     let record = record_of(&current);
     let given = params.source.filter(|source| !source.trim().is_empty());
-    let text = given.clone().unwrap_or_else(|| record.source.clone());
-    if text.is_empty() {
+    if given.is_none() && record.source.is_empty() {
         return Err(ApiError::invalid(
             "this collection is not linked to a specification; choose one",
         ));
     }
-    let found = locate(&root, &text)?;
+    let found = match given {
+        Some(text) => locate(&root, &text)?,
+        None => source::find(ctx, &record.source)?,
+    };
     if !allowed && !source::may_read(ctx, &found)? {
         return match &found {
             Source::Address(url) => Ok(SpecComparison {
@@ -180,9 +182,7 @@ pub(crate) async fn compare_with(
                 source: record.source,
                 ..SpecComparison::default()
             }),
-            Source::File(..) => Err(ApiError::refused(
-                "the specification is outside the workspace; choose the file again to let the app read it",
-            )),
+            Source::File(..) => Err(source::outside()),
         };
     }
     let tree = source::fresh(ctx, &found, record.options.clone()).await?;
@@ -290,7 +290,6 @@ pub(crate) async fn source_for_agent(
     given: Option<&str>,
 ) -> Result<(String, Option<url::Url>), ApiError> {
     let id = collection.to_owned();
-    let root = ctx.space()?.root.clone();
     let doc = ctx
         .files(move |files| Ok(files.get(&id)?.doc.clone()))
         .await?;
@@ -304,9 +303,9 @@ pub(crate) async fn source_for_agent(
             "no specification is linked to this collection; give source with a file of the workspace, or ask the user to link one",
         ));
     };
-    let source = locate(&root, text)?;
+    let source = source::find(ctx, text)?;
     let is_linked =
-        !linked.is_empty() && locate(&root, &linked).is_ok_and(|one| one.key() == source.key());
+        !linked.is_empty() && source::find(ctx, &linked).is_ok_and(|one| one.key() == source.key());
     match &source {
         Source::File(_, true) => {}
         _ if !is_linked => {
@@ -515,7 +514,6 @@ struct SpecState {
 }
 
 async fn state(ctx: Ctx, params: SpecCollection) -> Result<SpecState, ApiError> {
-    let root = ctx.space()?.root.clone();
     let record = ctx
         .files(move |files| {
             let entry = files.get(&params.collection)?;
@@ -534,7 +532,7 @@ async fn state(ctx: Ctx, params: SpecCollection) -> Result<SpecState, ApiError> 
     if record.source.is_empty() {
         return Ok(state);
     }
-    match locate(&root, &record.source) {
+    match source::find(&ctx, &record.source) {
         Ok(found @ Source::File(..)) if source::may_read(&ctx, &found)? => {
             let Source::File(path, _) = found else {
                 return Ok(state);
@@ -546,7 +544,7 @@ async fn state(ctx: Ctx, params: SpecCollection) -> Result<SpecState, ApiError> 
             }
         }
         Ok(_) => {}
-        Err(error) => state.problem = Some(ApiError::from(error).message),
+        Err(error) => state.problem = Some(error.message),
     }
     Ok(state)
 }

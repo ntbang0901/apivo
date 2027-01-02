@@ -51,6 +51,8 @@ pub struct Page {
     bytes: Vec<u8>,
     /// Still carries the user name and token if the user pasted them, so it never leaves here.
     url: Url,
+    /// The address the user gave, before any redirect.
+    given: Url,
     fetch: Fetch,
     /// Changing an option reads again from the start without downloading again.
     known: Mutex<HashMap<String, Result<Vec<u8>, String>>>,
@@ -66,10 +68,16 @@ impl Page {
         Self {
             name,
             bytes,
+            given: url.clone(),
             url,
             fetch: Box::new(fetch),
             known: Mutex::default(),
         }
+    }
+
+    /// Reached from `given`, which may lead to a newer version another time.
+    pub fn given_as(self, given: Url) -> Self {
+        Self { given, ..self }
     }
 
     pub fn name(&self) -> &str {
@@ -80,14 +88,18 @@ impl Page {
         &self.bytes
     }
 
+    pub fn full_address(&self) -> &str {
+        self.given.as_str()
+    }
+
     /// Whether remembering the address leaves an account or token behind.
     pub fn drops_a_secret(&self) -> bool {
-        saved_address(self.url.clone()).1
+        saved_address(self.given.clone()).1
     }
 
     /// The address to remember for downloading again, without anything secret.
     pub fn saved_address(&self) -> String {
-        saved_address(self.url.clone()).0
+        saved_address(self.given.clone()).0
     }
 
     /// The address without anything secret, for joining with relative addresses.

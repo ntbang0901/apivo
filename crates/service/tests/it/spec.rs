@@ -358,6 +358,80 @@ async fn an_address_set_by_someone_else_is_asked_about_before_anything_is_sent()
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_collection_file_from_someone_else_brings_no_trust_of_its_own() {
+    let server = Server::start();
+    server.reply("/api.yaml", Reply::text(OLD));
+    let address = server.url("/api.yaml");
+    let bench = Bench::new().await;
+    let text = format!(
+        "id: 01jgshared00000000000000000\nkind: collection\nname: Shop\nspec:\n  source: {address}\n"
+    );
+    let file = bench.dir().join("collection.yaml");
+    fs::write(&file, &text).unwrap();
+    for source in [
+        json!({ "type": "text", "text": text }),
+        json!({ "type": "path", "path": file }),
+    ] {
+        let params = json!({ "id": "look", "sources": [source] });
+        let plan = bench.call("import.read", params).await;
+        assert!(plan["files"][0]["update"].is_null(), "{plan:#}");
+        let shop = import(&bench, source).await;
+        let doc = read(&bench, "Shop").await;
+        assert_eq!(doc["spec"]["source"], address, "{doc:#}");
+        let found = compare(&bench, &shop).await;
+        assert!(found["consent"].is_string(), "{found:#}");
+        assert!(server.requests().is_empty());
+        bench.call("item.remove", json!({ "ids": [shop] })).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_address_that_leads_elsewhere_is_remembered_as_it_was_given() {
+    let server = Server::start();
+    let to = |path: &str| Reply::new(302).header("Location", path);
+    server.reply("/latest", to("/v1.yaml?signature=abc123"));
+    server.reply("/v1.yaml", Reply::text(OLD));
+    server.reply("/v2.yaml", Reply::text(newer()));
+    let bench = Bench::new().await;
+    let source = json!({ "type": "text", "text": server.url("/latest") });
+    let shop = import(&bench, source).await;
+    let doc = read(&bench, "Shop").await;
+    assert_eq!(doc["spec"]["source"], server.url("/latest"));
+
+    server.reply("/latest", to("/v2.yaml"));
+    let found = compare(&bench, &shop).await;
+    assert_eq!(numbers(&found, "new").len(), 1, "{found:#}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn another_computer_named_by_a_collection_is_not_looked_at() {
+    let bench = Bench::new().await;
+    let shop = bench
+        .add(None, json!({ "kind": "collection", "name": "Shop" }))
+        .await;
+    for source in [
+        "//elsewhere.test/share/api.yaml",
+        r"\\elsewhere.test\share\api.yaml",
+    ] {
+        change(&bench, "Shop", |doc| {
+            doc["spec"] = json!({ "source": source })
+        })
+        .await;
+        let params = json!({ "collection": shop });
+        // Looking would have said that there is no such file.
+        let state = bench.call("spec.state", params.clone()).await;
+        let problem = state["problem"].as_str().unwrap();
+        assert!(problem.contains("outside the workspace"), "{problem}");
+        let error = bench.fails("spec.compare", params).await;
+        assert!(
+            error.message.contains("outside the workspace"),
+            "{}",
+            error.message
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_collection_from_elsewhere_can_be_linked() {
     let bench = Bench::new().await;
     let shop = bench

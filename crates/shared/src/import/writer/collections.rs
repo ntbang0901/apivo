@@ -11,11 +11,13 @@ use crate::{
     import::{doc_mut, same_collection},
 };
 
-/// `source` as written from the workspace root, when it is a file inside it.
+/// `source` as written from the workspace root, when it is a file inside it. One that is not absolute
+/// came with a copied collection and is such a path already.
 fn from_root(source: &str, root: &Path) -> String {
     let inside = Path::new(source)
-        .canonicalize()
-        .ok()
+        .is_absolute()
+        .then(|| Path::new(source).canonicalize().ok())
+        .flatten()
         .zip(root.canonicalize().ok())
         .and_then(|(file, root)| file.strip_prefix(root).ok().map(Path::to_owned));
     match inside {

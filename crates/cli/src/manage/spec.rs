@@ -8,7 +8,7 @@ use apivo_core::plural;
 use apivo_http::{ClientConfig, ProxyConfig};
 use apivo_shared::{
     import::{environment_variables, web::Downloader},
-    spec::{Source, fresh, locate, read_collection, written},
+    spec::{Source, fresh, is_share, locate, read_collection, written},
 };
 use apivo_spec::drift::{self, Area, Change, ChangeKind, Choices, Comparison, Part, What};
 use apivo_store::{CollectionSpec, Doc, Kind};
@@ -64,12 +64,17 @@ fn linked(root: &Path, source: &str) -> Result<Source> {
         let message = "this collection is not linked to a specification; give one with --spec";
         return Err(Fail::usage(message).into());
     }
-    match locate(root, source)? {
-        Source::File(_, false) => Err(Fail::refused(
+    let outside = || {
+        Fail::refused(
             "the specification is outside the workspace; give it with --spec to let the command \
              read it",
         )
-        .into()),
+    };
+    if is_share(source) {
+        return Err(outside().into());
+    }
+    match locate(root, source)? {
+        Source::File(_, false) => Err(outside().into()),
         found => Ok(found),
     }
 }

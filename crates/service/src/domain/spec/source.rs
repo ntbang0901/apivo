@@ -20,6 +20,23 @@ fn chosen(ctx: &Ctx) -> Result<Vec<String>, ApiError> {
         .unwrap_or_default())
 }
 
+/// Where the source written in a collection, or given by an agent, points.
+pub(crate) fn find(ctx: &Ctx, text: &str) -> Result<Source, ApiError> {
+    if spec::is_share(text)
+        && !ctx.app.settings().files.allow_outside
+        && !chosen(ctx)?.iter().any(|one| one == text.trim())
+    {
+        return Err(outside());
+    }
+    Ok(spec::locate(&ctx.space()?.root, text)?)
+}
+
+pub(crate) fn outside() -> ApiError {
+    ApiError::refused(
+        "the specification is outside the workspace; choose the file again to let the app read it",
+    )
+}
+
 pub(crate) fn trust(ctx: &Ctx, source: &Source) -> Result<(), ApiError> {
     let mut known = chosen(ctx)?;
     let name = source.key();

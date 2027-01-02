@@ -301,7 +301,8 @@ async fn from_link(name: String, link: &str, from: Downloader, stop: Arc<Stop>) 
         let found = runtime.block_on(from.get(url.as_str()));
         found.map(|(bytes, _)| bytes)
     };
-    Gathered::Set(FileSet::page(Page::new(name, bytes, url, fetch)))
+    let page = Page::new(name, bytes, url, fetch).given_as(pasted);
+    Gathered::Set(FileSet::page(page))
 }
 
 fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {

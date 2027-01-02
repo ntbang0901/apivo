@@ -29,6 +29,13 @@ pub enum Source {
     File(PathBuf, bool),
 }
 
+/// Whether a path is on another computer. On Windows merely looking at one signs the user in there,
+/// so a path the user did not choose must not get as far as [`locate`].
+pub fn is_share(source: &str) -> bool {
+    let text = source.trim();
+    text.starts_with("//") || text.starts_with(r"\\")
+}
+
 /// Where `source`, as written in a collection or typed by the user, points.
 pub fn locate(root: &Path, source: &str) -> Result<Source, Error> {
     let text = source.trim().trim_matches(['"', '\'']);
@@ -131,17 +138,13 @@ pub async fn fresh(
 }
 
 fn collection_of(plan: &Plan, options: Map<String, Value>) -> Result<Tree, Error> {
-    let is_spec = |id: &str| matches!(id, "openapi" | "swagger");
-    let found = plan
-        .rows
-        .iter()
-        .find(|row| row.format.is_some_and(|format| is_spec(format.id())));
+    let found = plan.rows.iter().find(|row| row.is_spec());
     let row = found.or(plan.rows.first());
     let row = row.ok_or_else(|| Error::refused("there is nothing to read at this place"))?;
     if let Err(error) = &row.outcome {
         return Err(Error::refused(error.message.clone()));
     }
-    if !row.format.is_some_and(|format| is_spec(format.id())) {
+    if !row.is_spec() {
         return Err(Error::refused("this is not an OpenAPI or Swagger document"));
     }
     let again = match options.is_empty() {

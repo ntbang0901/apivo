@@ -152,6 +152,15 @@ impl FileSet {
         }
     }
 
+    /// Where this very content came from, account and token included, to read it again right away.
+    /// Never to be written down.
+    pub fn address_of(&self, path: &str) -> Option<String> {
+        match &self.place {
+            Place::Web(page) => Some(page.full_address().to_owned()),
+            _ => self.source_of(path),
+        }
+    }
+
     /// Name of the folder holding the file, empty when unknown.
     pub fn folder_of(&self, path: &str) -> String {
         match (path.rsplit_once('/'), &self.place) {
