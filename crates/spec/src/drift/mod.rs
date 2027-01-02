@@ -301,7 +301,9 @@ pub fn compare(current: &Tree, fresh: &Tree, choices: &Choices) -> Comparison {
         });
         // A request without a mark and with nothing open gets one, so the next change to the
         // specification is told apart from what the user wrote.
-        let adopts = unmarked && listed.parts.is_empty();
+        // So does one the user matched by hand, or the same would be asked at every comparison.
+        let is_matched = choices.matches.iter().any(|(_, id)| id == side.id);
+        let adopts = unmarked && (is_matched || listed.parts.is_empty());
         if done.took || done.kept || adopts {
             if done.took {
                 out.updated.insert(side.id.to_owned());

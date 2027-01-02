@@ -502,4 +502,12 @@ fn a_request_that_may_be_two_operations_is_left_to_the_user() {
     let listed = compare(&current, &fresh, &chosen);
     let left: Vec<ChangeKind> = listed.changes.iter().map(|one| one.kind).collect();
     assert!(!left.contains(&ChangeKind::Match), "{left:?}");
+
+    // The match is an answer of its own, also while the rest is still open.
+    let after = written(&current, &listed);
+    let again = compare(&after, &fresh, &Choices::default());
+    let found = again.changes.iter().find(|one| one.id == "own").unwrap();
+    assert_eq!(found.kind, ChangeKind::Decision);
+    let kinds: Vec<ChangeKind> = again.changes.iter().map(|one| one.kind).collect();
+    assert!(!kinds.contains(&ChangeKind::Match), "{kinds:?}");
 }
